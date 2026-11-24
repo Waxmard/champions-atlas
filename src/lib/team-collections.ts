@@ -69,6 +69,9 @@ export function sortByWinRate(teams: SavedTeam[]): SavedTeam[] {
   return [...teams].sort(byWinRate);
 }
 
+export const currentFirst = (teams: SavedTeam[]): SavedTeam[] =>
+  [...teams].sort((a, b) => Number(!!b.current) - Number(!!a.current));
+
 export interface GameTally {
   teamId: string;
   wins: number;
@@ -120,8 +123,7 @@ export function shortcutTeam(
   storage: Pick<Storage, 'getItem'>,
   format: BattleFormat
 ): ShortcutTeam | null {
-  const saved = orderedSaved(readSavedTeams(storage), format);
-  const team = saved.find((entry) => entry.current) ?? saved[0];
+  const team = orderedSaved(readSavedTeams(storage), format)[0];
   return team
     ? {
         id: team.id,
@@ -154,18 +156,20 @@ function orderedCollection(
   orderKey: 'wishlistOrder' | 'savedOrder',
   format: BattleFormat
 ): SavedTeam[] {
-  return teams
-    .filter(
-      (team) => orderKeyOf(team) === orderKey && savedFormat(team) === format
-    )
-    .reverse()
-    .sort((a, b) => {
-      const rankA = a[orderKey];
-      const rankB = b[orderKey];
-      if (rankA === undefined) return rankB === undefined ? 0 : -1;
-      if (rankB === undefined) return 1;
-      return rankA - rankB || compareIds(a.id, b.id);
-    });
+  return currentFirst(
+    teams
+      .filter(
+        (team) => orderKeyOf(team) === orderKey && savedFormat(team) === format
+      )
+      .reverse()
+      .sort((a, b) => {
+        const rankA = a[orderKey];
+        const rankB = b[orderKey];
+        if (rankA === undefined) return rankB === undefined ? 0 : -1;
+        if (rankB === undefined) return 1;
+        return rankA - rankB || compareIds(a.id, b.id);
+      })
+  );
 }
 
 function reorderCollection(
@@ -495,26 +499,16 @@ export function setCurrentTeam(
     throw new SavedTeamError(
       'This team is no longer in Saved. Refresh the list.'
     );
-  const order = orderedSaved(saved, savedFormat(target));
-  const retiring = order.filter(
-    (team) => team.current && !(current && team === target)
-  );
-  if (!current && !retiring.length) return saved;
-  const ranked = order.filter(
-    (team) => !retiring.includes(team) && !(current && team === target)
-  );
-  for (const team of retiring) {
-    const index = ranked.findIndex((other) => byWinRate(team, other) < 0);
-    ranked.splice(index < 0 ? ranked.length : index, 0, team);
-  }
-  if (current) ranked.unshift(target);
-  const ranks = new Map(ranked.map((team, index) => [team.id, index]));
+  const format = savedFormat(target);
+  const inFormat = (team: SavedTeam) =>
+    isSavedTeam(team) && savedFormat(team) === format;
+  if (!current && !saved.some((team) => inFormat(team) && team.current))
+    return saved;
   return writeTeams(
     storage,
     saved.map((team) => {
-      const rank = ranks.get(team.id);
-      if (rank === undefined) return team;
-      const next: SavedTeam = { ...team, savedOrder: rank };
+      if (!inFormat(team)) return team;
+      const next: SavedTeam = { ...team };
       delete next.current;
       return current && team.id === id ? { ...next, current: true } : next;
     })

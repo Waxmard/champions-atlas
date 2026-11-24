@@ -45,6 +45,7 @@
   } = $props();
 
   const currentSets = createCurrentSetRegistry();
+  const pinned = $derived(entries[0]?.current ? 1 : 0);
   let list: HTMLUListElement;
   let jump = $state<{
     entry: SavedTeam;
@@ -84,10 +85,15 @@
     const index = expectedIds.indexOf(entry.id);
     const next = toEnd
       ? direction < 0
-        ? 0
+        ? pinned
         : expectedIds.length - 1
       : index + direction;
-    if (index < 0 || next < 0 || next >= expectedIds.length || next === index)
+    if (
+      index < pinned ||
+      next < pinned ||
+      next >= expectedIds.length ||
+      next === index
+    )
       return;
     const orderedIds = expectedIds.filter((id) => id !== entry.id);
     orderedIds.splice(next, 0, entry.id);
@@ -137,7 +143,7 @@
             data-wishlist-control="up"
             aria-label={`Move ${heading.title} up`}
             title={`Move ${heading.title} up. Hold to move to top`}
-            disabled={disabled || index === 0}
+            disabled={disabled || index <= pinned}
             onclick={() => tap(entry, -1)}
             onpointerdown={(event) => startHold(event, entry, -1)}
             onpointermove={trackHold}
@@ -207,7 +213,7 @@
         team={displayTeam(entry)}
         currentSets={currentSets.sets}
         {heading}
-        titleActions={sortable ? titleActions : undefined}
+        titleActions={sortable && !entry.current ? titleActions : undefined}
         leadingActions={onuse
           ? useAction
           : oncurrent

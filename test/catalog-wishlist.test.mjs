@@ -213,9 +213,9 @@ test('Wishlist ordering persists safely through edits and collection changes', (
   const inUse = readSavedTeams(storage).filter(collections.isSavedTeam);
   assert.deepEqual(
     inUse.map(({ id }) => id),
-    [before[3].id, mine.id]
+    [mine.id, before[3].id]
   );
-  assert.equal(Object.hasOwn(inUse[1], 'wishlistOrder'), false);
+  assert.equal(Object.hasOwn(inUse[0], 'wishlistOrder'), false);
   const d = { ...team('D'), pasteUrl: '' };
   const added = collections.addCatalogToWishlist(storage, d);
   assert.deepEqual(order(), [added.id, 'A', 'C', 'B']);

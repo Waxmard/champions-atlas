@@ -14,6 +14,7 @@ import {
   applyGameResults,
   shortcutTeam,
   sortByWinRate,
+  currentFirst,
 } from '../src/lib/team-collections.ts';
 import {
   newSavedTeam,
@@ -234,7 +235,7 @@ test('A newly saved team goes to the top of a manually ordered Saved list', () =
   );
 });
 
-test('Current team goes to the top and returns to its win rate spot', () => {
+test('Current team stays first and returns to its manual slot', () => {
   const s = storage([
     { ...snapshot('a'), record: { wins: 3, losses: 1 } },
     { ...snapshot('b'), record: { wins: 1, losses: 1 } },
@@ -251,28 +252,48 @@ test('Current team goes to the top and returns to its win rate spot', () => {
       .map(({ id }) => id);
   reorderSaved(s, ['a', 'd', 'b', 'c', 'e'], ids(), 'doubles');
 
-  setCurrentTeam(s, 'e', true);
-  assert.deepEqual(ids(), ['e', 'a', 'd', 'b', 'c']);
-  assert.deepEqual(current(), ['e']);
+  setCurrentTeam(s, 'c', true);
+  assert.deepEqual(ids(), ['c', 'a', 'd', 'b', 'e']);
 
   setCurrentTeam(s, 'b', true);
-  assert.deepEqual(ids(), ['b', 'e', 'a', 'd', 'c']);
+  assert.deepEqual(ids(), ['b', 'a', 'd', 'c', 'e']);
   assert.deepEqual(current(), ['b']);
 
+  saveTeam(s, snapshot('n'));
+  assert.deepEqual(ids(), ['b', 'n', 'a', 'd', 'c', 'e']);
+
+  reorderSaved(s, ['n', 'b', 'a', 'd', 'c', 'e'], ids(), 'doubles');
+  assert.deepEqual(ids(), ['b', 'n', 'a', 'd', 'c', 'e']);
+  assert.deepEqual(
+    currentFirst(sortByWinRate(orderedSaved(readSavedTeams(s), 'doubles'))).map(
+      ({ id }) => id
+    ),
+    ['b', 'e', 'a', 'd', 'n', 'c']
+  );
+
   setCurrentTeam(s, 'b', false);
-  assert.deepEqual(ids(), ['e', 'a', 'd', 'b', 'c']);
+  assert.deepEqual(ids(), ['n', 'b', 'a', 'd', 'c', 'e']);
   assert.deepEqual(current(), []);
 
   const writes = s.writes;
   setCurrentTeam(s, 'c', false);
   assert.equal(s.writes, writes);
 
-  setCurrentTeam(s, 'c', true);
-  setCurrentTeam(s, 'c', false);
-  assert.deepEqual(ids(), ['e', 'a', 'd', 'b', 'c']);
-
   for (const id of ['missing', 'w'])
     assert.throws(() => setCurrentTeam(s, id, true), SavedTeamError);
+});
+
+test('Starring or renaming a saved team keeps its place', () => {
+  const s = storage([snapshot('a'), snapshot('b'), snapshot('c')]);
+  const ids = () =>
+    orderedSaved(readSavedTeams(s), 'doubles').map(({ id }) => id);
+  const before = ids();
+  setTeamFavorite(s, 'b', true);
+  saveTeam(s, {
+    ...readSavedTeams(s).find(({ id }) => id === 'a'),
+    name: 'Renamed',
+  });
+  assert.deepEqual(ids(), before);
 });
 
 test('Moving the current team to Wishlist clears the marker', () => {

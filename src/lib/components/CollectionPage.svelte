@@ -35,6 +35,7 @@
   import { notify } from '#lib/notifications.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
   import {
+    currentFirst,
     displaySavedTeam,
     resolveCatalogTeam,
     SavedTeamError,
@@ -142,11 +143,13 @@
         (!favoritesOnly || entry.favorite || entry.current) &&
         (!withEvsOnly || hasCompleteEvs(entry))
     );
-    return sort === 'record'
-      ? sortByWinRate(matching)
-      : sort === 'vp'
-        ? sortByVpCost(matching, currentSets.sets, catalogState.vpCatalog)
-        : matching;
+    return currentFirst(
+      sort === 'record'
+        ? sortByWinRate(matching)
+        : sort === 'vp'
+          ? sortByVpCost(matching, currentSets.sets, catalogState.vpCatalog)
+          : matching
+    );
   });
   const unrecorded = $derived(
     collection === 'saved' && currentSets.sets

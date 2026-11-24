@@ -432,14 +432,15 @@ VP spend first, ties in manual order. Reordering is paused unless Manual order
 is selected. Manual order is the default, and each list remembers its choice on
 this device.
 
-Each Saved row has a swords toggle marking it as the **current team**. Marking
-a team moves it to the top of Saved and clears the marker on any other team of the same format.
-When a team stops being current, by toggling it off or marking another team, it
-moves to just above the first team with a lower win rate (more games break
-ties), leaving the other teams in their order; a team that outranks no one goes
-last. Only one team per format is current at a time. The marker syncs with the account and
-is cleared when the team moves to Wishlist. The current team stays listed while
-Favorites is on, even when unstarred, but Pokémon filters still apply to it.
+Each Saved row has a swords toggle marking it as the **current team**. The
+current team is always listed first in Saved, under every sort. Its row has no
+reorder arrows and no other team can move above it; newly saved teams appear
+directly below it. Marking a team clears the marker on any other team of the
+same format. Marking or unmarking never changes the manual order: a team that
+stops being current returns to its own place. Only one team per format is
+current at a time. The marker syncs with the account and is cleared when the
+team moves to Wishlist. The current team stays listed while Favorites is on,
+even when unstarred, but Pokémon filters still apply to it.
 
 The catalog **Wishlist** button adds a bookmark or immediately removes the
 matching saved Wishlist copy and its edits; Saved copies remain unchanged.

@@ -245,8 +245,10 @@ export function saveTeam(
   const nextTeam = previous
     ? { ...candidate, original: previous.original, origin: previous.origin }
     : candidate;
-  const next = saved.filter((entry) => entry.id !== candidate.id);
-  next.push(nextTeam);
+  const next =
+    previous && orderKeyOf(previous) === key
+      ? saved.map((entry) => (entry.id === candidate.id ? nextTeam : entry))
+      : [...saved.filter((entry) => entry.id !== candidate.id), nextTeam];
   const raw = JSON.stringify(next);
   const normalized = readSavedTeams({ getItem: () => raw });
   storage.setItem(storageKey, raw);
