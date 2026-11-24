@@ -1,11 +1,14 @@
 <script lang="ts">
   import Save from '@lucide/svelte/icons/save';
+  import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
   import { dialogOut } from '#lib/motion.js';
   import { browsePokemon, type Member } from '#lib/catalog.js';
   import { notify } from '#lib/notifications.js';
+  import { readCopyCounts } from '#lib/copy-counts.js';
   import {
+    copiesOf,
     currentSetsChangedEvent,
     currentSetsSnapshot,
     currentSetsWouldChange,
@@ -21,7 +24,9 @@
   import { liveSavedTeam } from '#lib/team-collections.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { pushNow } from '#lib/sync.svelte.js';
+  import { formatVp, setVpCost } from '#lib/vp-cost.js';
   import { Button } from '#lib/components/ui/button/index.js';
+  import MemberCard from '#lib/components/MemberCard.svelte';
 
   interface Props {
     teamId: string;
@@ -45,7 +50,7 @@
   const uid = $props.id();
   let alertMessage = $state('');
   let pendingPlan = $state.raw<CurrentSetSavePlan | null>(null);
-  let checkedIds = $state<string[]>([]);
+  let choices = $state<Record<string, string>>({});
   let dialogTrigger: HTMLButtonElement | null = null;
   let dialogTriggerWasFocused = false;
   let dialogTitle = $state<HTMLHeadingElement | null>(null);
@@ -68,8 +73,19 @@
   }
 
   function hasNewIncoming(plan: CurrentSetSavePlan): boolean {
-    const currentIds = new Set(plan.current.map(({ id }) => id));
-    return plan.incoming.some(({ id }) => !currentIds.has(id));
+    return plan.incoming.some(
+      ({ member }) => !copiesOf(plan.current, member.pokemon).length
+    );
+  }
+
+  function choose(id: string, target: string) {
+    choices = { ...choices, [id]: target };
+  }
+
+  function keepRecorded(id: string) {
+    choices = Object.fromEntries(
+      Object.entries(choices).filter(([key]) => key !== id)
+    );
   }
 
   function liveTeam() {
@@ -126,7 +142,7 @@
         if (node.open) node.close();
         restoreScroll();
         pendingPlan = null;
-        checkedIds = [];
+        choices = {};
         dialogTrigger = null;
         dialogTriggerWasFocused = false;
         void tick().then(() => {
@@ -148,7 +164,7 @@
 
   function clearPending() {
     pendingPlan = null;
-    checkedIds = [];
+    choices = {};
   }
 
   function handleDialogCancel(event: Event) {
@@ -166,7 +182,7 @@
 
   function record(
     plan: CurrentSetSavePlan,
-    replacementIds: ReadonlySet<string>,
+    targets: ReadonlyMap<string, string>,
     checklist: boolean,
     trigger?: HTMLButtonElement,
     triggerWasFocused = false
@@ -185,11 +201,9 @@
         alertMessage = teamError;
         return;
       }
-      const result = saveCurrentSets(localStorage, plan, replacementIds);
+      const result = saveCurrentSets(localStorage, plan, targets);
       const changed = before !== currentSetsSnapshot(result);
-      const skippedConflict = plan.overwritten.some(
-        ({ id }) => !replacementIds.has(id)
-      );
+      const skippedConflict = plan.conflicts.some(({ id }) => !targets.has(id));
       if (checklist && !changed) {
         notify('No in-game sets changed.');
       } else if (checklist && skippedConflict) {
@@ -222,12 +236,15 @@
 
   function recordPending() {
     const plan = pendingPlan;
-    if (!plan || saving || (!checkedIds.length && !hasNewIncoming(plan)))
+    if (
+      !plan ||
+      saving ||
+      (!Object.keys(choices).length && !hasNewIncoming(plan))
+    )
       return;
     alertMessage = '';
-    const replacementIds = new Set(checkedIds);
     try {
-      record(plan, replacementIds, true);
+      record(plan, new Map(Object.entries(choices)), memberIndex === undefined);
     } finally {
       const error = alertMessage;
       clearPending();
@@ -256,43 +273,32 @@
       if (memberIndex !== undefined && !member)
         throw new Error('This Pokémon is no longer on the team.');
       const selectedMembers: Member[] = member ? [member] : latest.members;
-      const plan = prepareCurrentSets(localStorage, selectedMembers);
-      if (!plan.overwritten.length && !hasNewIncoming(plan)) {
+      const plan = prepareCurrentSets(
+        localStorage,
+        selectedMembers,
+        readCopyCounts(localStorage) ?? []
+      );
+      if (!plan.conflicts.length && !hasNewIncoming(plan)) {
         registry.refresh();
         notify('No in-game sets changed.');
         restoreFocus(trigger, triggerWasFocused);
         return;
       }
-      if (memberIndex !== undefined && plan.overwritten.length > 0) {
-        if (
-          !window.confirm(
-            `Replace my in-game ${browsePokemon(pokemon ?? selectedMembers[0].pokemon)} set?`
-          )
-        )
-          return;
-        record(
-          plan,
-          new Set(plan.overwritten.map(({ id }) => id)),
-          false,
-          trigger,
-          triggerWasFocused
-        );
-        return;
-      }
-      if (memberIndex === undefined && plan.overwritten.length > 0) {
+      if (plan.conflicts.length > 0) {
         dialogTrigger = trigger;
         dialogTriggerWasFocused = triggerWasFocused;
-        checkedIds = [];
+        const [only] = plan.conflicts;
+        choices =
+          memberIndex !== undefined &&
+          plan.conflicts.length === 1 &&
+          only.copies.length === 1 &&
+          only.addId === null
+            ? { [only.id]: only.copies[0].id }
+            : {};
         pendingPlan = plan;
         return;
       }
-      record(
-        plan,
-        new Set(plan.overwritten.map(({ id }) => id)),
-        false,
-        trigger,
-        triggerWasFocused
-      );
+      record(plan, new Map(), false, trigger, triggerWasFocused);
     } catch (caught) {
       registry.refresh();
       reportError(caught);
@@ -348,43 +354,104 @@
           tabindex="-1"
           class="font-display text-lg font-semibold tracking-tight"
         >
-          Choose in-game sets to replace
+          {memberIndex === undefined
+            ? 'Choose in-game sets to replace'
+            : `Record in-game ${browsePokemon(pokemon ?? pendingPlan.incoming[0].member.pokemon)} set`}
         </h2>
         <p id={`current-set-save-description-${uid}`} class="provenance mt-2">
-          Select the Pokémon sets to replace. Any new Pokémon sets will also be
-          recorded. Unchecked Pokémon keep their recorded sets. This doesn’t
-          change anything in Pokémon Champions.
+          {memberIndex === undefined
+            ? 'Choose what to do for each Pokémon. Any new Pokémon sets will also be recorded. This doesn’t change anything in Pokémon Champions.'
+            : 'Choose which recorded set this replaces. This doesn’t change anything in Pokémon Champions.'}
         </p>
       </header>
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3">
-        <ul class="space-y-1">
-          {#each pendingPlan.overwritten as entry (entry.id)}
-            {@const name = browsePokemon(entry.member.pokemon)}
-            {@const checkboxId = `replace-current-set-${uid}-${entry.id}`}
-            <li>
-              <label
-                for={checkboxId}
-                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
+        <div class="space-y-5">
+          {#each pendingPlan.conflicts as conflict (conflict.id)}
+            {@const name = browsePokemon(conflict.member.pokemon)}
+            {@const radioName = `record-target-${uid}-${conflict.id}`}
+            {@const plural = conflict.copies.length > 1}
+            <fieldset class="space-y-3">
+              <legend class="term">{name}</legend>
+              <div
+                class="grid min-w-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
               >
-                <input
-                  id={checkboxId}
-                  type="checkbox"
-                  name={`replace-current-set-${uid}`}
-                  value={entry.id}
-                  aria-label={`Replace my in-game ${name} set`}
-                  class="size-5 accent-primary"
-                  checked={checkedIds.includes(entry.id)}
-                  onchange={(event) => {
-                    checkedIds = event.currentTarget.checked
-                      ? [...checkedIds, entry.id]
-                      : checkedIds.filter((id) => id !== entry.id);
-                  }}
-                />
-                <span>{name}</span>
-              </label>
-            </li>
+                <div class="space-y-1">
+                  <p class="provenance">This team’s set</p>
+                  <MemberCard member={conflict.member} />
+                </div>
+                {#each conflict.copies as copy, index (copy.id)}
+                  <div class="space-y-1">
+                    <p class="provenance">
+                      {plural ? `Recorded set ${index + 1}` : 'Recorded set'}
+                    </p>
+                    <MemberCard member={copy.member} />
+                  </div>
+                {/each}
+              </div>
+              <div class="space-y-1">
+                {#if memberIndex === undefined}
+                  <label
+                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
+                  >
+                    <input
+                      type="radio"
+                      name={radioName}
+                      class="size-5 accent-primary"
+                      checked={choices[conflict.id] === undefined}
+                      onchange={() => keepRecorded(conflict.id)}
+                    />
+                    <span>
+                      {plural ? 'Keep recorded sets' : 'Keep recorded set'}
+                    </span>
+                  </label>
+                {/if}
+                {#each conflict.copies as copy, index (copy.id)}
+                  {@const label = plural
+                    ? `Recorded set ${index + 1}`
+                    : 'Recorded set'}
+                  <label
+                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
+                  >
+                    <input
+                      type="radio"
+                      name={radioName}
+                      class="size-5 accent-primary"
+                      checked={choices[conflict.id] === copy.id}
+                      onchange={() => choose(conflict.id, copy.id)}
+                    />
+                    <span>
+                      Replace {label.toLowerCase()} · {formatVp(
+                        setVpCost(copy.member, conflict.member).vp
+                      )} of changes
+                    </span>
+                  </label>
+                {/each}
+                {#if conflict.addId}
+                  {@const addId = conflict.addId}
+                  <label
+                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
+                  >
+                    <input
+                      type="radio"
+                      name={radioName}
+                      class="size-5 accent-primary"
+                      checked={choices[conflict.id] === addId}
+                      onchange={() => choose(conflict.id, addId)}
+                    />
+                    <span>Record as another copy</span>
+                  </label>
+                {:else}
+                  <p class="provenance">
+                    Own another {name}? Set copies owned in
+                    <a class="link" href={resolve('in-game-sets')}
+                      >In-game sets</a
+                    >.
+                  </p>
+                {/if}
+              </div>
+            </fieldset>
           {/each}
-        </ul>
+        </div>
       </div>
       <footer
         class="flex shrink-0 justify-end gap-3 border-t border-base-300 p-4 sm:p-5"
@@ -395,11 +462,12 @@
         <Button
           type="button"
           variant="primary"
-          disabled={!checkedIds.length && !hasNewIncoming(pendingPlan)}
+          disabled={!Object.keys(choices).length &&
+            !hasNewIncoming(pendingPlan)}
           onclick={recordPending}
         >
           <Save class="size-4" aria-hidden="true" />
-          Record sets
+          {memberIndex === undefined ? 'Record sets' : 'Record set'}
         </Button>
       </footer>
     </dialog>

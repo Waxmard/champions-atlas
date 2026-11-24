@@ -7,6 +7,7 @@ import {
   mergeCurrentSets,
   prepareCurrentSets,
   readCurrentSets,
+  removeCurrentSet,
   saveCurrentSets,
   stageCurrentSets,
 } from '../src/lib/current-sets.ts';
@@ -103,7 +104,7 @@ test('balancing moves only the selected EV stat toward 66 within its bounds', ()
 test('current-set saves share Browse identities, preserve snapshots, and skip identical writes', () => {
   const store = memoryStorage();
   let plan = prepareCurrentSets(store.storage, [member('Mawile')]);
-  saveCurrentSets(store.storage, plan, new Set());
+  saveCurrentSets(store.storage, plan, new Map());
 
   const mega = member('Mawile-Mega', {
     item: 'Mawilite',
@@ -112,40 +113,48 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
   });
   plan = prepareCurrentSets(store.storage, [mega]);
   assert.deepEqual(
-    plan.overwritten.map(({ id }) => id),
+    plan.conflicts.map(({ id }) => id),
     ['mawile']
   );
-  let sets = saveCurrentSets(store.storage, plan, new Set(['mawile']));
+  let sets = saveCurrentSets(
+    store.storage,
+    plan,
+    new Map([['mawile', 'mawile']])
+  );
   assert.deepEqual(sets, [entry(mega)]);
 
   const second = member('Pikachu');
   plan = prepareCurrentSets(store.storage, [second]);
-  sets = saveCurrentSets(store.storage, plan, new Set());
+  sets = saveCurrentSets(store.storage, plan, new Map());
   assert.deepEqual(sets.map(({ id }) => id).sort(), ['mawile', 'pikachu']);
   plan = prepareCurrentSets(store.storage, [structuredClone(second)]);
-  assert.deepEqual(plan.overwritten, []);
-  saveCurrentSets(store.storage, plan, new Set());
+  assert.deepEqual(plan.conflicts, []);
+  saveCurrentSets(store.storage, plan, new Map());
 
   const replacement = member('Mawile', { item: 'New item' });
   plan = prepareCurrentSets(store.storage, [replacement]);
   assert.deepEqual(
-    plan.overwritten.map(({ id }) => id),
+    plan.conflicts.map(({ id }) => id),
     ['mawile']
   );
-  sets = saveCurrentSets(store.storage, plan, new Set(['mawile']));
+  sets = saveCurrentSets(store.storage, plan, new Map([['mawile', 'mawile']]));
   assert.deepEqual(sets.find(({ id }) => id === 'mawile').member, replacement);
   assert.deepEqual(sets.find(({ id }) => id === 'pikachu').member, second);
 
   plan = prepareCurrentSets(store.storage, [member('Floette')]);
-  saveCurrentSets(store.storage, plan, new Set());
+  saveCurrentSets(store.storage, plan, new Map());
   plan = prepareCurrentSets(store.storage, [member('Floette-Eternal')]);
-  saveCurrentSets(store.storage, plan, new Set());
+  saveCurrentSets(store.storage, plan, new Map());
   plan = prepareCurrentSets(store.storage, [member('Floette-Eternal-Mega')]);
   assert.deepEqual(
-    plan.overwritten.map(({ id }) => id),
+    plan.conflicts.map(({ id }) => id),
     ['floetteeternal']
   );
-  sets = saveCurrentSets(store.storage, plan, new Set(['floetteeternal']));
+  sets = saveCurrentSets(
+    store.storage,
+    plan,
+    new Map([['floetteeternal', 'floetteeternal']])
+  );
   assert.deepEqual(
     sets
       .filter(({ id }) => id.startsWith('floette'))
@@ -157,7 +166,7 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
   );
   const writes = store.writes;
   plan = prepareCurrentSets(store.storage, []);
-  assert.deepEqual(saveCurrentSets(store.storage, plan, new Set()), sets);
+  assert.deepEqual(saveCurrentSets(store.storage, plan, new Map()), sets);
   assert.equal(store.writes, writes);
 });
 
@@ -179,17 +188,21 @@ test('current-set saves neither offer nor rewrite cosmetic-only differences', ()
   const writes = store.writes;
 
   let plan = prepareCurrentSets(store.storage, [incoming]);
-  assert.deepEqual(plan.overwritten, []);
-  assert.deepEqual(saveCurrentSets(store.storage, plan, new Set()), before);
+  assert.deepEqual(plan.conflicts, []);
+  assert.deepEqual(saveCurrentSets(store.storage, plan, new Map()), before);
   assert.equal(store.writes, writes);
 
   const defining = { ...incoming, spread: '32 HP / 4 Atk / 30 Spe' };
   plan = prepareCurrentSets(store.storage, [defining]);
   assert.deepEqual(
-    plan.overwritten.map(({ id }) => id),
+    plan.conflicts.map(({ id }) => id),
     ['pikachu']
   );
-  const sets = saveCurrentSets(store.storage, plan, new Set(['pikachu']));
+  const sets = saveCurrentSets(
+    store.storage,
+    plan,
+    new Map([['pikachu', 'pikachu']])
+  );
   assert.deepEqual(sets, [entry(defining)]);
   assert.equal(store.writes, writes + 1);
 });
@@ -212,8 +225,8 @@ test('bulk current-set saves six new snapshots with one write', () => {
   );
   const before = structuredClone(members);
   const plan = prepareCurrentSets(store.storage, members);
-  assert.deepEqual(plan.overwritten, []);
-  const saved = saveCurrentSets(store.storage, plan, new Set());
+  assert.deepEqual(plan.conflicts, []);
+  const saved = saveCurrentSets(store.storage, plan, new Map());
   assert.equal(store.writes, 1);
   assert.equal(saved.length, 7);
   assert.deepEqual(saved.find(({ id }) => id === 'ditto').member, unrelated);
@@ -247,23 +260,27 @@ test('bulk current-set preparation isolates snapshots and cancellation writes no
   const accepted = memoryStorage(original);
   const plan = prepareCurrentSets(accepted.storage, incoming);
   assert.deepEqual(
-    plan.overwritten.map(({ id }) => id),
+    plan.conflicts.map(({ id }) => id),
     expectedIds
   );
   assert.notStrictEqual(plan.incoming[1].member, incoming[1]);
   assert.notStrictEqual(
-    plan.overwritten[0].member,
+    plan.conflicts[0].copies[0].member,
     plan.current.find(({ id }) => id === 'eevee').member
   );
   incoming[1].item = 'Caller mutation';
-  plan.overwritten[0].member.ability = 'Displayed mutation';
-  plan.overwritten.reverse();
+  plan.conflicts[0].copies[0].member.ability = 'Displayed mutation';
+  plan.conflicts.reverse();
   assert.deepEqual(plan.incoming[1].member, before[1]);
   assert.equal(
     plan.current.find(({ id }) => id === 'eevee').member.ability,
     'Old ability'
   );
-  const result = saveCurrentSets(accepted.storage, plan, new Set(expectedIds));
+  const result = saveCurrentSets(
+    accepted.storage,
+    plan,
+    new Map(expectedIds.map((id) => [id, id]))
+  );
   assert.equal(accepted.writes, 1);
   assert.deepEqual(result.find(({ id }) => id === 'weavile').member, before[1]);
   assert.deepEqual(result.find(({ id }) => id === 'eevee').member, before[3]);
@@ -271,7 +288,7 @@ test('bulk current-set preparation isolates snapshots and cancellation writes no
   const cancelled = memoryStorage(original);
   const cancelledPlan = prepareCurrentSets(cancelled.storage, incoming);
   assert.deepEqual(
-    cancelledPlan.overwritten.map(({ id }) => id).sort(),
+    cancelledPlan.conflicts.map(({ id }) => id).sort(),
     expectedIds
   );
   assert.equal(cancelled.value, original);
@@ -300,11 +317,15 @@ test('selective current-set saves replace only selected conflicts and add new sl
       sylveon,
     ]);
     assert.deepEqual(
-      plan.overwritten.map(({ id }) => id),
+      plan.conflicts.map(({ id }) => id),
       ['weavile', 'whimsicott'],
       name
     );
-    const saved = saveCurrentSets(store.storage, plan, new Set(selected));
+    const saved = saveCurrentSets(
+      store.storage,
+      plan,
+      new Map(selected.map((id) => [id, id]))
+    );
     assert.equal(store.writes, 1, name);
     const savedById = new Map(saved.map(({ id, member }) => [id, member]));
     assert.deepEqual(
@@ -350,7 +371,7 @@ test('bulk current-set saves keep ordinary Floette separate from Eternal', () =>
     member('Floette'),
     member('Floette-Eternal'),
   ]);
-  const saved = saveCurrentSets(store.storage, plan, new Set());
+  const saved = saveCurrentSets(store.storage, plan, new Map());
   assert.deepEqual(saved.map(({ id }) => id).sort(), [
     'floette',
     'floetteeternal',
@@ -372,10 +393,10 @@ test('current-set commits with no eligible changes return latest data without wr
   ]) {
     const plan = prepareCurrentSets(store.storage, members);
     assert.deepEqual(
-      plan.overwritten.map(({ id }) => id),
+      plan.conflicts.map(({ id }) => id),
       conflicts
     );
-    assert.deepEqual(saveCurrentSets(store.storage, plan, new Set()), [
+    assert.deepEqual(saveCurrentSets(store.storage, plan, new Map()), [
       entry(identical),
     ]);
   }
@@ -386,7 +407,7 @@ test('current-set commits with no eligible changes return latest data without wr
     member('Pikachu', { item: 'New' }),
   ]);
   unreadable.replace('{');
-  assert.throws(() => saveCurrentSets(unreadable.storage, plan, new Set()), {
+  assert.throws(() => saveCurrentSets(unreadable.storage, plan, new Map()), {
     message: readError,
   });
   assert.equal(unreadable.value, '{');
@@ -400,7 +421,7 @@ test('current-set commits reject replacement IDs that were not offered', () => {
       saveCurrentSets(
         store.storage,
         prepareCurrentSets(store.storage, [member('Weavile', { item: 'New' })]),
-        new Set(['ditto'])
+        new Map([['ditto', 'ditto']])
       ),
     {
       message:
@@ -433,33 +454,24 @@ test('bulk current-set commits reject affected races without partial writes', ()
       ['weavile'],
       ['weavile'],
     ],
-    [
-      'changed previously identical slot',
-      [oldWeavile, member('Sylveon')],
-      [member('Weavile', { item: 'Concurrent item' }), ditto],
-      [],
-      [],
-    ],
-    [
-      'deleted previously identical slot',
-      [oldWeavile, member('Sylveon')],
-      [ditto],
-      [],
-      [],
-    ],
   ];
   for (const [name, members, latest, conflicts, selected] of cases) {
     const store = memoryStorage(original);
     const plan = prepareCurrentSets(store.storage, members);
     assert.deepEqual(
-      plan.overwritten.map(({ id }) => id),
+      plan.conflicts.map(({ id }) => id),
       conflicts,
       name
     );
     store.replace(serialized(...latest));
     const concurrent = store.value;
     assert.throws(
-      () => saveCurrentSets(store.storage, plan, new Set(selected)),
+      () =>
+        saveCurrentSets(
+          store.storage,
+          plan,
+          new Map(selected.map((id) => [id, id]))
+        ),
       { message: raceMessage },
       name
     );
@@ -478,7 +490,11 @@ test('bulk current-set commits reject affected races without partial writes', ()
     member('Gengar')
   );
   unrelated.replace(concurrent);
-  const merged = saveCurrentSets(unrelated.storage, plan, new Set(['weavile']));
+  const merged = saveCurrentSets(
+    unrelated.storage,
+    plan,
+    new Map([['weavile', 'weavile']])
+  );
   assert.equal(unrelated.writes, 1);
   const mergedById = new Map(merged.map(({ id, member }) => [id, member]));
   assert.deepEqual(
@@ -504,11 +520,32 @@ test('bulk current-set commits reject affected races without partial writes', ()
     saveCurrentSets(
       alreadyDesired.storage,
       alreadyDesiredPlan,
-      new Set(['weavile'])
+      new Map([['weavile', 'weavile']])
     ),
     JSON.parse(concurrentDesired)
   );
   assert.equal(alreadyDesired.writes, 0);
+});
+
+test('current-set commits ignore concurrent changes to slots that needed no write', () => {
+  const oldWeavile = member('Weavile', { item: 'Old item' });
+  const ditto = member('Ditto', { item: 'Original unrelated item' });
+  const sylveon = member('Sylveon');
+  for (const latest of [
+    [member('Weavile', { item: 'Concurrent item' }), ditto],
+    [ditto],
+  ]) {
+    const store = memoryStorage(serialized(oldWeavile, ditto));
+    const plan = prepareCurrentSets(store.storage, [oldWeavile, sylveon]);
+    assert.deepEqual(plan.conflicts, []);
+    store.replace(serialized(...latest));
+    const saved = saveCurrentSets(store.storage, plan, new Map());
+    assert.equal(store.writes, 1);
+    assert.deepEqual(
+      saved.map(({ id }) => id).sort(),
+      [...latest.map(({ pokemon }) => pokemonId(pokemon)), 'sylveon'].sort()
+    );
+  }
 });
 
 test('bulk current-set commits preserve updates and deletions to skipped conflicts', () => {
@@ -534,7 +571,11 @@ test('bulk current-set commits preserve updates and deletions to skipped conflic
       member('Ditto', { item: 'Concurrent unrelated' }),
     ];
     store.replace(serialized(...latest));
-    const saved = saveCurrentSets(store.storage, plan, new Set(['weavile']));
+    const saved = saveCurrentSets(
+      store.storage,
+      plan,
+      new Map([['weavile', 'weavile']])
+    );
     assert.equal(store.writes, 1);
     const savedById = new Map(saved.map(({ id, member }) => [id, member]));
     assert.deepEqual(
@@ -640,7 +681,7 @@ test('current-set storage errors propagate and failed writes leave stored bytes 
   const store = memoryStorage(original, quota);
   const plan = prepareCurrentSets(store.storage, [member('Newmon')]);
   assert.throws(
-    () => saveCurrentSets(store.storage, plan, new Set()),
+    () => saveCurrentSets(store.storage, plan, new Map()),
     (error) => error === quota
   );
   assert.equal(store.value, original);
@@ -656,7 +697,7 @@ test('current-set storage errors propagate and failed writes leave stored bytes 
   }
 });
 
-test('current-set snapshots ignore order and merges reconcile whole entries without deletions', () => {
+test('current-set snapshots ignore order and merges reconcile whole entries and deletions', () => {
   const pikachu = member('Pikachu');
   const eevee = member('Eevee');
   const vaporeon = member('Vaporeon');
@@ -765,20 +806,110 @@ test('current-set saves ignore move order and Maushold form without a full sprea
   const incoming = member('Pikachu', { spread: null });
   const stored = { ...incoming, moves: ['Fake Out', 'Protect'] };
   let store = memoryStorage(serialized(stored));
-  assert.deepEqual(
-    prepareCurrentSets(store.storage, [incoming]).overwritten,
-    []
-  );
+  assert.deepEqual(prepareCurrentSets(store.storage, [incoming]).conflicts, []);
   assert.deepEqual(
     prepareCurrentSets(store.storage, [
       { ...incoming, moves: ['Protect', 'Thunderbolt'] },
-    ]).overwritten.map(({ id }) => id),
+    ]).conflicts.map(({ id }) => id),
     ['pikachu']
   );
 
   store = memoryStorage(serialized(member('Maushold')));
   assert.deepEqual(
-    prepareCurrentSets(store.storage, [member('Maushold-Four')]).overwritten,
+    prepareCurrentSets(store.storage, [member('Maushold-Four')]).conflicts,
     []
   );
+});
+
+test('a declared second copy is offered and recorded without touching the first', () => {
+  const a = member('Incineroar', { item: 'A' });
+  const b = member('Incineroar', { item: 'B' });
+  const c = member('Incineroar', { item: 'C' });
+  const counts = [{ id: 'incineroar', count: 2, at: 1 }];
+  const store = memoryStorage(serialized(a));
+
+  let plan = prepareCurrentSets(store.storage, [b]);
+  assert.equal(plan.conflicts.length, 1);
+  assert.deepEqual(
+    plan.conflicts[0].copies.map(({ id }) => id),
+    ['incineroar']
+  );
+  assert.equal(plan.conflicts[0].addId, null);
+
+  plan = prepareCurrentSets(store.storage, [b], counts);
+  assert.equal(plan.conflicts[0].addId, 'incineroarcopy2');
+  let sets = saveCurrentSets(
+    store.storage,
+    plan,
+    new Map([['incineroar', 'incineroarcopy2']])
+  );
+  assert.deepEqual(sets, [
+    { id: 'incineroar', member: a },
+    { id: 'incineroarcopy2', member: b },
+  ]);
+
+  plan = prepareCurrentSets(store.storage, [c], counts);
+  assert.deepEqual(
+    plan.conflicts[0].copies.map(({ id }) => id),
+    ['incineroar', 'incineroarcopy2']
+  );
+  assert.equal(plan.conflicts[0].addId, null);
+  assert.throws(
+    () =>
+      saveCurrentSets(
+        store.storage,
+        plan,
+        new Map([['incineroar', 'incineroarcopy3']])
+      ),
+    {
+      message:
+        'Cannot replace a Pokémon set that was not offered for replacement.',
+    }
+  );
+  sets = saveCurrentSets(
+    store.storage,
+    plan,
+    new Map([['incineroar', 'incineroarcopy2']])
+  );
+  assert.deepEqual(sets, [
+    { id: 'incineroar', member: a },
+    { id: 'incineroarcopy2', member: c },
+  ]);
+});
+
+test('merges delete copies removed locally and staging drops omitted ids', () => {
+  const a = entry(member('Eevee'));
+  const b = entry(member('Pikachu'));
+  assert.deepEqual(mergeCurrentSets([a, b], [a], [a, b]), [a]);
+
+  const editedB = entry(member('Pikachu', { item: 'Remote item' }));
+  assert.deepEqual(mergeCurrentSets([a, b], [a], [a, editedB]), [a, editedB]);
+  assert.deepEqual(mergeCurrentSets(null, [a], [a, b]), [a, b]);
+
+  const staged = stageCurrentSets([a, b], [a], {
+    setIds: [a.id, b.id],
+    entries: [a, b],
+  });
+  assert.deepEqual(staged.setIds, [a.id]);
+  assert.deepEqual(staged.committed, [a]);
+  assert.deepEqual(staged.writes, []);
+});
+
+test('removing a current set deletes only that copy and skips unknown ids', () => {
+  const a = member('Incineroar', { item: 'A' });
+  const b = member('Incineroar', { item: 'B' });
+  const store = memoryStorage(
+    JSON.stringify([
+      { id: 'incineroar', member: a },
+      { id: 'incineroarcopy2', member: b },
+    ])
+  );
+  assert.deepEqual(removeCurrentSet(store.storage, 'incineroar'), [
+    { id: 'incineroarcopy2', member: b },
+  ]);
+  assert.equal(store.writes, 1);
+  assert.deepEqual(removeCurrentSet(store.storage, 'unknown'), [
+    { id: 'incineroarcopy2', member: b },
+  ]);
+  assert.equal(store.writes, 1);
 });

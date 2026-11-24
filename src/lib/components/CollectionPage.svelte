@@ -339,7 +339,7 @@
       saveCurrentSets(
         localStorage,
         prepareCurrentSets(localStorage, members),
-        new Set()
+        new Map()
       );
       void pushNow();
       window.dispatchEvent(new Event(currentSetsChangedEvent));

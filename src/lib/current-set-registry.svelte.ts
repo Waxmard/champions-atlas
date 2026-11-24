@@ -1,4 +1,5 @@
 import { onMount } from 'svelte';
+import { readCopyCounts, type CopyCount } from './copy-counts.ts';
 import {
   currentSetsChangedEvent,
   readCurrentSets,
@@ -20,21 +21,25 @@ export function currentSetOwnerMatches(): boolean {
 
 export function createCurrentSetRegistry() {
   let sets = $state<CurrentSet[] | null>(null);
+  let counts = $state.raw<CopyCount[]>([]);
   let error = $state('');
 
   function refresh(): CurrentSet[] | null {
     try {
       if (!currentSetOwnerMatches()) {
         sets = null;
+        counts = [];
         error = ownershipError;
         return null;
       }
       const latest = readCurrentSets(localStorage);
       sets = latest;
+      counts = readCopyCounts(localStorage) ?? [];
       error = '';
       return latest;
     } catch (caught) {
       sets = null;
+      counts = [];
       error = caught instanceof Error ? caught.message : String(caught);
       return null;
     }
@@ -57,6 +62,9 @@ export function createCurrentSetRegistry() {
   return {
     get sets() {
       return sets;
+    },
+    get counts() {
+      return counts;
     },
     get error() {
       return error;

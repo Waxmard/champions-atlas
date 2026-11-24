@@ -80,6 +80,11 @@ const seed = async (uid, { teams = 0, sets = 0, tokens = 0 } = {}) => {
       entries: [],
       updatedAt,
     }),
+    setDoc(doc(parent, 'pokemonSetState', 'counts'), {
+      schemaVersion: 1,
+      entries: [{ id: 'pikachu', count: 2, at: 1 }],
+      updatedAt,
+    }),
     setDoc(doc(parent, 'profile', 'settings'), {
       schemaVersion: 1,
       format: 'singles',
@@ -128,6 +133,10 @@ test(
     assert.equal(await exists('users', 'alice'), false);
     assert.equal(
       await exists('users', 'alice', 'pokemonSetState', 'manifest'),
+      false
+    );
+    assert.equal(
+      await exists('users', 'alice', 'pokemonSetState', 'counts'),
       false
     );
     assert.equal(

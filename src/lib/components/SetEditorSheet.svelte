@@ -26,6 +26,7 @@
     SLOT_SUGGESTION_LIMIT,
   } from '#lib/swap-suggestions.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
+  import { closestCopy } from '#lib/vp-cost.js';
   import {
     catalogSuggestions,
     favoriteMembersFor,
@@ -124,9 +125,9 @@
     originalMemberFor(draftMember, originalMembers)
   );
   const inGameMember = $derived(
-    currentSets.sets?.find(
-      (entry) => entry.id === pokemonId(draftMember.pokemon)
-    )?.member
+    currentSets.sets
+      ? closestCopy(currentSets.sets, draftMember)?.member
+      : undefined
   );
   const favoriteEntries = $derived(
     favoriteMembersFor(draftMember, favoriteTeams, teammates)
@@ -286,7 +287,8 @@
     const latestSets = currentSets.refresh();
     if (!latestSets) return;
     const latestMember = latestSets.find(
-      (entry) => entry.id === selectedId
+      (entry) =>
+        canonicalSnapshot($state.snapshot(entry.member)) === displayedSnapshot
     )?.member;
     if (
       pokemonId(draftMember.pokemon) !== selectedId ||

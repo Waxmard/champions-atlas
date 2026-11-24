@@ -28,6 +28,7 @@ export async function deleteUserData(
       docs.map(({ ref }) => ref)
     ),
     doc(parent, 'pokemonSetState', 'manifest'),
+    doc(parent, 'pokemonSetState', 'counts'),
     doc(parent, 'catalogState', 'regulations'),
     doc(parent, 'profile', 'settings'),
     parent,

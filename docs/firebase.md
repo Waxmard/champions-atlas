@@ -219,7 +219,8 @@ reconciliation needs more room, it stops and leaves both versions intact.
 Current sets use a separate registry, not team documents. The device stores the
 working registry under `champions-atlas:current-sets:v1`; the per-account cache
 adds `setsBase` and `setsLocal` to the existing v2 account record. Each entry
-contains a member snapshot keyed by Browse identity. Mawile and Mawile-Mega
+contains a member snapshot keyed by Browse identity; a Pokémon's second to sixth
+copies use `{identity}copy2` through `{identity}copy6`. Mawile and Mawile-Mega
 share an ID, while ordinary Floette and Floette-Eternal use different IDs.
 Each registry supports at most 1,500 sets.
 
@@ -228,19 +229,29 @@ The registry manifest lives at
 `schemaVersion: 1`, sorted unique `setIds`, and `updatedAt:
 serverTimestamp()`. Each listed `users/{uid}/pokemonSets/{id}` document
 contains exactly `{id, member}`, with `id` matching the document ID. Owner rules
-allow reads, valid writes, and deletes to these paths; only account deletion
-deletes. A missing manifest means an empty registry; a new account creates its
-empty manifest.
+allow reads, valid writes, and deletes to these paths. A missing manifest means
+an empty registry; a new account creates its empty manifest.
 Malformed manifests, missing or invalid children, and mismatched IDs stop sync
 without replacing either local working store or either sync baseline.
 
 Sync merges whole entries by ID. Independent species changes are retained; when
-devices explicitly save competing snapshots for the same species, the last
+devices explicitly save competing snapshots for the same copy, the last
 server-accepted save wins. Current-set conflicts do not create recovered teams.
 Transactions stage at most 350 changed set documents and drain any remainder in
 later passes. The separate manifest and collection leave the existing v2 team
 manifest unchanged, so older team-only clients cannot erase the current-set
-index. Current sets have no delete operation; team deletion does not affect them.
+index. Removing a copy on the In-game sets page drops its ID from the manifest
+unless another device edited it since the last sync; the unlisted child
+document stays until account deletion. Team deletion does not affect sets.
+Builds that predate copies cannot read a registry holding a `copyN` ID.
+
+How many copies of each Pokémon the user owns is stored on the device under
+`champions-atlas:copy-counts:v1` and syncs through
+`users/{uid}/pokemonSetState/counts`, which contains exactly
+`schemaVersion: 1`, `entries` (at most 1,500 `{id, count, at}` entries, `count`
+1 to 6), and `updatedAt: serverTimestamp()`. Entries merge by Browse identity,
+keeping the newest `at`. Counts are not partitioned per account, like Unknown
+regulations below.
 
 Account switching validates and caches both local stores, then replaces both
 under the existing owner guard. If the switch fails, the client restores both

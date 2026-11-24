@@ -169,10 +169,10 @@ within that stat's 0–32 bounds. It never changes another stat. If the selected
 stat cannot absorb the full difference, the differing total stays uncommitted
 and the editor reports it when you finish.
 
-Record and reuse one explicit **my in-game set** per Browse identity,
-representing the set currently in your Pokémon Champions box. Recording changes
-only Champion's Atlas, never Pokémon Champions, and does not save the team
-itself. A base Pokémon and its Mega share a slot; ordinary Floette and
+Record and reuse explicit **my in-game sets**, up to six copies per Browse
+identity, representing the sets currently in your Pokémon Champions box.
+Recording changes only Champion's Atlas, never Pokémon Champions, and does not
+save the team itself. A base Pokémon and its Mega share a slot; ordinary Floette and
 Floette-Eternal remain separate. Legacy Garchomp-Mega-Z slots normalize to the
 Garchomp identity when read. When a canonical slot and its legacy Mega-Z
 duplicate both exist, the canonical slot is kept and the duplicate is dropped
@@ -183,13 +183,15 @@ Record individual committed sets from each set's actions or **Record all
 in-game sets** below the team, never from the editor. These secondary
 actions use the Save icon and appear only when a snapshot would change.
 Recording is unavailable while editing and never flushes pending editor input or
-a pending team name. Individual replacements use native
-confirmation. Bulk recording offers one checklist of different existing
-snapshots, initially unchecked. Select one, several, all, or none to replace.
-Unchecked Pokémon keep their latest recorded sets; selecting none still records
-new snapshots. New and identical snapshots do not prompt, and identical
-snapshots do not show a Record action. Canceling preserves every slot, including
-new ones. Validate the entire batch before the choice and write it atomically,
+a pending team name. When a Pokémon already has a different recorded set, one
+pop-up shows the team's set beside every recorded copy and the user chooses
+which copy to replace, or **Record as another copy** while fewer copies are
+recorded than **Copies owned**. The app never picks a copy. Individual
+recording preselects the only copy when no other choice exists; bulk recording
+defaults every Pokémon to **Keep recorded set**, and keeping all still records
+new snapshots. New and identical snapshots do not prompt, and a team set that
+matches any recorded copy does not show a Record action. Canceling preserves
+every slot, including new ones. Validate the entire batch before the choice and write it atomically,
 retaining unrelated snapshots. Reject stale teams, account changes, duplicate
 incoming Browse identities, and conflicting eligible-slot changes during the
 choice without overwriting data.
@@ -199,19 +201,26 @@ deleting a team does not delete them. The app does not auto-seed current sets
 from teams or create snapshot history during normal recording, and it keeps no
 in-game set backups.
 
+The **In-game sets** page, reached from the account menu or the recording
+pop-up, lists every recorded set grouped by Pokémon. Each Pokémon has a
+**Copies owned** stepper (from its recorded copies up to six) and each copy a
+**Remove** button with native confirmation.
+
 The Saved list offers **Record N in-game sets** when a Saved team has a Pokémon
 with no in-game set. It records only those Pokémon and never replaces a recorded
 set. When Saved teams list the same unrecorded Pokémon with different sets, the
 first team in Saved order wins.
 
 Team cards show the expected VP spend to reach the team from the recorded
-in-game sets, labelled **Estimated spend**. A Pokémon with a recorded set whose
+in-game sets, labelled **Estimated spend**, pricing each Pokémon from its
+cheapest recorded copy. A Pokémon with a recorded set whose
 team leaves out its ability, nature, a move, or EVs is priced from the most
 common catalog set for the missing details, and the team's set list says how
 many Pokémon were priced that way. The **VP spend** sort uses listed details
 only, so its order can differ slightly from the totals on cards. The set
 editor footer, full-set dialog, and member menu show the VP needed to change
-that Pokémon's in-game set to the shown set.
+that Pokémon's closest in-game copy to the shown set, and the editor's in-game
+choices come from that closest copy.
 
 When a snapshot exists, its item, ability, nature, and move values appear as
 subtly source-labelled choices in the corresponding editor suggestion surfaces.

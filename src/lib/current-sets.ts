@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalize, pokemonId, type Member } from './catalog.ts';
+import { copyCount, maxCopies, type CopyCount } from './copy-counts.ts';
 import { canonicalMember, updateSetText } from './paste.ts';
 import { memberSetSignature } from './spread-provenance.ts';
 import { canonicalSnapshot } from './team-history.ts';
@@ -14,10 +15,17 @@ export interface CurrentSet {
   member: Member;
 }
 
+export interface CurrentSetConflict {
+  id: string;
+  member: Member;
+  copies: CurrentSet[];
+  addId: string | null;
+}
+
 export interface CurrentSetSavePlan {
   current: CurrentSet[];
   incoming: CurrentSet[];
-  overwritten: CurrentSet[];
+  conflicts: CurrentSetConflict[];
 }
 
 export type CurrentSetChoice =
@@ -46,11 +54,45 @@ export function restoreStorageValue(
   else storage.setItem(key, raw);
 }
 
+const copyIds = (identity: string) => [
+  identity,
+  ...Array.from(
+    { length: maxCopies - 1 },
+    (_, index) => `${identity}copy${index + 2}`
+  ),
+];
+
+const copyIndex = new WeakMap<
+  readonly CurrentSet[],
+  Map<string, CurrentSet[]>
+>();
+
+export function copiesOf(
+  sets: readonly CurrentSet[],
+  pokemon: string
+): readonly CurrentSet[] {
+  let index = copyIndex.get(sets);
+  if (!index) {
+    index = new Map();
+    for (const entry of sets) {
+      const identity = pokemonId(entry.member.pokemon);
+      const copies = index.get(identity);
+      if (copies) copies.push(entry);
+      else index.set(identity, [entry]);
+    }
+    for (const copies of index.values())
+      copies.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    copyIndex.set(sets, index);
+  }
+  return index.get(pokemonId(pokemon)) ?? [];
+}
+
 export function inspectRawCurrentSet(value: unknown): CurrentSetCandidate {
   const result = rawCurrentSetSchema.safeParse(value);
   if (!result.success) throw new Error(readError);
   const { id: originalId, member } = result.data;
-  const id = pokemonId(member.pokemon);
+  const identity = pokemonId(member.pokemon);
+  const id = copyIds(identity).includes(originalId) ? originalId : identity;
   const legacyForm =
     originalId === normalize(member.pokemon) &&
     !/[- ]mega(?:[- ][xy])?$/i.test(member.pokemon);
@@ -125,26 +167,27 @@ function sameSet(a: Member, b: Member) {
   return signature !== null && signature === memberSetSignature(b, true);
 }
 
+function sameMember(a: Member, b: Member) {
+  return canonicalSnapshot(a) === canonicalSnapshot(b) || sameSet(a, b);
+}
+
 export function currentSetsWouldChange(
   sets: CurrentSet[],
   members: Member[]
 ): boolean {
-  return members.some((member) => {
-    const id = pokemonId(member.pokemon);
-    const stored = sets.find((entry) => entry.id === id);
-    const incoming = { id, member };
-    return !(
-      sameEntry(stored, incoming) ||
-      (stored !== undefined && sameSet(stored.member, member))
-    );
-  });
+  return members.some(
+    (member) =>
+      !copiesOf(sets, member.pokemon).some((copy) =>
+        sameMember(copy.member, member)
+      )
+  );
 }
 
 export function unrecordedMembers(
   sets: readonly CurrentSet[],
   teams: readonly { members: readonly Member[] }[]
 ): Member[] {
-  const seen = new Set(sets.map(({ id }) => id));
+  const seen = new Set(sets.map(({ member }) => pokemonId(member.pokemon)));
   const members: Member[] = [];
   for (const team of teams)
     for (const member of team.members) {
@@ -170,7 +213,8 @@ export function readCurrentSets(
 
 export function prepareCurrentSets(
   storage: Pick<Storage, 'getItem'>,
-  members: Member[]
+  members: Member[],
+  counts: readonly CopyCount[] = []
 ): CurrentSetSavePlan {
   const current = readCurrentSets(storage);
   const incoming = members.map((member) => {
@@ -185,74 +229,85 @@ export function prepareCurrentSets(
     incomingIds.add(id);
   }
 
-  const currentById = new Map(current.map((entry) => [entry.id, entry]));
-  const incomingById = new Map(incoming.map((entry) => [entry.id, entry]));
-  const candidate = new Map(currentById);
-  for (const entry of incoming) candidate.set(entry.id, entry);
+  const candidate = new Map(current.map((entry) => [entry.id, entry]));
+  const conflicts: CurrentSetConflict[] = [];
+  for (const entry of incoming) {
+    const copies = copiesOf(current, entry.member.pokemon);
+    if (copies.some((copy) => sameMember(copy.member, entry.member))) continue;
+    const id = copies[0]?.id ?? entry.id;
+    candidate.set(id, { id, member: entry.member });
+    if (copies.length === 0) continue;
+    conflicts.push({
+      id: entry.id,
+      member: entry.member,
+      copies: structuredClone([...copies]),
+      addId:
+        copies.length < copyCount(counts, entry.id)
+          ? (copyIds(entry.id).find(
+              (copyId) => !copies.some((copy) => copy.id === copyId)
+            ) ?? null)
+          : null,
+    });
+  }
   serializeCurrentSets([...candidate.values()]);
-
-  const overwritten = incoming
-    .flatMap(({ id }) => {
-      const existing = currentById.get(id);
-      const next = incomingById.get(id);
-      return existing !== undefined &&
-        next !== undefined &&
-        !sameEntry(existing, next) &&
-        !sameSet(existing.member, next.member)
-        ? [structuredClone(existing)]
-        : [];
-    })
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { current, incoming, overwritten };
+  conflicts.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { current, incoming, conflicts };
 }
 
 export function saveCurrentSets(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   plan: CurrentSetSavePlan,
-  replacementIds: ReadonlySet<string>
+  targets: ReadonlyMap<string, string>
 ): CurrentSet[] {
-  const offeredIds = new Set(plan.overwritten.map(({ id }) => id));
-  for (const id of replacementIds)
-    if (!offeredIds.has(id))
+  const conflictById = new Map(
+    plan.conflicts.map((conflict) => [conflict.id, conflict])
+  );
+  for (const [id, target] of targets) {
+    const conflict = conflictById.get(id);
+    if (
+      !conflict ||
+      (target !== conflict.addId &&
+        !conflict.copies.some((copy) => copy.id === target))
+    )
       throw new Error(
         'Cannot replace a Pokémon set that was not offered for replacement.'
       );
+  }
 
-  const skippedIds = new Set(
-    plan.overwritten
-      .filter(({ id }) => !replacementIds.has(id))
-      .map(({ id }) => id)
-  );
   const latest = readCurrentSets(storage);
-  const latestById = new Map(latest.map((entry) => [entry.id, entry]));
-  const eligible = plan.incoming.filter((entry) => {
-    if (skippedIds.has(entry.id)) return false;
-    const latestEntry = latestById.get(entry.id);
-    return (
-      latestEntry === undefined || !sameSet(latestEntry.member, entry.member)
-    );
-  });
-  if (eligible.length === 0) return latest;
-
-  const currentById = new Map(plan.current.map((entry) => [entry.id, entry]));
-  for (const entry of eligible) {
-    const latestEntry = latestById.get(entry.id);
-    if (
-      !sameEntry(currentById.get(entry.id), latestEntry) &&
-      !sameEntry(latestEntry, entry)
-    )
+  const merged = new Map(latest.map((entry) => [entry.id, entry]));
+  let changed = false;
+  for (const entry of plan.incoming) {
+    const before = copiesOf(plan.current, entry.member.pokemon);
+    const now = copiesOf(latest, entry.member.pokemon);
+    if (now.some((copy) => sameMember(copy.member, entry.member))) continue;
+    const target = before.length ? targets.get(entry.id) : entry.id;
+    if (target === undefined) continue;
+    if (canonicalSnapshot(before) !== canonicalSnapshot(now))
       throw new Error(
         'In-game sets changed while confirming. Try recording again.'
       );
+    merged.set(target, { id: target, member: entry.member });
+    changed = true;
   }
+  if (!changed) return latest;
 
-  const merged = new Map(latestById);
-  for (const entry of eligible) merged.set(entry.id, entry);
   const { serialized, validated } = serializeCurrentSets([...merged.values()]);
   if (currentSetsSnapshot(latest) === currentSetsSnapshot(validated))
     return latest;
   storage.setItem(currentSetsKey, serialized);
   return validated;
+}
+
+export function removeCurrentSet(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  id: string
+): CurrentSet[] {
+  const sets = readCurrentSets(storage);
+  const kept = sets.filter((entry) => entry.id !== id);
+  if (kept.length === sets.length) return sets;
+  storage.setItem(currentSetsKey, serializeCurrentSets(kept).serialized);
+  return kept;
 }
 
 export function reuseCurrentSet(
@@ -319,9 +374,14 @@ export function mergeCurrentSets(
     const remoteEntry = remoteMap.get(id);
     const baseEntry = baseMap.get(id);
     const chosen =
-      localEntry === undefined || sameEntry(localEntry, baseEntry)
-        ? remoteEntry
-        : localEntry;
+      localEntry === undefined
+        ? baseEntry !== undefined &&
+          (remoteEntry === undefined || sameEntry(remoteEntry, baseEntry))
+          ? undefined
+          : remoteEntry
+        : sameEntry(localEntry, baseEntry)
+          ? remoteEntry
+          : localEntry;
     if (chosen !== undefined) merged.push(chosen);
   }
   return validateCurrentSets(merged);
@@ -379,6 +439,7 @@ export function stageCurrentSets(
 ): CurrentSetStage {
   const remoteEntries = validateCurrentSets(remote);
   const desiredEntries = validateCurrentSets(desired);
+  const desiredIds = new Set(desiredEntries.map(({ id }) => id));
   const physical = wireEntries(stored);
   if (
     currentSetsSnapshot(remoteEntries) !==
@@ -395,10 +456,16 @@ export function stageCurrentSets(
   const pending = new Set(pendingIds);
   const completed = desiredEntries.filter(({ id }) => !pending.has(id));
   const completedIds = new Set(completed.map(({ id }) => id));
-  const committed = new Map(remoteEntries.map((entry) => [entry.id, entry]));
+  const committed = new Map(
+    remoteEntries
+      .filter(({ id }) => desiredIds.has(id))
+      .map((entry) => [entry.id, entry])
+  );
   for (const entry of completed) committed.set(entry.id, entry);
   const wireIds = new Map(
-    physical.active.map(({ id, originalId }) => [id, originalId])
+    physical.active
+      .filter(({ id }) => desiredIds.has(id))
+      .map(({ id, originalId }) => [id, originalId])
   );
   for (const id of completedIds) wireIds.set(id, id);
   const setIds = [...wireIds.values()].sort();

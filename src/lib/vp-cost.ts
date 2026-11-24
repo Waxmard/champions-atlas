@@ -1,12 +1,6 @@
 import { resolveBattleForm } from './battle-forms.ts';
-import {
-  isMegaSpecies,
-  normalize,
-  pokemonId,
-  type Member,
-  type Team,
-} from './catalog.ts';
-import type { CurrentSet } from './current-sets.ts';
+import { isMegaSpecies, normalize, type Member, type Team } from './catalog.ts';
+import { copiesOf, type CurrentSet } from './current-sets.ts';
 import {
   CHAMPIONS_STATS,
   natureEffect,
@@ -164,6 +158,29 @@ function estimatedMember(
   return estimate;
 }
 
+export function closestCopy(
+  sets: readonly CurrentSet[],
+  to: Member
+): CurrentSet | undefined {
+  const copies = copiesOf(sets, to.pokemon);
+  if (copies.length < 2) return copies[0];
+  let best = copies[0];
+  let bestVp = setVpCost(best.member, to).vp;
+  for (const copy of copies.slice(1)) {
+    const vp = setVpCost(copy.member, to).vp;
+    if (vp < bestVp) {
+      best = copy;
+      bestVp = vp;
+    }
+  }
+  return best;
+}
+
+export const copyVpCost = (
+  sets: readonly CurrentSet[],
+  to: Member
+): SetVpCost => setVpCost(closestCopy(sets, to)?.member, to);
+
 export function teamVpCost(
   sets: readonly CurrentSet[],
   members: readonly Member[],
@@ -171,10 +188,8 @@ export function teamVpCost(
 ): TeamVpCost {
   let estimated = 0;
   const costs = members.map((member) => {
-    const from = sets.find(
-      (entry) => entry.id === pokemonId(member.pokemon)
-    )?.member;
-    if (!from) return setVpCost(from, member);
+    if (copiesOf(sets, member.pokemon).length === 0)
+      return setVpCost(undefined, member);
     const to = estimatedMember(member, members, catalog);
     if (
       to.ability !== member.ability ||
@@ -183,7 +198,7 @@ export function teamVpCost(
       to.moves.filter(listed).length !== member.moves.filter(listed).length
     )
       estimated++;
-    return setVpCost(from, to);
+    return copyVpCost(sets, to);
   });
   return {
     total: costs.reduce((sum, cost) => sum + cost.vp, 0),
