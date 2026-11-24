@@ -41,7 +41,6 @@
     teams: Team[];
     currentRegulation: string;
     initialField: EditableSetField;
-    initialMoveSlot?: number;
     lockPokemon?: boolean;
     teammates?: Member[];
     originalMembers?: Member[];
@@ -55,7 +54,6 @@
     teams,
     currentRegulation,
     initialField,
-    initialMoveSlot = 0,
     lockPokemon = false,
     teammates = [],
     originalMembers = [],
@@ -68,7 +66,6 @@
   const initialMember = (() => member)();
   const fieldOnOpen = (() => initialField)();
   const initialView = (() => getInitialView(fieldOnOpen))();
-  const initialMoveIndex = (() => initialMoveSlot)();
   const currentSets = createCurrentSetRegistry();
   const fields = (next: Member) => ({
     pokemon: next.pokemon,
@@ -84,7 +81,7 @@
   let form = $state(fields(initialMember));
   let acceptedFields = $state(fields(initialMember));
   let currentView = $state<EditorView>(initialView);
-  let activeMoveSlot = $state(initialMoveIndex);
+  let findingSlot = $state<number | null>(null);
   let replacement = $state<Member | null>(null);
   let pokemonQuery = $state(''),
     itemQuery = $state(''),
@@ -183,7 +180,7 @@
     )
   );
   const movePage = $derived(
-    pageList(moveSuggestions(activeMoveSlot), visibleMoveCount)
+    pageList(moveSuggestions(findingSlot), visibleMoveCount)
   );
   const setSignature = (candidate: Member) =>
     memberSetSignature(candidate) ?? canonicalSnapshot(fields(candidate));
@@ -328,22 +325,22 @@
     form.moves[index] = '';
     if (!commit()) return;
     (document.activeElement as HTMLElement | null)?.blur();
-    selectMoveSlot(index);
+    findMove(null);
   }
   function pickMove(index: number, option: CatalogSuggestion) {
     if (!option.inGame) chooseMove(index, option.value);
     else if (inGameMember)
       chooseInGame({ kind: 'move', index, move: option.value }, inGameMember);
-    if (error || normalize(form.moves[index]) !== normalize(option.value))
-      return;
-    const next = form.moves.findIndex((move) => !move.trim());
-    if (next >= 0) selectMoveSlot(next);
+    if (!error && normalize(form.moves[index]) === normalize(option.value))
+      findMove(null);
   }
-  function selectMoveSlot(index: number) {
-    activeMoveSlot = index;
+  function findMove(index: number | null) {
+    findingSlot = index;
+    moveType = null;
     visibleMoveCount = 10;
+    if (contentElement) contentElement.scrollTop = 0;
   }
-  function moveSuggestions(index: number) {
+  function moveSuggestions(index: number | null) {
     return suggestions.moves.filter(
       (option) =>
         (!moveType || getMoveType(option.value) === moveType) &&
@@ -447,10 +444,7 @@
           'moves',
           'Choose a known move.'
         );
-        if (nextMove === null) {
-          activeMoveSlot = i;
-          return false;
-        }
+        if (nextMove === null) return false;
         form.moves[i] = nextMove;
       }
       const nextNature = matchChoice(
@@ -516,6 +510,7 @@
       return;
     }
     currentView = view;
+    findingSlot = null;
     afterFrame(() => {
       if (contentElement) contentElement.scrollTop = 0;
       editorHeading?.focus({ preventScroll: true });
@@ -528,9 +523,7 @@
         errorField &&
         ['pokemon', 'item', 'ability', 'nature'].includes(errorField)
           ? `#set-${errorField}-input`
-          : errorField === 'moves'
-            ? `#set-move-${activeMoveSlot + 1}`
-            : '';
+          : '';
       const el =
         (sel ? editorElement?.querySelector<HTMLElement>(sel) : null) ??
         editorElement?.querySelector<HTMLElement>(
@@ -588,7 +581,7 @@
         field === 'pokemon'
           ? '#set-' + field + '-input'
           : field === 'moves'
-            ? `#set-move-${activeMoveSlot + 1}`
+            ? '#set-move-1'
             : field === 'spread'
               ? '[data-ev-toggle]'
               : '';
@@ -641,22 +634,24 @@
     {/if}
     {#if currentView === 'moves'}
       <SetEditorMoves
+        pokemon={draftMember.pokemon}
+        {teams}
         moves={form.moves}
-        {activeMoveSlot}
-        moveNames={moveSuggestions(activeMoveSlot).map(({ value }) => value)}
+        finding={findingSlot}
+        moveNames={moveSuggestions(findingSlot).map(({ value }) => value)}
         moveOptions={movePage.visible}
         hasMore={movePage.hasMore}
         onshowmore={() => (visibleMoveCount += 5)}
         {error}
         {errorField}
-        onselect={selectMoveSlot}
+        onfind={findMove}
         onpick={(value) => {
-          const option = moveSuggestions(activeMoveSlot).find(
+          const option = moveSuggestions(findingSlot).find(
             (candidate) => candidate.value === value
           );
-          if (option) pickMove(activeMoveSlot, option);
+          if (option && findingSlot !== null) pickMove(findingSlot, option);
         }}
-        onchoose={(option) => pickMove(activeMoveSlot, option)}
+        onchoose={pickMove}
         onclear={clearMove}
         {moveTypes}
         {moveType}

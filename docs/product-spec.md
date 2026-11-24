@@ -144,14 +144,15 @@ chosen or cleared. Item suggestions include all valid Pokémon Champions items f
 Pokémon, ability suggestions include all legal species abilities, and nature
 suggestions include all 25 standard natures. There is no separate Apply step.
 
-The Moves section shows the four moves as a 2×2 grid of type-coloured tiles.
-Tapping a tile selects it, shown by a stronger fill. A line above the **Find a
-move…** box says what the next pick does: "Replacing Protect" for a filled
-tile, or "Choosing move 3" for an empty one. After a pick, the first empty tile
-is selected; when all four are filled the selection stays. Clearing a tile
-selects it. A row of type icons, listing only types the Pokémon can use, narrows
-the search box and the move list to one type; tapping the icon again or picking
-a move turns the filter off.
+The Moves section opens on the four moves as large 2×2 tiles coloured like the
+move tiles on set cards, followed by suggested swaps. Each swap row names the
+new move and the current move it replaces, and applies in one tap. A swap fills
+the first empty slot; otherwise it replaces the current move that catalog sets
+of this Pokémon running the new move most often leave out. Tapping a tile opens
+the finder for that slot: **Back**, a line saying what is being replaced,
+**Remove**, the **Find a move…** box, a row of type icons (only types the
+Pokémon can use) that narrows the box and the list to one type, and the full
+move list. A pick, **Remove** or **Back** returns to the tiles.
 
 **Done** commits valid pending input. **Cancel** discards pending input and
 restores the set to how it was when the editor opened, undoing changes saved

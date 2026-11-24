@@ -627,7 +627,6 @@
       {teams}
       currentRegulation={current}
       initialField={activeEditField}
-      initialMoveSlot={activeEditMoveSlot}
       teammates={draft.members.filter((_, i) => i !== editIndex)}
       favoriteTeams={favoriteSources}
       onchange={(next) => saveMember(editIndex, next)}

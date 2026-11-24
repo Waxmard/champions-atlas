@@ -63,7 +63,6 @@
   let editing = $state<{
     id: string;
     field: EditableSetField;
-    move: number;
     member: Member;
   } | null>(null);
   let fresh = $state<string | null>(null);
@@ -112,11 +111,10 @@
     }
   }
 
-  function openEditor(copy: CurrentSet, field: EditableSetField, move = 0) {
+  function openEditor(copy: CurrentSet, field: EditableSetField) {
     editing = {
       id: copy.id,
       field: field === 'pokemon' || field === 'set' ? 'item' : field,
-      move,
       member: structuredClone($state.snapshot(copy.member)),
     };
   }
@@ -323,7 +321,7 @@
         {#each group.copies as copy, index (copy.id)}
           <MemberCard
             member={copy.member}
-            onedit={(field, move) => openEditor(copy, field, move)}
+            onedit={(field) => openEditor(copy, field)}
           >
             {#snippet actions()}
               <Button
@@ -395,7 +393,6 @@
         teams={catalogState.catalog.teams}
         currentRegulation={catalogState.catalog.currentRegulation}
         initialField={current.field}
-        initialMoveSlot={current.move}
         lockPokemon
         onchange={(next) => saveCopy(current.id, next)}
         onclose={closeEditor}
