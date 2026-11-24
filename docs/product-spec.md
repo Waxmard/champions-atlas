@@ -498,9 +498,10 @@ failure reports, account deletion, native setup, and signing are described in
 
 ## Pop-up buttons
 
-Every pop-up ends with a footer: buttons right-aligned, the quiet button first
-and one primary button last. No pop-up has an X in its header; the X icon only
-clears a field or removes a chip or row.
+Every pop-up ends with a footer with one primary button at the right edge.
+**Cancel**, where present, sits at the left edge, deliberately away from the
+primary button; a lone **Done** or **Close** sits at the right. No pop-up has
+an X in its header; the X icon only clears a field or removes a chip or row.
 
 - **Done** (primary) closes the pop-up and keeps what it shows. It first
   commits valid pending input; if input is invalid the pop-up stays open and

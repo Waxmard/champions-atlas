@@ -524,14 +524,16 @@
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
-          <Button variant="quiet" onclick={close}>Cancel</Button>
+          <Button variant="quiet" class="me-auto" onclick={close}>Cancel</Button
+          >
           <Button
             variant="primary"
             disabled={!changed || editing || busy || stale}
             onclick={saveTeamPaste}>Save team text</Button
           >
         {:else if panel === 'swaps' && swapsRef?.previewing()}
-          <Button variant="quiet" onclick={close}>Cancel</Button>
+          <Button variant="quiet" class="me-auto" onclick={close}>Cancel</Button
+          >
           <Button
             variant="primary"
             disabled={changed || editing || busy || stale}

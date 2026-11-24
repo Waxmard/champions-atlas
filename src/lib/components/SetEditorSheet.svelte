@@ -766,8 +766,11 @@
       {pending ? 'Unsaved input.' : 'Saved on this device.'}
     </p>
     <div class="flex flex-wrap justify-end gap-2">
-      <Button variant="quiet" onpointerdown={keepFocus} onclick={cancel}
-        >Cancel</Button
+      <Button
+        variant="quiet"
+        class="me-auto"
+        onpointerdown={keepFocus}
+        onclick={cancel}>Cancel</Button
       >
       <Button
         variant="primary"

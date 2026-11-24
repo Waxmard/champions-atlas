@@ -419,7 +419,12 @@
       <footer
         class="flex shrink-0 justify-end gap-2 border-t border-base-300 p-4 sm:p-5"
       >
-        <Button type="button" variant="quiet" onclick={clearPending}>
+        <Button
+          type="button"
+          variant="quiet"
+          class="me-auto"
+          onclick={clearPending}
+        >
           Cancel
         </Button>
         <Button

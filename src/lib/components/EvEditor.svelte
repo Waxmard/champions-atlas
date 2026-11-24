@@ -406,7 +406,9 @@
         {#if rejected && error}
           <p role="alert" class="w-full text-sm text-error-content">{error}</p>
         {/if}
-        <Button variant="quiet" onclick={cancelManual}>Cancel</Button>
+        <Button variant="quiet" class="me-auto" onclick={cancelManual}
+          >Cancel</Button
+        >
         <Button variant="primary" onclick={close}>Done</Button>
       {/snippet}
       <p class="provenance mb-2">{total} / 66</p>
