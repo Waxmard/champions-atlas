@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { normalize, pokemonId, type Member } from './catalog.ts';
-import { copyCount, maxCopies, type CopyCount } from './copy-counts.ts';
 import { canonicalMember, updateSetText } from './paste.ts';
 import { memberSetSignature } from './spread-provenance.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import { memberSchema } from './workbench.ts';
+
+export const maxCopies = 6;
 
 export const currentSetsKey = 'champions-atlas:current-sets:v1';
 
@@ -19,7 +20,6 @@ export interface CurrentSetConflict {
   id: string;
   member: Member;
   copies: CurrentSet[];
-  addId: string | null;
 }
 
 export interface CurrentSetSavePlan {
@@ -213,8 +213,7 @@ export function readCurrentSets(
 
 export function prepareCurrentSets(
   storage: Pick<Storage, 'getItem'>,
-  members: Member[],
-  counts: readonly CopyCount[] = []
+  members: Member[]
 ): CurrentSetSavePlan {
   const current = readCurrentSets(storage);
   const incoming = members.map((member) => {
@@ -241,12 +240,6 @@ export function prepareCurrentSets(
       id: entry.id,
       member: entry.member,
       copies: structuredClone([...copies]),
-      addId:
-        copies.length < copyCount(counts, entry.id)
-          ? (copyIds(entry.id).find(
-              (copyId) => !copies.some((copy) => copy.id === copyId)
-            ) ?? null)
-          : null,
     });
   }
   serializeCurrentSets([...candidate.values()]);
@@ -264,11 +257,7 @@ export function saveCurrentSets(
   );
   for (const [id, target] of targets) {
     const conflict = conflictById.get(id);
-    if (
-      !conflict ||
-      (target !== conflict.addId &&
-        !conflict.copies.some((copy) => copy.id === target))
-    )
+    if (!conflict || !conflict.copies.some((copy) => copy.id === target))
       throw new Error(
         'Cannot replace a Pokémon set that was not offered for replacement.'
       );
@@ -297,6 +286,28 @@ export function saveCurrentSets(
     return latest;
   storage.setItem(currentSetsKey, serialized);
   return validated;
+}
+
+export function singleCopyTargets(
+  plan: CurrentSetSavePlan
+): Map<string, string> {
+  return new Map(
+    plan.conflicts
+      .filter(({ copies }) => copies.length === 1)
+      .map(({ id, copies }) => [id, copies[0].id])
+  );
+}
+
+export function recordSingleCopies(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  members: Member[]
+): { changed: boolean; skipped: number } {
+  const plan = prepareCurrentSets(storage, members);
+  const sets = saveCurrentSets(storage, plan, singleCopyTargets(plan));
+  return {
+    changed: currentSetsSnapshot(plan.current) !== currentSetsSnapshot(sets),
+    skipped: plan.conflicts.filter(({ copies }) => copies.length > 1).length,
+  };
 }
 
 export function removeCurrentSet(

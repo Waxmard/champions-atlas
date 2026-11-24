@@ -34,7 +34,6 @@ import {
   type CurrentSet,
 } from './current-sets.ts';
 import {
-  pushCopyCounts,
   stageCurrentSetsInTransaction,
   watchCurrentSetDocument,
 } from './current-set-sync.ts';
@@ -102,7 +101,6 @@ let uid = '';
 let unsubscribe: Unsubscribe | null = null;
 let unsubscribeSets: Unsubscribe | null = null;
 let unsubscribeRegulations: Unsubscribe | null = null;
-let unsubscribeCounts: Unsubscribe | null = null;
 let unsubscribeProfile: Unsubscribe | null = null;
 let base: SavedTeam[] | null = null;
 let setsBase: CurrentSet[] | null = null;
@@ -175,8 +173,6 @@ function invalidate() {
   unsubscribeSets = null;
   unsubscribeRegulations?.();
   unsubscribeRegulations = null;
-  unsubscribeCounts?.();
-  unsubscribeCounts = null;
   unsubscribeProfile?.();
   unsubscribeProfile = null;
   uid = '';
@@ -509,18 +505,6 @@ export async function syncRegulations(): Promise<void> {
   }
 }
 
-export async function syncCopyCounts(): Promise<void> {
-  if (!db || !uid) return;
-  const generation = session;
-  const id = uid;
-  try {
-    if (await pushCopyCounts(db, id, () => valid(generation, id)))
-      sync.revision++;
-  } catch (error) {
-    if (generation === session) fail(error, 'copy-counts');
-  }
-}
-
 export async function syncProfile(): Promise<void> {
   if (!db || !uid) return;
   const generation = session;
@@ -610,12 +594,6 @@ export function initSync(): void {
         () => valid(generation, user.uid),
         () => void syncRegulations(),
         (error) => generation === session && fail(error, 'regulations-listener')
-      );
-      unsubscribeCounts = watchCurrentSetDocument(
-        doc(firestore, 'users', uid, 'pokemonSetState', 'counts'),
-        () => valid(generation, user.uid),
-        () => void syncCopyCounts(),
-        (error) => generation === session && fail(error, 'copy-counts-listener')
       );
       unsubscribeProfile = watchCurrentSetDocument(
         doc(firestore, 'users', uid, 'profile', 'settings'),

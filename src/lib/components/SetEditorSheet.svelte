@@ -88,8 +88,6 @@
   let pokemonQuery = $state(''),
     itemQuery = $state(''),
     abilityQuery = $state('');
-  let moveQueries = $state(['', '', '', '']);
-  let editingMoveSlot = $state<number | null>(null);
   let visibleItemCount = $state(10);
   let visibleAbilityCount = $state(10);
   let visibleMoveCount = $state(10);
@@ -214,8 +212,6 @@
   }
   function resetQueries() {
     pokemonQuery = itemQuery = abilityQuery = '';
-    moveQueries = ['', '', '', ''];
-    editingMoveSlot = null;
     visibleItemCount =
       visibleAbilityCount =
       visibleMoveCount =
@@ -329,37 +325,13 @@
     if (inGameMember)
       chooseInGame({ kind: 'move', index, move: option.value }, inGameMember);
   }
-  function commitMoveText(pickFirst: boolean): boolean {
-    const index = editingMoveSlot;
-    if (index === null) return true;
-    const text = normalize(moveQueries[index]);
-    const options = text ? moveSuggestions(index) : [];
-    const hit =
-      options.find((option) => normalize(option.value) === text) ??
-      (pickFirst ? options[0] : undefined);
-    if (text && pickFirst && !hit) {
-      showError('moves', 'Choose a known move.');
-      return false;
-    }
-    moveQueries[index] = '';
-    editingMoveSlot = null;
-    visibleMoveCount = 10;
-    clearError();
-    if (!hit) return true;
-    pickMove(index, hit);
-    return !error;
-  }
-  function selectMoveSlot(index: number, edit: boolean) {
-    if (edit && editingMoveSlot === index) return;
-    if (!commitMoveText(false)) return focusError();
+  function selectMoveSlot(index: number) {
     activeMoveSlot = index;
-    editingMoveSlot = edit ? index : null;
     visibleMoveCount = 10;
   }
   function moveSuggestions(index: number) {
     return suggestions.moves.filter(
       (option) =>
-        norm(option.value, moveQueries[index]) &&
         !form.moves.some(
           (move, otherIndex) =>
             otherIndex !== index &&
@@ -380,7 +352,6 @@
   }
   export function flush(): boolean {
     evEditor?.flush();
-    if (!commitMoveText(false)) return false;
     return commit();
   }
   export const view = () => currentView;
@@ -657,25 +628,21 @@
       <SetEditorMoves
         moves={form.moves}
         {activeMoveSlot}
-        {editingMoveSlot}
-        query={editingMoveSlot === null ? '' : moveQueries[editingMoveSlot]}
+        moveNames={moveSuggestions(activeMoveSlot).map(({ value }) => value)}
         moveOptions={movePage.visible}
         hasMore={movePage.hasMore}
         onshowmore={() => (visibleMoveCount += 5)}
         {error}
         {errorField}
-        onselect={(index) => selectMoveSlot(index, false)}
-        onedit={(index) => selectMoveSlot(index, true)}
-        onchange={(value) => {
-          moveQueries[activeMoveSlot] = value;
-          visibleMoveCount = 10;
-          clearError();
+        onselect={selectMoveSlot}
+        onpick={(value) => {
+          const option = moveSuggestions(activeMoveSlot).find(
+            (candidate) => candidate.value === value
+          );
+          if (option) pickMove(activeMoveSlot, option);
         }}
         onchoose={(option) => pickMove(activeMoveSlot, option)}
         onclear={clearMove}
-        oncommit={(pickFirst) => {
-          if (!closing && !commitMoveText(pickFirst)) focusError();
-        }}
       />
     {:else if currentView === 'details'}
       <SetEditorDetails

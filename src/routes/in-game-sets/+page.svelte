@@ -3,7 +3,6 @@
   import { tick } from 'svelte';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Minus from '@lucide/svelte/icons/minus';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import MemberCard, {
@@ -16,7 +15,6 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { browsePokemon, pokemonId, type Member } from '#lib/catalog.js';
   import { catalogState, ladderFor } from '#lib/catalog-runtime.svelte.js';
-  import { copyCount, maxCopies, setCopyCount } from '#lib/copy-counts.js';
   import {
     createCurrentSetRegistry,
     currentSetOwnerMatches,
@@ -24,6 +22,7 @@
   import {
     addCurrentSet,
     currentSetsChangedEvent,
+    maxCopies,
     removeCurrentSet,
     updateCurrentSet,
     type CurrentSet,
@@ -32,7 +31,7 @@
   import { dialogOut } from '#lib/motion.js';
   import { notify } from '#lib/notifications.js';
   import { commonSet } from '#lib/swap-suggestions.js';
-  import { pushNow, syncCopyCounts } from '#lib/sync.svelte.js';
+  import { pushNow } from '#lib/sync.svelte.js';
 
   interface Group {
     id: string;
@@ -66,11 +65,7 @@
     move: number;
     member: Member;
   } | null>(null);
-  let fresh = $state<{
-    id: string;
-    group: string;
-    count: number | null;
-  } | null>(null);
+  let fresh = $state<string | null>(null);
   let editorRef = $state<{
     focusInitialSection: () => void;
     flush: () => boolean;
@@ -87,17 +82,6 @@
   const options = $derived(
     groups.filter((group) => !picked.includes(group.id)).map(({ name }) => name)
   );
-
-  function changeCount(group: Group, next: number): void {
-    try {
-      setCopyCount(localStorage, group.id, next);
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
-      void syncCopyCounts();
-      message = '';
-    } catch {
-      message = 'Copies owned could not be saved on this device.';
-    }
-  }
 
   function remove(group: Group, copy: CurrentSet): void {
     if (!currentSetOwnerMatches()) {
@@ -140,7 +124,7 @@
       void pushNow();
       window.dispatchEvent(new Event(currentSetsChangedEvent));
       message = '';
-      if (fresh?.id === id) fresh = null;
+      if (fresh === id) fresh = null;
       return true;
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
@@ -165,16 +149,10 @@
       structuredClone($state.snapshot(group.copies[0].member));
     try {
       const entry = addCurrentSet(localStorage, seed);
-      const before = copyCount(registry.counts, group.id);
-      const raised = group.copies.length + 1 > before;
-      if (raised) {
-        setCopyCount(localStorage, group.id, group.copies.length + 1);
-        void syncCopyCounts();
-      }
       void pushNow();
       window.dispatchEvent(new Event(currentSetsChangedEvent));
       message = '';
-      fresh = { id: entry.id, group: group.id, count: raised ? before : null };
+      fresh = entry.id;
       openEditor(entry, 'item');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
@@ -197,11 +175,7 @@
   function discard(): void {
     if (!fresh) return;
     try {
-      removeCurrentSet(localStorage, fresh.id);
-      if (fresh.count !== null) {
-        setCopyCount(localStorage, fresh.group, fresh.count);
-        void syncCopyCounts();
-      }
+      removeCurrentSet(localStorage, fresh);
       void pushNow();
       window.dispatchEvent(new Event(currentSetsChangedEvent));
       notify('Discarded the new in-game set.');
@@ -235,8 +209,7 @@
       class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
     >
       Sets recorded from your Pokémon Champions box. VP estimates use the
-      closest copy. Copies owned is how many of a Pokémon you keep; recording
-      offers another copy until that many are recorded.
+      closest copy. Add another copy of a Pokémon with +.
     </p>
   </header>
 
@@ -290,10 +263,6 @@
   {/if}
 
   {#each visible as group (group.id)}
-    {@const owned = Math.max(
-      copyCount(registry.counts, group.id),
-      group.copies.length
-    )}
     <section aria-label={`${group.name} in-game sets`} class="mt-8">
       <div
         class="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-2"
@@ -302,19 +271,6 @@
           <SpeciesLabel pokemon={group.name} />
         </h2>
         <div class="flex items-center gap-1">
-          <span class="term mr-1">Copies owned</span>
-          <Button
-            variant="quiet"
-            size="icon-compact"
-            aria-label={`Fewer ${group.name} copies`}
-            disabled={owned <= group.copies.length}
-            onclick={() => changeCount(group, owned - 1)}
-          >
-            <Minus class="size-4" aria-hidden="true" />
-          </Button>
-          <output class="min-w-6 text-center font-semibold tabular-nums"
-            >{owned}</output
-          >
           <Button
             variant="quiet"
             size="icon-compact"
@@ -361,7 +317,7 @@
     aria-label={`Edit in-game ${current.member.pokemon} set`}
     class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
   >
-    {#if siblings.length > 1 || fresh?.id === current.id}
+    {#if siblings.length > 1 || fresh === current.id}
       <div
         class="flex shrink-0 items-center gap-2 border-b border-base-300 px-5 py-2 sm:px-6"
       >
@@ -390,7 +346,7 @@
             </Button>
           </nav>
         {/if}
-        {#if fresh?.id === current.id}
+        {#if fresh === current.id}
           <Button variant="quiet" class="ms-auto" onclick={discard}>
             Discard new set
           </Button>

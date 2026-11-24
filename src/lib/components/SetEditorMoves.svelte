@@ -1,7 +1,6 @@
 <script lang="ts">
-  import Pencil from '@lucide/svelte/icons/pencil';
   import X from '@lucide/svelte/icons/x';
-  import { flushSync } from 'svelte';
+  import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import TypeMark from '#lib/components/TypeMark.svelte';
@@ -12,39 +11,48 @@
   let {
     moves,
     activeMoveSlot,
-    editingMoveSlot,
-    query,
+    moveNames,
     moveOptions,
     hasMore = false,
     onshowmore,
     error,
     errorField,
     onselect,
-    onedit,
-    onchange,
+    onpick,
     onchoose,
     onclear,
-    oncommit,
   }: {
     moves: string[];
     activeMoveSlot: number;
-    editingMoveSlot: number | null;
-    query: string;
+    moveNames: string[];
     moveOptions: CatalogSuggestion[];
     hasMore?: boolean;
     onshowmore?: () => void;
     error: string;
     errorField: EditableSetField | null;
     onselect: (index: number) => void;
-    onedit: (index: number) => void;
-    onchange: (value: string) => void;
+    onpick: (value: string) => void;
     onchoose: (option: CatalogSuggestion) => void;
     onclear: (index: number) => void;
-    oncommit: (pickFirst: boolean) => void;
   } = $props();
 </script>
 
 <section aria-label="Moves" class="enter-fade grid gap-4">
+  <PokemonPicker
+    options={moveNames}
+    onselect={onpick}
+    label={`Find a move for slot ${activeMoveSlot + 1}`}
+    placeholder="Find a move…"
+    empty="No matching moves."
+    portal={false}
+  >
+    {#snippet row(move)}
+      <span class="flex min-w-0 items-center gap-2">
+        <TypeMark type={getMoveType(move)} size="md" />
+        <span class="truncate">{move}</span>
+      </span>
+    {/snippet}
+  </PokemonPicker>
   <div class="grid gap-2 sm:grid-cols-2">
     {#each moves as move, index (index)}
       {@const type = getMoveType(move)}
@@ -60,49 +68,15 @@
         >
           <TypeMark {type} size="md" />
         </span>
-        {#if editingMoveSlot === index}
-          <input
-            id={`set-move-${index + 1}`}
-            aria-label={`Move ${index + 1}`}
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            enterkeyhint="done"
-            class="grow bg-transparent text-sm focus:outline-none"
-            placeholder={move || `Move ${index + 1}`}
-            value={query}
-            oninput={(event) => onchange(event.currentTarget.value)}
-            onblur={() => oncommit(false)}
-            onkeydown={(event) => {
-              if (event.key === 'Enter' && !event.isComposing) {
-                event.preventDefault();
-                oncommit(true);
-              }
-            }}
-          />
-        {:else}
-          <button
-            type="button"
-            id={`set-move-${index + 1}`}
-            class="min-h-11 min-w-0 grow truncate text-start text-sm {move
-              ? ''
-              : 'text-base-content/60'}"
-            aria-pressed={index === activeMoveSlot}
-            aria-label={`Select move ${index + 1}${move ? `: ${move}` : ''}`}
-            onclick={() => onselect(index)}
-            >{move || `Move ${index + 1}`}</button
-          >
-        {/if}
-        <Button
-          variant="quiet"
-          size="icon-compact"
-          aria-label={`Type move ${index + 1}`}
-          onpointerdown={(event) => event.preventDefault()}
-          onclick={() => {
-            onedit(index);
-            flushSync();
-            document.getElementById(`set-move-${index + 1}`)?.focus();
-          }}><Pencil class="size-4" /></Button
+        <button
+          type="button"
+          id={`set-move-${index + 1}`}
+          class="min-h-11 min-w-0 grow truncate text-start text-sm {move
+            ? ''
+            : 'text-base-content/60'}"
+          aria-pressed={index === activeMoveSlot}
+          aria-label={`Select move ${index + 1}${move ? `: ${move}` : ''}`}
+          onclick={() => onselect(index)}>{move || `Move ${index + 1}`}</button
         >
         <Button
           variant="quiet"

@@ -29,6 +29,7 @@
     refreshCatalogNow,
   } from '#lib/catalog-runtime.svelte.js';
   import { initSync, pushNow, signOut, sync } from '#lib/sync.svelte.js';
+  import { autoRecordTeam } from '#lib/current-set-registry.svelte.js';
   import { migrateStoredData } from '#lib/storage-migration.js';
   import {
     applyGameResults,
@@ -469,6 +470,11 @@
         if (applyGameResults(localStorage, results)) {
           sync.revision++;
           void pushNow();
+          for (const { teamId, wins, losses } of results) {
+            const team =
+              wins || losses ? liveSavedTeam(localStorage, teamId) : null;
+            if (team) autoRecordTeam(team.members);
+          }
         }
         await AtlasNative.acknowledgeResults({ results });
       }

@@ -1,11 +1,13 @@
 import { onMount } from 'svelte';
-import { readCopyCounts, type CopyCount } from './copy-counts.ts';
+import type { Member } from './catalog.ts';
 import {
   currentSetsChangedEvent,
   readCurrentSets,
+  recordSingleCopies,
   type CurrentSet,
 } from './current-sets.ts';
-import { sync } from './sync.svelte';
+import { notify } from './notifications.ts';
+import { pushNow, sync } from './sync.svelte';
 
 const ownerKey = 'champions-atlas:sync-owner:v2';
 const ownershipError = 'Sync account changed. Reopen the team to continue.';
@@ -19,27 +21,44 @@ export function currentSetOwnerMatches(): boolean {
   return !!projectId && owner === `${projectId}:${user.uid}`;
 }
 
+export function autoRecordTeam(members: Member[]): void {
+  try {
+    if (!currentSetOwnerMatches()) return;
+    const { changed, skipped } = recordSingleCopies(localStorage, members);
+    if (changed) {
+      void pushNow();
+      window.dispatchEvent(new Event(currentSetsChangedEvent));
+    }
+    if (skipped)
+      notify(
+        `${skipped} Pokémon ${skipped === 1 ? 'has' : 'have'} several in-game sets. Open the team and record to choose which to replace.`
+      );
+    else if (changed)
+      notify("Recorded this team's in-game sets on this device.");
+  } catch (error) {
+    notify(
+      `Could not record in-game sets. ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+}
+
 export function createCurrentSetRegistry() {
   let sets = $state<CurrentSet[] | null>(null);
-  let counts = $state.raw<CopyCount[]>([]);
   let error = $state('');
 
   function refresh(): CurrentSet[] | null {
     try {
       if (!currentSetOwnerMatches()) {
         sets = null;
-        counts = [];
         error = ownershipError;
         return null;
       }
       const latest = readCurrentSets(localStorage);
       sets = latest;
-      counts = readCopyCounts(localStorage) ?? [];
       error = '';
       return latest;
     } catch (caught) {
       sets = null;
-      counts = [];
       error = caught instanceof Error ? caught.message : String(caught);
       return null;
     }
@@ -62,9 +81,6 @@ export function createCurrentSetRegistry() {
   return {
     get sets() {
       return sets;
-    },
-    get counts() {
-      return counts;
     },
     get error() {
       return error;

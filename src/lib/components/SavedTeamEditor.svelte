@@ -7,7 +7,6 @@
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import MemberCurrentSetControls from '#lib/components/MemberCurrentSetControls.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
   import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
@@ -72,6 +71,7 @@
       flush: () => boolean;
       requestClose: () => boolean;
     }>(),
+    actionsRef = $state<{ recordSets: () => void }>(),
     appliedRevision = 0;
   const teams = $derived(catalogState.catalog.teams);
   const current = $derived(catalogState.catalog.currentRegulation);
@@ -210,12 +210,16 @@
       return false;
     }
   }
-  const changeRecord = (key: 'wins' | 'losses', step: number) =>
-    persistChange((team) => {
+  const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
+  function changeRecord(key: 'wins' | 'losses', step: number) {
+    const saved = persistChange((team) => {
       const record = team.record ?? { wins: 0, losses: 0 };
       const count = Math.min(9999, Math.max(0, record[key] + step));
       return { ...team, record: { ...record, [key]: count } };
     });
+    if (step > 0 && saved) recordSoon();
+    return saved;
+  }
   const resetRecord = () =>
     persistChange((team) => ({ ...team, record: { wins: 0, losses: 0 } }));
   const toggleFavorite = () =>
@@ -231,6 +235,7 @@
       errorMessage = '';
       void pushNow();
       onchange();
+      if (draft.current) recordSoon();
     } catch (error) {
       errorMessage =
         error instanceof collections.SavedTeamError
@@ -382,7 +387,6 @@
       </p>{/if}
     {#if !storageError && draft}
       {@const heading = collections.savedTeamHeading(draft)}
-      {@const recordTeam = draft}
       <div class="flex min-w-0 items-start gap-1">
         <div class="min-w-0 flex-1">
           <h1
@@ -444,18 +448,9 @@
           disabled={changed || editing || busy || stale}
           onstep={changeRecord}
           onreset={resetRecord}
-        >
-          {#snippet reminder()}
-            <CurrentSetSaveButton
-              teamId={recordTeam.id}
-              {baseline}
-              members={recordTeam.members}
-              disabled={changed || editing || busy || stale}
-              reminder
-            />
-          {/snippet}
-        </RecordPanel>
+        />
         <SavedTeamActions
+          bind:this={actionsRef}
           teamId={draft.id}
           name={draft.name}
           {baseline}

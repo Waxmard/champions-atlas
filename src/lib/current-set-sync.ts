@@ -1,7 +1,6 @@
 import {
   doc,
   onSnapshot,
-  runTransaction,
   serverTimestamp,
   Timestamp,
   type DocumentReference,
@@ -9,12 +8,6 @@ import {
   type Firestore,
   type Transaction,
 } from 'firebase/firestore';
-import {
-  mergeCopyCounts,
-  parseCopyCounts,
-  readCopyCounts,
-  writeCopyCounts,
-} from './copy-counts.ts';
 import {
   inspectRawCurrentSet,
   mergeCurrentSets,
@@ -320,32 +313,4 @@ export async function stageCurrentSetsInTransaction(
     );
   }
   return stage;
-}
-
-export async function pushCopyCounts(
-  firestore: Firestore,
-  uid: string,
-  guard: () => boolean
-): Promise<boolean> {
-  const ref = doc(firestore, 'users', uid, 'pokemonSetState', 'counts');
-  const merged = await runTransaction(firestore, async (transaction) => {
-    const snapshot = await transaction.get(ref);
-    const remote = snapshot.exists()
-      ? parseCopyCounts(snapshot.data().entries)
-      : [];
-    const next = mergeCopyCounts(readCopyCounts(localStorage) ?? [], remote);
-    if (canonicalSnapshot(next) !== canonicalSnapshot(remote))
-      transaction.set(ref, {
-        schemaVersion: 1,
-        entries: next,
-        updatedAt: serverTimestamp(),
-      });
-    return next;
-  });
-  const local = readCopyCounts(localStorage);
-  if (!guard() || !local) return false;
-  const next = mergeCopyCounts(local, merged);
-  if (canonicalSnapshot(next) === canonicalSnapshot(local)) return false;
-  writeCopyCounts(localStorage, next);
-  return true;
 }

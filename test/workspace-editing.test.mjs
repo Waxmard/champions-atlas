@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pokemonId } from '../src/lib/catalog.ts';
 import {
+  addCurrentSet,
   currentSetsKey,
   currentSetsSnapshot,
   mergeCurrentSets,
@@ -821,39 +822,18 @@ test('current-set saves ignore move order and Maushold form without a full sprea
   );
 });
 
-test('a declared second copy is offered and recorded without touching the first', () => {
+test('a second recorded copy is offered for replacement and the first stays untouched', () => {
   const a = member('Incineroar', { item: 'A' });
   const b = member('Incineroar', { item: 'B' });
   const c = member('Incineroar', { item: 'C' });
-  const counts = [{ id: 'incineroar', count: 2, at: 1 }];
   const store = memoryStorage(serialized(a));
+  addCurrentSet(store.storage, b);
 
-  let plan = prepareCurrentSets(store.storage, [b]);
-  assert.equal(plan.conflicts.length, 1);
-  assert.deepEqual(
-    plan.conflicts[0].copies.map(({ id }) => id),
-    ['incineroar']
-  );
-  assert.equal(plan.conflicts[0].addId, null);
-
-  plan = prepareCurrentSets(store.storage, [b], counts);
-  assert.equal(plan.conflicts[0].addId, 'incineroarcopy2');
-  let sets = saveCurrentSets(
-    store.storage,
-    plan,
-    new Map([['incineroar', 'incineroarcopy2']])
-  );
-  assert.deepEqual(sets, [
-    { id: 'incineroar', member: a },
-    { id: 'incineroarcopy2', member: b },
-  ]);
-
-  plan = prepareCurrentSets(store.storage, [c], counts);
+  const plan = prepareCurrentSets(store.storage, [c]);
   assert.deepEqual(
     plan.conflicts[0].copies.map(({ id }) => id),
     ['incineroar', 'incineroarcopy2']
   );
-  assert.equal(plan.conflicts[0].addId, null);
   assert.throws(
     () =>
       saveCurrentSets(
@@ -866,7 +846,7 @@ test('a declared second copy is offered and recorded without touching the first'
         'Cannot replace a Pokémon set that was not offered for replacement.',
     }
   );
-  sets = saveCurrentSets(
+  const sets = saveCurrentSets(
     store.storage,
     plan,
     new Map([['incineroar', 'incineroarcopy2']])

@@ -21,6 +21,7 @@
   import { matchesTeam, type MemberFilter } from '#lib/catalog.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
+    autoRecordTeam,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
@@ -409,7 +410,10 @@
 
   const toggleCurrent = (entry: SavedTeam) =>
     setCurrent &&
-    updateFlag(() => setCurrent(localStorage, entry.id, !entry.current));
+    updateFlag(() => {
+      setCurrent(localStorage, entry.id, !entry.current);
+      if (!entry.current) autoRecordTeam(entry.members);
+    });
 
   async function remove(entry: SavedTeam) {
     if (pendingId) return;

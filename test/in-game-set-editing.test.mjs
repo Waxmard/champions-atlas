@@ -4,6 +4,7 @@ import {
   addCurrentSet,
   currentSetsKey,
   readCurrentSets,
+  recordSingleCopies,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -91,6 +92,41 @@ test('updateCurrentSet rejects unknown ids and other Pokémon without writing', 
     );
   }
   assert.equal(storage.writes, 0);
+});
+
+test('recordSingleCopies writes new and single-copy Pokémon and leaves several-copy Pokémon alone', () => {
+  const storage = memoryStorage([
+    { id: 'weavile', member: set('Weavile') },
+    { id: 'incineroar', member: set('Incineroar') },
+    {
+      id: 'incineroarcopy2',
+      member: set('Incineroar', { item: 'Sitrus Berry' }),
+    },
+  ]);
+  const members = [
+    set('Weavile', { item: 'Focus Sash' }),
+    set('Incineroar', { item: 'Safety Goggles' }),
+    set('Ditto'),
+  ];
+  assert.deepEqual(recordSingleCopies(storage, members), {
+    changed: true,
+    skipped: 1,
+  });
+  assert.deepEqual(
+    storage.entries.map(({ id, member }) => [id, member.item]),
+    [
+      ['weavile', 'Focus Sash'],
+      ['incineroar', 'Leftovers'],
+      ['incineroarcopy2', 'Sitrus Berry'],
+      ['ditto', 'Leftovers'],
+    ]
+  );
+  const writes = storage.writes;
+  assert.deepEqual(recordSingleCopies(storage, members), {
+    changed: false,
+    skipped: 1,
+  });
+  assert.equal(storage.writes, writes);
 });
 
 test('commonSet returns the shared catalog set, or null without one', () => {

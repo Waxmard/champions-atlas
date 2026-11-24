@@ -44,6 +44,10 @@
     disabled || dirty || pending || movedId === teamId
   );
   const action = 'gap-1 px-2';
+  let recorder = $state<{
+    save: (event?: MouseEvent, quiet?: boolean) => void;
+  }>();
+  export const recordSets = () => recorder?.save(undefined, true);
   $effect(() => {
     if (!edited && errorMessage === WISHLIST_EDITED_ERROR) errorMessage = '';
   });
@@ -107,7 +111,13 @@
     <Trash2 class="size-4" aria-hidden="true" />
     <span>Delete</span>
   </Button>
-  <CurrentSetSaveButton {teamId} {baseline} {members} {disabled} />
+  <CurrentSetSaveButton
+    bind:this={recorder}
+    {teamId}
+    {baseline}
+    {members}
+    {disabled}
+  />
   <p
     role="alert"
     class="order-last basis-full px-2 text-sm {errorMessage
