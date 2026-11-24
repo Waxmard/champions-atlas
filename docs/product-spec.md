@@ -138,11 +138,13 @@ without opening the app. Results logged this way join the record, and record
 the team's in-game sets, the next time the app is opened.
 
 Completed valid text saves on blur or Enter. Selections, clears, and suggestions
-save immediately and close the keyboard; invalid interim EV allocations remain
-uncommitted, and other editor text fields keep focus until a valid option is
-chosen or cleared. Item suggestions include all valid Pokémon Champions items for the
-Pokémon, ability suggestions include all legal species abilities, and nature
-suggestions include all 25 standard natures. There is no separate Apply step.
+save immediately and close the keyboard, and other editor text fields keep focus
+until a valid option is chosen or cleared. In **Adjust EVs manually**, changes
+apply on **Done**, which stays open and says why when a changed spread does not
+total 66; **Cancel** leaves the spread as it was. Item suggestions include all
+valid Pokémon Champions items for the Pokémon, ability suggestions include all
+legal species abilities, and nature suggestions include all 25 standard
+natures. There is no separate Apply step.
 
 The Moves section opens on the four moves as large 2×2 tiles coloured like the
 move tiles on set cards, followed by four suggested swaps and **Show 5 more**.
@@ -286,8 +288,8 @@ team that was open when you left Saved, if it is still in Saved; from inside
 Saved, or after returning to the Saved list, it opens the list.
 
 A rightward swipe from the left screen edge follows the screen's Back link, a
-downward swipe inside a dialog closes it as Escape does (the set editor cancels
-its edits), and dragging a Wishlist or Saved row left past half its width asks
+downward swipe inside a dialog closes it as Escape does (the set editor keeps
+its edits unless a swap is waiting), and dragging a Wishlist or Saved row left past half its width asks
 to remove or delete it, while dragging a Wishlist row right saves the team and
 opens it in Saved. On Browse, dragging a card right adds it to the Wishlist and
 dragging a wishlisted card left removes it without asking, as its Wishlist
@@ -493,6 +495,29 @@ connected. A first sign-in may require connectivity. **Copy sync log** in
 troubleshooting. Deleting the account leaves saved data on the device. Sync
 failure reports, account deletion, native setup, and signing are described in
 [iOS installation and Firebase sync](firebase.md).
+
+## Pop-up buttons
+
+Every pop-up ends with a footer: buttons right-aligned, the quiet button first
+and one primary button last. No pop-up has an X in its header; the X icon only
+clears a field or removes a chip or row.
+
+- **Done** (primary) closes the pop-up and keeps what it shows. It first
+  commits valid pending input; if input is invalid the pop-up stays open and
+  says why.
+- **Cancel** (quiet) appears only where the pop-up can put everything back, and
+  closes it with nothing changed: the set editor, **Adjust EVs manually**, and
+  any pop-up whose primary button is a named action.
+- A named action (primary) replaces Done when nothing happens until it is
+  pressed: **Apply swap**, **Save team text**, **Record set**.
+- **Close** (quiet) is the only button on a pop-up with nothing to change:
+  help, a full set, published paste text.
+- **Back** (quiet) sits at the top of a view inside a pop-up and returns to the
+  previous view without closing.
+- Swiping down, tapping outside, and Escape do what Done does. Where the
+  primary button is a named action they do what Cancel does.
+- Destructive actions use the red quiet style and confirm with the system
+  prompt.
 
 ## Future scope
 

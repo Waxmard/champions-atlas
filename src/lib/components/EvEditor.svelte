@@ -35,6 +35,7 @@
     originalMember,
     inGameMember,
     favoriteMembers = [],
+    error = '',
     onspreadchange,
     onnaturechange,
     oningame,
@@ -47,7 +48,8 @@
     originalMember?: Member;
     inGameMember?: Member;
     favoriteMembers?: Member[];
-    onspreadchange: (spread: string, nature?: string | null) => void;
+    error?: string;
+    onspreadchange: (spread: string, nature?: string | null) => boolean;
     onnaturechange: (nature: string) => void;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
   } = $props();
@@ -201,23 +203,32 @@
   const effect = $derived(natureEffect(nature));
 
   const clampEv = (value: number) => Math.max(0, Math.min(32, value || 0));
-  function update(stat: (typeof CHAMPIONS_STATS)[number], value: number) {
-    const next = { ...values, [stat]: clampEv(value) };
-    draft = null;
-    onspreadchange(formatChampionsSpread(next));
-  }
+  let rejected = $state(false);
   function setStat(stat: (typeof CHAMPIONS_STATS)[number], value: number) {
     draft = { ...values, [stat]: clampEv(value) };
+    rejected = false;
   }
-  function commitDraft() {
-    if (!draft) return;
-    const next = formatChampionsSpread(draft);
+  let openedSpread = '';
+  function openManual() {
+    openedSpread = spread;
+    manualOpen = true;
+  }
+  function cancelManual() {
     draft = null;
-    onspreadchange(next);
+    rejected = false;
+    onspreadchange(openedSpread);
+    manualOpen = false;
+  }
+  function finishManual() {
+    if (draft && !onspreadchange(formatChampionsSpread(draft))) {
+      rejected = true;
+      return;
+    }
+    draft = null;
+    manualOpen = false;
   }
   export function flush(): void {
     if (natureDraft !== null) commitNature(false);
-    commitDraft();
   }
   function setFromPointer(
     event: PointerEvent,
@@ -256,9 +267,8 @@
   }
   function finishPointer(event: PointerEvent) {
     const input = event.currentTarget as HTMLInputElement;
-    if (!input.hasPointerCapture(event.pointerId)) return;
-    commitDraft();
-    input.releasePointerCapture(event.pointerId);
+    if (input.hasPointerCapture(event.pointerId))
+      input.releasePointerCapture(event.pointerId);
   }
 </script>
 
@@ -388,10 +398,17 @@
     class="-ms-3"
     aria-haspopup="dialog"
     data-ev-toggle
-    onclick={() => (manualOpen = true)}>Adjust EVs manually</Button
+    onclick={openManual}>Adjust EVs manually</Button
   >
   {#if manualOpen}
-    <Modal title="Adjust EVs manually" onclose={() => (manualOpen = false)}>
+    <Modal title="Adjust EVs manually" onclose={finishManual}>
+      {#snippet actions(close)}
+        {#if rejected && error}
+          <p role="alert" class="w-full text-sm text-error-content">{error}</p>
+        {/if}
+        <Button variant="quiet" onclick={cancelManual}>Cancel</Button>
+        <Button variant="primary" onclick={close}>Done</Button>
+      {/snippet}
       <p class="provenance mb-2">{total} / 66</p>
       <div
         class="grid divide-y phone-landscape:grid-cols-2 phone-landscape:gap-x-6 phone-landscape:divide-y-0"
@@ -427,7 +444,7 @@
                   variant="quiet"
                   class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
                   disabled={values[stat] === 0}
-                  onclick={() => update(stat, 0)}
+                  onclick={() => setStat(stat, 0)}
                 >
                   0
                 </Button>
@@ -435,7 +452,7 @@
                   variant="quiet"
                   class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
                   disabled={values[stat] === 32}
-                  onclick={() => update(stat, 32)}
+                  onclick={() => setStat(stat, 32)}
                 >
                   32
                 </Button>
@@ -449,7 +466,7 @@
                     : delta > 0
                       ? `Add ${delta} EVs to ${stat}`
                       : `Remove ${-delta} EVs from ${stat}`}
-                  onclick={() => update(stat, target)}
+                  onclick={() => setStat(stat, target)}
                 >
                   {delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'Fill'}
                 </Button>
@@ -467,8 +484,6 @@
                 style:--ev-progress={currentVal / 32}
                 oninput={(event) =>
                   setStat(stat, event.currentTarget.valueAsNumber)}
-                onchange={commitDraft}
-                onblur={commitDraft}
                 onpointerdown={(event) => startPointer(event, stat)}
                 onpointermove={(event) => movePointer(event, stat)}
                 onpointerup={finishPointer}
@@ -481,12 +496,9 @@
                 min="0"
                 max="32"
                 value={values[stat]}
-                data-ev-stat={stat}
                 class="input min-h-11 w-14 px-1 text-center font-mono text-xs font-semibold input-sm"
                 oninput={(event) =>
                   setStat(stat, event.currentTarget.valueAsNumber)}
-                onchange={commitDraft}
-                onblur={commitDraft}
               />
             </div>
           </div>

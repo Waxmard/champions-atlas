@@ -70,7 +70,7 @@
   let editorRef = $state<{
     focusInitialSection: () => void;
     flush: () => boolean;
-    requestClose: () => boolean;
+    dismiss: () => void;
     view: () => 'pokemon' | 'details' | 'moves' | 'spread';
   }>();
   const siblings = $derived(
@@ -215,7 +215,7 @@
   }
   const handleDialogCancel = (e: Event) => (
     e.preventDefault(),
-    (editorRef?.requestClose() ?? true) && closeEditor()
+    editorRef?.dismiss()
   );
 </script>
 
@@ -350,6 +350,9 @@
     use:openSetDialog
     out:dialogOut
     oncancel={handleDialogCancel}
+    onclick={(e) => {
+      if (e.target === e.currentTarget) editorRef?.dismiss();
+    }}
     aria-label={`Edit in-game ${current.member.pokemon} set`}
     class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
   >

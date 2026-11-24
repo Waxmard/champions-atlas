@@ -83,7 +83,8 @@
       opener?.focus({ preventScroll: true });
     });
   }
-  function applyPreview() {
+  export const previewing = () => preview !== null;
+  export function applyPreview() {
     if (preview) onapply(preview.slot, $state.snapshot(preview.member));
   }
 </script>
@@ -106,9 +107,7 @@
   <SetPreview
     title={headline(preview)}
     member={preview.member}
-    {disabled}
     onback={closePreview}
-    onapply={applyPreview}
   />
 {/if}
 

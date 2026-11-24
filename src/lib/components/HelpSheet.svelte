@@ -76,7 +76,11 @@
   >{/snippet}
 
 {#if help.open}
-  <Modal title={topic?.title ?? 'How it works'} onclose={closeHelp}>
+  <Modal
+    title={topic?.title ?? 'How it works'}
+    closeLabel="Close"
+    onclose={closeHelp}
+  >
     {#if topic}
       <p class="text-body leading-relaxed">{topic.body}</p>
     {:else}

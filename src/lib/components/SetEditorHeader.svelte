@@ -24,10 +24,8 @@
     view,
     section,
     pokemon,
-    staged,
     onswitch,
     lockPokemon = false,
-    onapply,
     onpointerdown,
   }: {
     heading?: HTMLElement;
@@ -35,9 +33,7 @@
     lockPokemon?: boolean;
     section: string;
     pokemon: string;
-    staged: boolean;
     onswitch: (view: EditorView) => void;
-    onapply: () => void;
     onpointerdown: (event: PointerEvent) => void;
   } = $props();
 </script>
@@ -63,11 +59,6 @@
         textClass="max-w-[120px] truncate text-xs font-medium"
       />
     </div>
-    {#if staged}
-      <Button variant="primary" {onpointerdown} onclick={onapply}
-        >Apply swap</Button
-      >
-    {/if}
   </div>
   <nav
     aria-label="Set sections"

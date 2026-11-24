@@ -69,9 +69,13 @@
     editorRef = $state<{
       focusInitialSection: () => void;
       flush: () => boolean;
-      requestClose: () => boolean;
+      dismiss: () => void;
     }>(),
     actionsRef = $state<{ recordSets: () => void }>(),
+    swapsRef = $state<{
+      previewing: () => boolean;
+      applyPreview: () => void;
+    }>(),
     appliedRevision = 0;
   const teams = $derived(catalogState.catalog.teams);
   const current = $derived(catalogState.catalog.currentRegulation);
@@ -337,7 +341,7 @@
   }
   const handleDialogCancel = (e: Event) => (
     e.preventDefault(),
-    (editorRef?.requestClose() ?? true) && closeSetEdit()
+    editorRef?.dismiss()
   );
   function closeSetEdit() {
     const [slot, field, move] = [
@@ -518,6 +522,25 @@
       title={panels.find(([id]) => id === panel)?.[1] ?? ''}
       onclose={closePanel}
     >
+      {#snippet actions(close)}
+        {#if panel === 'text'}
+          <Button variant="quiet" onclick={close}>Cancel</Button>
+          <Button
+            variant="primary"
+            disabled={!changed || editing || busy || stale}
+            onclick={saveTeamPaste}>Save team text</Button
+          >
+        {:else if panel === 'swaps' && swapsRef?.previewing()}
+          <Button variant="quiet" onclick={close}>Cancel</Button>
+          <Button
+            variant="primary"
+            disabled={changed || editing || busy || stale}
+            onclick={() => swapsRef?.applyPreview()}>Apply swap</Button
+          >
+        {:else}
+          <Button variant="primary" onclick={close}>Done</Button>
+        {/if}
+      {/snippet}
       {#if errorMessage}
         <p
           role="alert"
@@ -571,6 +594,7 @@
         </div>
       {:else if panel === 'swaps'}
         <SwapSuggestions
+          bind:this={swapsRef}
           members={team.members}
           {teams}
           currentRegulation={current}
@@ -594,11 +618,6 @@
           </p>{/if}
         <div class="mt-1 flex flex-wrap gap-2">
           <Button
-            variant="primary"
-            disabled={!changed || editing || busy || stale}
-            onclick={saveTeamPaste}>Save team text</Button
-          >
-          <Button
             variant="quiet"
             disabled={!changed || editing || busy}
             onclick={() => {
@@ -617,6 +636,9 @@
     use:openSetDialog
     out:dialogOut
     oncancel={handleDialogCancel}
+    onclick={(e) => {
+      if (e.target === e.currentTarget) editorRef?.dismiss();
+    }}
     aria-label={`Edit ${editorMember.pokemon} set`}
     class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
   >

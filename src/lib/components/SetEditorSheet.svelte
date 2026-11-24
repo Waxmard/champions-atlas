@@ -378,8 +378,6 @@
     return false;
   }
   function keepFocus(event: PointerEvent) {
-    const active = document.activeElement;
-    if (active instanceof HTMLInputElement && active.dataset.evStat) return;
     event.preventDefault();
   }
   function commit(): boolean {
@@ -553,7 +551,7 @@
     closing = true;
     onclose();
   }
-  export function requestClose(): boolean {
+  function requestClose(): boolean {
     closing = true;
     const opened = structuredClone($state.snapshot(initialMember));
     if (
@@ -570,6 +568,13 @@
     );
     focusError();
     return false;
+  }
+  function cancel() {
+    if (requestClose()) onclose();
+  }
+  export function dismiss() {
+    if (stagedFrom) cancel();
+    else done();
   }
   export function focusInitialSection() {
     afterFrame(() => {
@@ -613,9 +618,7 @@
         : 'item'
       : currentView}
     pokemon={accepted.pokemon}
-    staged={stagedFrom !== null}
     onswitch={switchView}
-    onapply={applySwap}
     {lockPokemon}
     onpointerdown={keepFocus}
   />
@@ -699,12 +702,13 @@
           favoriteMembers={favoriteEntries.map(({ member: fav }) => fav)}
           natureSuggestions={suggestions.natures}
           {inGameMember}
+          {error}
           oningame={chooseInGame}
           onspreadchange={(spread, nature) => {
             form.spread = spread;
             if (nature) form.nature = nature;
             clearError();
-            commit();
+            return commit();
           }}
           onnaturechange={(value) => {
             form.nature = value;
@@ -762,18 +766,15 @@
       {pending ? 'Unsaved input.' : 'Saved on this device.'}
     </p>
     <div class="flex flex-wrap justify-end gap-2">
-      <Button
-        variant="quiet"
-        onpointerdown={keepFocus}
-        onclick={() => {
-          if (requestClose()) onclose();
-        }}>Cancel</Button
+      <Button variant="quiet" onpointerdown={keepFocus} onclick={cancel}
+        >Cancel</Button
       >
-      {#if !stagedFrom}
-        <Button variant="primary" onpointerdown={keepFocus} onclick={done}
-          >Done</Button
-        >
-      {/if}
+      <Button
+        variant="primary"
+        onpointerdown={keepFocus}
+        onclick={stagedFrom ? applySwap : done}
+        >{stagedFrom ? 'Apply swap' : 'Done'}</Button
+      >
     </div>
   </footer>
 </div>

@@ -442,7 +442,11 @@
         Published paste text
       </Button>
       {#if pasteOpen}
-        <Modal title="Published paste text" onclose={() => (pasteOpen = false)}>
+        <Modal
+          title="Published paste text"
+          closeLabel="Close"
+          onclose={() => (pasteOpen = false)}
+        >
           <div class="space-y-3">
             {#if team.pasteNotes}<p class="term">
                 Paste notes (may differ from the listed regulation): {team.pasteNotes}

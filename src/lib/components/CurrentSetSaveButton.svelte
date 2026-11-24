@@ -330,6 +330,9 @@
       use:openDialog
       out:dialogOut
       oncancel={handleDialogCancel}
+      onclick={(event) => {
+        if (event.target === event.currentTarget) clearPending();
+      }}
       aria-labelledby={`current-set-save-title-${uid}`}
       aria-describedby={`current-set-save-description-${uid}`}
       class="dialog-motion fixed inset-0 z-50 m-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl"
@@ -414,7 +417,7 @@
         </div>
       </div>
       <footer
-        class="flex shrink-0 justify-end gap-3 border-t border-base-300 p-4 sm:p-5"
+        class="flex shrink-0 justify-end gap-2 border-t border-base-300 p-4 sm:p-5"
       >
         <Button type="button" variant="quiet" onclick={clearPending}>
           Cancel
