@@ -310,6 +310,48 @@ export function removeCurrentSet(
   return kept;
 }
 
+export function addCurrentSet(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  member: Member
+): CurrentSet {
+  const sets = readCurrentSets(storage);
+  const snapshot = canonicalMember(structuredClone(member));
+  const taken = copiesOf(sets, snapshot.pokemon).map(({ id }) => id);
+  const id = copyIds(pokemonId(snapshot.pokemon)).find(
+    (copyId) => !taken.includes(copyId)
+  );
+  if (!id) throw new Error('Six copies of this Pokémon are already recorded.');
+  const entry = { id, member: snapshot };
+  storage.setItem(
+    currentSetsKey,
+    serializeCurrentSets([...sets, entry]).serialized
+  );
+  return entry;
+}
+
+export function updateCurrentSet(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  id: string,
+  member: Member
+): CurrentSet[] {
+  const sets = readCurrentSets(storage);
+  const index = sets.findIndex((entry) => entry.id === id);
+  const snapshot = canonicalMember(structuredClone(member));
+  if (
+    index < 0 ||
+    pokemonId(snapshot.pokemon) !== pokemonId(sets[index].member.pokemon)
+  )
+    throw new Error(
+      'This in-game set is no longer recorded. Close the editor and try again.'
+    );
+  const { serialized, validated } = serializeCurrentSets(
+    sets.with(index, { id, member: snapshot })
+  );
+  if (currentSetsSnapshot(sets) !== currentSetsSnapshot(validated))
+    storage.setItem(currentSetsKey, serialized);
+  return validated;
+}
+
 export function reuseCurrentSet(
   current: Member,
   saved: Member,

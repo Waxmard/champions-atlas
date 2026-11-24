@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   export type EditorView = 'pokemon' | 'details' | 'moves' | 'spread';
   const SECTIONS: { id: EditorView; label: string; title: string }[] = [
     { id: 'pokemon', label: 'Pokémon', title: 'Pokémon' },
@@ -6,6 +7,12 @@
     { id: 'spread', label: 'EVs', title: 'EV spread' },
     { id: 'moves', label: 'Moves', title: 'Moves' },
   ];
+  export function getInitialView(field: EditableSetField): EditorView {
+    if (field === 'set' || field === 'pokemon') return 'pokemon';
+    if (field === 'item' || field === 'ability') return 'details';
+    if (field === 'nature') return 'spread';
+    return field;
+  }
 </script>
 
 <script lang="ts">
@@ -19,11 +26,13 @@
     pokemon,
     staged,
     onswitch,
+    lockPokemon = false,
     onapply,
     onpointerdown,
   }: {
     heading?: HTMLElement;
     view: EditorView;
+    lockPokemon?: boolean;
     section: string;
     pokemon: string;
     staged: boolean;
@@ -64,7 +73,7 @@
     aria-label="Set sections"
     class="mt-2.5 flex flex-wrap gap-1 phone-landscape:grid phone-landscape:grid-cols-2"
   >
-    {#each SECTIONS as { id, label } (id)}
+    {#each SECTIONS.filter(({ id }) => !lockPokemon || id !== 'pokemon') as { id, label } (id)}
       <Button
         variant={view === id ? 'primary' : 'quiet'}
         size="dense"

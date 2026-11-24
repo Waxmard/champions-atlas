@@ -197,14 +197,27 @@ incoming Browse identities, and conflicting eligible-slot changes during the
 choice without overwriting data.
 
 Snapshots remain independent of teams. Team edits do not update them, and
-deleting a team does not delete them. The app does not auto-seed current sets
-from teams or create snapshot history during normal recording, and it keeps no
-in-game set backups.
+deleting a team does not delete them. Recording never seeds sets from teams and
+creates no snapshot history, and the app keeps no in-game set backups.
 
 The **In-game sets** page, reached from the account menu or the recording
 pop-up, lists every recorded set grouped by Pokémon. Each Pokémon has a
 **Copies owned** stepper (from its recorded copies up to six) and each copy a
-**Remove** button with native confirmation.
+**Remove** button with native confirmation. Tapping a field on a recorded set
+opens the set editor on it, without the Pokémon section because a recorded set
+cannot change species. When a Pokémon has several recorded sets, the editor
+shows **Set N of M** with previous and next buttons that save the open set and
+move to its neighbour on the same section.
+
+The **+** button creates a new recorded copy and opens the editor on it. Recruit
+Ranch picks a random nature, ability and moves and spreads the stats randomly,
+so a new copy cannot match it; the app seeds the copy with the most common
+catalog set for that Pokémon in the current battle format (then any format,
+then the Pokémon's first recorded set). Copies owned rises only when the new
+copy exceeds it. Until the new copy is edited, the editor offers **Discard new
+set**, which removes it and restores Copies owned. **Done** keeps the set with
+any edits, and **Cancel** keeps the seeded set. Once edited or closed, the copy
+is removed with **Remove**.
 
 The Saved list offers **Record N in-game sets** when a Saved team has a Pokémon
 with no in-game set. It records only those Pokémon and never replaces a recorded

@@ -9,6 +9,7 @@
   import SetEditorMoves from '#lib/components/SetEditorMoves.svelte';
   import SetVpCost from '#lib/components/SetVpCost.svelte';
   import SetEditorHeader, {
+    getInitialView,
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -40,6 +41,7 @@
     currentRegulation: string;
     initialField: EditableSetField;
     initialMoveSlot?: number;
+    lockPokemon?: boolean;
     teammates?: Member[];
     originalMembers?: Member[];
     favoriteTeams?: SavedTeam[];
@@ -53,6 +55,7 @@
     currentRegulation,
     initialField,
     initialMoveSlot = 0,
+    lockPokemon = false,
     teammates = [],
     originalMembers = [],
     favoriteTeams = [],
@@ -60,12 +63,6 @@
     onclose,
     onpendingchange,
   }: Props = $props();
-  function getInitialView(field: EditableSetField): EditorView {
-    if (field === 'set' || field === 'pokemon') return 'pokemon';
-    if (field === 'item' || field === 'ability') return 'details';
-    if (field === 'nature') return 'spread';
-    return field;
-  }
   const MOVE_SLOTS = [0, 1, 2, 3];
   const initialMember = (() => member)();
   const fieldOnOpen = (() => initialField)();
@@ -386,6 +383,7 @@
     if (!commitMoveText(false)) return false;
     return commit();
   }
+  export const view = () => currentView;
   function finishInput(blurOnSuccess = false): boolean {
     if (closing) return true;
     const ok = flush();
@@ -639,6 +637,7 @@
     staged={stagedFrom !== null}
     onswitch={switchView}
     onapply={applySwap}
+    {lockPokemon}
     onpointerdown={keepFocus}
   />
   <div

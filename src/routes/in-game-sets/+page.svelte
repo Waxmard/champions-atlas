@@ -1,25 +1,37 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { tick } from 'svelte';
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Minus from '@lucide/svelte/icons/minus';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import MemberCard from '#lib/components/MemberCard.svelte';
+  import MemberCard, {
+    type EditableSetField,
+  } from '#lib/components/MemberCard.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import RemovableChip from '#lib/components/RemovableChip.svelte';
+  import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { browsePokemon, pokemonId } from '#lib/catalog.js';
+  import { browsePokemon, pokemonId, type Member } from '#lib/catalog.js';
+  import { catalogState, ladderFor } from '#lib/catalog-runtime.svelte.js';
   import { copyCount, maxCopies, setCopyCount } from '#lib/copy-counts.js';
   import {
     createCurrentSetRegistry,
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
   import {
+    addCurrentSet,
     currentSetsChangedEvent,
     removeCurrentSet,
+    updateCurrentSet,
     type CurrentSet,
   } from '#lib/current-sets.js';
+  import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
+  import { dialogOut } from '#lib/motion.js';
   import { notify } from '#lib/notifications.js';
+  import { commonSet } from '#lib/swap-suggestions.js';
   import { pushNow, syncCopyCounts } from '#lib/sync.svelte.js';
 
   interface Group {
@@ -48,6 +60,28 @@
       group.copies.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     return list.sort((a, b) => a.name.localeCompare(b.name));
   });
+  let editing = $state<{
+    id: string;
+    field: EditableSetField;
+    move: number;
+    member: Member;
+  } | null>(null);
+  let fresh = $state<{
+    id: string;
+    group: string;
+    count: number | null;
+  } | null>(null);
+  let editorRef = $state<{
+    focusInitialSection: () => void;
+    flush: () => boolean;
+    requestClose: () => boolean;
+    view: () => 'pokemon' | 'details' | 'moves' | 'spread';
+  }>();
+  const siblings = $derived(
+    groups.find((group) => group.copies.some(({ id }) => id === editing?.id))
+      ?.copies ?? []
+  );
+  const position = $derived(siblings.findIndex(({ id }) => id === editing?.id));
   const chosen = $derived(groups.filter((group) => picked.includes(group.id)));
   const visible = $derived(chosen.length ? chosen : groups);
   const options = $derived(
@@ -86,6 +120,107 @@
       message = error instanceof Error ? error.message : String(error);
     }
   }
+
+  function openEditor(copy: CurrentSet, field: EditableSetField, move = 0) {
+    editing = {
+      id: copy.id,
+      field: field === 'pokemon' || field === 'set' ? 'item' : field,
+      move,
+      member: structuredClone($state.snapshot(copy.member)),
+    };
+  }
+
+  function saveCopy(id: string, next: Member): boolean {
+    if (!currentSetOwnerMatches()) {
+      registry.refresh();
+      return false;
+    }
+    try {
+      updateCurrentSet(localStorage, id, next);
+      void pushNow();
+      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      message = '';
+      if (fresh?.id === id) fresh = null;
+      return true;
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+      return false;
+    }
+  }
+
+  function addCopy(group: Group): void {
+    if (!currentSetOwnerMatches()) {
+      registry.refresh();
+      return;
+    }
+    const { teams, currentRegulation } = catalogState.catalog;
+    const seed =
+      commonSet(
+        group.name,
+        teams,
+        currentRegulation,
+        ladderFor(currentRegulation)
+      ) ??
+      commonSet(group.name, catalogState.all.teams, currentRegulation) ??
+      structuredClone($state.snapshot(group.copies[0].member));
+    try {
+      const entry = addCurrentSet(localStorage, seed);
+      const before = copyCount(registry.counts, group.id);
+      const raised = group.copies.length + 1 > before;
+      if (raised) {
+        setCopyCount(localStorage, group.id, group.copies.length + 1);
+        void syncCopyCounts();
+      }
+      void pushNow();
+      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      message = '';
+      fresh = { id: entry.id, group: group.id, count: raised ? before : null };
+      openEditor(entry, 'item');
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  function flip(delta: number): void {
+    const view = editorRef?.view();
+    if (!editorRef?.flush()) return;
+    const target = siblings[position + delta];
+    if (!target) return;
+    openEditor(target, view === 'moves' || view === 'spread' ? view : 'item');
+  }
+
+  function closeEditor(): void {
+    editing = null;
+    fresh = null;
+  }
+
+  function discard(): void {
+    if (!fresh) return;
+    try {
+      removeCurrentSet(localStorage, fresh.id);
+      if (fresh.count !== null) {
+        setCopyCount(localStorage, fresh.group, fresh.count);
+        void syncCopyCounts();
+      }
+      void pushNow();
+      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      notify('Discarded the new in-game set.');
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    closeEditor();
+  }
+
+  function openSetDialog(node: HTMLDialogElement) {
+    const restoreScroll = lockBodyScroll();
+    node.showModal();
+    void tick().then(() => editorRef?.focusInitialSection());
+    return { destroy: () => (node.open && node.close(), restoreScroll()) };
+  }
+  const handleDialogCancel = (e: Event) => (
+    e.preventDefault(),
+    (editorRef?.requestClose() ?? true) && closeEditor()
+  );
 </script>
 
 <svelte:head><title>In-game sets — Champion's Atlas</title></svelte:head>
@@ -183,9 +318,9 @@
           <Button
             variant="quiet"
             size="icon-compact"
-            aria-label={`More ${group.name} copies`}
-            disabled={owned >= maxCopies}
-            onclick={() => changeCount(group, owned + 1)}
+            aria-label={`Add a ${group.name} copy`}
+            disabled={group.copies.length >= maxCopies}
+            onclick={() => addCopy(group)}
           >
             <Plus class="size-4" aria-hidden="true" />
           </Button>
@@ -195,7 +330,10 @@
         class="grid min-w-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
       >
         {#each group.copies as copy, index (copy.id)}
-          <MemberCard member={copy.member}>
+          <MemberCard
+            member={copy.member}
+            onedit={(field, move) => openEditor(copy, field, move)}
+          >
             {#snippet actions()}
               <Button
                 variant="quiet"
@@ -213,3 +351,65 @@
     </section>
   {/each}
 </main>
+
+{#if editing}
+  {@const current = editing}
+  <dialog
+    use:openSetDialog
+    out:dialogOut
+    oncancel={handleDialogCancel}
+    aria-label={`Edit in-game ${current.member.pokemon} set`}
+    class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
+  >
+    {#if siblings.length > 1 || fresh?.id === current.id}
+      <div
+        class="flex shrink-0 items-center gap-2 border-b border-base-300 px-5 py-2 sm:px-6"
+      >
+        {#if siblings.length > 1}
+          <nav aria-label="Recorded sets" class="flex items-center gap-1">
+            <Button
+              variant="quiet"
+              size="icon-compact"
+              aria-label="Previous set"
+              disabled={position <= 0}
+              onclick={() => flip(-1)}
+            >
+              <ChevronLeft class="size-4" aria-hidden="true" />
+            </Button>
+            <span class="provenance tabular-nums" aria-live="polite">
+              Set {position + 1} of {siblings.length}
+            </span>
+            <Button
+              variant="quiet"
+              size="icon-compact"
+              aria-label="Next set"
+              disabled={position >= siblings.length - 1}
+              onclick={() => flip(1)}
+            >
+              <ChevronRight class="size-4" aria-hidden="true" />
+            </Button>
+          </nav>
+        {/if}
+        {#if fresh?.id === current.id}
+          <Button variant="quiet" class="ms-auto" onclick={discard}>
+            Discard new set
+          </Button>
+        {/if}
+      </div>
+    {/if}
+    {#key current.id}
+      <SetEditorSheet
+        bind:this={editorRef}
+        member={current.member}
+        teams={catalogState.catalog.teams}
+        currentRegulation={catalogState.catalog.currentRegulation}
+        initialField={current.field}
+        initialMoveSlot={current.move}
+        lockPokemon
+        onchange={(next) => saveCopy(current.id, next)}
+        onclose={closeEditor}
+        onpendingchange={() => {}}
+      />
+    {/key}
+  </dialog>
+{/if}
