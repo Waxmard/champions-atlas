@@ -30,6 +30,7 @@
   import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
   import { dialogOut } from '#lib/motion.js';
   import { notify } from '#lib/notifications.js';
+  import { notifiablePokemon } from '#lib/rosters.js';
   import { commonSet } from '#lib/swap-suggestions.js';
   import { pushNow } from '#lib/sync.svelte.js';
 
@@ -82,6 +83,12 @@
   const options = $derived(
     groups.filter((group) => !picked.includes(group.id)).map(({ name }) => name)
   );
+  const addable = $derived(
+    notifiablePokemon(
+      catalogState.all.teams,
+      catalogState.catalog.currentRegulation
+    ).filter((name) => !groups.some((group) => group.id === pokemonId(name)))
+  );
 
   function remove(group: Group, copy: CurrentSet): void {
     if (!currentSetOwnerMatches()) {
@@ -132,31 +139,45 @@
     }
   }
 
-  function addCopy(group: Group): void {
+  function addSet(name: string, fallback?: Member): void {
     if (!currentSetOwnerMatches()) {
       registry.refresh();
       return;
     }
     const { teams, currentRegulation } = catalogState.catalog;
-    const seed =
-      commonSet(
-        group.name,
-        teams,
-        currentRegulation,
-        ladderFor(currentRegulation)
-      ) ??
-      commonSet(group.name, catalogState.all.teams, currentRegulation) ??
-      structuredClone($state.snapshot(group.copies[0].member));
+    const seed = commonSet(
+      name,
+      teams,
+      currentRegulation,
+      ladderFor(currentRegulation)
+    ) ??
+      commonSet(name, catalogState.all.teams, currentRegulation) ??
+      fallback ?? {
+        pokemon: name,
+        item: null,
+        ability: null,
+        nature: null,
+        spread: null,
+        moves: [],
+      };
     try {
       const entry = addCurrentSet(localStorage, seed);
       void pushNow();
       window.dispatchEvent(new Event(currentSetsChangedEvent));
       message = '';
       fresh = entry.id;
+      const id = pokemonId(name);
+      if (picked.length && !picked.includes(id)) picked = [...picked, id];
       openEditor(entry, 'item');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
     }
+  }
+
+  function choosePokemon(name: string): void {
+    const id = pokemonId(name);
+    if (groups.some((group) => group.id === id)) picked = [...picked, id];
+    else addSet(name);
   }
 
   function flip(delta: number): void {
@@ -209,7 +230,7 @@
       class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
     >
       Sets recorded from your Pokémon Champions box. VP estimates use the
-      closest copy. Add another copy of a Pokémon with +.
+      closest copy. Search to add a Pokémon, and add another copy with +.
     </p>
   </header>
 
@@ -223,41 +244,51 @@
     </p>
   {/if}
 
-  {#if groups.length > 1}
-    <div class="mt-4">
-      <PokemonPicker
-        {options}
-        onselect={(pokemon) => (picked = [...picked, pokemonId(pokemon)])}
-        label="Find a recorded Pokémon"
-      />
-      <p class="sr-only" aria-live="polite">
-        Showing {visible.length} of {groups.length} Pokémon
-      </p>
-      {#if chosen.length}
-        <ul class="mt-2 flex flex-wrap items-center gap-2">
-          {#each chosen as group (group.id)}
-            <li class="max-w-full min-w-0">
-              <RemovableChip
-                label={group.name}
-                onremove={() =>
-                  (picked = picked.filter((id) => id !== group.id))}
-              >
-                <SpeciesLabel
-                  pokemon={group.name}
-                  spriteSize={24}
-                  textClass="truncate"
-                />
-              </RemovableChip>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
-  {/if}
+  <div class="mt-4">
+    <PokemonPicker
+      options={[...options, ...addable]}
+      onselect={choosePokemon}
+      label="Find a recorded Pokémon or add one"
+      placeholder="Find or add a Pokémon…"
+    >
+      {#snippet row(pokemon)}
+        <SpeciesLabel {pokemon} spriteSize={32} />
+        {#if addable.includes(pokemon)}
+          <span
+            class="ms-auto flex shrink-0 items-center gap-1 text-xs font-semibold"
+          >
+            <Plus class="size-3.5" aria-hidden="true" />Add
+          </span>
+        {/if}
+      {/snippet}
+    </PokemonPicker>
+    <p class="sr-only" aria-live="polite">
+      Showing {visible.length} of {groups.length} Pokémon
+    </p>
+    {#if chosen.length}
+      <ul class="mt-2 flex flex-wrap items-center gap-2">
+        {#each chosen as group (group.id)}
+          <li class="max-w-full min-w-0">
+            <RemovableChip
+              label={group.name}
+              onremove={() => (picked = picked.filter((id) => id !== group.id))}
+            >
+              <SpeciesLabel
+                pokemon={group.name}
+                spriteSize={24}
+                textClass="truncate"
+              />
+            </RemovableChip>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 
   {#if registry.sets?.length === 0}
     <p class="mt-6 text-body">
-      No in-game sets recorded yet. Record them from a
+      No in-game sets recorded yet. Search above to add a Pokémon, or record
+      them from a
       <a class="link" href={resolve('saved')}>Saved team</a>.
     </p>
   {/if}
@@ -276,7 +307,11 @@
             size="icon-compact"
             aria-label={`Add a ${group.name} copy`}
             disabled={group.copies.length >= maxCopies}
-            onclick={() => addCopy(group)}
+            onclick={() =>
+              addSet(
+                group.name,
+                structuredClone($state.snapshot(group.copies[0].member))
+              )}
           >
             <Plus class="size-4" aria-hidden="true" />
           </Button>

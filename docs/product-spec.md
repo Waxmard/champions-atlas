@@ -130,12 +130,12 @@ won, rounded to a whole number, and is omitted before the first game. The
 record never goes below zero, resets only after confirmation, and is
 unavailable while edits are pending or the team changed elsewhere. It is saved
 with the team, so it stays when the team moves between Saved and Wishlist and
-syncs like other team content. After a game is logged, the app reminds you when
-in-game sets differ from the team and offers to record them. On iPhone, the
+syncs like other team content. Logging a win or loss records the team's
+in-game sets, as described below. On iPhone, the
 **Log Game Result** shortcut action names the current team, or the first team
 in Saved order when none is current, asks for **Win** or **Loss**, and logs it
-without opening the app. Results logged this way join the record the next time
-the app is opened.
+without opening the app. Results logged this way join the record, and record
+the team's in-game sets, the next time the app is opened.
 
 Completed valid text saves on blur or Enter. Selections, clears, and suggestions
 save immediately and close the keyboard; invalid interim EV allocations remain
@@ -144,18 +144,21 @@ chosen or cleared. Item suggestions include all valid Pokémon Champions items f
 Pokémon, ability suggestions include all legal species abilities, and nature
 suggestions include all 25 standard natures. There is no separate Apply step.
 
-Tapping a move slot selects it; its pencil button opens it for typing. Enter
-takes the exact match, or else the top suggestion, and shows an error when
-nothing matches. Blur, Done, view switches, and swaps keep an exact match and
-otherwise drop the typed text, leaving the slot's previous move.
+The Moves section shows the four moves as a 2×2 grid of type-coloured tiles.
+Tapping a tile selects it, shown by a stronger fill. A line above the **Find a
+move…** box says what the next pick does: "Replacing Protect" for a filled
+tile, or "Choosing move 3" for an empty one. After a pick, the first empty tile
+is selected; when all four are filled the selection stays. Clearing a tile
+selects it. A row of type icons, listing only types the Pokémon can use, narrows
+the search box and the move list to one type; tapping the icon again or picking
+a move turns the filter off.
 
 **Done** commits valid pending input. **Cancel** discards pending input and
 restores the set to how it was when the editor opened, undoing changes saved
 while it was open, without asking. If the set cannot be restored, the editor
 stays open and says so, and **Done** then closes it with the saved changes kept.
 **Advanced set text** explicitly replaces a set. Structured edits preserve
-nicknames and untouched supported lines; apart from Enter in a move slot, they
-never guess unknown values.
+nicknames and untouched supported lines; they never guess unknown values.
 
 **Save team text** replaces the current sets with the edited Showdown text;
 **Reset text** discards its unsaved changes. While team text is unsaved, team
@@ -182,42 +185,45 @@ takes the canonical id. Malformed data remains unreadable and untouched.
 Record individual committed sets from each set's actions or **Record all
 in-game sets** below the team, never from the editor. These secondary
 actions use the Save icon and appear only when a snapshot would change.
-Recording is unavailable while editing and never flushes pending editor input or
-a pending team name. When a Pokémon already has a different recorded set, one
-pop-up shows the team's set beside every recorded copy and the user chooses
-which copy to replace, or **Record as another copy** while fewer copies are
-recorded than **Copies owned**. The app never picks a copy. Individual
-recording preselects the only copy when no other choice exists; bulk recording
-defaults every Pokémon to **Keep recorded set**, and keeping all still records
-new snapshots. New and identical snapshots do not prompt, and a team set that
-matches any recorded copy does not show a Record action. Canceling preserves
-every slot, including new ones. Validate the entire batch before the choice and write it atomically,
-retaining unrelated snapshots. Reject stale teams, account changes, duplicate
-incoming Browse identities, and conflicting eligible-slot changes during the
-choice without overwriting data.
+Marking a team current or logging a win or loss records its sets the same way
+without a pop-up. Recording is unavailable while editing and never flushes
+pending editor input or a pending team name. A Pokémon with no recorded set
+gains one, and a Pokémon with one recorded set has it replaced. When a Pokémon
+has several recorded sets, one pop-up shows the team's set beside every
+recorded copy and the user chooses which copy to replace or **Keep recorded
+sets**; automatic recording skips those Pokémon and says how many need a
+choice. The app never picks among several copies. Identical snapshots do not
+prompt, and a team set that matches any recorded copy does not show a Record
+action. Canceling preserves every slot. Validate the entire batch before the
+choice and write it atomically, retaining unrelated snapshots. Reject stale
+teams, account changes, duplicate incoming Browse identities, and conflicting
+eligible-slot changes during the choice without overwriting data.
 
 Snapshots remain independent of teams. Team edits do not update them, and
 deleting a team does not delete them. Recording never seeds sets from teams and
 creates no snapshot history, and the app keeps no in-game set backups.
 
 The **In-game sets** page, reached from the account menu or the recording
-pop-up, lists every recorded set grouped by Pokémon. Each Pokémon has a
-**Copies owned** stepper (from its recorded copies up to six) and each copy a
+pop-up, lists every recorded set grouped by Pokémon. Each copy has a
 **Remove** button with native confirmation. Tapping a field on a recorded set
 opens the set editor on it, without the Pokémon section because a recorded set
 cannot change species. When a Pokémon has several recorded sets, the editor
 shows **Set N of M** with previous and next buttons that save the open set and
 move to its neighbour on the same section.
 
-The **+** button creates a new recorded copy and opens the editor on it. Recruit
-Ranch picks a random nature, ability and moves and spreads the stats randomly,
-so a new copy cannot match it; the app seeds the copy with the most common
-catalog set for that Pokémon in the current battle format (then any format,
-then the Pokémon's first recorded set). Copies owned rises only when the new
-copy exceeds it. Until the new copy is edited, the editor offers **Discard new
-set**, which removes it and restores Copies owned. **Done** keeps the set with
-any edits, and **Cancel** keeps the seeded set. Once edited or closed, the copy
-is removed with **Remove**.
+One search box finds or adds a Pokémon. Picking a recorded Pokémon filters the
+page to it with a removable chip. Unrecorded Pokémon from the current
+regulation and the catalog are listed with **Add**; picking one creates its
+first set and opens the editor on it, and it stays visible while the page is
+filtered. The **+** button on a recorded Pokémon creates another copy, up to
+six. Recruit Ranch picks a random nature, ability and moves and spreads the
+stats randomly, so a new set cannot match it; the app seeds it with the most
+common catalog set for that Pokémon in the current battle format (then any
+format, then the Pokémon's first recorded set for a copy, or a blank set for a
+new Pokémon). Until the new set is edited, the editor offers **Discard new
+set**, which removes it. **Done** keeps the set with any edits, and **Cancel**
+keeps the seeded set. Once edited or closed, the set is removed with
+**Remove**.
 
 The Saved list offers **Record N in-game sets** when a Saved team has a Pokémon
 with no in-game set. It records only those Pokémon and never replaces a recorded
@@ -454,8 +460,9 @@ VP spend first, ties in manual order. Reordering is paused unless Manual order
 is selected. Manual order is the default, and each list remembers its choice on
 this device.
 
-Each Saved row has a swords toggle marking it as the **current team**. The
-current team is always listed first in Saved, under every sort. Its row has no
+Each Saved row has a swords toggle marking it as the **current team**. Marking
+a team current records its in-game sets. The current team is always listed
+first in Saved, under every sort. Its row has no
 reorder arrows and no other team can move above it; newly saved teams appear
 directly below it. Marking a team clears the marker on any other team of the
 same format. Marking or unmarking never changes the manual order: a team that

@@ -7,7 +7,7 @@
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
-  import { getMoveType, TYPE_COLORS } from '#lib/types.js';
+  import { getMoveType, TYPE_COLORS, type PokemonType } from '#lib/types.js';
   let {
     moves,
     activeMoveSlot,
@@ -21,6 +21,9 @@
     onpick,
     onchoose,
     onclear,
+    moveTypes,
+    moveType,
+    ontype,
   }: {
     moves: string[];
     activeMoveSlot: number;
@@ -34,63 +37,93 @@
     onpick: (value: string) => void;
     onchoose: (option: CatalogSuggestion) => void;
     onclear: (index: number) => void;
+    moveTypes: PokemonType[];
+    moveType: PokemonType | null;
+    ontype: (type: PokemonType) => void;
   } = $props();
 </script>
 
 <section aria-label="Moves" class="enter-fade grid gap-4">
-  <PokemonPicker
-    options={moveNames}
-    onselect={onpick}
-    label={`Find a move for slot ${activeMoveSlot + 1}`}
-    placeholder="Find a move…"
-    empty="No matching moves."
-    portal={false}
-  >
-    {#snippet row(move)}
-      <span class="flex min-w-0 items-center gap-2">
-        <TypeMark type={getMoveType(move)} size="md" />
-        <span class="truncate">{move}</span>
-      </span>
-    {/snippet}
-  </PokemonPicker>
-  <div class="grid gap-2 sm:grid-cols-2">
+  <div class="grid gap-1.5">
+    <p class="term" aria-live="polite">
+      {moves[activeMoveSlot]
+        ? `Replacing ${moves[activeMoveSlot]}`
+        : `Choosing move ${activeMoveSlot + 1}`}
+    </p>
+    <PokemonPicker
+      options={moveNames}
+      onselect={onpick}
+      label={`Find a move for slot ${activeMoveSlot + 1}`}
+      placeholder="Find a move…"
+      empty="No matching moves."
+      portal={false}
+    >
+      {#snippet row(move)}
+        <span class="flex min-w-0 items-center gap-2">
+          <TypeMark type={getMoveType(move)} size="md" />
+          <span class="truncate">{move}</span>
+        </span>
+      {/snippet}
+    </PokemonPicker>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
     {#each moves as move, index (index)}
       {@const type = getMoveType(move)}
       <div
-        class="field"
-        data-tint={type ?? undefined}
-        style:--field-tint={type ? TYPE_COLORS[type] : undefined}
+        class="type-tile flex min-h-11 min-w-0 items-center"
+        style:--tile-tint={type ? TYPE_COLORS[type] : undefined}
         data-active={index === activeMoveSlot || undefined}
       >
-        <span
-          class="grid size-7 shrink-0 place-items-center"
-          aria-hidden="true"
-        >
-          <TypeMark {type} size="md" />
-        </span>
         <button
           type="button"
           id={`set-move-${index + 1}`}
-          class="min-h-11 min-w-0 grow truncate text-start text-sm {move
-            ? ''
-            : 'text-base-content/60'}"
+          class="flex min-h-11 min-w-0 grow items-center gap-2 px-2.5 py-1 text-start"
           aria-pressed={index === activeMoveSlot}
           aria-label={`Select move ${index + 1}${move ? `: ${move}` : ''}`}
-          onclick={() => onselect(index)}>{move || `Move ${index + 1}`}</button
+          onclick={() => onselect(index)}
         >
-        <Button
-          variant="quiet"
-          size="icon-compact"
-          class="-me-2"
-          aria-label={`Clear move ${index + 1}`}
-          tabindex={0}
-          disabled={!move}
-          onpointerdown={(event) => event.preventDefault()}
-          onclick={() => onclear(index)}><X class="size-4" /></Button
-        >
+          <TypeMark {type} size="md" />
+          <span
+            class="line-clamp-2 min-w-0 text-detail leading-tight font-semibold wrap-break-word {move
+              ? ''
+              : 'text-base-content/60'}">{move || `Move ${index + 1}`}</span
+          >
+        </button>
+        {#if move}
+          <Button
+            variant="quiet"
+            size="icon-compact"
+            class="me-1 size-7 shrink-0 p-0 max-md:size-7"
+            aria-label={`Clear move ${index + 1}`}
+            onpointerdown={(event) => event.preventDefault()}
+            onclick={() => onclear(index)}><X class="size-3.5" /></Button
+          >
+        {/if}
       </div>
     {/each}
   </div>
+  {#if moveTypes.length > 1}
+    <div
+      role="group"
+      aria-label="Filter moves by type"
+      class="flex flex-wrap gap-1.5"
+    >
+      {#each moveTypes as type (type)}
+        <button
+          type="button"
+          class="type-tile grid size-9 place-items-center rounded-full"
+          style:--tile-tint={TYPE_COLORS[type]}
+          data-active={type === moveType || undefined}
+          aria-pressed={type === moveType}
+          aria-label={`Show only ${type} moves`}
+          onpointerdown={(event) => event.preventDefault()}
+          onclick={() => ontype(type)}
+        >
+          <TypeMark {type} size="md" />
+        </button>
+      {/each}
+    </div>
+  {/if}
   {#if error && errorField === 'moves'}
     <p
       role="alert"

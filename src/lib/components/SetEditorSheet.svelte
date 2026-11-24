@@ -28,6 +28,7 @@
   } from '#lib/swap-suggestions.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { closestCopy } from '#lib/vp-cost.js';
+  import { getMoveType, TYPE_COLORS, type PokemonType } from '#lib/types.js';
   import {
     catalogSuggestions,
     favoriteMembersFor,
@@ -91,6 +92,7 @@
   let visibleItemCount = $state(10);
   let visibleAbilityCount = $state(10);
   let visibleMoveCount = $state(10);
+  let moveType = $state<PokemonType | null>(null);
   let visiblePokemonCount = $state(10);
   let stagedFrom = $state<Member | null>(null);
   let error = $state('');
@@ -136,6 +138,11 @@
       originalMember,
       inGameMember,
       favoriteTeams
+    )
+  );
+  const moveTypes = $derived(
+    (Object.keys(TYPE_COLORS) as PokemonType[]).filter((type) =>
+      suggestions.moves.some(({ value }) => getMoveType(value) === type)
     )
   );
   const norm = (value: string, query: string) =>
@@ -212,6 +219,7 @@
   }
   function resetQueries() {
     pokemonQuery = itemQuery = abilityQuery = '';
+    moveType = null;
     visibleItemCount =
       visibleAbilityCount =
       visibleMoveCount =
@@ -318,12 +326,18 @@
   }
   function clearMove(index: number) {
     form.moves[index] = '';
-    if (commit()) (document.activeElement as HTMLElement | null)?.blur();
+    if (!commit()) return;
+    (document.activeElement as HTMLElement | null)?.blur();
+    selectMoveSlot(index);
   }
   function pickMove(index: number, option: CatalogSuggestion) {
-    if (!option.inGame) return chooseMove(index, option.value);
-    if (inGameMember)
+    if (!option.inGame) chooseMove(index, option.value);
+    else if (inGameMember)
       chooseInGame({ kind: 'move', index, move: option.value }, inGameMember);
+    if (error || normalize(form.moves[index]) !== normalize(option.value))
+      return;
+    const next = form.moves.findIndex((move) => !move.trim());
+    if (next >= 0) selectMoveSlot(next);
   }
   function selectMoveSlot(index: number) {
     activeMoveSlot = index;
@@ -332,6 +346,7 @@
   function moveSuggestions(index: number) {
     return suggestions.moves.filter(
       (option) =>
+        (!moveType || getMoveType(option.value) === moveType) &&
         !form.moves.some(
           (move, otherIndex) =>
             otherIndex !== index &&
@@ -643,6 +658,12 @@
         }}
         onchoose={(option) => pickMove(activeMoveSlot, option)}
         onclear={clearMove}
+        {moveTypes}
+        {moveType}
+        ontype={(type) => {
+          moveType = moveType === type ? null : type;
+          visibleMoveCount = 10;
+        }}
       />
     {:else if currentView === 'details'}
       <SetEditorDetails

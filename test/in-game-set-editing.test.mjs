@@ -53,6 +53,25 @@ test('addCurrentSet takes the next free copy id', () => {
   assert.equal(readCurrentSets(storage).length, 2);
 });
 
+test('addCurrentSet records a first, blank set for an unrecorded Pokémon', () => {
+  const storage = memoryStorage(recorded(1));
+  const entry = addCurrentSet(storage, {
+    pokemon: 'Garchomp',
+    item: null,
+    ability: null,
+    nature: null,
+    spread: null,
+    moves: [],
+  });
+  assert.equal(entry.id, 'garchomp');
+  const sets = readCurrentSets(storage);
+  assert.deepEqual(
+    sets.map(({ id }) => id),
+    ['weavile', 'garchomp']
+  );
+  assert.deepEqual(sets[1].member.moves, []);
+});
+
 test('addCurrentSet refuses a seventh copy and writes nothing', () => {
   const storage = memoryStorage(recorded(6));
   assert.throws(
