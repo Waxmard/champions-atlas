@@ -143,7 +143,7 @@
       {disabled}
       label="Swap in a specific Pokémon"
       placeholder="Choose a Pokémon to swap in…"
-      disabledPlaceholder="Finish editing first"
+      disabledPlaceholder=""
     />
     {#if query}
       <div class="flex items-center justify-between gap-2">

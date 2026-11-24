@@ -71,11 +71,6 @@
   const strongest = $derived(bestEvidence(team, currentRegulation));
   const reason = $derived(strongest.none ? listingReason(team) : null);
   const channels = $derived(youtubeChannelNames(team.reports));
-  const summaryContext = $derived(
-    strongest.entrants === undefined
-      ? strongest.event
-      : `${strongest.event} (${strongest.entrants} players)`
-  );
   let ready = $state(false);
   let copyError = $state('');
   let saved = $state.raw<SavedTeam[]>([]);
@@ -206,9 +201,6 @@
         <span class="detail-badge" data-grade={evidenceGrade(strongest.level)}
           >{reason?.label ?? strongest.label}</span
         >
-        {#if !reason && strongest.event}<span class="provenance"
-            >{summaryContext}</span
-          >{/if}
         {#if team.regulationInference}
           <a
             class="provenance inline-flex min-h-11 link items-center gap-1.5"
@@ -379,7 +371,7 @@
               class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
               <p class="value">
-                {row.watch ? 'Video' : 'Channel'} · {row.channel}
+                {row.channel}
               </p>
               <Button
                 href={row.url}

@@ -117,12 +117,13 @@
     Original evidence
   </h2>
   <div class="plate mt-4 space-y-3 px-4 py-3">
-    <p class="provenance">Source details belong to the original team.</p>
     <dl class="grid gap-3 sm:grid-cols-2">
-      <div class="min-w-0">
-        <dt class="term">Original name</dt>
-        <dd class="wrap-anywhere">{entry.original.name}</dd>
-      </div>
+      {#if entry.original.name !== entry.name}
+        <div class="min-w-0">
+          <dt class="term">Original name</dt>
+          <dd class="wrap-anywhere">{entry.original.name}</dd>
+        </div>
+      {/if}
       <div>
         <dt class="term">Original regulation</dt>
         <dd>{regulationLabel(entry.original.regulation)}</dd>

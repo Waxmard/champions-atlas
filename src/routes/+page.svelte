@@ -334,7 +334,7 @@
         >
       </nav>
     {/if}
-    {#if visible.some((team) => catalogState.freshIds.has(team.id))}
+    {#if !newOnly && visible.some((team) => catalogState.freshIds.has(team.id))}
       <p class="provenance my-2 flex items-center gap-2">
         <span
           aria-hidden="true"
@@ -350,7 +350,8 @@
             <TeamCard
               {team}
               query={page.url.search}
-              isNew={catalogState.freshIds.has(team.id)}
+              isNew={!newOnly && catalogState.freshIds.has(team.id)}
+              showRegulation={!unknownOnly}
               currentSets={currentSets.sets}
             >
               {#snippet trailingActions()}
@@ -422,9 +423,7 @@
           href={source.url}
           target="_blank"
           rel="external noreferrer">{source.name}</a
-        >{index < catalog.sources.length - 1 ? ', ' : ''}{/each}. Published set
-      details available for {teams.filter((team) => team.paste).length}
-      teams.
+        >{index < catalog.sources.length - 1 ? ', ' : ''}{/each}.
     </p>
   </section>
 </main>

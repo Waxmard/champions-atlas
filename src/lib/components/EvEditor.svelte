@@ -159,13 +159,10 @@
       teammates
     )) {
       const key = spreadKey(option.nature, option.spread);
-      const source = 'Catalog spread';
       const existing = rows.find(
         (row) => spreadKey(row.nature, row.spread) === key
       );
       if (existing) {
-        if (existing.inGame || existing.original || existing.favorite)
-          existing.source += ` · ${source}`;
         continue;
       }
       if (catalogCount === visibleCatalogCount) {
@@ -175,10 +172,7 @@
       rows.push({
         spread: option.spread,
         nature: option.nature,
-        source,
-        deltas: option.deltas,
-        movedPoints: option.movedPoints,
-        speed: option.speed,
+        source: '',
       });
       catalogCount++;
     }
@@ -279,7 +273,6 @@
       <input
         id="set-nature-input"
         class="grow bg-transparent text-sm focus:outline-none"
-        placeholder="Nature"
         value={natureValue}
         onfocus={() => {
           if (natureDraft === null) natureQuery = '';
@@ -381,7 +374,7 @@
   >
   {#if manualOpen}
     <Modal title="Adjust EVs manually" onclose={() => (manualOpen = false)}>
-      <p class="provenance mb-2">{allocation}</p>
+      <p class="provenance mb-2">{total} / 66</p>
       <div
         class="grid divide-y phone-landscape:grid-cols-2 phone-landscape:gap-x-6 phone-landscape:divide-y-0"
       >
@@ -517,15 +510,8 @@
           : option.favorite
             ? ' (favorite team)'
             : '')}
-      prefix={option.nature}
       primary={option.spread}
-      secondary={[
-        option.source,
-        `${option.movedPoints} points moved`,
-        option.speed !== null ? `Speed ${option.speed}` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+      secondary={option.source}
       selected={spread === option.spread}
       onclick={() => {
         if (option.inGame) {

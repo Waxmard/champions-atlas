@@ -127,11 +127,6 @@
       {error}
     </p>
   {/if}
-  <p class="term">
-    {moves[activeMoveSlot]
-      ? `Replace ${moves[activeMoveSlot]}`
-      : `Choose move ${activeMoveSlot + 1}`}
-  </p>
   <SuggestionList
     id="set-move-suggestions"
     label={`Move ${activeMoveSlot + 1} suggestions`}

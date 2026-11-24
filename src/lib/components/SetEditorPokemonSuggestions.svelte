@@ -127,11 +127,8 @@
       </Button>
     {/if}
   </label>
-  <p class="provenance">
-    Type any Pokémon legal in this regulation, or tap a suggestion to try its
-    set here. Nothing is saved until Apply swap.
-  </p>
   {#if favoriteSlotSets.length}
+    <p class="term">Favorite sets</p>
     <SuggestionList
       id="set-favorite-sets"
       label="Favorite sets for this Pokémon"
@@ -143,7 +140,6 @@
           glyph={{ kind: 'pokemon', value: fav.member.pokemon }}
           primary={fav.member.pokemon}
           secondary={[
-            'Favorite',
             fav.teamName,
             fav.member.item,
             fav.member.ability,

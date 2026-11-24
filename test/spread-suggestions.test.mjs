@@ -98,17 +98,6 @@ test('catalog suggestions are limited to the canonical current Nature', () => {
   assert.deepEqual(spreadList(bold), [['Bold', boldSpread]]);
   assert.equal(bold[0].currentCount, 0);
   assert.equal(bold[0].totalCount, 1);
-  assert.equal(bold[0].speed, 112);
-  assert.deepEqual(
-    bold[0].deltas.map(({ stat, from, to }) => [stat, from, to]),
-    [
-      ['HP', 0, 31],
-      ['Def', 0, 13],
-      ['SpD', 0, 16],
-      ['Spe', 0, 6],
-    ]
-  );
-  assert.equal(bold[0].movedPoints, 33);
 });
 
 test('missing or invalid Nature, form, pair, and nonpositive limits return no rows', () => {
@@ -382,26 +371,21 @@ test('catalog spreads aggregate current-regulation observations for the selected
   ];
   const results = catalogSpreadSuggestions(raichu, catalog, 'M-C');
   assert.deepEqual(
-    results.map(
-      ({ nature, spread, currentCount, totalCount, movedPoints }) => ({
-        nature,
-        spread,
-        currentCount,
-        totalCount,
-        movedPoints,
-      })
-    ),
+    results.map(({ nature, spread, currentCount, totalCount }) => ({
+      nature,
+      spread,
+      currentCount,
+      totalCount,
+    })),
     [
       {
         nature: 'Timid',
         spread: '18 HP / 25 Def / 23 Spe',
         currentCount: 2,
         totalCount: 2,
-        movedPoints: 0,
       },
     ]
   );
-  assert.equal(typeof results[0].speed, 'number');
   assert.deepEqual(
     catalogSpreadSuggestions(
       { ...raichu, pokemon: 'Missingno' },
@@ -419,9 +403,6 @@ test('own spreads keep the original nature and spread even when already used', (
     nature: 'Timid',
     source: 'Original team',
     original: true,
-    deltas: [],
-    movedPoints: 0,
-    speed: 190,
   });
   assert.ok(
     originalSpreadSuggestion({ ...raichu, pokemon: 'Raichu-Mega-Y' }, raichu)

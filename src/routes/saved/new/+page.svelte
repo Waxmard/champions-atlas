@@ -48,7 +48,7 @@
           href="https://play.pokemonshowdown.com/teambuilder"
           rel="external noreferrer"
           target="_blank">Pokémon Showdown Teambuilder</a
-        >, then paste its exported text. No legality check.
+        >, then paste its exported text.
       </p>
     </div>
   </header>

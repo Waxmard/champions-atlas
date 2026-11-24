@@ -112,10 +112,8 @@
             textClass="truncate"
           />
           {#if count}
-            <span class="shrink-0 font-normal text-base-content/70"
-              ><span aria-hidden="true">· {count}</span><span class="sr-only"
-                >, {count} {count === 1 ? 'constraint' : 'constraints'}</span
-              ></span
+            <span class="sr-only"
+              >, {count} {count === 1 ? 'constraint' : 'constraints'}</span
             >
           {/if}
         </RemovableChip>

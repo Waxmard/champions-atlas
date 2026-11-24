@@ -23,12 +23,8 @@ import {
   normalizeSpread,
   parseChampionsSpread,
   parseCustomPaste,
-  spreadDeltas,
-  spreadMoved,
   type ChampionsSpread,
-  type SpreadDelta,
 } from './paste.ts';
-import { speedFor } from './stats.ts';
 import {
   rankFavoriteTeams,
   sourceTeamFit,
@@ -588,18 +584,12 @@ export interface CatalogSpreadSuggestion {
   nature: string;
   currentCount: number;
   totalCount: number;
-  deltas: SpreadDelta[];
-  movedPoints: number;
-  speed: number | null;
 }
 
 export interface SpreadSuggestion {
   spread: string;
   nature: string;
   source: string;
-  deltas: SpreadDelta[];
-  movedPoints: number;
-  speed: number | null;
   original?: true;
   inGame?: true;
   favorite?: true;
@@ -617,15 +607,11 @@ export function originalSpreadSuggestion(
   const nature = canonicalNature(self.nature);
   const originalNature = canonicalNature(original.nature);
   if (!isCompleteSpread(spread) || !nature || originalNature !== nature) return;
-  const deltas = spreadDeltas(parseChampionsSpread(self.spread), spread);
   return {
     spread: formatChampionsSpread(spread),
     nature,
     source: 'Original team',
     original: true,
-    deltas,
-    movedPoints: spreadMoved(deltas) / 2,
-    speed: speedFor(form.pokemon, spread, nature),
   };
 }
 
@@ -713,7 +699,6 @@ export function catalogSpreadSuggestions(
     (option) => normalize(option.nature) === normalize(nature)
   );
   if (!eligible.length) return [];
-  const initial = parseChampionsSpread(self.spread);
   const fitCache = new Map<Team, SourceTeamFit>();
   const fitFor = (team: Team) => {
     const cached = fitCache.get(team);
@@ -764,16 +749,10 @@ export function catalogSpreadSuggestions(
       ) ||
       a.option.spread.localeCompare(b.option.spread)
   );
-  return ranked.slice(0, limit).map(({ option }) => {
-    const deltas = spreadDeltas(initial, option.values);
-    return {
-      spread: option.spread,
-      nature: option.nature,
-      currentCount: option.currentCount,
-      totalCount: option.totalCount,
-      deltas,
-      movedPoints: spreadMoved(deltas) / 2,
-      speed: speedFor(form.pokemon, option.values, option.nature),
-    };
-  });
+  return ranked.slice(0, limit).map(({ option }) => ({
+    spread: option.spread,
+    nature: option.nature,
+    currentCount: option.currentCount,
+    totalCount: option.totalCount,
+  }));
 }

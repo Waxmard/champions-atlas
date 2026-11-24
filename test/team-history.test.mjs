@@ -483,7 +483,7 @@ test('original field recommendations reject unrelated forms, unknown values, and
   );
 });
 
-test('original EV recommendation computes spread deltas and speed without changing the original', () => {
+test('original EV recommendation keeps the selected Nature without changing the original', () => {
   const self = member('Raichu', {
     item: 'Raichunite Y',
     nature: 'tImId',
@@ -496,12 +496,6 @@ test('original EV recommendation computes spread deltas and speed without changi
   };
   const unchanged = structuredClone(original);
   const changed = originalSpreadSuggestion(self, original);
-  assert.deepEqual(changed.deltas, [
-    { stat: 'Def', from: 25, to: 24, delta: -1 },
-    { stat: 'Spe', from: 23, to: 24, delta: 1 },
-  ]);
-  assert.equal(changed.movedPoints, 1);
-  assert.equal(changed.speed, 191);
   assert.equal(changed.nature, 'Timid');
   assert.equal(changed.spread, original.spread);
   assert.equal(changed.source, 'Original team');

@@ -2,8 +2,8 @@
   class="app-container mt-2 mb-[var(--app-tabbar-height)] border-t border-base-content/25 py-6"
 >
   <p class="provenance max-w-4xl">
-    An independent fan project. Pokémon belongs to its respective owners. Team
-    sources credited in each entry. Champions Pokémon sprites from
+    An independent fan project. Pokémon belongs to its respective owners.
+    Champions Pokémon sprites from
     <a
       class="underline underline-offset-2"
       href="https://github.com/PokeAPI/sprites"
