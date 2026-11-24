@@ -4,6 +4,8 @@
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import MemberCard from '#lib/components/MemberCard.svelte';
+  import PokemonPicker from '#lib/components/PokemonPicker.svelte';
+  import RemovableChip from '#lib/components/RemovableChip.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { browsePokemon, pokemonId } from '#lib/catalog.js';
@@ -28,6 +30,7 @@
 
   const registry = createCurrentSetRegistry();
   let message = $state('');
+  let picked = $state<string[]>([]);
 
   const groups = $derived.by(() => {
     const byId: Record<string, Group> = {};
@@ -45,6 +48,11 @@
       group.copies.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     return list.sort((a, b) => a.name.localeCompare(b.name));
   });
+  const chosen = $derived(groups.filter((group) => picked.includes(group.id)));
+  const visible = $derived(chosen.length ? chosen : groups);
+  const options = $derived(
+    groups.filter((group) => !picked.includes(group.id)).map(({ name }) => name)
+  );
 
   function changeCount(group: Group, next: number): void {
     try {
@@ -107,6 +115,38 @@
     </p>
   {/if}
 
+  {#if groups.length > 1}
+    <div class="mt-4">
+      <PokemonPicker
+        {options}
+        onselect={(pokemon) => (picked = [...picked, pokemonId(pokemon)])}
+        label="Find a recorded Pokémon"
+      />
+      <p class="sr-only" aria-live="polite">
+        Showing {visible.length} of {groups.length} Pokémon
+      </p>
+      {#if chosen.length}
+        <ul class="mt-2 flex flex-wrap items-center gap-2">
+          {#each chosen as group (group.id)}
+            <li class="max-w-full min-w-0">
+              <RemovableChip
+                label={group.name}
+                onremove={() =>
+                  (picked = picked.filter((id) => id !== group.id))}
+              >
+                <SpeciesLabel
+                  pokemon={group.name}
+                  spriteSize={24}
+                  textClass="truncate"
+                />
+              </RemovableChip>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/if}
+
   {#if registry.sets?.length === 0}
     <p class="mt-6 text-body">
       No in-game sets recorded yet. Record them from a
@@ -114,7 +154,7 @@
     </p>
   {/if}
 
-  {#each groups as group (group.id)}
+  {#each visible as group (group.id)}
     {@const owned = Math.max(
       copyCount(registry.counts, group.id),
       group.copies.length
