@@ -8,6 +8,7 @@
   import SetEditorDetails from '#lib/components/SetEditorDetails.svelte';
   import SetEditorMoves from '#lib/components/SetEditorMoves.svelte';
   import SetVpCost from '#lib/components/SetVpCost.svelte';
+  import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import SetEditorHeader, {
     getInitialView,
     type EditorView,
@@ -569,12 +570,9 @@
     focusError();
     return false;
   }
-  function cancel() {
-    if (requestClose()) onclose();
-  }
   export function dismiss() {
-    if (stagedFrom) cancel();
-    else done();
+    if (!stagedFrom) done();
+    else if (requestClose()) onclose();
   }
   export function focusInitialSection() {
     afterFrame(() => {
@@ -607,7 +605,7 @@
 
 <div
   bind:this={editorElement}
-  class="flex min-h-0 grow flex-col phone-landscape:grid phone-landscape:grid-cols-[14rem_minmax(0,1fr)] phone-landscape:grid-rows-[minmax(0,1fr)_auto]"
+  class="flex min-h-0 grow flex-col phone-landscape:grid phone-landscape:grid-cols-[6rem_minmax(0,1fr)] phone-landscape:grid-rows-[minmax(0,1fr)_auto]"
 >
   <SetEditorHeader
     bind:heading={editorHeading}
@@ -624,7 +622,7 @@
   />
   <div
     bind:this={contentElement}
-    class="min-h-0 flex-auto overflow-y-auto overscroll-contain py-4 pr-7 pl-5 sm:pr-8.5 sm:pl-6 phone-landscape:row-span-2"
+    class="min-h-0 flex-auto overflow-y-auto overscroll-contain py-4 pr-7 pl-5 sm:pr-8.5 sm:pl-6 phone-landscape:p-3"
   >
     {#if currentSets.error}
       <p
@@ -691,7 +689,10 @@
         oncommit={finishInput}
       />
     {:else if currentView === 'spread'}
-      <section aria-label="EV spread" class="grid gap-4">
+      <section
+        aria-label="EV spread"
+        class="grid gap-4 phone-landscape:grid-cols-[16.5rem_minmax(0,1fr)] phone-landscape:items-start phone-landscape:gap-x-3 phone-landscape:gap-y-1"
+      >
         <EvEditor
           bind:this={evEditor}
           member={draftMember}
@@ -719,7 +720,7 @@
           <p
             role="alert"
             tabindex="-1"
-            class="text-body leading-relaxed"
+            class="text-body leading-relaxed phone-landscape:col-span-2"
             style="color: var(--color-error-content)"
           >
             {error}
@@ -751,7 +752,7 @@
     {/if}
   </div>
   <footer
-    class="shrink-0 border-t border-base-300 bg-base-100 px-5 pt-3 pb-3 sm:px-6 sm:pb-4 phone-landscape:border-r"
+    class="shrink-0 border-t border-base-300 bg-base-100 px-5 pt-3 pb-3 sm:px-6 sm:pb-4 phone-landscape:col-span-2 phone-landscape:px-4 phone-landscape:py-1.5"
   >
     {#if error && !((currentView === 'moves' && errorField === 'moves') || (currentView === 'details' && ['item', 'ability'].includes(errorField || '')) || (currentView === 'spread' && (errorField === 'spread' || errorField === 'nature')) || (currentView === 'pokemon' && errorField === 'pokemon'))}<p
         role="alert"
@@ -761,16 +762,31 @@
       >
         {error}
       </p>{/if}
-    <SetVpCost member={draftMember} class="mb-1" />
-    <p role="status" aria-live="polite" class="provenance mb-3">
-      {pending ? 'Unsaved input.' : 'Saved on this device.'}
-    </p>
+    <div
+      class="phone-landscape:mb-1.5 phone-landscape:flex phone-landscape:items-center phone-landscape:gap-3"
+    >
+      <span class="hidden min-w-0 phone-landscape:flex">
+        <SpeciesLabel
+          pokemon={accepted.pokemon}
+          spriteSize={20}
+          textClass="provenance truncate"
+        />
+      </span>
+      <SetVpCost member={draftMember} class="mb-1 phone-landscape:mb-0" />
+      <p
+        role="status"
+        aria-live="polite"
+        class="provenance mb-3 phone-landscape:mb-0"
+      >
+        {pending ? 'Unsaved input.' : 'Saved on this device.'}
+      </p>
+    </div>
     <div class="flex flex-wrap justify-end gap-2">
       <Button
         variant="quiet"
         class="me-auto"
         onpointerdown={keepFocus}
-        onclick={cancel}>Cancel</Button
+        onclick={() => requestClose() && onclose()}>Cancel</Button
       >
       <Button
         variant="primary"

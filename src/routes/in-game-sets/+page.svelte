@@ -358,7 +358,7 @@
   >
     {#if siblings.length > 1 || fresh === current.id}
       <div
-        class="flex shrink-0 items-center gap-2 border-b border-base-300 px-5 py-2 sm:px-6"
+        class="flex shrink-0 items-center gap-2 border-b border-base-300 px-5 py-2 sm:px-6 phone-landscape:py-0.5"
       >
         {#if siblings.length > 1}
           <nav aria-label="Recorded sets" class="flex items-center gap-1">

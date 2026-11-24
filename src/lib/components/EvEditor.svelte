@@ -272,8 +272,13 @@
   }
 </script>
 
-<section class="plate enter-fade min-w-0 p-3.5 sm:p-4" aria-label="EV editor">
-  <fieldset class="mb-4 grid min-w-0 gap-2 border-b pb-4">
+<section
+  class="plate enter-fade min-w-0 p-3.5 sm:p-4 phone-landscape:contents"
+  aria-label="EV editor"
+>
+  <fieldset
+    class="mb-4 grid min-w-0 gap-2 border-b pb-4 phone-landscape:row-span-3 phone-landscape:mb-0 phone-landscape:border-b-0 phone-landscape:pb-0"
+  >
     <legend class="sr-only">Nature</legend>
     <div class="flex items-center gap-1">
       <label for="set-nature-input" class="term">Nature</label>
@@ -389,13 +394,15 @@
       {/each}
     </SuggestionList>
   </fieldset>
-  <p class="provenance mb-2 flex items-center gap-1 px-0.5">
+  <p
+    class="provenance mb-2 flex items-center gap-1 px-0.5 phone-landscape:mb-0"
+  >
     {allocation}
     <HelpButton topic="evs" label="About EVs" />
   </p>
   <Button
     variant="quiet"
-    class="-ms-3"
+    class="-ms-3 phone-landscape:justify-self-start"
     aria-haspopup="dialog"
     data-ev-toggle
     onclick={openManual}>Adjust EVs manually</Button
@@ -409,21 +416,27 @@
         <Button variant="quiet" class="me-auto" onclick={cancelManual}
           >Cancel</Button
         >
+        <p class="provenance hidden self-center phone-landscape:block">
+          {total} / 66
+        </p>
         <Button variant="primary" onclick={close}>Done</Button>
       {/snippet}
-      <p class="provenance mb-2">{total} / 66</p>
+      <p class="provenance mb-2 phone-landscape:hidden">{total} / 66</p>
       <div
-        class="grid divide-y phone-landscape:grid-cols-2 phone-landscape:gap-x-6 phone-landscape:divide-y-0"
+        class="grid divide-y phone-landscape:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] phone-landscape:gap-x-3 phone-landscape:divide-y-0"
       >
         {#each CHAMPIONS_STATS as stat (stat)}
           {@const currentVal = values[stat]}
           {@const target = balanceChampionsStat(values, stat)[stat]}
           {@const delta = target - currentVal}
           <div
-            class="space-y-1 py-2 first:pt-0 last:pb-0 phone-landscape:py-1.5 phone-landscape:first:pt-1.5 phone-landscape:last:pb-1.5"
+            class="space-y-1 py-2 first:pt-0 last:pb-0 phone-landscape:py-1 phone-landscape:first:pt-1 phone-landscape:last:pb-1"
           >
             <div class="flex items-center gap-2">
-              <span class="term inline-flex w-12 justify-center">{stat}</span>
+              <span
+                class="term inline-flex w-12 justify-center phone-landscape:w-auto"
+                >{stat}</span
+              >
               {#if effect && effect.raised === stat}
                 <span
                   class="value font-semibold"
@@ -444,7 +457,7 @@
               <div class="ms-auto flex items-center gap-1">
                 <Button
                   variant="quiet"
-                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
+                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm phone-landscape:min-w-9 phone-landscape:px-1"
                   disabled={values[stat] === 0}
                   onclick={() => setStat(stat, 0)}
                 >
@@ -452,7 +465,7 @@
                 </Button>
                 <Button
                   variant="quiet"
-                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
+                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm phone-landscape:min-w-9 phone-landscape:px-1"
                   disabled={values[stat] === 32}
                   onclick={() => setStat(stat, 32)}
                 >
@@ -460,7 +473,7 @@
                 </Button>
                 <Button
                   variant="quiet"
-                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
+                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm phone-landscape:min-w-9 phone-landscape:px-1"
                   disabled={delta === 0}
                   aria-label={`Fill remaining EVs into ${stat}`}
                   title={delta === 0
@@ -513,7 +526,7 @@
   id="set-spread-suggestions"
   label="EV spread suggestions"
   count={spreadSuggestions.rows.length}
-  class="mt-4"
+  class="mt-4 phone-landscape:mt-0"
   empty="No recorded spreads match this Nature. Try another Nature or adjust EVs manually."
   hasMore={spreadSuggestions.hasMore}
   onshowmore={() => (visibleCatalogCount += 5)}

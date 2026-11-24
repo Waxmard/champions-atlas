@@ -66,7 +66,9 @@
   aria-labelledby={id}
   class="dialog-motion fixed inset-0 z-50 m-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-3xl"
 >
-  <header class="flex shrink-0 items-center border-b border-base-300 px-4 py-3">
+  <header
+    class="flex shrink-0 items-center border-b border-base-300 px-4 py-3 phone-landscape:py-2"
+  >
     <h2
       {id}
       bind:this={heading}
@@ -76,11 +78,13 @@
       {title}
     </h2>
   </header>
-  <div class="min-h-0 flex-auto overflow-y-auto overscroll-contain p-4">
+  <div
+    class="min-h-0 flex-auto overflow-y-auto overscroll-contain p-4 phone-landscape:py-2"
+  >
     {@render children()}
   </div>
   <footer
-    class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-base-300 px-4 py-3"
+    class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-base-300 px-4 py-3 phone-landscape:py-2"
   >
     {#if actions}
       {@render actions(close)}

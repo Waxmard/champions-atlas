@@ -59,6 +59,12 @@
       clearOnDeselect
       aria-label={label}
       placeholder={disabled ? disabledPlaceholder : placeholder}
+      onfocus={() => {
+        if (
+          matchMedia('(orientation: landscape) and (max-height: 32rem)').matches
+        )
+          fieldEl?.scrollIntoView({ block: 'start' });
+      }}
       oninput={(event) => {
         search = event.currentTarget.value;
         open = true;
@@ -70,9 +76,11 @@
     <Combobox.Content
       customAnchor={fieldEl}
       sideOffset={6}
-      class="surface popover-motion z-50 max-h-72 w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg"
+      class="surface popover-motion z-50 max-h-[min(18rem,var(--bits-combobox-content-available-height))] w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg"
     >
-      <Combobox.Viewport>
+      <Combobox.Viewport
+        class="phone-landscape:grid phone-landscape:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
+      >
         {#each filtered as pokemon (pokemon)}
           <Combobox.Item
             value={pokemon}

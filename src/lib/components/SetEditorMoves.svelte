@@ -77,7 +77,10 @@
     ].filter(Boolean);
 </script>
 
-<section aria-label="Moves" class="enter-fade grid gap-4">
+<section
+  aria-label="Moves"
+  class="enter-fade grid gap-4 phone-landscape:grid-cols-2 phone-landscape:items-start phone-landscape:gap-x-3 phone-landscape:gap-y-2"
+>
   {#if finding !== null}
     {@const slot = finding}
     <div class="flex min-w-0 items-center gap-2">
@@ -116,12 +119,12 @@
       <div
         role="group"
         aria-label="Filter moves by type"
-        class="flex flex-wrap gap-2"
+        class="flex flex-wrap gap-2 phone-landscape:gap-1.5"
       >
         {#each moveTypes as type (type)}
           <button
             type="button"
-            class="type-tile grid size-11 place-items-center rounded-full"
+            class="type-tile grid size-11 place-items-center rounded-full phone-landscape:size-10"
             style:--tile-tint={TYPE_COLORS[type]}
             data-active={type === moveType || undefined}
             aria-pressed={type === moveType}
@@ -168,7 +171,9 @@
       {error}
     </p>
   {/if}
-  <div class="grid gap-1">
+  <div
+    class="grid gap-1 phone-landscape:col-start-2 phone-landscape:row-span-4 phone-landscape:row-start-1"
+  >
     {#if finding === null}
       <p class="term">
         {moves.some((move) => !move) ? 'Suggested moves' : 'Suggested swaps'}
