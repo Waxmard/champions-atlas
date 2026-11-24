@@ -88,7 +88,7 @@
     abilityQuery = $state('');
   let visibleItemCount = $state(10);
   let visibleAbilityCount = $state(10);
-  let visibleMoveCount = $state(10);
+  let extraMoveCount = $state(0);
   let moveType = $state<PokemonType | null>(null);
   let visiblePokemonCount = $state(10);
   let stagedFrom = $state<Member | null>(null);
@@ -180,7 +180,10 @@
     )
   );
   const movePage = $derived(
-    pageList(moveSuggestions(findingSlot), visibleMoveCount)
+    pageList(
+      moveSuggestions(findingSlot),
+      (findingSlot === null ? 4 : 10) + extraMoveCount
+    )
   );
   const setSignature = (candidate: Member) =>
     memberSetSignature(candidate) ?? canonicalSnapshot(fields(candidate));
@@ -217,11 +220,8 @@
   function resetQueries() {
     pokemonQuery = itemQuery = abilityQuery = '';
     moveType = null;
-    visibleItemCount =
-      visibleAbilityCount =
-      visibleMoveCount =
-      visiblePokemonCount =
-        10;
+    visibleItemCount = visibleAbilityCount = visiblePokemonCount = 10;
+    extraMoveCount = 0;
   }
   function resetQuery(field: string) {
     if (
@@ -337,7 +337,7 @@
   function findMove(index: number | null) {
     findingSlot = index;
     moveType = null;
-    visibleMoveCount = 10;
+    extraMoveCount = 0;
     if (contentElement) contentElement.scrollTop = 0;
   }
   function moveSuggestions(index: number | null) {
@@ -641,7 +641,7 @@
         moveNames={moveSuggestions(findingSlot).map(({ value }) => value)}
         moveOptions={movePage.visible}
         hasMore={movePage.hasMore}
-        onshowmore={() => (visibleMoveCount += 5)}
+        onshowmore={() => (extraMoveCount += 5)}
         {error}
         {errorField}
         onfind={findMove}
@@ -657,7 +657,7 @@
         {moveType}
         ontype={(type) => {
           moveType = moveType === type ? null : type;
-          visibleMoveCount = 10;
+          extraMoveCount = 0;
         }}
       />
     {:else if currentView === 'details'}

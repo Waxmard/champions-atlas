@@ -319,7 +319,7 @@
       count={visibleNatures.length}
       empty="No catalog nature suggestions for this Pokémon."
       hasMore={hasMoreNatures}
-      class="grid grid-cols-3 gap-1.5 divide-y-0"
+      class="grid grid-cols-3 items-start gap-1.5 divide-y-0"
       moreLabel="Show 6 more"
       onshowmore={() => (visibleNatureCount += 6)}
     >
@@ -333,7 +333,7 @@
         ]
           .filter(Boolean)
           .join(' · ')}
-        <li class="min-w-0">
+        <li class="grid min-w-0 gap-0.5">
           <button
             type="button"
             class="grid min-h-11 w-full content-center rounded-field border px-2 py-1.5 text-start {active
@@ -371,10 +371,10 @@
                 ? `+${modifier.raised} −${modifier.lowered}`
                 : 'Neutral'}
             </span>
-            {#if source}
-              <span class="provenance truncate">{source}</span>
-            {/if}
           </button>
+          {#if source}
+            <p class="provenance text-center">{source}</p>
+          {/if}
         </li>
       {/each}
     </SuggestionList>

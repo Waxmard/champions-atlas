@@ -135,13 +135,13 @@
       </div>
     {/if}
   {:else}
-    <div class="grid grid-cols-2 gap-2">
+    <div class="grid grid-cols-2 gap-2.5">
       {#each moves as move, index (index)}
         {@const type = getMoveType(move)}
         <button
           type="button"
           id={`set-move-${index + 1}`}
-          class="flex min-h-16 min-w-0 items-center gap-2.5 rounded-field px-3 py-2 text-start text-base-content"
+          class="flex min-h-20 min-w-0 items-center gap-3 rounded-field px-4 py-3 text-start text-base-content"
           style={typeFill(type)}
           aria-label={move
             ? `Change move ${index + 1}: ${move}`
@@ -202,7 +202,7 @@
               onclick={() => onchoose(slot, option)}
             >
               <span
-                class="flex min-h-11 min-w-0 items-center gap-2 rounded-field px-2.5 py-1 opacity-70"
+                class="flex min-h-11 min-w-0 items-center gap-2 rounded-field px-2.5 py-1"
                 style={typeFill(oldType)}
               >
                 <TypeMark type={oldType} size="md" />

@@ -145,9 +145,9 @@ Pokémon, ability suggestions include all legal species abilities, and nature
 suggestions include all 25 standard natures. There is no separate Apply step.
 
 The Moves section opens on the four moves as large 2×2 tiles coloured like the
-move tiles on set cards, followed by suggested swaps. Each swap row shows the
-current move's tile, dimmed, an arrow, and the new move's tile, and applies in
-one tap. A swap fills
+move tiles on set cards, followed by four suggested swaps and **Show 5 more**.
+Each swap row shows the current move's tile, an arrow, and the new move's tile,
+and applies in one tap. A swap fills
 the first empty slot; otherwise it replaces the current move that catalog sets
 of this Pokémon running the new move most often leave out. Tapping a tile opens
 the finder for that slot: **Back**, a line saying what is being replaced,
