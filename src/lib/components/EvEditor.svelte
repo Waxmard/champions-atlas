@@ -52,7 +52,7 @@
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
   } = $props();
   let visibleCatalogCount = $state(10);
-  let visibleNatureCount = $state(6);
+  let visibleNatureCount = $state(3);
   let natureDraft = $state<string | null>(null);
   let natureQuery = $state('');
   let manualOpen = $state(false);
@@ -88,7 +88,7 @@
     if (matched !== undefined) {
       natureDraft = null;
       natureQuery = '';
-      visibleNatureCount = 6;
+      visibleNatureCount = 3;
       onnaturechange(matched);
       if (blurOnSuccess) (document.activeElement as HTMLElement | null)?.blur();
       return true;
@@ -276,16 +276,16 @@
         value={natureValue}
         onfocus={() => {
           if (natureDraft === null) natureQuery = '';
-          visibleNatureCount = 6;
+          visibleNatureCount = 3;
         }}
         onclick={() => {
           if (natureDraft === null) natureQuery = '';
-          visibleNatureCount = 6;
+          visibleNatureCount = 3;
         }}
         oninput={(event) => {
           natureQuery = event.currentTarget.value;
           natureDraft = event.currentTarget.value;
-          visibleNatureCount = 6;
+          visibleNatureCount = 3;
         }}
         onblur={() => commitNature(false)}
         onkeydown={(event) => {
@@ -319,45 +319,63 @@
       count={visibleNatures.length}
       empty="No catalog nature suggestions for this Pokémon."
       hasMore={hasMoreNatures}
-      onshowmore={() => (visibleNatureCount += 5)}
+      class="grid grid-cols-3 gap-1.5 divide-y-0"
+      moreLabel="Show 6 more"
+      onshowmore={() => (visibleNatureCount += 6)}
     >
       {#each visibleNatures as option (option.value)}
         {@const modifier = natureEffect(option.value)}
-        <SuggestionRow
-          label={`Use ${option.value} nature${
-            option.original
-              ? option.inGame
-                ? ' (original and in-game)'
-                : ' (original)'
-              : option.inGame
-                ? ' (in-game)'
-                : option.favorite
-                  ? ' (favorite)'
-                  : ''
-          }`}
-          primary={option.value}
-          secondary={[
-            modifier ? `+${modifier.raised} / −${modifier.lowered}` : 'Neutral',
-            option.original ? 'Original' : '',
-            option.inGame ? 'In-game' : '',
-            option.favorite ? 'Favorite' : '',
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          selected={normalize(option.value) === normalize(nature)}
-          onclick={() => {
-            if (normalize(option.value) !== normalize(member.nature ?? '')) {
-              visibleCatalogCount = 10;
-              visibleNatureCount = 6;
-            }
-            natureDraft = null;
-            natureQuery = '';
-            if (option.inGame) {
-              if (inGameMember) oningame({ kind: 'nature' }, inGameMember);
-            } else onnaturechange(option.value);
-            (document.activeElement as HTMLElement | null)?.blur();
-          }}
-        />
+        {@const active = normalize(option.value) === normalize(nature)}
+        {@const source = [
+          option.original ? 'Original' : '',
+          option.inGame ? 'In-game' : '',
+          option.favorite ? 'Favorite' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        <li class="min-w-0">
+          <button
+            type="button"
+            class="grid min-h-11 w-full content-center rounded-field border px-2 py-1.5 text-start {active
+              ? 'border-primary bg-primary/10'
+              : 'border-base-300 bg-base-200'}"
+            aria-pressed={active}
+            aria-label={`Use ${option.value} nature${
+              option.original
+                ? option.inGame
+                  ? ' (original and in-game)'
+                  : ' (original)'
+                : option.inGame
+                  ? ' (in-game)'
+                  : option.favorite
+                    ? ' (favorite)'
+                    : ''
+            }`}
+            onpointerdown={(event) => event.preventDefault()}
+            onclick={() => {
+              if (normalize(option.value) !== normalize(member.nature ?? '')) {
+                visibleCatalogCount = 10;
+                visibleNatureCount = 3;
+              }
+              natureDraft = null;
+              natureQuery = '';
+              if (option.inGame) {
+                if (inGameMember) oningame({ kind: 'nature' }, inGameMember);
+              } else onnaturechange(option.value);
+              (document.activeElement as HTMLElement | null)?.blur();
+            }}
+          >
+            <span class="truncate text-sm font-semibold">{option.value}</span>
+            <span class="provenance truncate">
+              {modifier
+                ? `+${modifier.raised} −${modifier.lowered}`
+                : 'Neutral'}
+            </span>
+            {#if source}
+              <span class="provenance truncate">{source}</span>
+            {/if}
+          </button>
+        </li>
       {/each}
     </SuggestionList>
   </fieldset>
@@ -383,105 +401,94 @@
           {@const target = balanceChampionsStat(values, stat)[stat]}
           {@const delta = target - currentVal}
           <div
-            class="space-y-2 py-2.5 first:pt-0 last:pb-0 phone-landscape:py-1.5 phone-landscape:first:pt-1.5 phone-landscape:last:pb-1.5"
+            class="space-y-1 py-2 first:pt-0 last:pb-0 phone-landscape:py-1.5 phone-landscape:first:pt-1.5 phone-landscape:last:pb-1.5"
           >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="term inline-flex w-12 justify-center">{stat}</span>
-                {#if effect && effect.raised === stat}
-                  <span
-                    class="value font-semibold"
-                    aria-hidden="true"
-                    title={`${nature} raises ${stat} by 10%`}
-                  >
-                    +10%
-                  </span>
-                {:else if effect && effect.lowered === stat}
-                  <span
-                    class="value text-base-content/70"
-                    aria-hidden="true"
-                    title={`${nature} lowers ${stat} by 10%`}
-                  >
-                    -10%
-                  </span>
-                {/if}
-                <div class="flex items-center gap-1">
-                  <Button
-                    variant="quiet"
-                    size="dense"
-                    class="font-mono text-tiny"
-                    disabled={values[stat] === 0}
-                    onclick={() => update(stat, 0)}
-                  >
-                    0
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    size="dense"
-                    class="font-mono text-tiny"
-                    disabled={values[stat] === 32}
-                    onclick={() => update(stat, 32)}
-                  >
-                    32
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    size="dense"
-                    class="font-mono text-tiny"
-                    disabled={delta === 0}
-                    aria-label={`Fill remaining EVs into ${stat}`}
-                    title={delta === 0
-                      ? undefined
-                      : delta > 0
-                        ? `Add ${delta} EVs to ${stat}`
-                        : `Remove ${-delta} EVs from ${stat}`}
-                    onclick={() => update(stat, target)}
-                  >
-                    {delta > 0
-                      ? `+${delta}`
-                      : delta < 0
-                        ? `−${-delta}`
-                        : 'Fill'}
-                  </Button>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <input
-                  id={`set-${stat}-ev`}
-                  aria-label={`${stat} EV`}
-                  type="number"
-                  min="0"
-                  max="32"
-                  value={values[stat]}
-                  data-ev-stat={stat}
-                  class="input min-h-9 w-14 px-1 text-center font-mono text-xs font-semibold input-sm"
-                  oninput={(event) =>
-                    setStat(stat, event.currentTarget.valueAsNumber)}
-                  onchange={commitDraft}
-                  onblur={commitDraft}
-                />
-                <span class="term">/ 32</span>
+            <div class="flex items-center gap-2">
+              <span class="term inline-flex w-12 justify-center">{stat}</span>
+              {#if effect && effect.raised === stat}
+                <span
+                  class="value font-semibold"
+                  aria-hidden="true"
+                  title={`${nature} raises ${stat} by 10%`}
+                >
+                  +10%
+                </span>
+              {:else if effect && effect.lowered === stat}
+                <span
+                  class="value text-base-content/70"
+                  aria-hidden="true"
+                  title={`${nature} lowers ${stat} by 10%`}
+                >
+                  -10%
+                </span>
+              {/if}
+              <div class="ms-auto flex items-center gap-1">
+                <Button
+                  variant="quiet"
+                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
+                  disabled={values[stat] === 0}
+                  onclick={() => update(stat, 0)}
+                >
+                  0
+                </Button>
+                <Button
+                  variant="quiet"
+                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
+                  disabled={values[stat] === 32}
+                  onclick={() => update(stat, 32)}
+                >
+                  32
+                </Button>
+                <Button
+                  variant="quiet"
+                  class="h-auto min-h-11 min-w-11 px-2 font-mono text-sm"
+                  disabled={delta === 0}
+                  aria-label={`Fill remaining EVs into ${stat}`}
+                  title={delta === 0
+                    ? undefined
+                    : delta > 0
+                      ? `Add ${delta} EVs to ${stat}`
+                      : `Remove ${-delta} EVs from ${stat}`}
+                  onclick={() => update(stat, target)}
+                >
+                  {delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'Fill'}
+                </Button>
               </div>
             </div>
-
-            <input
-              aria-label={`${stat} EV slider`}
-              type="range"
-              min="0"
-              max="32"
-              step="1"
-              value={values[stat]}
-              class="range h-11 w-full touch-pan-y [--range-thumb-size:16px] range-xs"
-              style:--ev-progress={currentVal / 32}
-              oninput={(event) =>
-                setStat(stat, event.currentTarget.valueAsNumber)}
-              onchange={commitDraft}
-              onblur={commitDraft}
-              onpointerdown={(event) => startPointer(event, stat)}
-              onpointermove={(event) => movePointer(event, stat)}
-              onpointerup={finishPointer}
-              onpointercancel={finishPointer}
-            />
+            <div class="flex items-center gap-2">
+              <input
+                aria-label={`${stat} EV slider`}
+                type="range"
+                min="0"
+                max="32"
+                step="1"
+                value={values[stat]}
+                class="range h-11 min-w-0 flex-1 touch-pan-y [--range-thumb-size:16px] range-xs"
+                style:--ev-progress={currentVal / 32}
+                oninput={(event) =>
+                  setStat(stat, event.currentTarget.valueAsNumber)}
+                onchange={commitDraft}
+                onblur={commitDraft}
+                onpointerdown={(event) => startPointer(event, stat)}
+                onpointermove={(event) => movePointer(event, stat)}
+                onpointerup={finishPointer}
+                onpointercancel={finishPointer}
+              />
+              <input
+                id={`set-${stat}-ev`}
+                aria-label={`${stat} EV`}
+                type="number"
+                min="0"
+                max="32"
+                value={values[stat]}
+                data-ev-stat={stat}
+                class="input min-h-11 w-14 px-1 text-center font-mono text-xs font-semibold input-sm"
+                oninput={(event) =>
+                  setStat(stat, event.currentTarget.valueAsNumber)}
+                onchange={commitDraft}
+                onblur={commitDraft}
+              />
+            </div>
           </div>
         {/each}
       </div>

@@ -30,6 +30,7 @@
   import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
   import { dialogOut } from '#lib/motion.js';
   import { notify } from '#lib/notifications.js';
+  import { updateSetText } from '#lib/paste.js';
   import { notifiablePokemon } from '#lib/rosters.js';
   import { commonSet } from '#lib/swap-suggestions.js';
   import { pushNow } from '#lib/sync.svelte.js';
@@ -143,7 +144,7 @@
       return;
     }
     const { teams, currentRegulation } = catalogState.catalog;
-    const seed = commonSet(
+    const base = commonSet(
       name,
       teams,
       currentRegulation,
@@ -158,6 +159,8 @@
         spread: null,
         moves: [],
       };
+    const seed: Member = { ...base, item: null };
+    if (base.set) seed.set = updateSetText(base, seed);
     try {
       const entry = addCurrentSet(localStorage, seed);
       void pushNow();

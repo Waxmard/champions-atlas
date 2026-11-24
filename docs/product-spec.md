@@ -145,8 +145,9 @@ Pokémon, ability suggestions include all legal species abilities, and nature
 suggestions include all 25 standard natures. There is no separate Apply step.
 
 The Moves section opens on the four moves as large 2×2 tiles coloured like the
-move tiles on set cards, followed by suggested swaps. Each swap row names the
-new move and the current move it replaces, and applies in one tap. A swap fills
+move tiles on set cards, followed by suggested swaps. Each swap row shows the
+current move's tile, dimmed, an arrow, and the new move's tile, and applies in
+one tap. A swap fills
 the first empty slot; otherwise it replaces the current move that catalog sets
 of this Pokémon running the new move most often leave out. Tapping a tile opens
 the finder for that slot: **Back**, a line saying what is being replaced,
@@ -221,7 +222,8 @@ six. Recruit Ranch picks a random nature, ability and moves and spreads the
 stats randomly, so a new set cannot match it; the app seeds it with the most
 common catalog set for that Pokémon in the current battle format (then any
 format, then the Pokémon's first recorded set for a copy, or a blank set for a
-new Pokémon). Until the new set is edited, the editor offers **Discard new
+new Pokémon), always without an item. Until the new set is edited, the editor
+offers **Discard new
 set**, which removes it. **Done** keeps the set with any edits, and **Cancel**
 keeps the seeded set. Once edited or closed, the set is removed with
 **Remove**.

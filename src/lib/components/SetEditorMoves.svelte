@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
@@ -179,32 +180,71 @@
         ? 'Suggested move swaps'
         : `Move ${finding + 1} suggestions`}
       count={moveOptions.length}
+      class={finding === null ? 'grid gap-2 divide-y-0' : ''}
       {hasMore}
       {onshowmore}
     >
       {#each moveOptions as option, index (option.value)}
-        {@const slot = finding ?? swapSlots[index]}
-        {@const old = finding === null ? moves[slot] : ''}
-        <SuggestionRow
-          label={finding !== null
-            ? `Use ${option.value}${option.inGame ? ' in-game' : option.favorite ? ' favorite' : ''}`
-            : old
-              ? `Replace ${old} with ${option.value}`
-              : `Add ${option.value} as move ${slot + 1}`}
-          glyph={{ kind: 'move', value: option.value }}
-          primary={option.value}
-          secondary={[
-            finding !== null
-              ? ''
-              : old
-                ? `Replaces ${old}`
-                : `Fills move ${slot + 1}`,
-            ...sources(option),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          onclick={() => onchoose(slot, option)}
-        />
+        {#if finding === null}
+          {@const slot = swapSlots[index]}
+          {@const old = moves[slot]}
+          {@const oldType = getMoveType(old)}
+          {@const newType = getMoveType(option.value)}
+          {@const tags = sources(option).join(' · ')}
+          <li>
+            <button
+              type="button"
+              class="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 text-start text-base-content"
+              aria-label={old
+                ? `Replace ${old} with ${option.value}`
+                : `Add ${option.value} as move ${slot + 1}`}
+              onpointerdown={(event) => event.preventDefault()}
+              onclick={() => onchoose(slot, option)}
+            >
+              <span
+                class="flex min-h-11 min-w-0 items-center gap-2 rounded-field px-2.5 py-1 opacity-70"
+                style={typeFill(oldType)}
+              >
+                <TypeMark type={oldType} size="md" />
+                <span
+                  class="line-clamp-2 min-w-0 text-sm leading-tight font-semibold wrap-break-word"
+                  >{old || `Move ${slot + 1}`}</span
+                >
+              </span>
+              <ArrowRight
+                class="size-4 shrink-0 self-center text-base-content/60"
+                aria-hidden="true"
+              />
+              <span
+                class="flex min-h-11 min-w-0 items-center gap-2 rounded-field px-2.5 py-1"
+                style={typeFill(newType)}
+              >
+                <TypeMark type={newType} size="md" />
+                <span class="grid min-w-0 gap-0.5">
+                  <span
+                    class="line-clamp-2 text-sm leading-tight font-semibold wrap-break-word"
+                    >{option.value}</span
+                  >
+                  {#if tags}
+                    <span
+                      class="truncate text-tiny leading-tight text-base-content/70"
+                      >{tags}</span
+                    >
+                  {/if}
+                </span>
+              </span>
+            </button>
+          </li>
+        {:else}
+          {@const slot = finding}
+          <SuggestionRow
+            label={`Use ${option.value}${option.inGame ? ' in-game' : option.favorite ? ' favorite' : ''}`}
+            glyph={{ kind: 'move', value: option.value }}
+            primary={option.value}
+            secondary={sources(option).join(' · ')}
+            onclick={() => onchoose(slot, option)}
+          />
+        {/if}
       {/each}
     </SuggestionList>
   </div>
