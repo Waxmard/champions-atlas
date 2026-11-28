@@ -1,10 +1,9 @@
+import { syncOwnerKey, syncRecordKey } from './storage-migration.ts';
 import { digestTeams } from './team-digest.ts';
 import type { LegacyImport, TeamBackend } from './team-store.ts';
 import { parseSavedTeams, type SavedTeam } from './workbench.ts';
 
 export const legacyTeamsKey = 'champions-atlas:teams:v1';
-const syncOwnerKey = 'champions-atlas:sync-owner:v2';
-const syncRecordPrefix = 'champions-atlas:sync:v2:';
 
 interface SyncRecord {
   key: string;
@@ -19,7 +18,7 @@ function readRecord(
   key: string,
   active: string | null
 ): SyncRecord | null {
-  const owner = key.slice(syncRecordPrefix.length);
+  const owner = key.slice(syncRecordKey('').length);
   try {
     const root: unknown = JSON.parse(storage.getItem(key) ?? '');
     if (!root || typeof root !== 'object' || Array.isArray(root)) return null;
@@ -51,7 +50,7 @@ export async function importLegacyTeams(
   const records: SyncRecord[] = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
-    const record = key?.startsWith(syncRecordPrefix)
+    const record = key?.startsWith(syncRecordKey(''))
       ? readRecord(storage, key, active)
       : null;
     if (record) records.push(record);

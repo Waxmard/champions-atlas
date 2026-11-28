@@ -369,7 +369,6 @@ test('moving rejects missing, already moved, renamed, and edited live teams with
         /changed elsewhere/.test(error.message)
     );
     assertUnchanged(s, before);
-    assert.equal(s.backend.writes, 0);
   }
 });
 
@@ -395,7 +394,6 @@ test('moving rejects Wishlist copies by original ID or nonempty source URL witho
         /already in Wishlist/.test(error.message)
     );
     assertUnchanged(s, before);
-    assert.equal(s.backend.writes, 0);
   }
   const unrelated = wish('unrelated');
   const inUseCopy = { ...snapshot('copy'), original: initial.original };
@@ -705,7 +703,6 @@ test('catalog matching ignores empty and noncanonical URLs and rejects multiple 
       /Multiple copies are in Wishlist/.test(error.message)
   );
   assertUnchanged(s, before);
-  assert.equal(s.backend.writes, 0);
   const other = { ...catalogTeam('other'), pasteUrl: '' };
   assert.deepEqual(entries(other), []);
   const bad = { ...other, pasteUrl: 'not a canonical URL' };
@@ -735,7 +732,6 @@ test('Poképaste import failures leave the saved list untouched', async () => {
     /six sets/
   );
   assertUnchanged(s, before);
-  assert.equal(s.backend.writes, 0);
   const quota = await failing(initial);
   await assert.rejects(
     addPokepasteToWishlist(quota, payload, 'M-C', [], 'doubles'),

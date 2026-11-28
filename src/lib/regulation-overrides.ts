@@ -36,11 +36,11 @@ export function writeRegulationOverrides(
   storage.setItem(regulationOverridesKey, JSON.stringify(overrides));
 }
 
-export function mergeRegulationOverrides<T extends { id: string; at: number }>(
-  a: readonly T[],
-  b: readonly T[]
-): T[] {
-  const latest = new Map<string, T>();
+export function mergeRegulationOverrides(
+  a: readonly RegulationOverride[],
+  b: readonly RegulationOverride[]
+): RegulationOverride[] {
+  const latest = new Map<string, RegulationOverride>();
   for (const entry of [...a, ...b]) {
     const current = latest.get(entry.id);
     if (!current || entry.at > current.at) latest.set(entry.id, entry);

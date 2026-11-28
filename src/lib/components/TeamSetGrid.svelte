@@ -1,10 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-
   import type { Member } from '#lib/catalog.js';
   import MemberCard from '#lib/components/MemberCard.svelte';
   import HelpButton from '#lib/components/HelpButton.svelte';
-
   import { createCurrentSetRegistry } from '#lib/current-set-registry.svelte.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { formatVp, teamVpCost, VP_COSTS } from '#lib/vp-cost.js';

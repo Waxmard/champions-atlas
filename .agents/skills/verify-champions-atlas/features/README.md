@@ -74,7 +74,7 @@ Which feature file to drive for a changed `.svelte` file. Names are relative to 
 - `CollectionPage.svelte` → [saved-collection](saved-collection.md), [wishlist](wishlist.md)
 - `SavedTeamActions.svelte` → [saved-collection](saved-collection.md), [in-game-sets](in-game-sets.md)
 - `routes/saved/new/+page.svelte`, `SavedTeamEditor.svelte`, `SetEditorDetails.svelte`, `SetEditorHeader.svelte`, `SetEditorMoves.svelte`, `SetEditorPokemonSuggestions.svelte`, `EvEditor.svelte`, `SuggestionList.svelte`, `SuggestionRow.svelte`, `SwapSuggestions.svelte`, `SetPreview.svelte`, `TeamSources.svelte`, `TypeBadge.svelte`, `TypeMark.svelte` → [saved-team-editor](saved-team-editor.md)
-- `SetEditorSheet.svelte`, `MemberCard.svelte` → [saved-team-editor](saved-team-editor.md), [in-game-sets](in-game-sets.md)
+- `SetEditorSheet.svelte`, `SetEditorDialog.svelte`, `MemberCard.svelte` → [saved-team-editor](saved-team-editor.md), [in-game-sets](in-game-sets.md)
 - `Modal.svelte`, `ui/button/button.svelte`, `PokemonSprite.svelte`, `ItemIcon.svelte` → [saved-team-editor](saved-team-editor.md), [browse-and-filters](browse-and-filters.md)
 - `routes/in-game-sets/+page.svelte`, `CurrentSetSaveButton.svelte`, `RecordPanel.svelte` → [in-game-sets](in-game-sets.md)
 - `MemberCurrentSetControls.svelte`, `SetVpCost.svelte` → [in-game-sets](in-game-sets.md), [saved-team-editor](saved-team-editor.md)

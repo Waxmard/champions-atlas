@@ -13,6 +13,7 @@
   import Star from '@lucide/svelte/icons/star';
   import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
+  import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import TeamSources from '#lib/components/TeamSources.svelte';
   import { canonicalSnapshot } from '#lib/team-history.js';
@@ -28,8 +29,6 @@
   } from '#lib/workbench.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
-  import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
-  import { dialogOut } from '#lib/motion.js';
   import * as collections from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { SavedTeamError } from '#lib/team-store.js';
@@ -354,16 +353,7 @@
     [activeEditIndex, activeEditField, activeEditMoveSlot] = [i, field, move];
     editorMember = structuredClone($state.snapshot(member));
   };
-  function openSetDialog(node: HTMLDialogElement) {
-    const restoreScroll = lockBodyScroll();
-    node.showModal();
-    void tick().then(() => editorRef?.focusInitialSection());
-    return { destroy: () => (node.open && node.close(), restoreScroll()) };
-  }
-  const handleDialogCancel = (e: Event) => (
-    e.preventDefault(),
-    editorRef?.dismiss()
-  );
+
   function closeSetEdit() {
     const [slot, field, move] = [
       activeEditIndex,
@@ -655,15 +645,10 @@
 {/if}
 {#if activeEditIndex !== null && draft && editorMember}
   {@const editIndex = activeEditIndex}
-  <dialog
-    use:openSetDialog
-    out:dialogOut
-    oncancel={handleDialogCancel}
-    onclick={(e) => {
-      if (e.target === e.currentTarget) editorRef?.dismiss();
-    }}
-    aria-label={`Edit ${editorMember.pokemon} set`}
-    class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
+  <SetEditorDialog
+    label={`Edit ${editorMember.pokemon} set`}
+    ondismiss={() => editorRef?.dismiss()}
+    onopen={() => editorRef?.focusInitialSection()}
   >
     <SetEditorSheet
       bind:this={editorRef}
@@ -678,5 +663,5 @@
       onclose={closeSetEdit}
       onpendingchange={(value) => (editorPending = value)}
     />
-  </dialog>
+  </SetEditorDialog>
 {/if}

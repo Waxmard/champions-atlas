@@ -1,6 +1,5 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { tick } from 'svelte';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Plus from '@lucide/svelte/icons/plus';
@@ -10,6 +9,7 @@
   } from '#lib/components/MemberCard.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import RemovableChip from '#lib/components/RemovableChip.svelte';
+  import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -27,8 +27,6 @@
     updateCurrentSet,
     type CurrentSet,
   } from '#lib/current-sets.js';
-  import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
-  import { dialogOut } from '#lib/motion.js';
   import { notify } from '#lib/notifications.js';
   import { updateSetText } from '#lib/paste.js';
   import { notifiablePokemon } from '#lib/rosters.js';
@@ -206,17 +204,6 @@
     }
     closeEditor();
   }
-
-  function openSetDialog(node: HTMLDialogElement) {
-    const restoreScroll = lockBodyScroll();
-    node.showModal();
-    void tick().then(() => editorRef?.focusInitialSection());
-    return { destroy: () => (node.open && node.close(), restoreScroll()) };
-  }
-  const handleDialogCancel = (e: Event) => (
-    e.preventDefault(),
-    editorRef?.dismiss()
-  );
 </script>
 
 <svelte:head><title>In-game sets — Champion's Atlas</title></svelte:head>
@@ -346,15 +333,10 @@
 
 {#if editing}
   {@const current = editing}
-  <dialog
-    use:openSetDialog
-    out:dialogOut
-    oncancel={handleDialogCancel}
-    onclick={(e) => {
-      if (e.target === e.currentTarget) editorRef?.dismiss();
-    }}
-    aria-label={`Edit in-game ${current.member.pokemon} set`}
-    class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
+  <SetEditorDialog
+    label={`Edit in-game ${current.member.pokemon} set`}
+    ondismiss={() => editorRef?.dismiss()}
+    onopen={() => editorRef?.focusInitialSection()}
   >
     {#if siblings.length > 1 || fresh === current.id}
       <div
@@ -405,5 +387,5 @@
         onpendingchange={() => {}}
       />
     {/key}
-  </dialog>
+  </SetEditorDialog>
 {/if}

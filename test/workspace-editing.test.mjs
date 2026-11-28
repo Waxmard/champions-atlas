@@ -17,6 +17,8 @@ import {
   championsSpreadTotal,
 } from '../src/lib/paste.ts';
 
+const pick = (...ids) => new Map(ids.map((id) => [id, id]));
+
 const readError =
   'In-game sets could not be read. Existing data has been left untouched.';
 
@@ -105,7 +107,7 @@ test('balancing moves only the selected EV stat toward 66 within its bounds', ()
 test('current-set saves share Browse identities, preserve snapshots, and skip identical writes', () => {
   const store = memoryStorage();
   let plan = prepareCurrentSets(store.storage, [member('Mawile')]);
-  saveCurrentSets(store.storage, plan, new Map());
+  saveCurrentSets(store.storage, plan, pick());
 
   const mega = member('Mawile-Mega', {
     item: 'Mawilite',
@@ -117,20 +119,16 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
     plan.conflicts.map(({ id }) => id),
     ['mawile']
   );
-  let sets = saveCurrentSets(
-    store.storage,
-    plan,
-    new Map([['mawile', 'mawile']])
-  );
+  let sets = saveCurrentSets(store.storage, plan, pick('mawile'));
   assert.deepEqual(sets, [entry(mega)]);
 
   const second = member('Pikachu');
   plan = prepareCurrentSets(store.storage, [second]);
-  sets = saveCurrentSets(store.storage, plan, new Map());
+  sets = saveCurrentSets(store.storage, plan, pick());
   assert.deepEqual(sets.map(({ id }) => id).sort(), ['mawile', 'pikachu']);
   plan = prepareCurrentSets(store.storage, [structuredClone(second)]);
   assert.deepEqual(plan.conflicts, []);
-  saveCurrentSets(store.storage, plan, new Map());
+  saveCurrentSets(store.storage, plan, pick());
 
   const replacement = member('Mawile', { item: 'New item' });
   plan = prepareCurrentSets(store.storage, [replacement]);
@@ -138,24 +136,20 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
     plan.conflicts.map(({ id }) => id),
     ['mawile']
   );
-  sets = saveCurrentSets(store.storage, plan, new Map([['mawile', 'mawile']]));
+  sets = saveCurrentSets(store.storage, plan, pick('mawile'));
   assert.deepEqual(sets.find(({ id }) => id === 'mawile').member, replacement);
   assert.deepEqual(sets.find(({ id }) => id === 'pikachu').member, second);
 
   plan = prepareCurrentSets(store.storage, [member('Floette')]);
-  saveCurrentSets(store.storage, plan, new Map());
+  saveCurrentSets(store.storage, plan, pick());
   plan = prepareCurrentSets(store.storage, [member('Floette-Eternal')]);
-  saveCurrentSets(store.storage, plan, new Map());
+  saveCurrentSets(store.storage, plan, pick());
   plan = prepareCurrentSets(store.storage, [member('Floette-Eternal-Mega')]);
   assert.deepEqual(
     plan.conflicts.map(({ id }) => id),
     ['floetteeternal']
   );
-  sets = saveCurrentSets(
-    store.storage,
-    plan,
-    new Map([['floetteeternal', 'floetteeternal']])
-  );
+  sets = saveCurrentSets(store.storage, plan, pick('floetteeternal'));
   assert.deepEqual(
     sets
       .filter(({ id }) => id.startsWith('floette'))
@@ -167,7 +161,7 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
   );
   const writes = store.writes;
   plan = prepareCurrentSets(store.storage, []);
-  assert.deepEqual(saveCurrentSets(store.storage, plan, new Map()), sets);
+  assert.deepEqual(saveCurrentSets(store.storage, plan, pick()), sets);
   assert.equal(store.writes, writes);
 });
 
@@ -190,7 +184,7 @@ test('current-set saves neither offer nor rewrite cosmetic-only differences', ()
 
   let plan = prepareCurrentSets(store.storage, [incoming]);
   assert.deepEqual(plan.conflicts, []);
-  assert.deepEqual(saveCurrentSets(store.storage, plan, new Map()), before);
+  assert.deepEqual(saveCurrentSets(store.storage, plan, pick()), before);
   assert.equal(store.writes, writes);
 
   const defining = { ...incoming, spread: '32 HP / 4 Atk / 30 Spe' };
@@ -199,11 +193,7 @@ test('current-set saves neither offer nor rewrite cosmetic-only differences', ()
     plan.conflicts.map(({ id }) => id),
     ['pikachu']
   );
-  const sets = saveCurrentSets(
-    store.storage,
-    plan,
-    new Map([['pikachu', 'pikachu']])
-  );
+  const sets = saveCurrentSets(store.storage, plan, pick('pikachu'));
   assert.deepEqual(sets, [entry(defining)]);
   assert.equal(store.writes, writes + 1);
 });
@@ -227,7 +217,7 @@ test('bulk current-set saves six new snapshots with one write', () => {
   const before = structuredClone(members);
   const plan = prepareCurrentSets(store.storage, members);
   assert.deepEqual(plan.conflicts, []);
-  const saved = saveCurrentSets(store.storage, plan, new Map());
+  const saved = saveCurrentSets(store.storage, plan, pick());
   assert.equal(store.writes, 1);
   assert.equal(saved.length, 7);
   assert.deepEqual(saved.find(({ id }) => id === 'ditto').member, unrelated);
@@ -277,11 +267,7 @@ test('bulk current-set preparation isolates snapshots and cancellation writes no
     plan.current.find(({ id }) => id === 'eevee').member.ability,
     'Old ability'
   );
-  const result = saveCurrentSets(
-    accepted.storage,
-    plan,
-    new Map(expectedIds.map((id) => [id, id]))
-  );
+  const result = saveCurrentSets(accepted.storage, plan, pick(...expectedIds));
   assert.equal(accepted.writes, 1);
   assert.deepEqual(result.find(({ id }) => id === 'weavile').member, before[1]);
   assert.deepEqual(result.find(({ id }) => id === 'eevee').member, before[3]);
@@ -322,11 +308,7 @@ test('selective current-set saves replace only selected conflicts and add new sl
       ['weavile', 'whimsicott'],
       name
     );
-    const saved = saveCurrentSets(
-      store.storage,
-      plan,
-      new Map(selected.map((id) => [id, id]))
-    );
+    const saved = saveCurrentSets(store.storage, plan, pick(...selected));
     assert.equal(store.writes, 1, name);
     const savedById = new Map(saved.map(({ id, member }) => [id, member]));
     assert.deepEqual(
@@ -372,7 +354,7 @@ test('bulk current-set saves keep ordinary Floette separate from Eternal', () =>
     member('Floette'),
     member('Floette-Eternal'),
   ]);
-  const saved = saveCurrentSets(store.storage, plan, new Map());
+  const saved = saveCurrentSets(store.storage, plan, pick());
   assert.deepEqual(saved.map(({ id }) => id).sort(), [
     'floette',
     'floetteeternal',
@@ -397,7 +379,7 @@ test('current-set commits with no eligible changes return latest data without wr
       plan.conflicts.map(({ id }) => id),
       conflicts
     );
-    assert.deepEqual(saveCurrentSets(store.storage, plan, new Map()), [
+    assert.deepEqual(saveCurrentSets(store.storage, plan, pick()), [
       entry(identical),
     ]);
   }
@@ -408,7 +390,7 @@ test('current-set commits with no eligible changes return latest data without wr
     member('Pikachu', { item: 'New' }),
   ]);
   unreadable.replace('{');
-  assert.throws(() => saveCurrentSets(unreadable.storage, plan, new Map()), {
+  assert.throws(() => saveCurrentSets(unreadable.storage, plan, pick()), {
     message: readError,
   });
   assert.equal(unreadable.value, '{');
@@ -422,7 +404,7 @@ test('current-set commits reject replacement IDs that were not offered', () => {
       saveCurrentSets(
         store.storage,
         prepareCurrentSets(store.storage, [member('Weavile', { item: 'New' })]),
-        new Map([['ditto', 'ditto']])
+        pick('ditto')
       ),
     {
       message:
@@ -467,12 +449,7 @@ test('bulk current-set commits reject affected races without partial writes', ()
     store.replace(serialized(...latest));
     const concurrent = store.value;
     assert.throws(
-      () =>
-        saveCurrentSets(
-          store.storage,
-          plan,
-          new Map(selected.map((id) => [id, id]))
-        ),
+      () => saveCurrentSets(store.storage, plan, pick(...selected)),
       { message: raceMessage },
       name
     );
@@ -491,11 +468,7 @@ test('bulk current-set commits reject affected races without partial writes', ()
     member('Gengar')
   );
   unrelated.replace(concurrent);
-  const merged = saveCurrentSets(
-    unrelated.storage,
-    plan,
-    new Map([['weavile', 'weavile']])
-  );
+  const merged = saveCurrentSets(unrelated.storage, plan, pick('weavile'));
   assert.equal(unrelated.writes, 1);
   const mergedById = new Map(merged.map(({ id, member }) => [id, member]));
   assert.deepEqual(
@@ -521,7 +494,7 @@ test('bulk current-set commits reject affected races without partial writes', ()
     saveCurrentSets(
       alreadyDesired.storage,
       alreadyDesiredPlan,
-      new Map([['weavile', 'weavile']])
+      pick('weavile')
     ),
     JSON.parse(concurrentDesired)
   );
@@ -540,7 +513,7 @@ test('current-set commits ignore concurrent changes to slots that needed no writ
     const plan = prepareCurrentSets(store.storage, [oldWeavile, sylveon]);
     assert.deepEqual(plan.conflicts, []);
     store.replace(serialized(...latest));
-    const saved = saveCurrentSets(store.storage, plan, new Map());
+    const saved = saveCurrentSets(store.storage, plan, pick());
     assert.equal(store.writes, 1);
     assert.deepEqual(
       saved.map(({ id }) => id).sort(),
@@ -572,11 +545,7 @@ test('bulk current-set commits preserve updates and deletions to skipped conflic
       member('Ditto', { item: 'Concurrent unrelated' }),
     ];
     store.replace(serialized(...latest));
-    const saved = saveCurrentSets(
-      store.storage,
-      plan,
-      new Map([['weavile', 'weavile']])
-    );
+    const saved = saveCurrentSets(store.storage, plan, pick('weavile'));
     assert.equal(store.writes, 1);
     const savedById = new Map(saved.map(({ id, member }) => [id, member]));
     assert.deepEqual(
@@ -682,7 +651,7 @@ test('current-set storage errors propagate and failed writes leave stored bytes 
   const store = memoryStorage(original, quota);
   const plan = prepareCurrentSets(store.storage, [member('Newmon')]);
   assert.throws(
-    () => saveCurrentSets(store.storage, plan, new Map()),
+    () => saveCurrentSets(store.storage, plan, pick()),
     (error) => error === quota
   );
   assert.equal(store.value, original);
