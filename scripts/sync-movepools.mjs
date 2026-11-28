@@ -49,7 +49,8 @@ async function main() {
     if (
       Array.isArray(existing?.moves?.rotomwash) &&
       existing.moves.rotomwash.length > 1 &&
-      Array.isArray(existing?.abilities?.abomasnow)
+      Array.isArray(existing?.abilities?.abomasnow) &&
+      existing.moves.clawitzer?.includes('Terrain Pulse')
     ) {
       console.log('[movepools] using existing file');
       return;
@@ -58,7 +59,6 @@ async function main() {
   const { Dex } = await import('@pkmn/dex');
   const dex = Dex.forGen(9);
   const gen0 = Generations.get(0);
-  const generation = Generations.get(9);
   const megaPeers = buildMegaPeers(gen0);
   const moves = {};
   const abilities = {};
@@ -90,17 +90,10 @@ async function main() {
         cur = cur.prevo ? dex.species.get(cur.prevo) : null;
       }
     }
-    const hasGen9 = Object.values(entries).some((sources) =>
-      sources?.some((source) => source.startsWith('9'))
-    );
     const moveNames = [];
     for (const [id, sources] of Object.entries(entries)) {
-      if (
-        !sources?.length ||
-        (hasGen9 && !sources.some((source) => source.startsWith('9')))
-      )
-        continue;
-      const move = generation.moves.get(id);
+      if (!sources?.length) continue;
+      const move = gen0.moves.get(id);
       if (move) moveNames.push(move.name);
     }
     if (moveNames.length) {

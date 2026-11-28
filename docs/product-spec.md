@@ -354,8 +354,8 @@ labels: **Original** for the original team's value, **In-game** for the
 recorded in-game set, **Favorite** for a value from a matching set in another
 favorite team, and **Movepool** for a move no catalog team recorded. Favorite
 values rank after Original and In-game values. Items another teammate already
-holds are not offered. Move suggestions include the species' newest available
-movepool, which ranks after catalog observations. In the set editor's Pokémon
+holds are not offered. Move suggestions include the species' movepool, which
+ranks after catalog observations. In the set editor's Pokémon
 suggestions, favorite teams' sets rank among catalog suggestions by shared
 teammates until a name is typed, then they list first. Tapping a row there
 loads that set into the pop-up only, as a waiting swap. Details, EVs, and Moves
