@@ -7,7 +7,8 @@ Read `docs/product-spec.md` before changing product behavior.
 
 See [Development in README](README.md#development) for setup, development,
 catalog, and verification commands. Start the development server only when
-requested.
+requested; `make verify-up` is the exception (its own server on port 5199;
+`make verify-down` stops it).
 
 Scale verification to the change. For a small edit confined to one file (a
 constant, a class string, copy), run `npm run check && npm run typecheck` and
@@ -46,9 +47,14 @@ scripts, tests, build configuration, or more than one file.
   `.github/workflows/release-please.yml`. Do not hand-edit it or add `Unreleased`
   entries unless explicitly requested; update `README.md` or `docs/` instead.
 
-## UI design and component quality gates
+## UI verification
 
-- When creating new components in `src/lib/components/` or executing layout redesigns across existing views:
-  - Validate labels, button text, and contrast on the rendered page using OMP's built-in browser when an authorized local server is available. Do not start a development server solely for this check without permission; report any unverified accessibility checks.
-  - Review markup and visual hierarchy against the `frontend-design` and `better-interface` skills.
-- Omit these checks on minor styling tweaks, single-line bug fixes, or non-UI files (e.g. `src/lib/paste.ts`, data scripts, tests) to avoid token bloat and round-trip latency.
+- After changing UI or user-visible behavior, follow
+  `.agents/skills/verify-champions-atlas/SKILL.md`: drive the matching
+  `features/*.md` journeys in the browser, report the evidence paths and what
+  was not driven, and update that feature file in the same change.
+- For new components in `src/lib/components/` and layout redesigns, also review
+  markup and visual hierarchy against the `frontend-design` and
+  `better-interface` skills.
+- Skip both for minor styling tweaks, single-line fixes, and non-UI files
+  (`src/lib/paste.ts`, data scripts, tests).

@@ -1,0 +1,56 @@
+# Wishlist
+
+The Wishlist page (`/wishlist`): bookmarked teams, the empty state, adding a team from a Poképaste link, the Wishlist team view, and removing a team.
+
+## Sub-features
+
+- Empty state: with no teams, the page shows "No teams in Wishlist yet" / "Choose Wishlist on a team in Browse, or add a Poképaste." with a "Browse teams" button and an "Add a Poképaste" button.
+- List: one card per team, newest first, under a "<N> matching doubles teams" count (`1 matching doubles team` for one). Each card has Save, a remove button (`Remove from Wishlist`), and, with two or more teams, up and down buttons labelled `Move <title> up` / `Move <title> down`.
+- Add from Browse: the Wishlist button on a Browse card adds the team (see `browse-and-filters.md` and `catalog-team-detail.md`).
+- Poképaste import: "Add a Poképaste" opens a form (URL gains `#import-pokepaste`) with the field "Poképaste link or ID", "Import to Wishlist", and "Close import". Wishlist feedback: "Added to Wishlist.", "Already in Wishlist.", or an error.
+- Wishlist team view (`/wishlist?team=<id>`): "Back to Wishlist", the team title, Save, a remove button, "Pokémon sets" with "Copy team text", a full-set pop-up per Pokémon, and an "Original evidence" section with "Open original paste".
+- Remove: from a card or from the team view, after a confirm pop-up, "Removed from Wishlist.".
+- Save moves a team to Saved (covered in `saved-collection.md`). Filters, Sort and "With EVs only" on this page are the same controls as on Browse and Saved and are not covered here.
+- Shared video picker, shared-link recovery and Poképaste/YouTube share intake ("Share → Champion's Atlas") (iPhone app only).
+- Hint "To see your … teams, set Battle format to … in Settings" (the Battle format switch in Settings is iPhone app only).
+
+## How to get to it (user POV)
+
+- Wishlist in the bottom navigation.
+- The Wishlist button on a team card in Browse, or on a catalog team page, adds a team; the Wishlist page then lists it.
+- A card in the list opens the team view; "Back to Wishlist" returns to the list.
+
+## Driving it in the browser
+
+Start from the baseline in `README.md`. Every pop-up `confirm()` is accepted by `tab.setDialogs('accept')`.
+
+- Wishlist link in the bottom navigation (not the Wishlist button on a card; both are named "Wishlist", so use `tab.observe()` and pick the link) → URL `${url}/wishlist` and the page shows "No teams in Wishlist yet", "Browse teams" and "Add a Poképaste".
+- `aria/Browse teams` → URL `${url}/?browse=all` and the heading "Explore teams".
+- On the first Browse card, the Wishlist button (from `tab.observe()`: button named "Wishlist" with description "Add to Wishlist") → a notice "Added to Wishlist." and the button is pressed (description "Remove from Wishlist").
+- Wishlist link in the bottom navigation → the page lists that card under "1 matching doubles team"; `tab.reload()` → still listed.
+- `aria/Add a Poképaste` → URL ends `#import-pokepaste`, the form shows with "Poképaste link or ID" (`#pokepaste-link`, focused), "Import to Wishlist", "Close import", and "Legality remains unverified.".
+- `tab.fill('#pokepaste-link', 'not a link')`, then `aria/Import to Wishlist` → `#wishlist-error` shows "Enter a Poképaste link or 16-character paste ID."; nothing is added and the count stays at 1.
+- Type any character into `#pokepaste-link` → `#wishlist-error` is gone.
+- Valid import: `tab.fill('#pokepaste-link', 'b086bae89864a619')` (a pokepast.es paste that is not in the catalog; see Gotchas), then `aria/Import to Wishlist` → notice "Added to Wishlist." and the count reads "2 matching doubles teams" with the imported team (titled "PokeBros Winner" when driven) above the first one.
+- `aria/Import to Wishlist` again with the same text → notice "Already in Wishlist." and the count stays at 2.
+- `aria/Close import` → URL is `${url}/wishlist` without the hash, the form is gone, and focus is on `#wishlist-actions` ("Add a Poképaste"); `tab.reload()` → both teams are still listed.
+- Reorder: the button "Move PokeBros Winner down" (by `tab.observe()`) → the two cards swap and the other card is first; `tab.reload()` → the new order holds.
+- Click the imported team's title link (by `tab.observe()`) → URL `${url}/wishlist?team=<id>`, the page shows the title, Save, a remove button, "Pokémon sets" and "Original evidence" with "Original regulation" and "Open original paste" (its link goes to `https://pokepast.es/b086bae89864a619`).
+- `aria/Copy team text` → notice "Team text copied.".
+- The "View full set for Sneasler" button (by `tab.observe()`) → a pop-up titled "Sneasler set" with the held item, ability, nature, EV spread and moves; `aria/Close` → the pop-up is gone.
+- Link "Back to Wishlist" (by `tab.observe()`) → URL `${url}/wishlist` and both cards are listed.
+- Open the imported team again, then the remove button in the team view (by `tab.observe()`, see Gotchas) → notice "Removed from Wishlist.", URL is `${url}/wishlist`, only the first card is left; `tab.reload()` → still only that card.
+- The remaining card's remove button (the only button named "Remove from Wishlist" on the page) → "No teams in Wishlist yet" shows again; `tab.reload()` → still empty.
+
+## Gotchas
+
+- A paste whose address is already in the catalog is not fetched: it bookmarks that catalog team and shows "Added to Wishlist." (read from source). Drive the import with a pokepast.es paste that is not in the catalog.
+- pokepast.es answered the browser (`access-control-allow-origin: *`) when driven, so a valid import works in the browser. If it does not answer, the error is "Could not load this Poképaste. Check your connection and try again." and the import cannot be proved.
+- A paste that fetched but fails validation shows its reason as an alert above the list, not in `#wishlist-error`. `https://pokepast.es/006bc5d28252a668` gave "Talonflame is missing an item. Check the link or paste and try again.". Only an unreadable link or ID uses `#wishlist-error`.
+- The field keeps its text after an import finishes.
+- In the team view the hidden list is still in the page, so the label "Remove from Wishlist" can match a hidden card button first: a click by `aria/` selector failed with "could not confirm the click reached the element". Drive the team-view button from `tab.observe()`.
+- After removing from the team view the page may flash "This team is no longer in Wishlist." with a "Back to Wishlist" button for a moment before the list shows.
+- The move buttons show only with two or more teams, Manual order, and no filters. A Pokémon filter or "With EVs only" turns them off (read from source).
+- The remove button asks for a `confirm()` first, so the drive hangs without `tab.setDialogs('accept')`.
+- Imported teams and Browse bookmarks sit in the list for the current Battle format (doubles in the browser); the Battle format switch is iPhone app only.
+- Not driven: the shared video picker and share intake (iPhone app only), and the Poképaste timeout message (needs a request that takes over 10 seconds).

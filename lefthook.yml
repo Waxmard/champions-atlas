@@ -14,3 +14,8 @@ pre-commit:
     doc-budgets:
       glob: '{AGENTS.md,doc-budgets.json}'
       run: bash scripts/check-doc-budgets.sh
+    feature-map:
+      glob:
+        - 'src/**/*.{ts,svelte}'
+        - '.agents/skills/verify-champions-atlas/features/*.md'
+      run: node scripts/check-feature-map.mjs
