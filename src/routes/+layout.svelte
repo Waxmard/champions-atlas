@@ -33,6 +33,7 @@
   import { migrateStoredData } from '#lib/storage-migration.js';
   import {
     applyGameResults,
+    findTeamById,
     liveSavedTeam,
     savedFormat,
     savedOpenTeam,
@@ -62,9 +63,14 @@
   );
   const isBrowse = $derived(isHome || page.route.id === '/teams/[id]');
   const isLogin = $derived(page.url.pathname === resolve('login'));
+  let browseTeamId = $state<string | null>(null);
 
   const brandHref = $derived(
-    isBrowse ? resolve(`?${page.url.searchParams}`) : resolve('?browse=all')
+    isBrowse
+      ? resolve(`?${page.url.searchParams}`)
+      : browseTeamId && findTeamById(catalogState.catalog.teams, browseTeamId)
+        ? resolve(`teams/${encodeURIComponent(browseTeamId)}`)
+        : resolve('?browse=all')
   );
   const tabClass = (active: boolean) =>
     `flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-field text-tiny leading-none font-bold outline-none transition-[scale] duration-150 active:scale-95 [&>svg]:size-5 [&>svg]:shrink-0 ${active ? 'bg-info text-info-content' : 'text-muted hover:bg-base-200 hover:text-base-content focus-visible:bg-base-200'}`;
@@ -303,6 +309,8 @@
     navigationGeneration++;
     if (!to) return;
     trackSavedTeam(to);
+    if (to.route.id === '/' || to.route.id === '/teams/[id]')
+      browseTeamId = to.params?.id ?? null;
     settledUrl = urlString(to.url);
     if (!startupReady) return;
     if (pendingScroll && settledUrl !== pendingScroll.url) {

@@ -289,7 +289,8 @@ page after sign-in. With no remembered page, it opens Browse. Explicit links
 take precedence, and a missing remembered detail falls back to browsing.
 Editors and dialogs reopen closed. From outside Saved, the Saved tab reopens the
 team that was open when you left Saved, if it is still in Saved; from inside
-Saved, or after returning to the Saved list, it opens the list.
+Saved, or after returning to the Saved list, it opens the list. The Browse tab
+does the same for a team opened in Browse, until the app restarts.
 
 A rightward swipe from the left screen edge follows the screen's Back link, a
 downward swipe inside a dialog closes it as Escape does (the set editor keeps
