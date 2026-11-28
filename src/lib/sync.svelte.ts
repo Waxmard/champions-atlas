@@ -19,7 +19,6 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
-  Timestamp,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -37,13 +36,16 @@ import {
   stageCurrentSetsInTransaction,
   watchCurrentSetDocument,
 } from './current-set-sync.ts';
+import { stageTeamsInTransaction } from './team-cloud.ts';
+import { teamStore } from './team-db.ts';
+import { digestTeams, type TeamDigest } from './team-digest.ts';
 import {
   mergeSavedTeams,
-  teamsSnapshot,
+  sameDigestList,
+  sameTeamDigests,
   validateTeamIds,
-  validatedTeams,
 } from './team-sync.ts';
-import { readSavedTeams, storageKey, type SavedTeam } from './workbench.ts';
+import type { SavedTeam } from './workbench.ts';
 import { AtlasNative, isNativeApp, type PushRegistration } from './native.ts';
 import { readNotificationSettings } from './catalog-news.ts';
 import { canonicalSnapshot } from './team-history.ts';
@@ -102,7 +104,7 @@ let unsubscribe: Unsubscribe | null = null;
 let unsubscribeSets: Unsubscribe | null = null;
 let unsubscribeRegulations: Unsubscribe | null = null;
 let unsubscribeProfile: Unsubscribe | null = null;
-let base: SavedTeam[] | null = null;
+let base: TeamDigest[] | null = null;
 let setsBase: CurrentSet[] | null = null;
 let setManifestSnapshot: string | null = null;
 let pending = false;
@@ -117,8 +119,6 @@ const valid = (generation: number, id: string) =>
   auth?.currentUser?.uid === id &&
   localStorage.getItem(syncOwnerKey) === account(id);
 
-const cloudReadError =
-  'Cloud saved teams could not be read. Existing data has been left untouched.';
 const cacheReadError =
   'Sync cache could not be read. Existing data has been left untouched.';
 const switchInterruptedError =
@@ -184,67 +184,58 @@ function invalidate() {
   running = null;
 }
 
-function adopt(id: string): void {
+async function adopt(id: string): Promise<void> {
   const incoming = account(id);
   const previous = localStorage.getItem(syncOwnerKey);
   if (previous?.startsWith('switching:'))
     throw new Error(switchInterruptedError);
-  const working = readSavedTeams(localStorage);
+  const working = teamStore.teams();
   const workingSets = readCurrentSets(localStorage);
   if (previous === incoming) {
     const cached = readSyncCache(localStorage, incoming);
-    base = cached?.base ?? null;
+    base = await teamStore.base(incoming);
     setsBase = cached?.setsBase ?? null;
-    store(incoming, base, working, setsBase, workingSets);
+    store(incoming, setsBase, workingSets);
     return;
   }
   if (previous) {
     const outgoing = readSyncCache(localStorage, previous);
     if (!outgoing) throw new Error(cacheReadError);
-    store(previous, outgoing.base, working, outgoing.setsBase, workingSets);
+    store(previous, outgoing.setsBase, workingSets);
   }
   const cached = previous ? readSyncCache(localStorage, incoming) : null;
-  const incomingTeams = previous ? (cached?.local ?? []) : working;
   const incomingSets = previous ? (cached?.setsLocal ?? []) : workingSets;
   const incomingWireSets = cached
     ? wireCurrentSets(cached.rawSetsLocal ?? incomingSets)
     : incomingSets;
-  const incomingBase = previous ? (cached?.base ?? null) : null;
   const incomingSetsBase = previous ? (cached?.setsBase ?? null) : null;
   if (!previous) {
-    store(
-      incoming,
-      incomingBase,
-      incomingTeams,
-      incomingSetsBase,
-      incomingSets
-    );
+    await teamStore.update((teams) => ({
+      teams,
+      base: { owner: incoming, digests: null },
+    }));
+    store(incoming, incomingSetsBase, incomingSets);
     localStorage.setItem(syncOwnerKey, incoming);
-    base = incomingBase;
+    base = null;
     setsBase = incomingSetsBase;
     return;
   }
 
-  const rawTeams = localStorage.getItem(storageKey);
+  const incomingBase = await teamStore.base(incoming);
   const rawSets = localStorage.getItem(currentSetsKey);
   const nextSetsRaw = JSON.stringify(incomingWireSets);
   const switching = `switching:${previous}:${incoming}`;
+  let switched = false;
   try {
     localStorage.setItem(syncOwnerKey, switching);
-    localStorage.setItem(storageKey, JSON.stringify(incomingTeams));
+    await teamStore.switchOwner(previous, incoming);
+    switched = true;
     localStorage.setItem(currentSetsKey, nextSetsRaw);
-    if (!cached)
-      store(
-        incoming,
-        incomingBase,
-        incomingTeams,
-        incomingSetsBase,
-        incomingSets
-      );
+    if (!cached) store(incoming, incomingSetsBase, incomingSets);
     localStorage.setItem(syncOwnerKey, incoming);
   } catch (error) {
     try {
-      restoreStorageValue(localStorage, storageKey, rawTeams);
+      if (switched) await teamStore.switchOwner(incoming, previous);
       restoreStorageValue(localStorage, currentSetsKey, rawSets);
       restoreStorageValue(localStorage, syncOwnerKey, previous);
     } catch {
@@ -260,7 +251,8 @@ function adopt(id: string): void {
   base = incomingBase;
   setsBase = incomingSetsBase;
   if (
-    teamsSnapshot(working) !== teamsSnapshot(incomingTeams) ||
+    working.length ||
+    teamStore.teams().length ||
     currentSetsSnapshot(workingSets) !== currentSetsSnapshot(incomingSets)
   )
     sync.revision++;
@@ -295,70 +287,26 @@ async function drain(generation: number, id: string) {
       const cached = readSyncCache(localStorage, owner);
       if (!valid(generation, id)) return;
       if (cached) setsBase = cached.setsBase;
-      const capturedBase = base === null ? null : validatedTeams(base);
-      const capturedLocal = readSavedTeams(localStorage);
+      const capturedBase = base;
+      const capturedLocal = teamStore.teams();
       const capturedSetsBase =
         setsBase === null ? null : readCurrentSetsValue(setsBase);
       const capturedSets = readCurrentSets(localStorage);
       const guarded = () => valid(generation, id);
       validateTeamIds(capturedLocal.map((team) => team.id));
-      const ref = doc(db, 'users', id);
       sync.status = 'syncing';
       sync.error = '';
-      const committed = await runTransaction(db, async (transaction) => {
-        if (!guarded()) throw new Error('Sync account changed.');
-        const snapshot = await transaction.get(ref);
-        if (!guarded()) throw new Error('Sync account changed.');
-        const parent = snapshot.data();
-        let remote: SavedTeam[] = [];
-        let manifest: string[] | null = null;
-        if (snapshot.exists()) {
-          if (!parent || !('schemaVersion' in parent)) {
-            try {
-              remote = validatedTeams(parent?.teams);
-              validateTeamIds(remote.map((team) => team.id));
-            } catch (cause) {
-              throw new Error(cloudReadError, { cause });
-            }
-          } else {
-            if (
-              parent.schemaVersion !== 2 ||
-              Object.keys(parent).length !== 3 ||
-              !(parent.updatedAt instanceof Timestamp)
-            )
-              throw new Error(cloudReadError);
-            try {
-              manifest = validateTeamIds(parent.teamIds);
-            } catch (cause) {
-              throw new Error(cloudReadError, { cause });
-            }
-            for (const teamId of manifest) {
-              if (!guarded()) throw new Error('Sync account changed.');
-              const child = await transaction
-                .get(doc(firestore, 'users', id, 'teams', teamId))
-                .catch((cause: unknown) => {
-                  throw new Error(cloudReadError, { cause });
-                });
-              if (!guarded()) throw new Error('Sync account changed.');
-              if (!child.exists() || child.data().id !== teamId)
-                throw new Error(cloudReadError);
-              try {
-                remote.push(...validatedTeams([child.data()]));
-              } catch (cause) {
-                throw new Error(cloudReadError, { cause });
-              }
-            }
-          }
-        }
-
-        const merged = mergeSavedTeams(
-          capturedBase,
-          capturedLocal,
-          remote,
-          recoveryIds
-        );
-        const mergedIds = validateTeamIds(merged.map((team) => team.id));
-        const stage = await stageCurrentSetsInTransaction({
+      const committed = await runTransaction(firestore, async (transaction) => {
+        const teams = await stageTeamsInTransaction({
+          transaction,
+          firestore,
+          uid: id,
+          guard: guarded,
+          base: capturedBase,
+          local: capturedLocal,
+          recoveryIds,
+        });
+        const sets = await stageCurrentSetsInTransaction({
           transaction,
           firestore,
           uid: id,
@@ -366,75 +314,54 @@ async function drain(generation: number, id: string) {
           base: capturedSetsBase,
           local: capturedSets,
         });
-
-        if (
-          manifest === null ||
-          canonicalSnapshot(mergedIds) !== canonicalSnapshot(manifest) ||
-          teamsSnapshot(merged) !== teamsSnapshot(remote)
-        ) {
-          const previous = new Map(remote.map((team) => [team.id, team]));
-          for (const team of merged) {
-            if (
-              manifest === null ||
-              canonicalSnapshot(team) !==
-                canonicalSnapshot(previous.get(team.id))
-            ) {
-              if (!guarded()) throw new Error('Sync account changed.');
-              transaction.set(
-                doc(firestore, 'users', id, 'teams', team.id),
-                team
-              );
-            }
-          }
-          for (const teamId of manifest ?? []) {
-            if (!mergedIds.includes(teamId)) {
-              if (!guarded()) throw new Error('Sync account changed.');
-              transaction.delete(doc(firestore, 'users', id, 'teams', teamId));
-            }
-          }
-          if (!guarded()) throw new Error('Sync account changed.');
-          transaction.set(ref, {
-            schemaVersion: 2,
-            teamIds: mergedIds,
-            updatedAt: serverTimestamp(),
-          });
-        }
-        return { teams: merged, stage };
+        teams.write();
+        return { teams, sets };
       });
       if (!valid(generation, id)) return;
-      const rawTeams = localStorage.getItem(storageKey);
+      const capturedDigests = await digestTeams(capturedLocal);
+      let before: readonly SavedTeam[] = capturedLocal;
+      const updated = await teamStore.update(async (current) => {
+        if (!guarded()) throw new Error('Sync account changed.');
+        before = current;
+        const teams = await mergeSavedTeams(
+          capturedDigests,
+          current,
+          committed.teams.teams.map((team) => ({ id: team.id, team })),
+          recoveryIds
+        );
+        return {
+          teams,
+          ...(capturedBase &&
+          sameDigestList(capturedBase, committed.teams.cloud)
+            ? {}
+            : { base: { owner, digests: committed.teams.cloud } }),
+        };
+      });
+      if (!valid(generation, id)) return;
+      base = committed.teams.cloud;
+      const localDigests = await digestTeams(updated);
+      if (!valid(generation, id)) return;
       const rawSets = localStorage.getItem(currentSetsKey);
       const rawCache = localStorage.getItem(cacheKey);
-      const current = readSavedTeams({ getItem: () => rawTeams });
       const currentLocalSets = readCurrentSets({ getItem: () => rawSets });
-      const rebased = mergeSavedTeams(
-        capturedLocal,
-        current,
-        committed.teams,
-        recoveryIds
-      );
       const rebasedSets = rebaseStagedCurrentSets(
         capturedSets,
         currentLocalSets,
-        committed.stage
+        committed.sets
       );
-      const checkedTeams = validatedTeams(rebased);
       const checkedSets = readCurrentSetsValue(rebasedSets.local);
       const checkedSetsRaw = JSON.stringify(rebasedSets.local);
-      const teamChanged =
-        teamsSnapshot(current) !== teamsSnapshot(checkedTeams);
+      const teamsChanged =
+        updated.length !== before.length ||
+        updated.some((team, index) => team !== before[index]);
       const setsChanged = checkedSetsRaw !== rawSets;
-      if (!guarded()) throw new Error('Sync account changed.');
       saveSyncRebase(
         localStorage,
         owner,
-        { teams: rawTeams, sets: rawSets, cache: rawCache },
+        { sets: rawSets, cache: rawCache },
         {
-          base: committed.teams,
-          local: checkedTeams,
           setsBase: rebasedSets.base,
           setsLocal: rebasedSets.local,
-          teamsRaw: teamChanged ? JSON.stringify(checkedTeams) : rawTeams,
           setsRaw: checkedSetsRaw,
         },
         () => {
@@ -442,15 +369,15 @@ async function drain(generation: number, id: string) {
         }
       );
       if (!valid(generation, id)) return;
-      base = committed.teams;
-      setsBase = committed.stage.committed;
+      setsBase = committed.sets.committed;
       if (setsChanged) window.dispatchEvent(new Event(currentSetsChangedEvent));
-      if (teamChanged || setsChanged) sync.revision++;
+      if (teamsChanged || setsChanged) sync.revision++;
       if (
-        teamsSnapshot(checkedTeams) !== teamsSnapshot(committed.teams) ||
+        committed.teams.pending ||
+        !sameTeamDigests(localDigests, committed.teams.cloud) ||
         currentSetsSnapshot(checkedSets) !==
-          currentSetsSnapshot(committed.stage.committed) ||
-        committed.stage.pendingIds.length
+          currentSetsSnapshot(committed.sets.committed) ||
+        committed.sets.pendingIds.length
       ) {
         pending = true;
         savePending = true;
@@ -563,12 +490,13 @@ export function initSync(): void {
   document.addEventListener('visibilitychange', () => {
     if (uid && document.visibilityState === 'visible') void request();
   });
-  function activateUser(user: User) {
+  async function activateUser(user: User) {
+    const generation = session;
     try {
-      adopt(user.uid);
+      await adopt(user.uid);
+      if (generation !== session) return;
       uid = user.uid;
       sync.user = user;
-      const generation = session;
       unsubscribe = watchCurrentSetDocument(
         doc(firestore, 'users', uid),
         () => valid(generation, user.uid),
@@ -604,7 +532,7 @@ export function initSync(): void {
       void request();
       void syncPushToken();
     } catch (error) {
-      fail(error, 'activate');
+      if (generation === session) fail(error, 'activate');
     }
   }
   onAuthStateChanged(auth, (user) => {
@@ -616,7 +544,7 @@ export function initSync(): void {
       sync.error = '';
       return;
     }
-    activateUser(user);
+    void activateUser(user);
   });
 }
 
@@ -755,9 +683,7 @@ export async function pushNow(): Promise<void> {
     const cached = readSyncCache(localStorage, owner);
     if (!valid(session, uid)) return;
     if (cached) setsBase = cached.setsBase;
-    const local = readSavedTeams(localStorage);
-    const localSets = readCurrentSets(localStorage);
-    store(owner, base, local, setsBase, localSets);
+    store(owner, setsBase, readCurrentSets(localStorage));
     await request(true);
   } catch (error) {
     fail(error, 'push');

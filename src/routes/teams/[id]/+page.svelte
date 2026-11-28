@@ -73,7 +73,7 @@
   const channels = $derived(youtubeChannelNames(team.reports));
   let ready = $state(false);
   let copyError = $state('');
-  let saved = $state.raw<SavedTeam[]>([]);
+  let saved = $state.raw<readonly SavedTeam[]>([]);
   let failedCopyText = $state('');
   let savedError = $state('');
   let actionError = $state('');
@@ -93,11 +93,11 @@
     saved = state.saved;
     savedError = state.error;
   }
-  function wishlist() {
+  async function wishlist() {
     if (pending) return;
     pending = true;
     actionError = '';
-    const result = toggleCatalogWishlist(team);
+    const result = await toggleCatalogWishlist(team);
     refreshSaved();
     actionError = result.error;
     if (result.status) notify(result.status);

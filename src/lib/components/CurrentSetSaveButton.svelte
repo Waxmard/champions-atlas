@@ -21,6 +21,7 @@
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
   import { liveSavedTeam } from '#lib/team-collections.js';
+  import { teamStore } from '#lib/team-db.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { pushNow } from '#lib/sync.svelte.js';
   import { formatVp, setVpCost } from '#lib/vp-cost.js';
@@ -86,7 +87,7 @@
   }
 
   function liveTeam() {
-    const latest = liveSavedTeam(localStorage, teamId);
+    const latest = liveSavedTeam(teamStore, teamId);
     if (
       !latest ||
       canonicalSnapshot({ name: latest.name, members: latest.members }) !==

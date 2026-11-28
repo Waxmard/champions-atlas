@@ -39,7 +39,10 @@
     displayTeam: (entry: SavedTeam) => Team;
     onuse?: (entry: SavedTeam) => void;
     onremove: (entry: SavedTeam) => void;
-    onreorder: (orderedIds: string[], expectedIds: string[]) => boolean;
+    onreorder: (
+      orderedIds: string[],
+      expectedIds: string[]
+    ) => Promise<boolean>;
     onfavorite?: (entry: SavedTeam) => void;
     oncurrent?: (entry: SavedTeam) => void;
   } = $props();
@@ -79,7 +82,7 @@
     });
   }
 
-  function move(entry: SavedTeam, direction: -1 | 1, toEnd = false) {
+  async function move(entry: SavedTeam, direction: -1 | 1, toEnd = false) {
     if (disabled || !sortable) return;
     const expectedIds = entries.map(({ id }) => id);
     const index = expectedIds.indexOf(entry.id);
@@ -97,7 +100,7 @@
       return;
     const orderedIds = expectedIds.filter((id) => id !== entry.id);
     orderedIds.splice(next, 0, entry.id);
-    if (onreorder(orderedIds, expectedIds))
+    if (await onreorder(orderedIds, expectedIds))
       focusMoved(entry.id, direction < 0 ? 'up' : 'down');
   }
 
@@ -121,7 +124,7 @@
 
   function tap(entry: SavedTeam, direction: -1 | 1) {
     if (held) held = false;
-    else move(entry, direction);
+    else void move(entry, direction);
   }
 </script>
 
@@ -299,7 +302,7 @@
       <DropdownMenu.Item
         class="option-row"
         onSelect={() => {
-          if (jump) move(jump.entry, jump.direction, true);
+          if (jump) void move(jump.entry, jump.direction, true);
         }}
       >
         {#if jump?.direction === 1}

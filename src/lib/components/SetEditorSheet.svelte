@@ -46,7 +46,7 @@
     teammates?: Member[];
     originalMembers?: Member[];
     favoriteTeams?: SavedTeam[];
-    onchange: (member: Member) => boolean;
+    onchange: (member: Member) => boolean | Promise<boolean>;
     onclose: () => void;
     onpendingchange: (pending: boolean) => void;
   }
@@ -236,8 +236,9 @@
     )
       abilityQuery = '';
   }
-  function accept(next: Member, preserveMoves = false) {
-    if (!stagedFrom && !onchange(next)) {
+  async function accept(next: Member, preserveMoves = false) {
+    const moves = form.moves.map((move) => move.trim());
+    if (!stagedFrom && !(await onchange(next))) {
       showError(
         'set',
         'Could not save this input. Your edits are still here. Close and reopen the editor, then try again.'
@@ -245,7 +246,6 @@
       return false;
     }
     resetQueries();
-    const moves = form.moves.map((move) => move.trim());
     accepted = structuredClone($state.snapshot(next));
     replacement = null;
     form = fields(next);
@@ -258,12 +258,12 @@
   function rosterError(next: Member) {
     return memberRosterError(next, accepted, teammates);
   }
-  function chooseSet(
+  async function chooseSet(
     next: Member,
     trusted = false,
     moveSlots?: string[],
     stage = false
-  ): boolean {
+  ): Promise<boolean> {
     const candidate = structuredClone($state.snapshot(next));
     const reason = rosterError(candidate);
     if (reason) {
@@ -275,11 +275,11 @@
     replacement = candidate;
     form = fields(candidate);
     if (moveSlots) form.moves = [...moveSlots];
-    const ok = accept(candidate, !!moveSlots);
+    const ok = await accept(candidate, !!moveSlots);
     if (ok) (document.activeElement as HTMLElement | null)?.blur();
     return ok;
   }
-  function chooseInGame(choice: CurrentSetChoice, displayed: Member): void {
+  async function chooseInGame(choice: CurrentSetChoice, displayed: Member) {
     const displayedSnapshot = canonicalSnapshot($state.snapshot(displayed));
     const moveSlots = MOVE_SLOTS.map((index) => form.moves[index].trim());
     const selectedId = pokemonId(displayed.pokemon);
@@ -310,7 +310,7 @@
         choice
       );
       if (choice.kind === 'move') moveSlots[choice.index] = choice.move;
-      chooseSet(candidate, choice.kind === 'move', moveSlots);
+      await chooseSet(candidate, choice.kind === 'move', moveSlots);
     } catch (caught) {
       showError(
         'set',
@@ -318,20 +318,20 @@
       );
     }
   }
-  function chooseMove(index: number, value: string) {
+  async function chooseMove(index: number, value: string) {
     form.moves[index] = value;
-    if (commit()) (document.activeElement as HTMLElement | null)?.blur();
+    if (await commit()) (document.activeElement as HTMLElement | null)?.blur();
   }
-  function clearMove(index: number) {
+  async function clearMove(index: number) {
     form.moves[index] = '';
-    if (!commit()) return;
+    if (!(await commit())) return;
     (document.activeElement as HTMLElement | null)?.blur();
     findMove(null);
   }
-  function pickMove(index: number, option: CatalogSuggestion) {
-    if (!option.inGame) chooseMove(index, option.value);
-    else if (inGameMember)
-      chooseInGame({ kind: 'move', index, move: option.value }, inGameMember);
+  async function pickMove(index: number, option: CatalogSuggestion) {
+    const choice = { kind: 'move', index, move: option.value } as const;
+    if (!option.inGame) await chooseMove(index, option.value);
+    else if (inGameMember) await chooseInGame(choice, inGameMember);
     if (!error && normalize(form.moves[index]) === normalize(option.value))
       findMove(null);
   }
@@ -363,14 +363,14 @@
     if (err) showError(err.field === 'text' ? 'set' : err.field, err.message);
     return !err;
   }
-  export function flush(): boolean {
+  export function flush(): Promise<boolean> {
     evEditor?.flush();
     return commit();
   }
   export const view = () => currentView;
-  function finishInput(blurOnSuccess = false): boolean {
+  async function finishInput(blurOnSuccess = false): Promise<boolean> {
     if (closing) return true;
-    const ok = flush();
+    const ok = await flush();
     if (ok) {
       if (blurOnSuccess) (document.activeElement as HTMLElement | null)?.blur();
       return true;
@@ -381,7 +381,9 @@
   function keepFocus(event: PointerEvent) {
     event.preventDefault();
   }
-  function commit(): boolean {
+  let turn: Promise<unknown> = Promise.resolve();
+  const commit = () => (turn = turn.then(commitNow, commitNow));
+  async function commitNow(): Promise<boolean> {
     if (!dirty) {
       resetQueries();
       clearError();
@@ -393,7 +395,7 @@
         replacement &&
         canonicalSnapshot(form) === canonicalSnapshot(fields(replacement))
       )
-        return accept(structuredClone($state.snapshot(replacement)));
+        return await accept(structuredClone($state.snapshot(replacement)));
       if (normalize(form.pokemon) !== normalize(acceptedFields.pokemon)) {
         const targetKey = normalize(form.pokemon.trim());
         const favMatch = favoriteSlotSets.find(
@@ -403,7 +405,7 @@
           favMatch ??
           pokemonMatches.find((opt) => normalize(opt.pokemon) === targetKey);
         if (match) {
-          return chooseSet(match.member, true, undefined, true);
+          return await chooseSet(match.member, true, undefined, true);
         }
         showError(
           'pokemon',
@@ -481,7 +483,7 @@
         })
       )
         return false;
-      return accept(
+      return await accept(
         {
           ...candidate,
           item: candidate.item
@@ -502,9 +504,9 @@
       return false;
     }
   }
-  function switchView(view: EditorView) {
+  async function switchView(view: EditorView) {
     if (view === currentView) return;
-    if (!flush()) {
+    if (!(await flush())) {
       focusError();
       return;
     }
@@ -532,18 +534,18 @@
     };
     afterFrame(focusTarget);
   }
-  function done() {
-    if (!flush() && !undoFailed) return focusError();
+  async function done() {
+    if (!(await flush()) && !undoFailed) return focusError();
     if (stagedFrom) return;
     closing = true;
     onclose();
   }
-  function unstage() {
-    if (stagedFrom && accept(stagedFrom)) stagedFrom = null;
+  async function unstage() {
+    if (stagedFrom && (await accept(stagedFrom))) stagedFrom = null;
   }
-  function applySwap() {
-    if (!flush()) return focusError();
-    if (!onchange(structuredClone($state.snapshot(accepted))))
+  async function applySwap() {
+    if (!(await flush())) return focusError();
+    if (!(await onchange(structuredClone($state.snapshot(accepted)))))
       return showError(
         'set',
         'Could not save this swap. Your edits are still here. Close and reopen the editor, then try again.'
@@ -552,15 +554,15 @@
     closing = true;
     onclose();
   }
-  function requestClose(): boolean {
+  async function requestClose() {
     closing = true;
     const opened = structuredClone($state.snapshot(initialMember));
     if (
       canonicalSnapshot($state.snapshot(stagedFrom ?? accepted)) ===
         canonicalSnapshot(opened) ||
-      onchange(opened)
+      (await onchange(opened))
     )
-      return true;
+      return onclose();
     closing = false;
     undoFailed = true;
     showError(
@@ -568,11 +570,10 @@
       'Could not undo the changes already saved to this set. Choose Done to keep them.'
     );
     focusError();
-    return false;
   }
-  export function dismiss() {
-    if (!stagedFrom) done();
-    else if (requestClose()) onclose();
+  export async function dismiss() {
+    if (!stagedFrom) await done();
+    else await requestClose();
   }
   export function focusInitialSection() {
     afterFrame(() => {
@@ -713,7 +714,7 @@
           }}
           onnaturechange={(value) => {
             form.nature = value;
-            commit();
+            void commit();
           }}
         />
         {#if error && (errorField === 'spread' || errorField === 'nature')}
@@ -786,7 +787,7 @@
         variant="quiet"
         class="me-auto"
         onpointerdown={keepFocus}
-        onclick={() => requestClose() && onclose()}>Cancel</Button
+        onclick={requestClose}>Cancel</Button
       >
       <Button
         variant="primary"

@@ -54,7 +54,10 @@ const seed = async (uid, { teams = 0, sets = 0, tokens = 0 } = {}) => {
   const setIds = Array.from({ length: sets }, (_, i) => `${uid}set${i}`);
   const parent = doc(db, 'users', uid);
   const updatedAt = serverTimestamp();
-  await setDoc(parent, { schemaVersion: 2, teamIds, updatedAt });
+  const teamHashes = teamIds.map((id) =>
+    createHash('sha256').update(id).digest('hex').slice(0, 32)
+  );
+  await setDoc(parent, { schemaVersion: 3, teamIds, teamHashes, updatedAt });
   await Promise.all([
     ...teamIds.map((id) => setDoc(doc(parent, 'teams', id), { id })),
     setDoc(doc(parent, 'pokemonSetState', 'manifest'), {
@@ -166,8 +169,9 @@ test(
   { skip },
   async () => {
     await setDoc(doc(admin(), 'users', 'carol'), {
-      schemaVersion: 2,
+      schemaVersion: 3,
       teamIds: [],
+      teamHashes: [],
       updatedAt: serverTimestamp(),
     });
 
@@ -249,3 +253,73 @@ test('accepts only known battle formats', { skip }, async () => {
     { code: 'permission-denied' }
   );
 });
+
+const ids = (count) => Array.from({ length: count }, (_, i) => `team${i}`);
+const hashes = (count) =>
+  Array.from({ length: count }, (_, i) => String(i).padStart(32, '0'));
+
+test(
+  'accepts a version 3 team manifest up to 2,000 teams and rejects broken ones',
+  { skip },
+  async () => {
+    const updatedAt = serverTimestamp();
+    const parent = doc(as('kate'), 'users', 'kate');
+    const manifest = (teamIds, teamHashes, extra = {}) => ({
+      schemaVersion: 3,
+      teamIds,
+      teamHashes,
+      updatedAt,
+      ...extra,
+    });
+
+    await setDoc(parent, manifest(ids(2), hashes(2)));
+    await setDoc(parent, manifest(ids(2000), hashes(2000)));
+    const rejected = [
+      manifest(ids(2), hashes(1)),
+      manifest(ids(1), hashes(2)),
+      manifest(ids(2001), hashes(2001)),
+      manifest(ids(1), 'x'),
+      manifest(ids(1), hashes(1), { stray: true }),
+      { schemaVersion: 3, teamIds: ids(1), updatedAt },
+    ];
+    for (const data of rejected)
+      await assert.rejects(setDoc(parent, data), { code: 'permission-denied' });
+    const stored = (await getDoc(doc(admin(), 'users', 'kate'))).data();
+    assert.equal(stored.teamIds.length, 2000);
+  }
+);
+
+test(
+  'accepts version 2 writes until the account reaches version 3',
+  { skip },
+  async () => {
+    const updatedAt = serverTimestamp();
+    const version2 = (count) => ({
+      schemaVersion: 2,
+      teamIds: ids(count),
+      updatedAt,
+    });
+    const version3 = (count) => ({
+      schemaVersion: 3,
+      teamIds: ids(count),
+      teamHashes: hashes(count),
+      updatedAt,
+    });
+    const parent = doc(as('leo'), 'users', 'leo');
+
+    await setDoc(parent, version2(1));
+    await setDoc(parent, version2(2));
+    await assert.rejects(setDoc(doc(as('mia'), 'users', 'mia'), version2(51)), {
+      code: 'permission-denied',
+    });
+    await setDoc(parent, version3(2));
+    await assert.rejects(setDoc(parent, version2(2)), {
+      code: 'permission-denied',
+    });
+    const stored = (await getDoc(doc(admin(), 'users', 'leo'))).data();
+    assert.equal(stored.schemaVersion, 3);
+
+    await setDoc(doc(admin(), 'users', 'mia'), { teams: [] });
+    await setDoc(doc(as('mia'), 'users', 'mia'), version3(0));
+  }
+);

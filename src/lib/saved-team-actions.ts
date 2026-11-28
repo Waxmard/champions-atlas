@@ -5,21 +5,22 @@ import { pushNow } from './sync.svelte';
 import {
   addCatalogToWishlist,
   removeWishlistedTeam,
-  SavedTeamError,
   useCatalogTeam,
   wishlistedCatalogEntries,
 } from './team-collections';
-import { readSavedTeams, type SavedTeam } from './workbench';
+import { teamStore } from './team-db';
+import { SavedTeamError } from './team-store';
+import type { SavedTeam } from './workbench';
 
 export const SAVE_FAILURE =
   'Could not save this team. Check app storage access and available space. Existing saved teams were not replaced.';
 
 export function readSavedTeamsState(): {
-  saved: SavedTeam[];
+  saved: readonly SavedTeam[];
   error: string;
 } {
   try {
-    return { saved: readSavedTeams(localStorage), error: '' };
+    return { saved: teamStore.teams(), error: '' };
   } catch {
     return {
       saved: [],
@@ -29,15 +30,12 @@ export function readSavedTeamsState(): {
   }
 }
 
-export function toggleCatalogWishlist(team: Team): {
+export async function toggleCatalogWishlist(team: Team): Promise<{
   error: string;
   status: string;
-} {
+}> {
   try {
-    const matches = wishlistedCatalogEntries(
-      readSavedTeams(localStorage),
-      team
-    );
+    const matches = wishlistedCatalogEntries(teamStore.teams(), team);
     if (matches.length > 1) {
       return {
         error:
@@ -47,11 +45,11 @@ export function toggleCatalogWishlist(team: Team): {
     }
     const entry = matches[0];
     if (!entry) {
-      addCatalogToWishlist(localStorage, team);
+      await addCatalogToWishlist(teamStore, team);
       void pushNow();
       return { error: '', status: 'Added to Wishlist.' };
     }
-    removeWishlistedTeam(localStorage, entry.id);
+    await removeWishlistedTeam(teamStore, entry.id);
     void pushNow();
     return { error: '', status: 'Removed from Wishlist.' };
   } catch (error) {
@@ -65,7 +63,7 @@ export function toggleCatalogWishlist(team: Team): {
 export async function openCatalogTeam(team: Team): Promise<string> {
   let entry: SavedTeam;
   try {
-    entry = useCatalogTeam(localStorage, team);
+    entry = await useCatalogTeam(teamStore, team);
   } catch (error) {
     return error instanceof SavedTeamError ? error.message : SAVE_FAILURE;
   }

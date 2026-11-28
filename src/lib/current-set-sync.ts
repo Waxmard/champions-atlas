@@ -211,11 +211,11 @@ export function decodeCurrentSetCloud(
   };
 }
 
-function assertCurrent(guard: () => boolean): void {
+export function assertCurrent(guard: () => boolean): void {
   if (!guard()) throw new Error('Sync account changed.');
 }
 
-async function getCurrent(
+export async function getCurrent(
   transaction: Transaction,
   reference: DocumentReference,
   guard: () => boolean

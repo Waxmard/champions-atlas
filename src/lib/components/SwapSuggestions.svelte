@@ -20,7 +20,7 @@
     currentRegulation: string;
     favoriteTeams?: SavedTeam[];
     disabled: boolean;
-    onapply: (slot: number, member: Member) => boolean;
+    onapply: (slot: number, member: Member) => Promise<boolean>;
   }
 
   let {
@@ -85,7 +85,7 @@
   }
   export const previewing = () => preview !== null;
   export function applyPreview() {
-    if (preview) onapply(preview.slot, $state.snapshot(preview.member));
+    if (preview) void onapply(preview.slot, $state.snapshot(preview.member));
   }
 </script>
 

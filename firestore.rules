@@ -48,7 +48,7 @@ service cloud.firestore {
           && request.resource.data.id == setId
           && validCurrentSetMember(request.resource.data.member);
       }
-      function manifest() {
+      function manifestV2() {
         return request.resource.data.keys().hasAll(['schemaVersion', 'teamIds', 'updatedAt'])
           && request.resource.data.keys().hasOnly(['schemaVersion', 'teamIds', 'updatedAt'])
           && request.resource.data.schemaVersion == 2
@@ -56,9 +56,20 @@ service cloud.firestore {
           && request.resource.data.teamIds.size() <= 50
           && request.resource.data.updatedAt is timestamp;
       }
+      function manifestV3() {
+        return request.resource.data.keys().hasAll(['schemaVersion', 'teamIds', 'teamHashes', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['schemaVersion', 'teamIds', 'teamHashes', 'updatedAt'])
+          && request.resource.data.schemaVersion == 3
+          && request.resource.data.teamIds is list
+          && request.resource.data.teamIds.size() <= 2000
+          && request.resource.data.teamHashes is list
+          && request.resource.data.teamHashes.size() == request.resource.data.teamIds.size()
+          && request.resource.data.updatedAt is timestamp;
+      }
       allow read: if owner();
-      allow create: if owner() && manifest();
-      allow update: if owner() && (manifest()
+      allow create: if owner() && (manifestV3() || manifestV2());
+      allow update: if owner() && (manifestV3()
+        || (manifestV2() && resource.data.get('schemaVersion', 0) != 3)
         || (!('schemaVersion' in resource.data) && !('schemaVersion' in request.resource.data)));
       allow delete: if owner();
       match /teams/{teamId} {

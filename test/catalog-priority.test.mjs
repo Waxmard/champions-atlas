@@ -16,10 +16,10 @@ import {
 import {
   catalogSuggestions,
   catalogSpreadSuggestions,
-  readSavedTeams,
+  parseSavedTeams,
   saveTeam,
-  storageKey,
 } from '../src/lib/workbench.ts';
+import { createTeamStore, memoryBackend } from '../src/lib/team-store.ts';
 
 const roster = [
   'Raichu',
@@ -115,15 +115,6 @@ const flightPage = (entries) => {
   );
 };
 const tournamentResult = (row) => parsePoch(flightPage([row]));
-class MemoryStorage {
-  value = null;
-  getItem(key) {
-    return key === storageKey ? this.value : null;
-  }
-  setItem(key, value) {
-    if (key === storageKey) this.value = value;
-  }
-}
 const saved = (report_) => ({
   id: 'saved',
   name: 'Saved',
@@ -231,8 +222,10 @@ test('admitted teams drop excluded events and Master Ball ranks', () => {
   ]);
 });
 
-test('saved report entrant metadata remains optional, retained, and protected from corruption', () => {
-  const storage = new MemoryStorage();
+test('saved report entrant metadata remains optional, retained, and protected from corruption', async () => {
+  const backend = memoryBackend();
+  const store = createTeamStore(backend);
+  await store.load();
   const withEntrants = saved({
     event: 'Mudkip’s Marsh Pit #6',
     rank: '1st',
@@ -240,8 +233,8 @@ test('saved report entrant metadata remains optional, retained, and protected fr
     entrants: 40,
   });
   withEntrants.original.id = 'poch-tournament-6ab431f2e905c1db68748c9c-1';
-  saveTeam(storage, withEntrants);
-  const restored = readSavedTeams(storage)[0];
+  await saveTeam(store, withEntrants);
+  const restored = store.teams()[0];
   assert.equal(restored.original.id, withEntrants.original.id);
   assert.equal(restored.original.reports[0].event, 'Mudkip’s Marsh Pit #6');
   assert.equal(restored.original.reports[0].entrants, 40);
@@ -250,37 +243,42 @@ test('saved report entrant metadata remains optional, retained, and protected fr
   edited.original.reports = [
     { event: 'Changed', rank: '2nd', sourceUrl: pochUrl },
   ];
-  saveTeam(storage, edited);
-  assert.equal(readSavedTeams(storage)[0].original.reports[0].entrants, 40);
+  await saveTeam(store, edited);
+  assert.equal(store.teams()[0].original.reports[0].entrants, 40);
   assert.equal(
-    readSavedTeams(storage)[0].original.reports[0].event,
+    store.teams()[0].original.reports[0].event,
     'Mudkip’s Marsh Pit #6'
   );
 
   const legacy = saved({ event: 'Legacy', rank: '1st', sourceUrl: pochUrl });
-  storage.value = JSON.stringify([legacy]);
   assert.equal(
-    Object.hasOwn(readSavedTeams(storage)[0].original.reports[0], 'entrants'),
+    Object.hasOwn(parseSavedTeams([legacy])[0].original.reports[0], 'entrants'),
     false
   );
   for (const entrants of [0, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
     const corrupt = structuredClone(legacy);
     corrupt.original.reports[0].entrants = entrants;
-    storage.value = JSON.stringify([corrupt]);
-    const unchanged = storage.value;
     assert.throws(
-      () => readSavedTeams(storage),
+      () => parseSavedTeams([corrupt]),
       /Existing data has been left untouched/
     );
-    assert.throws(
-      () =>
-        saveTeam(
-          storage,
-          saved({ event: 'Bad', rank: '1st', sourceUrl: pochUrl, entrants })
-        ),
+    const unreadable = memoryBackend([corrupt]);
+    await assert.rejects(
+      createTeamStore(unreadable).load(),
       /Existing data has been left untouched/
     );
-    assert.equal(storage.value, unchanged);
+    assert.equal(unreadable.writes, 0);
+    const before = store.teams();
+    const writes = backend.writes;
+    await assert.rejects(
+      saveTeam(
+        store,
+        saved({ event: 'Bad', rank: '1st', sourceUrl: pochUrl, entrants })
+      ),
+      /Existing data has been left untouched/
+    );
+    assert.equal(store.teams(), before);
+    assert.equal(backend.writes, writes);
   }
 });
 

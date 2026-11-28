@@ -39,6 +39,7 @@
     savedOpenTeamKey,
     shortcutTeam,
   } from '#lib/team-collections.js';
+  import { initTeamStore, teamStore } from '#lib/team-db.js';
   import { normalizeInitialUrl } from '#lib/initial-url.js';
   import { AtlasNative, isNativeApp } from '#lib/native.js';
   import { clearNotification } from '#lib/notifications.js';
@@ -100,6 +101,7 @@
   let syncingResults = false;
   let notificationAccount: string | undefined;
   let settingsOpen = $state(false);
+  let teamsLoaded = $state(false);
 
   function validDestination(value: string | null): string | null {
     if (
@@ -162,7 +164,7 @@
 
   function openTeamId(): string | null {
     try {
-      return savedOpenTeam(localStorage, catalogState.format);
+      return savedOpenTeam(localStorage, teamStore, catalogState.format);
     } catch {
       return null;
     }
@@ -173,7 +175,7 @@
       const id = to.url.searchParams.get('team') || null;
       let format = catalogState.format;
       try {
-        const team = id ? liveSavedTeam(localStorage, id) : null;
+        const team = id ? liveSavedTeam(teamStore, id) : null;
         if (team) format = savedFormat(team);
       } catch {
         format = catalogState.format;
@@ -451,7 +453,7 @@
   async function publishShortcutTeam() {
     if (isNativeApp)
       await AtlasNative.setActiveTeam({
-        team: shortcutTeam(localStorage, catalogState.format),
+        team: shortcutTeam(teamStore, catalogState.format),
       });
   }
 
@@ -467,12 +469,12 @@
     try {
       const { results } = await AtlasNative.getPendingResults();
       if (results.length) {
-        if (applyGameResults(localStorage, results)) {
+        if (await applyGameResults(teamStore, results)) {
           sync.revision++;
           void pushNow();
           for (const { teamId, wins, losses } of results) {
             const team =
-              wins || losses ? liveSavedTeam(localStorage, teamId) : null;
+              wins || losses ? liveSavedTeam(teamStore, teamId) : null;
             if (team) autoRecordTeam(team.members);
           }
         }
@@ -508,7 +510,10 @@
     } catch {}
     initialUrl = normalizeInitialUrl(location.href, resolve('/'));
     void initCatalogRuntime();
-    initSync();
+    void initTeamStore().finally(() => {
+      teamsLoaded = true;
+      initSync();
+    });
     const tapListener = isNativeApp
       ? AtlasNative.addListener('notificationTap', ({ path }) => {
           tappedPath = path;
@@ -555,7 +560,8 @@
   });
 
   $effect(() => {
-    if (initialUrl && (!sync.configured || sync.authResolved)) void resume();
+    if (initialUrl && teamsLoaded && (!sync.configured || sync.authResolved))
+      void resume();
   });
 
   $effect(() => {
@@ -609,6 +615,7 @@
 
   $effect(() => {
     void catalogState.format;
+    void teamsLoaded;
     untrack(() => {
       savedTeamId = openTeamId();
       if (startupSettled) void publishShortcutTeam().catch(() => {});

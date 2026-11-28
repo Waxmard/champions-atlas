@@ -9,7 +9,6 @@ import {
   setTeamFavorite,
   setCurrentTeam,
   favoriteTeams,
-  SavedTeamError,
   recordSummary,
   applyGameResults,
   shortcutTeam,
@@ -17,11 +16,11 @@ import {
   currentFirst,
 } from '../src/lib/team-collections.ts';
 import {
-  newSavedTeam,
-  readSavedTeams,
-  saveTeam,
-  storageKey,
-} from '../src/lib/workbench.ts';
+  createTeamStore,
+  memoryBackend,
+  SavedTeamError,
+} from '../src/lib/team-store.ts';
+import { newSavedTeam, saveTeam } from '../src/lib/workbench.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
 
 const species = [
@@ -58,18 +57,21 @@ const snapshot = (id, name = id, roster = species) => ({
   ...newSavedTeam(catalogTeam(id, name, roster)),
   id,
 });
-const storage = (teams = []) => ({
-  data: JSON.stringify(teams),
-  writes: 0,
-  getItem() {
-    return this.data;
-  },
-  setItem(key, value) {
-    assert.equal(key, storageKey);
-    this.data = value;
-    this.writes++;
-  },
+const storage = async (teams = []) => {
+  const backend = memoryBackend(teams);
+  const store = createTeamStore(backend);
+  await store.load();
+  backend.writes = 0;
+  return Object.assign(store, { backend });
+};
+const mark = (s) => ({
+  teams: structuredClone(s.teams()),
+  writes: s.backend.writes,
 });
+const assertUnchanged = (s, before) => {
+  assert.deepEqual(s.teams(), before.teams);
+  assert.equal(s.backend.writes, before.writes);
+};
 const wish = (id, roster) => ({
   ...snapshot(id, id, roster),
   collection: 'wishlist',
@@ -77,84 +79,82 @@ const wish = (id, roster) => ({
 const teamBaseline = (team) =>
   canonicalSnapshot({ name: team.name, members: team.members });
 
-test('Saved lists every non-Wishlist team, reorders and deletes', () => {
-  const s = storage([
+test('Saved lists every non-Wishlist team, reorders and deletes', async () => {
+  const s = await storage([
     snapshot('a'),
     { ...snapshot('b'), collection: 'saved' },
     wish('w'),
   ]);
-  const ids = () => orderedSaved(readSavedTeams(s), 'doubles').map((x) => x.id);
+  const ids = () => orderedSaved(s.teams(), 'doubles').map((x) => x.id);
   const all = ids();
   assert.deepEqual([...all].sort(), ['a', 'b']);
   const reversed = [...all].reverse();
-  reorderSaved(s, reversed, all, 'doubles');
+  await reorderSaved(s, reversed, all, 'doubles');
   assert.deepEqual(ids(), reversed);
-  assert.throws(() => reorderSaved(s, all, all, 'doubles'), /Saved changed/);
+  await assert.rejects(reorderSaved(s, all, all, 'doubles'), /Saved changed/);
   assert.equal(
-    removeSavedTeam(s, 'a').some((x) => x.id === 'a'),
+    (await removeSavedTeam(s, 'a')).some((x) => x.id === 'a'),
     false
   );
-  assert.throws(
-    () => removeSavedTeam(s, 'w'),
+  await assert.rejects(
+    removeSavedTeam(s, 'w'),
     (error) =>
       error instanceof SavedTeamError &&
       /no longer in Saved/.test(error.message)
   );
 });
 
-test('Win/loss record survives a Wishlist round trip and invalid records are rejected', () => {
+test('Win/loss record survives a Wishlist round trip and invalid records are rejected', async () => {
   const record = { wins: 3, losses: 1 };
   const team = { ...snapshot('rec'), record };
-  const s = storage([team]);
-  moveSavedTeamToWishlist(s, team.id, teamBaseline(team));
-  assert.deepEqual(readSavedTeams(s)[0].record, record);
-  assert.deepEqual(useWishlistedTeam(s, team.id).record, record);
+  const s = await storage([team]);
+  await moveSavedTeamToWishlist(s, team.id, teamBaseline(team));
+  assert.deepEqual(s.teams()[0].record, record);
+  assert.deepEqual((await useWishlistedTeam(s, team.id)).record, record);
   for (const bad of [
     { wins: -1, losses: 0 },
     { wins: 1.5, losses: 0 },
     { wins: 0, losses: 10000 },
   ])
-    assert.throws(
-      () => readSavedTeams(storage([{ ...team, record: bad }])),
+    await assert.rejects(
+      createTeamStore(memoryBackend([{ ...team, record: bad }])).load(),
       /could not be read/
     );
 });
 
-test('favorite is a flag on current and Saved-only teams', () => {
-  const s = storage([
+test('favorite is a flag on current and Saved-only teams', async () => {
+  const s = await storage([
     snapshot('a'),
     { ...snapshot('b'), collection: 'saved' },
     wish('w'),
   ]);
-  const starred = setTeamFavorite(s, 'a', true);
+  const starred = await setTeamFavorite(s, 'a', true);
   assert.equal(starred.favorite, true);
   assert.equal(starred.collection, undefined);
   assert.equal(
-    Object.hasOwn(setTeamFavorite(s, 'a', false), 'favorite'),
+    Object.hasOwn(await setTeamFavorite(s, 'a', false), 'favorite'),
     false
   );
-  const before = s.data;
-  const writes = s.writes;
+  const before = mark(s);
   for (const id of ['w', 'missing'])
-    assert.throws(
-      () => setTeamFavorite(s, id, true),
+    await assert.rejects(
+      setTeamFavorite(s, id, true),
       (error) => error instanceof SavedTeamError
     );
-  assert.equal(s.data, before);
-  assert.equal(s.writes, writes);
-  setTeamFavorite(s, 'a', true);
-  setTeamFavorite(s, 'b', true);
-  const a = readSavedTeams(s).find((team) => team.id === 'a');
-  moveSavedTeamToWishlist(s, 'a', teamBaseline(a));
-  assert.equal(useWishlistedTeam(s, 'a').favorite, true);
+  assertUnchanged(s, before);
+  await setTeamFavorite(s, 'a', true);
+  await setTeamFavorite(s, 'b', true);
+  const a = s.teams().find((team) => team.id === 'a');
+  await moveSavedTeamToWishlist(s, 'a', teamBaseline(a));
+  assert.equal((await useWishlistedTeam(s, 'a')).favorite, true);
   assert.deepEqual(
-    favoriteTeams(readSavedTeams(s), 'doubles')
+    favoriteTeams(s.teams(), 'doubles')
       .map((team) => team.id)
       .sort(),
     ['a', 'b']
   );
   assert.deepEqual(
-    orderedSaved(readSavedTeams(s), 'doubles')
+    orderedSaved(s.teams(), 'doubles')
       .map((team) => team.id)
       .sort(),
     ['a', 'b']
@@ -174,13 +174,12 @@ test('Record summary adds a rounded win rate once a game is logged', () => {
   });
 });
 
-test('Shortcut results add to saved records once and name the current team', () => {
+test('Shortcut results add to saved records once and name the current team', async () => {
   const rain = { ...snapshot('a', 'Rain'), record: { wins: 9998, losses: 1 } };
-  const s = storage([rain, snapshot('b', 'Sun')]);
-  const record = (id) =>
-    readSavedTeams(s).find((team) => team.id === id).record;
+  const s = await storage([rain, snapshot('b', 'Sun')]);
+  const record = (id) => s.teams().find((team) => team.id === id).record;
   assert.equal(
-    applyGameResults(s, [
+    await applyGameResults(s, [
       { teamId: 'a', wins: 3, losses: 2 },
       { teamId: 'gone', wins: 1, losses: 0 },
     ]),
@@ -188,22 +187,22 @@ test('Shortcut results add to saved records once and name the current team', () 
   );
   assert.deepEqual(record('a'), { wins: 9999, losses: 3 });
   assert.equal(record('b'), undefined);
-  assert.equal(s.writes, 1);
+  assert.equal(s.backend.writes, 1);
   assert.equal(
-    applyGameResults(s, [{ teamId: 'gone', wins: 1, losses: 0 }]),
+    await applyGameResults(s, [{ teamId: 'gone', wins: 1, losses: 0 }]),
     false
   );
-  assert.equal(s.writes, 1);
+  assert.equal(s.backend.writes, 1);
   assert.equal(shortcutTeam(s, 'doubles').id, 'b');
-  setCurrentTeam(s, 'a', true);
-  reorderSaved(s, ['b', 'a'], ['a', 'b'], 'doubles');
+  await setCurrentTeam(s, 'a', true);
+  await reorderSaved(s, ['b', 'a'], ['a', 'b'], 'doubles');
   assert.deepEqual(shortcutTeam(s, 'doubles'), {
     id: 'a',
     name: 'Rain',
     wins: 9999,
     losses: 3,
   });
-  assert.equal(shortcutTeam(storage(), 'doubles'), null);
+  assert.equal(shortcutTeam(await storage(), 'doubles'), null);
 });
 
 test('Win rate sort ranks by rate, then games, and leaves unplayed teams last in manual order', () => {
@@ -224,19 +223,19 @@ test('Win rate sort ranks by rate, then games, and leaves unplayed teams last in
   );
 });
 
-test('A newly saved team goes to the top of a manually ordered Saved list', () => {
-  const s = storage([snapshot('a'), snapshot('b')]);
-  const before = orderedSaved(readSavedTeams(s), 'doubles').map(({ id }) => id);
-  reorderSaved(s, before.toReversed(), before, 'doubles');
-  saveTeam(s, snapshot('c'));
+test('A newly saved team goes to the top of a manually ordered Saved list', async () => {
+  const s = await storage([snapshot('a'), snapshot('b')]);
+  const before = orderedSaved(s.teams(), 'doubles').map(({ id }) => id);
+  await reorderSaved(s, before.toReversed(), before, 'doubles');
+  await saveTeam(s, snapshot('c'));
   assert.deepEqual(
-    orderedSaved(readSavedTeams(s), 'doubles').map(({ id }) => id),
+    orderedSaved(s.teams(), 'doubles').map(({ id }) => id),
     ['c', ...before.toReversed()]
   );
 });
 
-test('Current team stays first and returns to its manual slot', () => {
-  const s = storage([
+test('Current team stays first and returns to its manual slot', async () => {
+  const s = await storage([
     { ...snapshot('a'), record: { wins: 3, losses: 1 } },
     { ...snapshot('b'), record: { wins: 1, losses: 1 } },
     snapshot('c'),
@@ -244,63 +243,62 @@ test('Current team stays first and returns to its manual slot', () => {
     { ...snapshot('e'), record: { wins: 4, losses: 0 } },
     wish('w'),
   ]);
-  const ids = () =>
-    orderedSaved(readSavedTeams(s), 'doubles').map(({ id }) => id);
+  const ids = () => orderedSaved(s.teams(), 'doubles').map(({ id }) => id);
   const current = () =>
-    readSavedTeams(s)
+    s
+      .teams()
       .filter((team) => team.current)
       .map(({ id }) => id);
-  reorderSaved(s, ['a', 'd', 'b', 'c', 'e'], ids(), 'doubles');
+  await reorderSaved(s, ['a', 'd', 'b', 'c', 'e'], ids(), 'doubles');
 
-  setCurrentTeam(s, 'c', true);
+  await setCurrentTeam(s, 'c', true);
   assert.deepEqual(ids(), ['c', 'a', 'd', 'b', 'e']);
 
-  setCurrentTeam(s, 'b', true);
+  await setCurrentTeam(s, 'b', true);
   assert.deepEqual(ids(), ['b', 'a', 'd', 'c', 'e']);
   assert.deepEqual(current(), ['b']);
 
-  saveTeam(s, snapshot('n'));
+  await saveTeam(s, snapshot('n'));
   assert.deepEqual(ids(), ['b', 'n', 'a', 'd', 'c', 'e']);
 
-  reorderSaved(s, ['n', 'b', 'a', 'd', 'c', 'e'], ids(), 'doubles');
+  await reorderSaved(s, ['n', 'b', 'a', 'd', 'c', 'e'], ids(), 'doubles');
   assert.deepEqual(ids(), ['b', 'n', 'a', 'd', 'c', 'e']);
   assert.deepEqual(
-    currentFirst(sortByWinRate(orderedSaved(readSavedTeams(s), 'doubles'))).map(
+    currentFirst(sortByWinRate(orderedSaved(s.teams(), 'doubles'))).map(
       ({ id }) => id
     ),
     ['b', 'e', 'a', 'd', 'n', 'c']
   );
 
-  setCurrentTeam(s, 'b', false);
+  await setCurrentTeam(s, 'b', false);
   assert.deepEqual(ids(), ['n', 'b', 'a', 'd', 'c', 'e']);
   assert.deepEqual(current(), []);
 
-  const writes = s.writes;
-  setCurrentTeam(s, 'c', false);
-  assert.equal(s.writes, writes);
+  const writes = s.backend.writes;
+  await setCurrentTeam(s, 'c', false);
+  assert.equal(s.backend.writes, writes);
 
   for (const id of ['missing', 'w'])
-    assert.throws(() => setCurrentTeam(s, id, true), SavedTeamError);
+    await assert.rejects(setCurrentTeam(s, id, true), SavedTeamError);
 });
 
-test('Starring or renaming a saved team keeps its place', () => {
-  const s = storage([snapshot('a'), snapshot('b'), snapshot('c')]);
-  const ids = () =>
-    orderedSaved(readSavedTeams(s), 'doubles').map(({ id }) => id);
+test('Starring or renaming a saved team keeps its place', async () => {
+  const s = await storage([snapshot('a'), snapshot('b'), snapshot('c')]);
+  const ids = () => orderedSaved(s.teams(), 'doubles').map(({ id }) => id);
   const before = ids();
-  setTeamFavorite(s, 'b', true);
-  saveTeam(s, {
-    ...readSavedTeams(s).find(({ id }) => id === 'a'),
+  await setTeamFavorite(s, 'b', true);
+  await saveTeam(s, {
+    ...s.teams().find(({ id }) => id === 'a'),
     name: 'Renamed',
   });
   assert.deepEqual(ids(), before);
 });
 
-test('Moving the current team to Wishlist clears the marker', () => {
-  const s = storage([snapshot('a'), snapshot('b')]);
-  setCurrentTeam(s, 'a', true);
-  const a = readSavedTeams(s).find(({ id }) => id === 'a');
-  const moved = moveSavedTeamToWishlist(s, 'a', teamBaseline(a));
+test('Moving the current team to Wishlist clears the marker', async () => {
+  const s = await storage([snapshot('a'), snapshot('b')]);
+  await setCurrentTeam(s, 'a', true);
+  const a = s.teams().find(({ id }) => id === 'a');
+  const moved = await moveSavedTeamToWishlist(s, 'a', teamBaseline(a));
   assert.equal(Object.hasOwn(moved, 'current'), false);
   assert.equal(shortcutTeam(s, 'doubles').id, 'b');
 });

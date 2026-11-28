@@ -38,7 +38,7 @@
   ] as const;
   let storageError = $state(false);
   let ready = $state(false);
-  let saved = $state.raw<SavedTeam[]>([]);
+  let saved = $state.raw<readonly SavedTeam[]>([]);
   let savedError = $state('');
   let actionError = $state('');
   let pager = $state<HTMLElement>();
@@ -192,11 +192,11 @@
     saved = state.saved;
     savedError = state.error;
   }
-  function wishlist(team: Team) {
+  async function wishlist(team: Team) {
     if (pending.has(team.id)) return;
     pending.add(team.id);
     actionError = '';
-    const result = toggleCatalogWishlist(team);
+    const result = await toggleCatalogWishlist(team);
     refreshSaved();
     actionError = result.error;
     if (result.status) notify(result.status);

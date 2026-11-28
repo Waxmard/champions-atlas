@@ -22,7 +22,6 @@
   import { parseTeamPaste } from '#lib/member-validation.js';
   import {
     exportPaste,
-    readSavedTeams,
     rosterConflict,
     saveTeam,
     type SavedTeam,
@@ -32,6 +31,8 @@
   import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
   import { dialogOut } from '#lib/motion.js';
   import * as collections from '#lib/team-collections.js';
+  import { teamStore } from '#lib/team-db.js';
+  import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'text';
   const panels = [
     ['details', 'Details'],
@@ -68,14 +69,15 @@
     editorMember = $state<Member | null>(null),
     editorRef = $state<{
       focusInitialSection: () => void;
-      flush: () => boolean;
-      dismiss: () => void;
+      flush: () => Promise<boolean>;
+      dismiss: () => Promise<void>;
     }>(),
     actionsRef = $state<{ recordSets: () => void }>(),
     swapsRef = $state<{
       previewing: () => boolean;
       applyPreview: () => void;
     }>(),
+    saving = $state(false),
     appliedRevision = 0;
   const teams = $derived(catalogState.catalog.teams);
   const current = $derived(catalogState.catalog.currentRegulation);
@@ -94,7 +96,7 @@
     canonicalSnapshot({ name: team.name, members: team.members });
   function load() {
     try {
-      const allSaved = readSavedTeams(localStorage);
+      const allSaved = teamStore.teams();
       const entry = allSaved.find(
         (team) => team.id === teamId && collections.isSavedTeam(team)
       );
@@ -117,7 +119,10 @@
         'Saved teams could not be read. Check app storage access. Existing data has been left untouched.';
     }
   }
-  const persistDraft = () => (editorRef?.flush(), saveTeamName());
+  const persistDraft = async () => {
+    await editorRef?.flush();
+    saveTeamName();
+  };
   onMount(() => {
     ready = true;
     load();
@@ -139,6 +144,7 @@
       dirty ||
       editing ||
       busy ||
+      saving ||
       (sync.revision === appliedRevision && !stale)
     )
       return;
@@ -148,7 +154,7 @@
   beforeNavigate(({ cancel, willUnload, shallow, type }) => {
     if ((shallow && type === 'goto') || willUnload || !dirty) return;
     try {
-      if (!collections.liveSavedTeam(localStorage, teamId)) return;
+      if (!collections.liveSavedTeam(teamStore, teamId)) return;
     } catch {
       return;
     }
@@ -179,14 +185,15 @@
       return;
     saveTeamName();
   }
-  function persistChange(
+  async function persistChange(
     patch: (team: SavedTeam) => SavedTeam,
     saveName = false,
     savePaste = false
-  ): boolean {
-    if (!draft || (changed && !savePaste)) return false;
+  ): Promise<boolean> {
+    if (!draft || (changed && !savePaste) || saving) return false;
+    saving = true;
     try {
-      const latest = collections.liveSavedTeam(localStorage, draft.id);
+      const latest = collections.liveSavedTeam(teamStore, draft.id);
       if (!latest || contentSnapshot(latest) !== baseline) {
         stale = true;
         errorMessage =
@@ -194,11 +201,11 @@
         return false;
       }
       const next = patch(latest);
-      const pendingName = draft.name;
-      const allSaved = saveTeam(localStorage, next);
+      const allSaved = await saveTeam(teamStore, next);
       favorites = collections.favoriteTeams(allSaved, catalogState.format);
       const persisted = allSaved.find(({ id }) => id === next.id);
       if (!persisted) throw new Error('saved team is missing after saving');
+      const pendingName = draft.name;
       baseline = contentSnapshot(persisted);
       draft = structuredClone(persisted);
       if (!saveName) draft.name = pendingName;
@@ -212,11 +219,13 @@
       errorMessage =
         'Could not save changes. Check app storage access and available space. Your edits are still here; existing saved data was not replaced.';
       return false;
+    } finally {
+      saving = false;
     }
   }
   const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
-  function changeRecord(key: 'wins' | 'losses', step: number) {
-    const saved = persistChange((team) => {
+  async function changeRecord(key: 'wins' | 'losses', step: number) {
+    const saved = await persistChange((team) => {
       const record = team.record ?? { wins: 0, losses: 0 };
       const count = Math.min(9999, Math.max(0, record[key] + step));
       return { ...team, record: { ...record, [key]: count } };
@@ -230,21 +239,25 @@
     persistChange(({ favorite, ...team }) =>
       favorite ? team : { ...team, favorite: true }
     );
-  function toggleCurrent() {
-    if (!draft) return;
+  async function toggleCurrent() {
+    if (!draft || saving) return;
+    saving = true;
+    const next = !draft.current;
     try {
-      collections.setCurrentTeam(localStorage, draft.id, !draft.current);
-      if (draft.current) delete draft.current;
-      else draft.current = true;
+      await collections.setCurrentTeam(teamStore, draft.id, next);
+      if (next) draft.current = true;
+      else delete draft.current;
       errorMessage = '';
       void pushNow();
       onchange();
-      if (draft.current) recordSoon();
+      if (next) recordSoon();
     } catch (error) {
       errorMessage =
-        error instanceof collections.SavedTeamError
+        error instanceof SavedTeamError
           ? error.message
           : 'Could not update this team. Existing saved teams have been left untouched.';
+    } finally {
+      saving = false;
     }
   }
   function saveTeamName() {
@@ -258,24 +271,24 @@
     nameError = '';
     if (baseline && name === JSON.parse(baseline).name)
       return void (draft.name = name);
-    persistChange((team) => ({ ...team, name }), true);
+    void persistChange((team) => ({ ...team, name }), true);
   }
   const replaceSlot = (members: Member[], index: number, next: Member) =>
     members.map((m, slot) => (slot === index ? structuredClone(next) : m));
-  function saveMember(index: number, member: Member): boolean {
+  async function saveMember(index: number, member: Member): Promise<boolean> {
     return (
       !!draft &&
-      persistChange((t) => ({
+      (await persistChange((t) => ({
         ...t,
         members: replaceSlot(t.members, index, $state.snapshot(member)),
-      }))
+      })))
     );
   }
-  function saveTeamPaste() {
+  async function saveTeamPaste() {
     if (!draft || !changed || editing || busy || stale) return;
     try {
       const members = parseTeamPaste(pasteText, draft.members);
-      if (persistChange((team) => ({ ...team, members }), false, true)) {
+      if (await persistChange((team) => ({ ...team, members }), false, true)) {
         panel = null;
         notify('Team text saved.');
       }
@@ -302,11 +315,11 @@
       !slotRevertReason(index)
     );
   }
-  function revertSlot(index: number) {
+  async function revertSlot(index: number) {
     const target = visitBaseline?.members[index];
     if (!target || !canRevertSlot(index)) return;
     if (
-      persistChange((t) => ({
+      await persistChange((t) => ({
         ...t,
         members: replaceSlot(t.members, index, $state.snapshot(target)),
       }))
@@ -353,9 +366,9 @@
     editorPending = false;
     if (slot !== null) void tick().then(() => focusSetField(slot, field, move));
   }
-  function applySwap(slot: number, member: Member): boolean {
+  async function applySwap(slot: number, member: Member): Promise<boolean> {
     if (!draft || changed || editing || busy || stale) return false;
-    const applied = persistChange((team) => ({
+    const applied = await persistChange((team) => ({
       ...team,
       members: replaceSlot(team.members, slot, $state.snapshot(member)),
     }));

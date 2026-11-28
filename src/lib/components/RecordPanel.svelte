@@ -10,8 +10,8 @@
   interface Props {
     record: WinLossRecord;
     disabled: boolean;
-    onstep: (key: keyof WinLossRecord, step: number) => boolean;
-    onreset: () => boolean;
+    onstep: (key: keyof WinLossRecord, step: number) => Promise<boolean>;
+    onreset: () => Promise<boolean>;
   }
 
   let { record, disabled, onstep, onreset }: Props = $props();
@@ -29,14 +29,14 @@
     open = editing = false;
     logged = undefined;
   }
-  function step(key: keyof WinLossRecord, by: number) {
-    if (!onstep(key, by)) return close();
+  async function step(key: keyof WinLossRecord, by: number) {
+    if (!(await onstep(key, by))) return close();
     logged = by > 0 ? { key, id: (logged?.id ?? 0) + 1 } : undefined;
   }
-  function reset() {
+  async function reset() {
     if (!confirm('Reset this record to 0W – 0L?')) return;
     logged = undefined;
-    if (!onreset()) close();
+    if (!(await onreset())) close();
   }
 </script>
 

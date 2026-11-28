@@ -1,142 +1,176 @@
-import {
-  generateUUID,
-  orderKeyOf,
-  readSavedTeams,
-  type SavedTeam,
-} from './workbench.ts';
 import { battleFormats } from './battle-format.ts';
 import { orderedSaved } from './team-collections.ts';
-import { canonicalSnapshot } from './team-history.ts';
+import { digestTeams, type TeamDigest } from './team-digest.ts';
+import {
+  generateUUID,
+  MAX_SAVED_TEAMS,
+  orderKeyOf,
+  type SavedTeam,
+} from './workbench.ts';
+
+export const TEAM_WRITE_LIMIT = 200;
+
+export const cloudReadError =
+  'Cloud saved teams could not be read. Existing data has been left untouched.';
 const roomError =
   'Sync needs more room. Remove unneeded teams before retrying; existing data has been preserved.';
+const idEncoder = new TextEncoder();
+const metadataFields = [
+  'wishlistOrder',
+  'savedOrder',
+  'current',
+  'favorite',
+] as const;
 
-export function teamsSnapshot(teams: SavedTeam[]): string {
-  return (
-    '[' +
-    [...teams]
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .map(canonicalSnapshot)
-      .join(',') +
-    ']'
-  );
-}
+export type RemoteTeam = { id: string; team?: SavedTeam };
 
-function withoutMetadata(team: SavedTeam): SavedTeam {
-  const content = { ...team };
-  delete content.wishlistOrder;
-  delete content.savedOrder;
-  delete content.current;
-  delete content.favorite;
-  return content;
-}
-
-function contentSnapshot(team: SavedTeam): string {
-  return canonicalSnapshot(withoutMetadata(team));
-}
+type Metadata = Pick<SavedTeam, 'collection' | (typeof metadataFields)[number]>;
 
 function metadataMerged(
   selected: SavedTeam,
-  l: SavedTeam | undefined,
-  r: SavedTeam | undefined,
-  b: SavedTeam | undefined
+  l: Metadata | undefined,
+  r: Metadata | undefined,
+  b: Metadata | undefined
 ): SavedTeam {
   const key = orderKeyOf(selected);
   const merged = { ...selected };
   delete merged[key === 'wishlistOrder' ? 'savedOrder' : 'wishlistOrder'];
-  if (!l || !r) return merged;
-  const take = (field: typeof key | 'current' | 'favorite') => {
-    const value = b
-      ? l[field] === b[field]
-        ? r[field]
-        : l[field]
-      : (r[field] ?? l[field]);
-    if (value === undefined) delete merged[field];
-    else Object.assign(merged, { [field]: value });
-  };
-  if (orderKeyOf(l) === key && orderKeyOf(r) === key) take(key);
-  take('current');
-  take('favorite');
-  return merged;
+  if (l && r) {
+    const take = (field: typeof key | 'current' | 'favorite') => {
+      const value = b
+        ? l[field] === b[field]
+          ? r[field]
+          : l[field]
+        : (r[field] ?? l[field]);
+      if (value === undefined) delete merged[field];
+      else Object.assign(merged, { [field]: value });
+    };
+    if (orderKeyOf(l) === key && orderKeyOf(r) === key) take(key);
+    take('current');
+    take('favorite');
+  }
+  return metadataFields.every((field) => merged[field] === selected[field])
+    ? selected
+    : merged;
 }
 
 export function validateTeamIds(value: unknown): string[] {
   if (
     !Array.isArray(value) ||
-    value.length > 50 ||
+    value.length > MAX_SAVED_TEAMS ||
     new Set(value).size !== value.length ||
     value.some(
       (id) =>
         typeof id !== 'string' ||
         !id ||
-        new TextEncoder().encode(id).length > 1500 ||
+        idEncoder.encode(id).length > 1500 ||
         id.includes('/') ||
         id === '.' ||
         id === '..' ||
         /^__[\s\S]*__$/.test(id)
     )
   )
-    throw new Error(
-      'Cloud saved teams could not be read. Existing data has been left untouched.'
-    );
+    throw new Error(cloudReadError);
   return value;
 }
 
-export function validatedTeams(value: unknown): SavedTeam[] {
-  if (!Array.isArray(value))
-    throw new Error(
-      'Saved teams could not be read. Existing data has been left untouched.'
-    );
-  return readSavedTeams({ getItem: () => JSON.stringify(value) });
+export function idsToFetch(
+  ids: readonly string[],
+  hashes: readonly string[] | null,
+  base: readonly TeamDigest[] | null
+): string[] {
+  const stored = new Map(base?.map(({ id, full }) => [id, full]));
+  return hashes === null
+    ? [...ids]
+    : ids.filter((id, index) => stored.get(id) !== hashes[index]);
 }
 
-export function mergeSavedTeams(
-  base: SavedTeam[] | null,
-  local: SavedTeam[],
-  remote: SavedTeam[],
+export const sameDigestList = (
+  a: readonly TeamDigest[],
+  b: readonly TeamDigest[]
+): boolean =>
+  a.length === b.length &&
+  a.every(
+    ({ id, full }, index) => id === b[index].id && full === b[index].full
+  );
+
+export function sameTeamDigests(
+  a: readonly TeamDigest[],
+  b: readonly TeamDigest[]
+): boolean {
+  if (a.length !== b.length) return false;
+  const full = new Map(a.map((digest) => [digest.id, digest.full]));
+  return b.every((digest) => full.get(digest.id) === digest.full);
+}
+
+export interface TeamWritePlan {
+  writes: SavedTeam[];
+  deletes: string[];
+  cloud: TeamDigest[];
+  pending: boolean;
+}
+
+export function planTeamWrites(
+  held: readonly TeamDigest[],
+  merged: readonly SavedTeam[],
+  digests: readonly TeamDigest[],
+  limit = TEAM_WRITE_LIMIT
+): TeamWritePlan {
+  const stored = new Map(held.map((digest) => [digest.id, digest]));
+  const wanted = new Set(digests.map(({ id }) => id));
+  const gone = held.filter(({ id }) => !wanted.has(id));
+  const deletes = gone.slice(0, limit).map(({ id }) => id);
+  const writes: SavedTeam[] = [];
+  const cloud: TeamDigest[] = [];
+  let budget = limit - deletes.length;
+  let pending = deletes.length < gone.length;
+  merged.forEach((team, index) => {
+    const digest = digests[index];
+    const old = stored.get(digest.id);
+    if (old?.full === digest.full) cloud.push(digest);
+    else if (budget > 0) {
+      budget--;
+      writes.push(team);
+      cloud.push(digest);
+    } else {
+      pending = true;
+      if (old) cloud.push(old);
+    }
+  });
+  cloud.push(...gone.slice(deletes.length));
+  return { writes, deletes, cloud, pending };
+}
+
+export async function mergeSavedTeams(
+  base: readonly TeamDigest[] | null,
+  local: readonly SavedTeam[],
+  remote: readonly RemoteTeam[],
   recoveryIds: Map<string, string>
-): SavedTeam[] {
-  const original = base === null ? null : validatedTeams(base);
-  const left = validatedTeams(local);
-  const right = validatedTeams(remote);
-  const bases = new Map(original?.map((team) => [team.id, team]));
-  const locals = new Map(left.map((team) => [team.id, team]));
-  const remotes = new Map(right.map((team) => [team.id, team]));
+): Promise<SavedTeam[]> {
+  const bases = new Map(base?.map((digest) => [digest.id, digest]));
+  const [localDigests, remoteDigests] = await Promise.all([
+    digestTeams(local),
+    digestTeams(remote.flatMap(({ team }) => team ?? [])),
+  ]);
+  const locals = new Map<string, { team: SavedTeam; digest: TeamDigest }>(
+    local.map((team, index) => [team.id, { team, digest: localDigests[index] }])
+  );
+  const remotes = new Map<string, { team?: SavedTeam; digest: TeamDigest }>();
+  let fetched = 0;
+  for (const { id, team } of remote) {
+    const digest = team ? remoteDigests[fetched++] : bases.get(id);
+    if (!digest) throw new Error(cloudReadError);
+    remotes.set(id, { team, digest });
+  }
   const used = new Set([...bases.keys(), ...locals.keys(), ...remotes.keys()]);
   const recovered: SavedTeam[] = [];
   const result: SavedTeam[] = [];
-  const same = (a: SavedTeam | undefined, b: SavedTeam | undefined) =>
-    a === b ||
-    (a !== undefined &&
-      b !== undefined &&
-      contentSnapshot(a) === contentSnapshot(b));
-  const choose = (id: string): SavedTeam | undefined => {
-    const l = locals.get(id);
-    const r = remotes.get(id);
-    const b = bases.get(id);
-    let selected: SavedTeam | undefined;
-    if (same(l, r)) selected = l;
-    else if (original === null) {
-      if (!l || !r) selected = l ?? r;
-      else {
-        recover(l);
-        selected = r;
-      }
-    } else if (same(l, b)) selected = r;
-    else if (same(r, b)) selected = l;
-    else {
-      if (r) recover(r);
-      selected = l;
-    }
-    if (!selected) return;
-    return metadataMerged(selected, l, r, b);
-  };
-  const recover = (team: SavedTeam) => {
-    const key = contentSnapshot(team);
-    let id = recoveryIds.get(key);
+  const recover = (team: SavedTeam, { content }: TeamDigest) => {
+    let id = recoveryIds.get(content);
     if (!id) {
       do id = generateUUID();
       while (used.has(id));
-      recoveryIds.set(key, id);
+      recoveryIds.set(content, id);
     }
     if (used.has(id))
       throw new Error(
@@ -151,17 +185,41 @@ export function mergeSavedTeams(
     delete copy.current;
     recovered.push(copy);
   };
-  for (const team of right) {
-    const selected = choose(team.id);
+  const choose = (id: string): SavedTeam | undefined => {
+    const l = locals.get(id);
+    const r = remotes.get(id);
+    const b = bases.get(id);
+    const localContent = l?.digest.content;
+    const remoteContent = r?.digest.content;
+    let selected: SavedTeam | undefined;
+    if (localContent === remoteContent) selected = l?.team;
+    else if (base === null) {
+      if (!l || !r) selected = l?.team ?? r?.team;
+      else {
+        recover(l.team, l.digest);
+        selected = r.team;
+      }
+    } else if (localContent === b?.content) selected = r?.team;
+    else if (remoteContent === b?.content) selected = l?.team;
+    else {
+      if (r?.team) recover(r.team, r.digest);
+      selected = l?.team;
+    }
+    if (!selected) return;
+    return metadataMerged(selected, l?.digest, r?.digest, b);
+  };
+  for (const id of remotes.keys()) {
+    const selected = choose(id);
     if (selected) result.push(selected);
   }
-  for (const team of left) {
-    if (remotes.has(team.id)) continue;
-    const selected = choose(team.id);
+  for (const id of locals.keys()) {
+    if (remotes.has(id)) continue;
+    const selected = choose(id);
     if (selected) result.push(selected);
   }
-  if (result.length + recovered.length > 50) throw new Error(roomError);
-  const merged = validatedTeams([...result, ...recovered]);
+  if (result.length + recovered.length > MAX_SAVED_TEAMS)
+    throw new Error(roomError);
+  const merged = [...result, ...recovered];
   const currents = new Set(
     battleFormats.map(
       (format) => orderedSaved(merged, format).find((team) => team.current)?.id

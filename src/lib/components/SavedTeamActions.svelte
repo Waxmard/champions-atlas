@@ -10,9 +10,10 @@
   import { pushNow } from '#lib/sync.svelte.js';
   import {
     moveSavedTeamToWishlist,
-    SavedTeamError,
     WISHLIST_EDITED_ERROR,
   } from '#lib/team-collections.js';
+  import { teamStore } from '#lib/team-db.js';
+  import { SavedTeamError } from '#lib/team-store.js';
 
   interface Props {
     teamId: string;
@@ -63,7 +64,7 @@
     pending = true;
     errorMessage = '';
     try {
-      moveSavedTeamToWishlist(localStorage, id, baseline);
+      await moveSavedTeamToWishlist(teamStore, id, baseline);
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError

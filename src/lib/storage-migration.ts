@@ -6,7 +6,6 @@ import {
   restoreStorageValue,
   type CurrentSet,
 } from './current-sets.ts';
-import { readSavedTeams, storageKey, type SavedTeam } from './workbench.ts';
 
 export const syncOwnerKey = 'champions-atlas:sync-owner:v2';
 export const syncRecordKey = (owner: string) =>
@@ -73,8 +72,6 @@ export interface SyncCacheSnapshot {
 }
 
 export interface SyncCacheRecord extends SyncCacheSnapshot {
-  base: SavedTeam[] | null;
-  local: SavedTeam[];
   setsBase: CurrentSet[] | null;
   setsLocal: CurrentSet[];
   rawSetsBase: unknown;
@@ -99,13 +96,7 @@ function rewrite(
 function recordRoot(raw: string): Record<string, unknown> {
   try {
     const value: unknown = JSON.parse(raw);
-    if (
-      !value ||
-      typeof value !== 'object' ||
-      Array.isArray(value) ||
-      !('base' in value) ||
-      !('local' in value)
-    )
+    if (!value || typeof value !== 'object' || Array.isArray(value))
       throw new Error();
     return value as Record<string, unknown>;
   } catch {
@@ -119,12 +110,6 @@ export function readSyncCacheSnapshot(
 ): SyncCacheSnapshot | null {
   const raw = storage.getItem(syncRecordKey(owner));
   return raw === null ? null : { root: recordRoot(raw) };
-}
-
-function savedTeams(value: unknown): SavedTeam[] {
-  const raw = JSON.stringify(value);
-  if (raw === undefined) throw new Error(cacheReadError);
-  return readSavedTeams({ getItem: () => raw });
 }
 
 function cachedCurrentSets(value: unknown): CurrentSet[] {
@@ -148,12 +133,7 @@ export function readSyncCache(
 ): SyncCacheRecord | null {
   const snapshot = readSyncCacheSnapshot(storage, owner);
   if (!snapshot) return null;
-  const {
-    base,
-    local,
-    setsBase: rawSetsBase,
-    setsLocal: rawSetsLocal,
-  } = snapshot.root;
+  const { setsBase: rawSetsBase, setsLocal: rawSetsLocal } = snapshot.root;
   const setsBase =
     'setsBase' in snapshot.root && rawSetsBase !== null
       ? cachedCurrentSets(rawSetsBase)
@@ -162,8 +142,6 @@ export function readSyncCache(
     'setsLocal' in snapshot.root ? cachedCurrentSets(rawSetsLocal) : [];
   return {
     ...snapshot,
-    base: base === null ? null : savedTeams(base),
-    local: savedTeams(local),
     setsBase,
     setsLocal,
     rawSetsBase,
@@ -173,11 +151,9 @@ export function readSyncCache(
 
 export function composeSyncCache(
   previous: SyncCacheSnapshot | null,
-  values: Pick<SyncCacheRecord, 'base' | 'local' | 'setsBase' | 'setsLocal'>
+  values: Pick<SyncCacheRecord, 'setsBase' | 'setsLocal'>
 ): string {
   const root = previous ? { ...previous.root } : {};
-  root.base = values.base;
-  root.local = values.local;
   root.setsBase = values.setsBase;
   root.setsLocal = values.setsLocal;
   const raw = JSON.stringify(root);
@@ -188,11 +164,9 @@ export function composeSyncCache(
 export function writeSyncCache(
   storage: Storage,
   owner: string,
-  values: Pick<SyncCacheRecord, 'base' | 'local' | 'setsBase' | 'setsLocal'>
+  values: Pick<SyncCacheRecord, 'setsBase' | 'setsLocal'>
 ): string {
   const checked = {
-    base: values.base === null ? null : savedTeams(values.base),
-    local: savedTeams(values.local),
     setsBase:
       values.setsBase === null ? null : cachedCurrentSets(values.setsBase),
     setsLocal: cachedCurrentSets(values.setsLocal),
@@ -207,21 +181,13 @@ export function writeSyncCache(
 
 export function storeCurrentSetSyncCache(
   owner: string,
-  base: SavedTeam[] | null,
-  local: SavedTeam[],
   setsBase: CurrentSet[] | null,
   setsLocal: CurrentSet[]
 ): string {
-  return writeSyncCache(localStorage, owner, {
-    base,
-    local,
-    setsBase,
-    setsLocal,
-  });
+  return writeSyncCache(localStorage, owner, { setsBase, setsLocal });
 }
 
 export function migrateStoredData(storage: Storage): void {
-  rewrite(storage, storageKey, readSavedTeams);
   rewrite(storage, currentSetsKey, readCurrentSets);
 }
 
@@ -291,11 +257,8 @@ export function applyGuardedStorageWrites(
 export function saveSyncRebase(
   storage: Storage,
   owner: string,
-  before: { teams: string | null; sets: string | null; cache: string | null },
-  next: Pick<SyncCacheRecord, 'base' | 'local' | 'setsBase' | 'setsLocal'> & {
-    teamsRaw: string | null;
-    setsRaw: string;
-  },
+  before: { sets: string | null; cache: string | null },
+  next: Pick<SyncCacheRecord, 'setsBase' | 'setsLocal'> & { setsRaw: string },
   assertOwner: () => void
 ): string {
   const cache = syncRecordKey(owner);
@@ -304,7 +267,6 @@ export function saveSyncRebase(
     next
   );
   const writes = [
-    { key: storageKey, before: before.teams, after: next.teamsRaw },
     { key: currentSetsKey, before: before.sets, after: next.setsRaw },
     { key: cache, before: before.cache, after: cacheRaw },
   ];

@@ -115,6 +115,10 @@ Older saved teams show only metadata they retained. Custom originals are
 starting teams without public source claims; never backfill legacy originals from
 a refreshed catalog.
 
+Saved and Wishlist together hold at most 2,000 teams across both formats.
+Adding past the limit is refused with a message that names it and asks you to
+remove a team first.
+
 Saved originals link to current catalog details when the original ID matches,
 or otherwise when their canonical Poképaste or VRPastes URL exactly and uniquely
 matches a catalog URL. Current details do not change the original evidence,

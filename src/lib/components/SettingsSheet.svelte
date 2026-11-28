@@ -20,6 +20,7 @@
     syncPushToken,
   } from '#lib/sync.svelte.js';
   import { savedOpenTeam, savedOpenTeamKey } from '#lib/team-collections.js';
+  import { teamStore } from '#lib/team-db.js';
   import { browseStorageKey } from '#lib/workbench.js';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -79,7 +80,7 @@
       page.route.id === '/saved' ? page.url.searchParams.get('team') : null;
     let target: string | null = null;
     try {
-      if (open) target = savedOpenTeam(localStorage, format);
+      if (open) target = savedOpenTeam(localStorage, teamStore, format);
     } catch {
       target = null;
     }

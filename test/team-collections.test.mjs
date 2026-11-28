@@ -10,7 +10,6 @@ import {
   useWishlistedTeam,
   removeWishlistedTeam,
   orderedWishlist,
-  SavedTeamError,
   wishlistedCatalogEntries,
   orderedSaved,
   reorderSaved,
@@ -22,10 +21,14 @@ import {
   savedTeamHeading,
 } from '../src/lib/team-collections.ts';
 import {
+  createTeamStore,
+  memoryBackend,
+  SavedTeamError,
+} from '../src/lib/team-store.ts';
+import {
   newSavedTeam,
-  readSavedTeams,
+  parseSavedTeams,
   saveTeam,
-  storageKey,
 } from '../src/lib/workbench.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
 
@@ -63,18 +66,31 @@ const snapshot = (id, name = id, roster = species) => ({
   ...newSavedTeam(catalogTeam(id, name, roster)),
   id,
 });
-const storage = (teams = []) => ({
-  data: JSON.stringify(teams),
-  writes: 0,
-  getItem() {
-    return this.data;
-  },
-  setItem(key, value) {
-    assert.equal(key, storageKey);
-    this.data = value;
-    this.writes++;
-  },
+const storage = async (teams = []) => {
+  const backend = memoryBackend(teams);
+  const store = createTeamStore(backend);
+  await store.load();
+  backend.writes = 0;
+  return Object.assign(store, { backend });
+};
+const failing = async (teams) => {
+  const store = await storage(teams);
+  store.backend.fail = true;
+  return store;
+};
+const mark = (s) => ({
+  teams: structuredClone(s.teams()),
+  writes: s.backend.writes,
 });
+const assertUnchanged = (s, before) => {
+  assert.deepEqual(s.teams(), before.teams);
+  assert.equal(s.backend.writes, before.writes);
+};
+const backendFailure = (error) =>
+  error instanceof Error && !(error instanceof SavedTeamError);
+const limitFailure = (error) =>
+  error instanceof SavedTeamError && /2,000 saved teams/.test(error.message);
+const many = (count, make) => Array.from({ length: count }, (_, i) => make(i));
 const pasteUrl = 'https://pokepast.es/abcdef1234567890';
 const payload = {
   url: pasteUrl,
@@ -130,21 +146,18 @@ test('catalog resolution rejects missing, malformed, unmatched, and ambiguous UR
   assert.deepEqual(cat, before);
 });
 
-test('my-teams, saved and absent collections all read as Saved; Wishlist is excluded', () => {
+test('my-teams, saved and absent collections all read as Saved; Wishlist is excluded', async () => {
   const legacy = snapshot('legacy');
   delete legacy.collection;
-  const s = storage([legacy]);
-  assert.equal(readSavedTeams(s)[0].collection, undefined);
-  assert.equal(s.writes, 0);
-  const list = readSavedTeams({
-    getItem: () =>
-      JSON.stringify([
-        snapshot('a'),
-        { ...snapshot('w'), collection: 'wishlist' },
-        { ...snapshot('f'), collection: 'saved' },
-        { ...snapshot('b'), collection: 'my-teams' },
-      ]),
-  });
+  const s = await storage([legacy]);
+  assert.equal(s.teams()[0].collection, undefined);
+  assert.equal(s.backend.writes, 0);
+  const list = parseSavedTeams([
+    snapshot('a'),
+    { ...snapshot('w'), collection: 'wishlist' },
+    { ...snapshot('f'), collection: 'saved' },
+    { ...snapshot('b'), collection: 'my-teams' },
+  ]);
   assert.deepEqual(
     list.filter(isSavedTeam).map((x) => x.id),
     ['a', 'f', 'b']
@@ -152,13 +165,16 @@ test('my-teams, saved and absent collections all read as Saved; Wishlist is excl
   assert.equal(isSavedTeam(list[1]), false);
 });
 
-test('Wishlist deduplicates catalog IDs and promotion preserves the exact saved snapshot', () => {
-  const s = storage();
-  const first = addCatalogToWishlist(s, catalogTeam('source'));
-  const writes = s.writes;
-  assert.equal(addCatalogToWishlist(s, catalogTeam('source')).id, first.id);
-  assert.equal(s.writes, writes);
-  const other = addCatalogToWishlist(s, catalogTeam('other'));
+test('Wishlist deduplicates catalog IDs and promotion preserves the exact saved snapshot', async () => {
+  const s = await storage();
+  const first = await addCatalogToWishlist(s, catalogTeam('source'));
+  const writes = s.backend.writes;
+  assert.equal(
+    (await addCatalogToWishlist(s, catalogTeam('source'))).id,
+    first.id
+  );
+  assert.equal(s.backend.writes, writes);
+  const other = await addCatalogToWishlist(s, catalogTeam('other'));
   const changed = {
     ...first,
     name: 'Edited',
@@ -167,66 +183,66 @@ test('Wishlist deduplicates catalog IDs and promotion preserves the exact saved 
       { name: 'Source', pasteUrl: 'https://pokepast.es/abcdef1234567890' },
     ],
   };
-  saveTeam(s, changed);
-  const before = readSavedTeams(s).find((x) => x.id === first.id);
-  const promoted = useWishlistedTeam(s, first.id);
-  assert.deepEqual(orderedWishlist(readSavedTeams(s), 'doubles'), [other]);
+  await saveTeam(s, changed);
+  const before = s.teams().find((x) => x.id === first.id);
+  const promoted = await useWishlistedTeam(s, first.id);
+  assert.deepEqual(orderedWishlist(s.teams(), 'doubles'), [other]);
   assert.equal(promoted.collection, undefined);
   assert.equal(promoted.id, first.id);
   assert.deepEqual(promoted.original, before.original);
   assert.deepEqual(promoted.members, before.members);
   assert.deepEqual(promoted.sources, before.sources);
-  assert.equal(useWishlistedTeam(s, first.id).name, 'Edited');
-  assert.equal(
-    readSavedTeams(s).find((x) => x.id === other.id).collection,
-    'wishlist'
-  );
-  assert.throws(
-    () => removeWishlistedTeam(s, first.id),
+  assert.equal((await useWishlistedTeam(s, first.id)).name, 'Edited');
+  assert.equal(s.teams().find((x) => x.id === other.id).collection, 'wishlist');
+  await assert.rejects(
+    removeWishlistedTeam(s, first.id),
     /no longer in Wishlist/
   );
 });
 
-test('a shared video is added once to a new or existing catalog bookmark', () => {
-  const s = storage();
+test('a shared video is added once to a new or existing catalog bookmark', async () => {
+  const s = await storage();
   const video = {
     event: 'Chan video',
     rank: '',
     sourceUrl: 'https://www.youtube.com/watch?v=rukTvl7e3nY',
   };
-  const plain = addCatalogToWishlist(s, catalogTeam('source'));
-  const added = addCatalogToWishlist(s, catalogTeam('source'), video);
+  const plain = await addCatalogToWishlist(s, catalogTeam('source'));
+  const added = await addCatalogToWishlist(s, catalogTeam('source'), video);
   assert.equal(added.id, plain.id);
-  assert.deepEqual(readSavedTeams(s)[0].original.reports, [video]);
-  const writes = s.writes;
-  addCatalogToWishlist(s, catalogTeam('source'), {
+  assert.deepEqual(s.teams()[0].original.reports, [video]);
+  const writes = s.backend.writes;
+  await addCatalogToWishlist(s, catalogTeam('source'), {
     ...video,
     sourceUrl: 'https://youtu.be/rukTvl7e3nY',
   });
-  assert.equal(s.writes, writes);
-  const fresh = addCatalogToWishlist(s, catalogTeam('other'), video);
+  assert.equal(s.backend.writes, writes);
+  const fresh = await addCatalogToWishlist(s, catalogTeam('other'), video);
   assert.deepEqual(fresh.original.reports, [video]);
 });
 
-test('catalog Use promotes bookmarks and preserves independent repeated copies', () => {
-  const s = storage();
-  const bookmark = addCatalogToWishlist(s, catalogTeam('catalog'));
-  assert.equal(useCatalogTeam(s, catalogTeam('catalog')).id, bookmark.id);
-  const first = useCatalogTeam(s, catalogTeam('unbookmarked'));
-  const second = useCatalogTeam(s, catalogTeam('unbookmarked'));
+test('catalog Use promotes bookmarks and preserves independent repeated copies', async () => {
+  const s = await storage();
+  const bookmark = await addCatalogToWishlist(s, catalogTeam('catalog'));
+  assert.equal(
+    (await useCatalogTeam(s, catalogTeam('catalog'))).id,
+    bookmark.id
+  );
+  const first = await useCatalogTeam(s, catalogTeam('unbookmarked'));
+  const second = await useCatalogTeam(s, catalogTeam('unbookmarked'));
   assert.notEqual(first.id, second.id);
-  assert.throws(() => useWishlistedTeam(s, 'absent'), /no longer saved/);
-  assert.throws(
-    () => removeWishlistedTeam(s, bookmark.id),
+  await assert.rejects(useWishlistedTeam(s, 'absent'), /no longer saved/);
+  await assert.rejects(
+    removeWishlistedTeam(s, bookmark.id),
     /no longer in Wishlist/
   );
-  const result = removeWishlistedTeam(s, 'absent');
+  const result = await removeWishlistedTeam(s, 'absent');
   assert.equal(result.length, 3);
-  assert.equal(removeWishlistedTeam(s, 'absent').length, result.length);
+  assert.equal((await removeWishlistedTeam(s, 'absent')).length, result.length);
 });
 
-test('collection changes preserve the catalog team and its saved original', () => {
-  const s = storage();
+test('collection changes preserve the catalog team and its saved original', async () => {
+  const s = await storage();
   const source = {
     ...catalogTeam('catalog', 'Original name'),
     creator: 'Original creator',
@@ -235,85 +251,78 @@ test('collection changes preserve the catalog team and its saved original', () =
   const baseline = structuredClone(source);
   const assertOriginal = () => {
     assert.deepEqual(source, baseline);
-    assert.deepEqual(readSavedTeams(s)[0].original, baseline);
+    assert.deepEqual(s.teams()[0].original, baseline);
   };
 
-  const bookmark = addCatalogToWishlist(s, source);
+  const bookmark = await addCatalogToWishlist(s, source);
   assertOriginal();
-  const promoted = useCatalogTeam(s, source);
+  const promoted = await useCatalogTeam(s, source);
   assert.equal(promoted.id, bookmark.id);
   assertOriginal();
 
-  saveTeam(s, {
+  await saveTeam(s, {
     ...promoted,
     name: 'Edited name',
     members: promoted.members.map((member, index) =>
       index ? member : { ...member, item: 'Edited item' }
     ),
   });
-  const edited = readSavedTeams(s)[0];
+  const edited = s.teams()[0];
   assert.equal(edited.name, 'Edited name');
   assert.equal(edited.members[0].item, 'Edited item');
   assertOriginal();
 
-  const beforeMove = s.data;
-  assert.throws(
-    () =>
-      moveSavedTeamToWishlist(
-        s,
-        edited.id,
-        canonicalSnapshot({ name: edited.name, members: edited.members })
-      ),
+  const beforeMove = mark(s);
+  await assert.rejects(
+    moveSavedTeamToWishlist(
+      s,
+      edited.id,
+      canonicalSnapshot({ name: edited.name, members: edited.members })
+    ),
     (error) =>
       error instanceof SavedTeamError &&
       /only holds original teams/.test(error.message)
   );
-  assert.equal(s.data, beforeMove);
+  assertUnchanged(s, beforeMove);
   assertOriginal();
-  assert.equal(wishlistedCatalogEntries(readSavedTeams(s), source).length, 0);
-  const fresh = useCatalogTeam(s, source);
+  assert.equal(wishlistedCatalogEntries(s.teams(), source).length, 0);
+  const fresh = await useCatalogTeam(s, source);
   assert.notEqual(fresh.id, edited.id);
   assert.deepEqual(fresh.members, fresh.original.members);
   assert.deepEqual(source, baseline);
 });
 
-test('invalid collection, corrupt storage, quota, and capacity preserve existing data', () => {
-  const invalid = storage([{ ...snapshot('bad'), collection: 'lost' }]);
-  const raw = invalid.data;
-  assert.throws(() => readSavedTeams(invalid));
-  assert.equal(invalid.data, raw);
-  const quota = storage();
-  quota.setItem = () => {
-    throw new Error('quota');
-  };
-  assert.throws(() => addCatalogToWishlist(quota, catalogTeam('x')), /quota/);
-  const full = storage(
-    Array.from({ length: 50 }, (_, i) => snapshot(String(i)))
+test('invalid collection, backend failure, and capacity preserve existing data', async () => {
+  const backend = memoryBackend([{ ...snapshot('bad'), collection: 'lost' }]);
+  const invalid = createTeamStore(backend);
+  await assert.rejects(invalid.load());
+  assert.throws(() => invalid.teams());
+  await assert.rejects(addCatalogToWishlist(invalid, catalogTeam('x')));
+  assert.equal(backend.writes, 0);
+  const quota = await failing([]);
+  await assert.rejects(
+    addCatalogToWishlist(quota, catalogTeam('x')),
+    backendFailure
   );
-  const fullRaw = full.data;
-  assert.throws(() => addCatalogToWishlist(full, catalogTeam('x')));
-  assert.equal(full.data, fullRaw);
-  const corrupt = storage();
-  corrupt.data = '{';
-  assert.throws(() => readSavedTeams(corrupt));
+  assert.deepEqual(quota.teams(), []);
+  const full = await storage(many(2000, (i) => snapshot(String(i))));
+  await assert.rejects(
+    addCatalogToWishlist(full, catalogTeam('x')),
+    limitFailure
+  );
+  assert.equal(full.teams().length, 2000);
+  assert.equal(full.backend.writes, 0);
 });
 
 const wish = (id, roster) => ({
   ...snapshot(id, id, roster),
   collection: 'wishlist',
 });
-const failing = (teams) => {
-  const s = storage(teams);
-  s.setItem = () => {
-    throw new Error('quota');
-  };
-  return s;
-};
 
 const teamBaseline = (team) =>
   canonicalSnapshot({ name: team.name, members: team.members });
 
-test('moving a renamed team to Wishlist and back keeps its saved record and latest sources', () => {
+test('moving a renamed team to Wishlist and back keeps its saved record and latest sources', async () => {
   const initial = snapshot('team', 'Original name');
   const edited = {
     ...initial,
@@ -321,24 +330,24 @@ test('moving a renamed team to Wishlist and back keeps its saved record and late
     original: { ...initial.original, pasteUrl },
     sources: [{ name: 'Original source', pasteUrl }],
   };
-  const s = storage([edited]);
-  const baseline = teamBaseline(readSavedTeams(s)[0]);
-  saveTeam(s, {
-    ...readSavedTeams(s)[0],
+  const s = await storage([edited]);
+  const baseline = teamBaseline(s.teams()[0]);
+  await saveTeam(s, {
+    ...s.teams()[0],
     sources: [{ name: 'Updated source', pasteUrl, note: 'Keep this note' }],
   });
-  const latest = readSavedTeams(s)[0];
-  const moved = moveSavedTeamToWishlist(s, edited.id, baseline);
+  const latest = s.teams()[0];
+  const moved = await moveSavedTeamToWishlist(s, edited.id, baseline);
   assert.deepEqual(moved, { ...latest, collection: 'wishlist' });
-  assert.deepEqual(readSavedTeams(s), [moved]);
-  const promoted = useWishlistedTeam(s, edited.id);
+  assert.deepEqual(s.teams(), [moved]);
+  const promoted = await useWishlistedTeam(s, edited.id);
   assert.deepEqual(promoted, latest);
-  assert.deepEqual(readSavedTeams(s), [promoted]);
+  assert.deepEqual(s.teams(), [promoted]);
 });
 
-test('moving rejects missing, already moved, renamed, and edited live teams without writing', () => {
+test('moving rejects missing, already moved, renamed, and edited live teams without writing', async () => {
   const initial = snapshot('team');
-  const baseline = teamBaseline(readSavedTeams(storage([initial]))[0]);
+  const baseline = teamBaseline((await storage([initial])).teams()[0]);
   const editedMembers = initial.members.map((m, i) =>
     i ? m : { ...m, item: 'Changed elsewhere' }
   );
@@ -349,20 +358,20 @@ test('moving rejects missing, already moved, renamed, and edited live teams with
     { id: initial.id, team: { ...initial, members: editedMembers } },
   ];
   for (const { id, team } of cases) {
-    const s = storage([team]);
-    const before = s.data;
-    assert.throws(
-      () => moveSavedTeamToWishlist(s, id, baseline),
+    const s = await storage([team]);
+    const before = mark(s);
+    await assert.rejects(
+      moveSavedTeamToWishlist(s, id, baseline),
       (error) =>
         error instanceof SavedTeamError &&
         /changed elsewhere/.test(error.message)
     );
-    assert.equal(s.data, before);
-    assert.equal(s.writes, 0);
+    assertUnchanged(s, before);
+    assert.equal(s.backend.writes, 0);
   }
 });
 
-test('moving rejects Wishlist copies by original ID or nonempty source URL without merging edits', () => {
+test('moving rejects Wishlist copies by original ID or nonempty source URL without merging edits', async () => {
   const initial = snapshot('team');
   const target = { ...initial, original: { ...initial.original, pasteUrl } };
   const byId = {
@@ -374,101 +383,104 @@ test('moving rejects Wishlist copies by original ID or nonempty source URL witho
     original: { ...wish('by-url').original, pasteUrl },
   };
   for (const duplicate of [byId, byUrl]) {
-    const s = storage([target, duplicate]);
-    const before = s.data;
-    const baseline = teamBaseline(readSavedTeams(s)[0]);
-    assert.throws(
-      () => moveSavedTeamToWishlist(s, target.id, baseline),
+    const s = await storage([target, duplicate]);
+    const before = mark(s);
+    const baseline = teamBaseline(s.teams()[0]);
+    await assert.rejects(
+      moveSavedTeamToWishlist(s, target.id, baseline),
       (error) =>
         error instanceof SavedTeamError &&
         /already in Wishlist/.test(error.message)
     );
-    assert.equal(s.data, before);
-    assert.equal(s.writes, 0);
+    assertUnchanged(s, before);
+    assert.equal(s.backend.writes, 0);
   }
   const unrelated = wish('unrelated');
   const inUseCopy = { ...snapshot('copy'), original: initial.original };
-  const s = storage([initial, unrelated, inUseCopy]);
-  const before = readSavedTeams(s);
-  const moved = moveSavedTeamToWishlist(s, initial.id, teamBaseline(before[0]));
+  const s = await storage([initial, unrelated, inUseCopy]);
+  const before = s.teams();
+  const moved = await moveSavedTeamToWishlist(
+    s,
+    initial.id,
+    teamBaseline(before[0])
+  );
   assert.deepEqual(moved, { ...before[0], collection: 'wishlist' });
-  assert.deepEqual(readSavedTeams(s).slice(0, 2), [before[1], before[2]]);
+  assert.deepEqual(s.teams().slice(0, 2), [before[1], before[2]]);
 });
 
-test('moving at the record limit succeeds and quota failures keep existing bytes', () => {
-  const teams = Array.from({ length: 50 }, (_, index) =>
-    snapshot(`team-${index}`)
+test('moving at the record limit succeeds and backend failures keep the list', async () => {
+  const teams = many(2000, (index) => snapshot(`team-${index}`));
+  const s = await storage(teams);
+  const original = s.teams()[0];
+  const moved = await moveSavedTeamToWishlist(
+    s,
+    original.id,
+    teamBaseline(original)
   );
-  const s = storage(teams);
-  const original = readSavedTeams(s)[0];
-  const moved = moveSavedTeamToWishlist(s, original.id, teamBaseline(original));
   assert.deepEqual(moved, { ...original, collection: 'wishlist' });
-  assert.equal(readSavedTeams(s).length, 50);
-  assert.deepEqual(useWishlistedTeam(s, original.id), original);
-  assert.equal(readSavedTeams(s).length, 50);
+  assert.equal(s.teams().length, 2000);
+  assert.deepEqual(await useWishlistedTeam(s, original.id), original);
+  assert.equal(s.teams().length, 2000);
 
-  const quota = failing([teams[0]]);
-  const before = quota.data;
-  assert.throws(
-    () => moveSavedTeamToWishlist(quota, original.id, teamBaseline(original)),
-    /quota/
+  const quota = await failing([teams[0]]);
+  const before = mark(quota);
+  await assert.rejects(
+    moveSavedTeamToWishlist(quota, original.id, teamBaseline(original)),
+    backendFailure
   );
-  assert.equal(quota.data, before);
+  assertUnchanged(quota, before);
 });
 
-test('bookmarking leaves existing Saved copies untouched and stays idempotent', () => {
-  const s = storage();
-  const copy = useCatalogTeam(s, catalogTeam('source'));
-  const copyBefore = JSON.stringify(
-    readSavedTeams(s).find((x) => x.id === copy.id)
-  );
-  const bookmark = addCatalogToWishlist(s, catalogTeam('source'));
+test('bookmarking leaves existing Saved copies untouched and stays idempotent', async () => {
+  const s = await storage();
+  const copy = await useCatalogTeam(s, catalogTeam('source'));
+  const copyBefore = JSON.stringify(s.teams().find((x) => x.id === copy.id));
+  const bookmark = await addCatalogToWishlist(s, catalogTeam('source'));
   assert.notEqual(bookmark.id, copy.id);
   assert.equal(bookmark.collection, 'wishlist');
-  const afterAdd = s.data;
-  const writes = s.writes;
-  assert.equal(addCatalogToWishlist(s, catalogTeam('source')).id, bookmark.id);
-  assert.equal(s.data, afterAdd);
-  assert.equal(s.writes, writes);
-  const saved = readSavedTeams(s);
+  const afterAdd = mark(s);
+  assert.equal(
+    (await addCatalogToWishlist(s, catalogTeam('source'))).id,
+    bookmark.id
+  );
+  assertUnchanged(s, afterAdd);
+  const saved = s.teams();
   assert.equal(saved.length, 2);
   assert.equal(JSON.stringify(saved.find((x) => x.id === copy.id)), copyBefore);
   assert.equal(saved.find((x) => x.id === copy.id).collection, undefined);
 });
 
-test('removing a bookmark deletes only it with one write; absent IDs write nothing', () => {
-  const s = storage([snapshot('keep'), wish('w1'), wish('w2')]);
+test('removing a bookmark deletes only it with one write; absent IDs write nothing', async () => {
+  const s = await storage([snapshot('keep'), wish('w1'), wish('w2')]);
   assert.deepEqual(
-    removeWishlistedTeam(s, 'w1').map((x) => x.id),
+    (await removeWishlistedTeam(s, 'w1')).map((x) => x.id),
     ['keep', 'w2']
   );
-  assert.equal(s.writes, 1);
+  assert.equal(s.backend.writes, 1);
   assert.deepEqual(
-    readSavedTeams(s).map((x) => x.id),
+    s.teams().map((x) => x.id),
     ['keep', 'w2']
   );
-  const raw = s.data;
   assert.deepEqual(
-    removeWishlistedTeam(s, 'w1').map((x) => x.id),
+    (await removeWishlistedTeam(s, 'w1')).map((x) => x.id),
     ['keep', 'w2']
   );
-  assert.equal(s.writes, 1);
-  assert.equal(s.data, raw);
+  assert.equal(s.backend.writes, 1);
 });
 
-test('quota failure during promotion or removal leaves stored bytes unchanged', () => {
-  const s = failing([snapshot('keep'), wish('w1')]);
-  const raw = s.data;
-  assert.throws(() => useWishlistedTeam(s, 'w1'), /quota/);
-  assert.throws(() => useCatalogTeam(s, catalogTeam('w1')), /quota/);
-  assert.throws(() => removeWishlistedTeam(s, 'w1'), /quota/);
-  assert.equal(s.data, raw);
-  assert.equal(readSavedTeams(s)[1].collection, 'wishlist');
+test('backend failure during promotion or removal leaves the list unchanged', async () => {
+  const s = await failing([snapshot('keep'), wish('w1')]);
+  const before = mark(s);
+  await assert.rejects(useWishlistedTeam(s, 'w1'), backendFailure);
+  await assert.rejects(useCatalogTeam(s, catalogTeam('w1')), backendFailure);
+  await assert.rejects(removeWishlistedTeam(s, 'w1'), backendFailure);
+  assertUnchanged(s, before);
+  assert.equal(s.teams()[1].collection, 'wishlist');
 });
 
-test('Poképaste import saves a custom Wishlist record', () => {
-  const s = storage();
-  const saved = addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
+test('Poképaste import saves a custom Wishlist record', async () => {
+  const s = await storage();
+  const saved = await addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
   assert.equal(saved.collection, 'wishlist');
   assert.equal(saved.origin, 'custom');
   assert.equal(saved.original.pasteUrl, pasteUrl);
@@ -477,19 +489,19 @@ test('Poképaste import saves a custom Wishlist record', () => {
   assert.match(saved.original.paste, /^Ace \(Weavile\) @ Item/m);
   assert.match(saved.original.paste, /^Shiny: Yes$/m);
   assert.equal(saved.members[0].spread, '32 HP / 32 Atk / 1 Spe');
-  assert.deepEqual(readSavedTeams(s), [saved]);
-  assert.equal(s.writes, 1);
+  assert.deepEqual(s.teams(), [saved]);
+  assert.equal(s.backend.writes, 1);
 });
 
-test('Poképaste import from a video keeps the report for its heading', () => {
+test('Poképaste import from a video keeps the report for its heading', async () => {
   const report = {
     event: 'Glenko Gaming video',
     rank: '',
     sourceUrl: 'https://www.youtube.com/watch?v=rukTvl7e3nY',
     videoTitle: 'My video',
   };
-  const saved = addPokepasteToWishlist(
-    storage(),
+  const saved = await addPokepasteToWishlist(
+    await storage(),
     { ...payload, title: "Glenko Gaming's Weavile Team", report },
     'M-C',
     [],
@@ -500,8 +512,8 @@ test('Poképaste import from a video keeps the report for its heading', () => {
     title: 'Glenko Gaming',
     context: 'My video',
   });
-  const plain = addPokepasteToWishlist(
-    storage(),
+  const plain = await addPokepasteToWishlist(
+    await storage(),
     payload,
     'M-C',
     [],
@@ -513,9 +525,15 @@ test('Poképaste import from a video keeps the report for its heading', () => {
   });
 });
 
-test('duplicate Poképaste import re-reads and preserves edited Wishlist bytes', () => {
-  const s = storage();
-  const original = addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
+test('duplicate Poképaste import re-reads and preserves edited Wishlist records', async () => {
+  const s = await storage();
+  const original = await addPokepasteToWishlist(
+    s,
+    payload,
+    'M-C',
+    [],
+    'doubles'
+  );
   const edited = {
     ...original,
     name: 'Edited name',
@@ -524,36 +542,39 @@ test('duplicate Poképaste import re-reads and preserves edited Wishlist bytes',
     ),
     sources: [{ ...original.sources[0], note: 'Retained source note' }],
   };
-  saveTeam(s, edited);
-  const before = s.data;
-  const writes = s.writes;
-  const result = addPokepasteToWishlist(
+  await saveTeam(s, edited);
+  const before = mark(s);
+  const result = await addPokepasteToWishlist(
     s,
     { ...payload, title: 'Different title', paste: 'not a team' },
     'M-A',
     [],
     'doubles'
   );
-  assert.deepEqual(result, readSavedTeams(s)[0]);
+  assert.deepEqual(result, s.teams()[0]);
   assert.equal(result.id, original.id);
   assert.equal(result.name, 'Edited name');
   assert.equal(result.members[0].item, 'Edited item');
   assert.equal(result.sources[0].note, 'Retained source note');
-  assert.equal(s.data, before);
-  assert.equal(s.writes, writes);
+  assertUnchanged(s, before);
   const ambiguousCatalog = [
     { ...catalogTeam('first'), pasteUrl },
     { ...catalogTeam('second'), pasteUrl },
   ];
   assert.deepEqual(
-    addPokepasteToWishlist(s, payload, 'M-C', ambiguousCatalog, 'doubles'),
+    await addPokepasteToWishlist(
+      s,
+      payload,
+      'M-C',
+      ambiguousCatalog,
+      'doubles'
+    ),
     result
   );
-  assert.equal(s.data, before);
-  assert.equal(s.writes, writes);
+  assertUnchanged(s, before);
 });
 
-test('Poképaste catalog matches keep the catalog snapshot and My teams copy independent', () => {
+test('Poképaste catalog matches keep the catalog snapshot and My teams copy independent', async () => {
   const team = {
     ...catalogTeam('published', 'Published team'),
     regulation: 'M-A',
@@ -562,50 +583,59 @@ test('Poképaste catalog matches keep the catalog snapshot and My teams copy ind
       { event: 'Tournament', rank: '1st', sourceUrl: 'https://example.com' },
     ],
   };
-  const s = storage();
-  const inUse = useCatalogTeam(s, team);
-  const before = JSON.stringify(readSavedTeams(s)[0]);
-  assert.deepEqual(wishlistedCatalogEntries(readSavedTeams(s), team), []);
-  const bookmark = addPokepasteToWishlist(s, payload, 'M-C', [team], 'doubles');
+  const s = await storage();
+  const inUse = await useCatalogTeam(s, team);
+  const before = JSON.stringify(s.teams()[0]);
+  assert.deepEqual(wishlistedCatalogEntries(s.teams(), team), []);
+  const bookmark = await addPokepasteToWishlist(
+    s,
+    payload,
+    'M-C',
+    [team],
+    'doubles'
+  );
   assert.notEqual(bookmark.id, inUse.id);
   assert.equal(bookmark.origin, 'catalog');
   assert.equal(bookmark.collection, 'wishlist');
   assert.deepEqual(bookmark.original, team);
   assert.deepEqual(bookmark.sources, [{ name: team.name, pasteUrl }]);
   assert.equal(
-    JSON.stringify(readSavedTeams(s).find((x) => x.id === inUse.id)),
+    JSON.stringify(s.teams().find((x) => x.id === inUse.id)),
     before
   );
-  assert.deepEqual(wishlistedCatalogEntries(readSavedTeams(s), team), [
-    bookmark,
-  ]);
+  assert.deepEqual(wishlistedCatalogEntries(s.teams(), team), [bookmark]);
 });
 
-test('a Poképaste in My teams never counts as an existing Wishlist copy', () => {
-  const s = storage();
-  const bookmark = addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
-  const inUse = useWishlistedTeam(s, bookmark.id);
-  const before = JSON.stringify(readSavedTeams(s)[0]);
-  const fresh = addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
+test('a Poképaste in My teams never counts as an existing Wishlist copy', async () => {
+  const s = await storage();
+  const bookmark = await addPokepasteToWishlist(
+    s,
+    payload,
+    'M-C',
+    [],
+    'doubles'
+  );
+  const inUse = await useWishlistedTeam(s, bookmark.id);
+  const before = JSON.stringify(s.teams()[0]);
+  const fresh = await addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
   assert.notEqual(fresh.id, inUse.id);
   assert.equal(fresh.collection, 'wishlist');
   assert.equal(
-    JSON.stringify(readSavedTeams(s).find((entry) => entry.id === inUse.id)),
+    JSON.stringify(s.teams().find((entry) => entry.id === inUse.id)),
     before
   );
 });
 
-test('catalog source ID matching preserves an existing bookmark when its URL changes', () => {
-  const s = storage();
+test('catalog source ID matching preserves an existing bookmark when its URL changes', async () => {
+  const s = await storage();
   const oldTeam = {
     ...catalogTeam('published'),
     pasteUrl: 'https://pokepast.es/1111111111111111',
   };
-  const existing = addCatalogToWishlist(s, oldTeam);
-  const before = s.data;
-  const writes = s.writes;
+  const existing = await addCatalogToWishlist(s, oldTeam);
+  const before = mark(s);
   const currentTeam = { ...oldTeam, pasteUrl };
-  const result = addPokepasteToWishlist(
+  const result = await addPokepasteToWishlist(
     s,
     payload,
     'M-C',
@@ -613,14 +643,19 @@ test('catalog source ID matching preserves an existing bookmark when its URL cha
     'doubles'
   );
   assert.equal(result.id, existing.id);
-  assert.equal(s.data, before);
-  assert.equal(s.writes, writes);
+  assertUnchanged(s, before);
 });
 
-test('catalog Use promotes an imported bookmark by source URL without replacing edits', () => {
-  const s = storage();
-  const imported = addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
-  saveTeam(s, {
+test('catalog Use promotes an imported bookmark by source URL without replacing edits', async () => {
+  const s = await storage();
+  const imported = await addPokepasteToWishlist(
+    s,
+    payload,
+    'M-C',
+    [],
+    'doubles'
+  );
+  await saveTeam(s, {
     ...imported,
     name: 'Edited import',
     members: imported.members.map((member, i) =>
@@ -628,19 +663,19 @@ test('catalog Use promotes an imported bookmark by source URL without replacing 
     ),
   });
   const team = { ...catalogTeam('catalog'), pasteUrl };
-  const before = readSavedTeams(s)[0];
+  const before = s.teams()[0];
   assert.notEqual(before.original.id, team.id);
   assert.equal(wishlistedCatalogEntries([before], team)[0].id, before.id);
-  assert.equal(addCatalogToWishlist(s, team).id, before.id);
-  const promoted = useCatalogTeam(s, team);
+  assert.equal((await addCatalogToWishlist(s, team)).id, before.id);
+  const promoted = await useCatalogTeam(s, team);
   const expected = { ...before };
   delete expected.collection;
   delete expected.wishlistOrder;
   assert.deepEqual(promoted, expected);
-  assert.deepEqual(wishlistedCatalogEntries(readSavedTeams(s), team), []);
+  assert.deepEqual(wishlistedCatalogEntries(s.teams(), team), []);
 });
 
-test('catalog matching ignores empty and noncanonical URLs and rejects multiple Wishlist copies', () => {
+test('catalog matching ignores empty and noncanonical URLs and rejects multiple Wishlist copies', async () => {
   const team = { ...catalogTeam('catalog'), pasteUrl };
   const byId = {
     ...wish('id-copy'),
@@ -650,25 +685,25 @@ test('catalog matching ignores empty and noncanonical URLs and rejects multiple 
     ...wish('url-copy'),
     original: { ...wish('url-copy').original, pasteUrl },
   };
-  const s = storage([
+  const s = await storage([
     byId,
     byUrl,
     { ...snapshot('in-use'), original: { ...byUrl.original } },
   ]);
-  const before = s.data;
-  const entries = (t) => wishlistedCatalogEntries(readSavedTeams(s), t);
+  const before = mark(s);
+  const entries = (t) => wishlistedCatalogEntries(s.teams(), t);
   assert.deepEqual(
     entries(team).map((e) => e.id),
     ['id-copy', 'url-copy']
   );
-  assert.throws(
-    () => useCatalogTeam(s, team),
+  await assert.rejects(
+    useCatalogTeam(s, team),
     (error) =>
       error instanceof SavedTeamError &&
       /Multiple copies are in Wishlist/.test(error.message)
   );
-  assert.equal(s.data, before);
-  assert.equal(s.writes, 0);
+  assertUnchanged(s, before);
+  assert.equal(s.backend.writes, 0);
   const other = { ...catalogTeam('other'), pasteUrl: '' };
   assert.deepEqual(entries(other), []);
   const bad = { ...other, pasteUrl: 'not a canonical URL' };
@@ -688,50 +723,49 @@ test('catalog matching ignores empty and noncanonical URLs and rejects multiple 
   );
 });
 
-test('Poképaste import failures leave saved bytes untouched', () => {
+test('Poképaste import failures leave the saved list untouched', async () => {
   const initial = [snapshot('keep')];
-  const s = storage(initial);
-  const before = s.data;
+  const s = await storage(initial);
+  const before = mark(s);
   const bad = { ...payload, paste: 'not a team' };
-  assert.throws(
-    () => addPokepasteToWishlist(s, bad, 'M-C', [], 'doubles'),
+  await assert.rejects(
+    addPokepasteToWishlist(s, bad, 'M-C', [], 'doubles'),
     /six sets/
   );
-  assert.equal(s.data, before);
-  assert.equal(s.writes, 0);
-  const quota = failing(initial);
-  assert.throws(
-    () => addPokepasteToWishlist(quota, payload, 'M-C', [], 'doubles'),
-    /quota/
+  assertUnchanged(s, before);
+  assert.equal(s.backend.writes, 0);
+  const quota = await failing(initial);
+  await assert.rejects(
+    addPokepasteToWishlist(quota, payload, 'M-C', [], 'doubles'),
+    backendFailure
   );
-  assert.equal(quota.data, before);
-  const full = storage(Array.from({ length: 50 }, (_, i) => snapshot(`t${i}`)));
-  const fullBefore = full.data;
-  assert.throws(() =>
-    addPokepasteToWishlist(full, payload, 'M-C', [], 'doubles')
+  assertUnchanged(quota, before);
+  const full = await storage(many(2000, (i) => snapshot(`t${i}`)));
+  await assert.rejects(
+    addPokepasteToWishlist(full, payload, 'M-C', [], 'doubles'),
+    limitFailure
   );
-  assert.equal(full.data, fullBefore);
-  assert.equal(full.writes, 0);
+  assert.equal(full.teams().length, 2000);
+  assert.equal(full.backend.writes, 0);
 });
 
-test('at the 50-record cap promotion works but new bookmarks and copies fail untouched', () => {
-  const full = [
-    ...Array.from({ length: 49 }, (_, i) => snapshot(`t${i}`)),
-    wish('w'),
-  ];
-  const s = storage(full);
-  const raw = s.data;
-  assert.throws(() => addCatalogToWishlist(s, catalogTeam('new')));
-  assert.throws(() => useCatalogTeam(s, catalogTeam('new')));
-  assert.equal(s.data, raw);
-  assert.equal(s.writes, 0);
-  const promoted = useCatalogTeam(s, catalogTeam('w'));
+test('at the 2,000-team limit promotion works but new bookmarks and copies fail untouched', async () => {
+  const full = [...many(1999, (i) => snapshot(`t${i}`)), wish('w')];
+  const s = await storage(full);
+  await assert.rejects(
+    addCatalogToWishlist(s, catalogTeam('new')),
+    limitFailure
+  );
+  await assert.rejects(useCatalogTeam(s, catalogTeam('new')), limitFailure);
+  assert.equal(s.teams().length, 2000);
+  assert.equal(s.backend.writes, 0);
+  const promoted = await useCatalogTeam(s, catalogTeam('w'));
   assert.equal(promoted.id, 'w');
   assert.equal(promoted.collection, undefined);
-  const saved = readSavedTeams(s);
-  assert.equal(saved.length, 50);
-  assert.equal(saved.filter(isSavedTeam).length, 50);
-  assert.equal(s.writes, 1);
+  const saved = s.teams();
+  assert.equal(saved.length, 2000);
+  assert.equal(saved.filter(isSavedTeam).length, 2000);
+  assert.equal(s.backend.writes, 1);
 });
 
 const singlesSnapshot = (id) => ({
@@ -739,32 +773,33 @@ const singlesSnapshot = (id) => ({
   id,
 });
 
-test('Saved ordering, reordering and the current marker stay within one format', () => {
-  const s = storage([
+test('Saved ordering, reordering and the current marker stay within one format', async () => {
+  const s = await storage([
     snapshot('d1'),
     snapshot('d2'),
     singlesSnapshot('s1'),
     singlesSnapshot('s2'),
   ]);
-  const ids = (format) =>
-    orderedSaved(readSavedTeams(s), format).map(({ id }) => id);
+  const ids = (format) => orderedSaved(s.teams(), format).map(({ id }) => id);
   assert.deepEqual(ids('singles').toSorted(), ['s1', 's2']);
   assert.deepEqual(ids('doubles').toSorted(), ['d1', 'd2']);
 
   const doublesBefore = ids('doubles');
-  reorderSaved(s, ids('singles').toReversed(), ids('singles'), 'singles');
+  await reorderSaved(s, ids('singles').toReversed(), ids('singles'), 'singles');
   assert.deepEqual(ids('doubles'), doublesBefore);
   assert.deepEqual(
-    readSavedTeams(s)
+    s
+      .teams()
       .filter((team) => team.id.startsWith('d'))
       .map((team) => team.savedOrder),
     [undefined, undefined]
   );
 
-  setCurrentTeam(s, 'd1', true);
-  setCurrentTeam(s, 's2', true);
+  await setCurrentTeam(s, 'd1', true);
+  await setCurrentTeam(s, 's2', true);
   assert.deepEqual(
-    readSavedTeams(s)
+    s
+      .teams()
       .filter((team) => team.current)
       .map(({ id }) => id)
       .sort(),
@@ -772,58 +807,54 @@ test('Saved ordering, reordering and the current marker stay within one format',
   );
   assert.equal(shortcutTeam(s, 'singles').id, 's2');
   assert.equal(shortcutTeam(s, 'doubles').id, 'd1');
-  setCurrentTeam(s, 's2', false);
-  assert.equal(
-    readSavedTeams(s).find((team) => team.id === 'd1').current,
-    true
-  );
+  await setCurrentTeam(s, 's2', false);
+  assert.equal(s.teams().find((team) => team.id === 'd1').current, true);
 });
 
-test('the current shortcut team ignores the other format', () => {
-  const s = storage([snapshot('d1')]);
-  setCurrentTeam(s, 'd1', true);
+test('the current shortcut team ignores the other format', async () => {
+  const s = await storage([snapshot('d1')]);
+  await setCurrentTeam(s, 'd1', true);
   assert.equal(shortcutTeam(s, 'singles'), null);
   assert.equal(shortcutTeam(s, 'doubles').id, 'd1');
 });
 
-test('Wishlist bookmarks and live Saved lookups ignore the other format', () => {
+test('Wishlist bookmarks and live Saved lookups ignore the other format', async () => {
   const team = { ...catalogTeam('published'), pasteUrl };
   const singlesTeam = { ...team, format: 'singles' };
-  const s = storage();
-  const bookmark = addCatalogToWishlist(s, team);
-  assert.deepEqual(wishlistedCatalogEntries(readSavedTeams(s), team), [
-    bookmark,
-  ]);
-  assert.deepEqual(
-    wishlistedCatalogEntries(readSavedTeams(s), singlesTeam),
-    []
-  );
-  const singlesBookmark = addCatalogToWishlist(s, singlesTeam);
+  const s = await storage();
+  const bookmark = await addCatalogToWishlist(s, team);
+  assert.deepEqual(wishlistedCatalogEntries(s.teams(), team), [bookmark]);
+  assert.deepEqual(wishlistedCatalogEntries(s.teams(), singlesTeam), []);
+  const singlesBookmark = await addCatalogToWishlist(s, singlesTeam);
   assert.equal(singlesBookmark.original.format, 'singles');
-  assert.equal(readSavedTeams(s).length, 2);
-  const paste = storage();
-  addPokepasteToWishlist(paste, payload, 'M-C', [], 'doubles');
-  const imported = addPokepasteToWishlist(paste, payload, 'M-C', [], 'singles');
+  assert.equal(s.teams().length, 2);
+  const paste = await storage();
+  await addPokepasteToWishlist(paste, payload, 'M-C', [], 'doubles');
+  const imported = await addPokepasteToWishlist(
+    paste,
+    payload,
+    'M-C',
+    [],
+    'singles'
+  );
   assert.equal(imported.original.format, 'singles');
-  assert.equal(readSavedTeams(paste).length, 2);
+  assert.equal(paste.teams().length, 2);
 
-  const saved = storage([snapshot('d1'), singlesSnapshot('s1')]);
+  const saved = await storage([snapshot('d1'), singlesSnapshot('s1')]);
   assert.equal(liveSavedTeam(saved, 'd1', 'doubles').id, 'd1');
   assert.equal(liveSavedTeam(saved, 'd1', 'singles'), null);
   assert.equal(liveSavedTeam(saved, 'd1').id, 'd1');
 });
 
-test('the remembered open team must be live in the requested format', () => {
-  const teams = JSON.stringify([snapshot('d1'), singlesSnapshot('s1')]);
+test('the remembered open team must be live in the requested format', async () => {
+  const store = await storage([snapshot('d1'), singlesSnapshot('s1')]);
   const open = {
     [savedOpenTeamKey('doubles')]: 'd1',
     [savedOpenTeamKey('singles')]: 'd1',
   };
-  const s = {
-    getItem: (key) => (key === storageKey ? teams : (open[key] ?? null)),
-  };
-  assert.equal(savedOpenTeam(s, 'doubles'), 'd1');
-  assert.equal(savedOpenTeam(s, 'singles'), null);
+  const s = { getItem: (key) => open[key] ?? null };
+  assert.equal(savedOpenTeam(s, store, 'doubles'), 'd1');
+  assert.equal(savedOpenTeam(s, store, 'singles'), null);
   open[savedOpenTeamKey('doubles')] = 'gone';
-  assert.equal(savedOpenTeam(s, 'doubles'), null);
+  assert.equal(savedOpenTeam(s, store, 'doubles'), null);
 });

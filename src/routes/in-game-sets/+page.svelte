@@ -69,8 +69,8 @@
   let fresh = $state<string | null>(null);
   let editorRef = $state<{
     focusInitialSection: () => void;
-    flush: () => boolean;
-    dismiss: () => void;
+    flush: () => Promise<boolean>;
+    dismiss: () => Promise<void>;
     view: () => 'pokemon' | 'details' | 'moves' | 'spread';
   }>();
   const siblings = $derived(
@@ -181,9 +181,9 @@
     else addSet(name);
   }
 
-  function flip(delta: number): void {
+  async function flip(delta: number): Promise<void> {
     const view = editorRef?.view();
-    if (!editorRef?.flush()) return;
+    if (!(await editorRef?.flush())) return;
     const target = siblings[position + delta];
     if (!target) return;
     openEditor(target, view === 'moves' || view === 'spread' ? view : 'item');

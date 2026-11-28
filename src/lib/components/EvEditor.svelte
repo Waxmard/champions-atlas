@@ -49,7 +49,10 @@
     inGameMember?: Member;
     favoriteMembers?: Member[];
     error?: string;
-    onspreadchange: (spread: string, nature?: string | null) => boolean;
+    onspreadchange: (
+      spread: string,
+      nature?: string | null
+    ) => Promise<boolean>;
     onnaturechange: (nature: string) => void;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
   } = $props();
@@ -213,14 +216,14 @@
     openedSpread = spread;
     manualOpen = true;
   }
-  function cancelManual() {
+  async function cancelManual() {
     draft = null;
     rejected = false;
-    onspreadchange(openedSpread);
+    await onspreadchange(openedSpread);
     manualOpen = false;
   }
-  function finishManual() {
-    if (draft && !onspreadchange(formatChampionsSpread(draft))) {
+  async function finishManual() {
+    if (draft && !(await onspreadchange(formatChampionsSpread(draft)))) {
       rejected = true;
       return;
     }
