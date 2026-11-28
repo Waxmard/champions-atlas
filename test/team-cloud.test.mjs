@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
-import { deleteApp, initializeApp } from 'firebase/app';
+import { test } from 'node:test';
 import {
-  connectFirestoreEmulator,
   doc,
   getDoc,
-  getFirestore,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -14,34 +11,9 @@ import { stageTeamsInTransaction } from '../src/lib/team-cloud.ts';
 import { digestTeams } from '../src/lib/team-digest.ts';
 import { parseSavedTeams } from '../src/lib/workbench.ts';
 import { mergeSavedTeams, TEAM_WRITE_LIMIT } from '../src/lib/team-sync.ts';
+import { emulator, skip } from './fixtures/emulator.mjs';
 
-const host = process.env.FIRESTORE_EMULATOR_HOST;
-const skip = !host && 'needs the Firestore emulator: npm run test:rules';
-const apps = [];
-
-after(() => Promise.all(apps.map((app) => deleteApp(app))));
-
-const client = (name, token) => {
-  const app = initializeApp({ projectId: 'demo-champions-atlas' }, name);
-  apps.push(app);
-  const db = getFirestore(app);
-  const [hostname, port] = host.split(':');
-  connectFirestoreEmulator(
-    db,
-    hostname,
-    Number(port),
-    token ? { mockUserToken: token } : undefined
-  );
-  return db;
-};
-
-const clients = new Map();
-const as = (uid) => {
-  if (!clients.has(uid)) clients.set(uid, client(uid, { sub: uid }));
-  return clients.get(uid);
-};
-let adminDb;
-const admin = () => (adminDb ??= client('team-admin', 'owner'));
+const { as, admin } = emulator('team-');
 
 const team = (id, name = id) => {
   const members = Array.from({ length: 6 }, (_, i) => ({

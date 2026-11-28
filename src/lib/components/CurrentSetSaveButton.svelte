@@ -8,7 +8,6 @@
   import { notify } from '#lib/notifications.js';
   import {
     copiesOf,
-    currentSetsChangedEvent,
     currentSetsSnapshot,
     currentSetsWouldChange,
     prepareCurrentSets,
@@ -18,13 +17,13 @@
     type CurrentSetSavePlan,
   } from '#lib/current-sets.js';
   import {
+    announceCurrentSetsChanged,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
   import { liveSavedTeam } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
-  import { pushNow } from '#lib/sync.svelte.js';
   import { formatVp, setVpCost } from '#lib/vp-cost.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import MemberCard from '#lib/components/MemberCard.svelte';
@@ -219,8 +218,7 @@
         );
       }
       if (changed) {
-        void pushNow();
-        window.dispatchEvent(new Event(currentSetsChangedEvent));
+        announceCurrentSetsChanged();
       } else {
         registry.refresh();
       }

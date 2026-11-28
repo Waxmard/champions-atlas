@@ -16,12 +16,12 @@
   import { browsePokemon, pokemonId, type Member } from '#lib/catalog.js';
   import { catalogState, ladderFor } from '#lib/catalog-runtime.svelte.js';
   import {
+    announceCurrentSetsChanged,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
   import {
     addCurrentSet,
-    currentSetsChangedEvent,
     maxCopies,
     removeCurrentSet,
     updateCurrentSet,
@@ -31,7 +31,6 @@
   import { updateSetText } from '#lib/paste.js';
   import { notifiablePokemon } from '#lib/rosters.js';
   import { commonSet } from '#lib/swap-suggestions.js';
-  import { pushNow } from '#lib/sync.svelte.js';
 
   interface Group {
     id: string;
@@ -101,8 +100,7 @@
       return;
     try {
       removeCurrentSet(localStorage, copy.id);
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
       notify(`Removed the in-game ${group.name} set on this device.`);
       message = '';
     } catch (error) {
@@ -125,8 +123,7 @@
     }
     try {
       updateCurrentSet(localStorage, id, next);
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
       message = '';
       if (fresh === id) fresh = null;
       return true;
@@ -161,8 +158,7 @@
     if (base.set) seed.set = updateSetText(base, seed);
     try {
       const entry = addCurrentSet(localStorage, seed);
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
       message = '';
       fresh = entry.id;
       const id = pokemonId(name);
@@ -196,8 +192,7 @@
     if (!fresh) return;
     try {
       removeCurrentSet(localStorage, fresh);
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
       notify('Discarded the new in-game set.');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);

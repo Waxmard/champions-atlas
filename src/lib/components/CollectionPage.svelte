@@ -21,12 +21,12 @@
   import { matchesTeam, type MemberFilter } from '#lib/catalog.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
+    announceCurrentSetsChanged,
     autoRecordTeam,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
   import {
-    currentSetsChangedEvent,
     prepareCurrentSets,
     readCurrentSets,
     saveCurrentSets,
@@ -348,8 +348,7 @@
         prepareCurrentSets(localStorage, members),
         new Map()
       );
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
       notify(
         `Recorded ${members.length} in-game ${members.length === 1 ? 'set' : 'sets'} on this device.`
       );

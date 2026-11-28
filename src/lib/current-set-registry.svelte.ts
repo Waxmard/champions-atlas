@@ -21,13 +21,17 @@ export function currentSetOwnerMatches(): boolean {
   return !!projectId && owner === `${projectId}:${user.uid}`;
 }
 
+export function announceCurrentSetsChanged(): void {
+  void pushNow();
+  window.dispatchEvent(new Event(currentSetsChangedEvent));
+}
+
 export function autoRecordTeam(members: Member[]): void {
   try {
     if (!currentSetOwnerMatches()) return;
     const { changed, skipped } = recordSingleCopies(localStorage, members);
     if (changed) {
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
     }
     if (skipped)
       notify(
