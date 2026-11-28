@@ -52,7 +52,7 @@ export const sourceSchema = z.looseObject({
   pasteUrl: pasteUrlSchema,
 });
 
-function resolvedForm(member: Member): string | null {
+export function resolvedForm(member: Member): string | null {
   const result = resolveBattleForm(member);
   if (result.error) return null;
   const name = normalize(result.pokemon);

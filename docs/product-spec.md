@@ -171,9 +171,12 @@ nicknames and untouched supported lines; they never guess unknown values.
 **Save team text** replaces the current sets with the edited Showdown text;
 **Reset text** discards its unsaved changes. While team text is unsaved, team
 selection and competing edits are unavailable. Reordered sets keep their
-Pokémon's metadata and unchanged legacy details. Deleting the team still confirms
-before discarding unsaved input. Closing the team text pop-up with unsaved
-changes asks before discarding them. Saving closes the pop-up.
+Pokémon's metadata and unchanged legacy details. A set whose text names the base
+form of a saved Mega or alternate form ("Gengar @ Gengarite" for Gengar-Mega)
+keeps that Pokémon's name and metadata. A team that already holds more than two
+Mega Pokémon can save its text without adding another. Deleting the team still
+confirms before discarding unsaved input. Closing the team text pop-up with
+unsaved changes asks before discarding them. Saving closes the pop-up.
 
 **Fill** adds or removes points from the selected stat to reach 66 total,
 within that stat's 0–32 bounds. It never changes another stat. If the selected

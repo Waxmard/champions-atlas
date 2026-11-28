@@ -1,9 +1,21 @@
 ---
 name: verify-champions-atlas
-description: Use after any Champion's Atlas UI or behavior change, or for "verify", "smoke test", "show me a screenshot", or "audit the verify skill": starts a dedicated dev server, drives the app in omp's browser at iPhone size, and captures evidence.
+description: Use only when the user asks to "verify", "smoke test", "show me a screenshot", or "audit the verify skill", normally once at the end of a branch: starts a dedicated dev server, drives the app in omp's browser at iPhone size, and captures evidence.
 ---
 
 # Verify Champion's Atlas in the browser
+
+## When to run
+
+Only when the user asks, normally once at the end of a branch. Not after each change: driving one feature file takes 3 to 15 minutes. A change that moves behavior, labels or ids updates its feature file without driving and reports the UI as not driven.
+
+The coverage set is every feature file the branch changed, or the full sweep when asked:
+
+```bash
+git diff --name-only "$(git merge-base origin/main HEAD)" -- .agents/skills/verify-champions-atlas/features
+```
+
+Drive all of them in one `make verify-up` session, then run `make verify-down`.
 
 ## Launch
 
@@ -38,7 +50,7 @@ Close the tab, then run `make verify-down` after the last drive and after every 
 
 ## Feature map
 
-[features/README.md](features/README.md) indexes one file per feature area. The file matching a change defines its coverage set: drive the journeys for the sub-features the change touches, and update the file in the same change when behavior, labels or ids move. `npm run feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or a written `` `aria/…` `` label or `` `#…` `` id is no longer in `src`.
+[features/README.md](features/README.md) indexes one file per feature area. Update the file matching a change in the same change when behavior, labels or ids move, without driving; the files a branch changed are its coverage set (see When to run). `npm run feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index or a written `` `aria/…` `` label or `` `#…` `` id is no longer in `src`.
 
 ## Upkeep
 

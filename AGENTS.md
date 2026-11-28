@@ -49,10 +49,10 @@ scripts, tests, build configuration, or more than one file.
 
 ## UI verification
 
-- After changing UI or user-visible behavior, follow
-  `.agents/skills/verify-champions-atlas/SKILL.md`: drive the matching
-  `features/*.md` journeys in the browser, report the evidence paths and what
-  was not driven, and update that feature file in the same change.
+- After changing UI or user-visible behavior, update the matching
+  `.agents/skills/verify-champions-atlas/features/*.md` file in the same change
+  and report the UI as not driven. Drive the browser only when asked to verify;
+  that skill says how.
 - For new components in `src/lib/components/` and layout redesigns, also review
   markup and visual hierarchy against the `frontend-design` and
   `better-interface` skills.
