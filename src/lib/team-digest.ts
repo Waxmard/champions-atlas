@@ -23,7 +23,7 @@ export function withoutMetadata(team: SavedTeam): SavedTeam {
 
 const encoder = new TextEncoder();
 
-async function hash(value: string): Promise<string> {
+export async function hashText(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(value));
   return Array.from(new Uint8Array(bytes, 0, 16), (byte) =>
     byte.toString(16).padStart(2, '0')
@@ -32,8 +32,8 @@ async function hash(value: string): Promise<string> {
 
 async function compute(team: SavedTeam): Promise<TeamDigest> {
   const [full, content] = await Promise.all([
-    hash(canonicalSnapshot(team)),
-    hash(canonicalSnapshot(withoutMetadata(team))),
+    hashText(canonicalSnapshot(team)),
+    hashText(canonicalSnapshot(withoutMetadata(team))),
   ]);
   return {
     id: team.id,
