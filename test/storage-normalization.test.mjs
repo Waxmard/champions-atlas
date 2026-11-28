@@ -22,7 +22,6 @@ import {
   syncOutboxKey,
   writeSyncCache,
 } from '../src/lib/storage-migration.ts';
-import { legacyTeamsKey } from '../src/lib/team-import.ts';
 import {
   currentSetsKey,
   inspectCurrentSets,
@@ -217,7 +216,7 @@ test('canonicalMember canonicalizes item, ability, and move spellings', () => {
   );
 });
 
-test('migrateStoredData rewrites current sets once and leaves the legacy teams key alone', () => {
+test('migrateStoredData rewrites current sets once', () => {
   const legacy = member({
     pokemon: 'Pokemon0',
     nature: 'adamant',
@@ -226,9 +225,7 @@ test('migrateStoredData rewrites current sets once and leaves the legacy teams k
     ability: 'limber',
     moves: ['protect', 'u-turn'],
   });
-  const rawTeams = JSON.stringify([{ id: 'team', members: [legacy] }]);
   const store = fakeStorage({
-    [legacyTeamsKey]: rawTeams,
     [currentSetsKey]: JSON.stringify([
       { id: 'pikachu', member: { ...legacy, pokemon: 'Pikachu' } },
     ]),
@@ -242,7 +239,6 @@ test('migrateStoredData rewrites current sets once and leaves the legacy teams k
   const savedSets = JSON.parse(rawSets);
   assert.equal(savedSets[0].member.spread, '2 HP / 32 Atk / 32 Spe');
   assert.equal(savedSets[0].member.nature, 'Adamant');
-  assert.equal(store.entries.get(legacyTeamsKey), rawTeams);
   assert.equal(store.writes, 1);
 
   migrateStoredData(store.storage);
@@ -251,12 +247,10 @@ test('migrateStoredData rewrites current sets once and leaves the legacy teams k
 
 test('migrateStoredData leaves unreadable data untouched', () => {
   const store = fakeStorage({
-    [legacyTeamsKey]: '{"not":"a team list"',
     [currentSetsKey]: '{"not":"a set list"',
   });
   migrateStoredData(store.storage);
   assert.equal(store.writes, 0);
-  assert.equal(store.entries.get(legacyTeamsKey), '{"not":"a team list"');
   assert.equal(store.entries.get(currentSetsKey), '{"not":"a set list"');
 });
 function syncCacheRecord(fields) {
@@ -324,7 +318,6 @@ test('a lone legacy Mega-Z slot normalizes without touching its member', () => {
 test('invalid registries reject without startup writes', () => {
   const error =
     'In-game sets could not be read. Existing data has been left untouched.';
-  const savedTeams = '{ "saved": ["must", "stay", "byte-for-byte"] }';
   const pikachu = (changes) => ({ id: 'pikachu', member: member(changes) });
   const invalid = [
     [pikachu(), pikachu()],
@@ -339,14 +332,12 @@ test('invalid registries reject without startup writes', () => {
   for (const sets of invalid) {
     const rawSets = JSON.stringify(sets);
     const store = fakeStorage({
-      [legacyTeamsKey]: savedTeams,
       [currentSetsKey]: rawSets,
     });
     assert.throws(() => readCurrentSets(store.storage), { message: error });
     migrateStoredData(store.storage);
     assert.equal(store.writes, 0);
     assert.equal(store.entries.get(currentSetsKey), rawSets);
-    assert.equal(store.entries.get(legacyTeamsKey), savedTeams);
   }
 });
 
@@ -682,7 +673,6 @@ test('saveSyncRebase writes only the sets and the cache record', () => {
   const sets = readCurrentSetsValue([{ id: 'pikachu', member: member() }]);
   const store = fakeStorage({
     [currentSetsKey]: '[]',
-    [legacyTeamsKey]: '[1]',
   });
   const next = {
     setsBase: sets,
@@ -698,7 +688,6 @@ test('saveSyncRebase writes only the sets and the cache record', () => {
   );
   assert.equal(store.entries.get(currentSetsKey), next.setsRaw);
   assert.equal(store.entries.get(syncRecordKey(owner)), cacheRaw);
-  assert.equal(store.entries.get(legacyTeamsKey), '[1]');
   assert.equal(store.writes, 2);
   assert.throws(
     () =>

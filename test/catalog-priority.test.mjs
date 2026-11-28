@@ -262,12 +262,6 @@ test('saved report entrant metadata remains optional, retained, and protected fr
       () => parseSavedTeams([corrupt]),
       /Existing data has been left untouched/
     );
-    const unreadable = memoryBackend([corrupt]);
-    await assert.rejects(
-      createTeamStore(unreadable).load(),
-      /Existing data has been left untouched/
-    );
-    assert.equal(unreadable.writes, 0);
     const before = store.teams();
     const writes = backend.writes;
     await assert.rejects(

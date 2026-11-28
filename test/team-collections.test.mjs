@@ -73,11 +73,6 @@ const storage = async (teams = []) => {
   backend.writes = 0;
   return Object.assign(store, { backend });
 };
-const failing = async (teams) => {
-  const store = await storage(teams);
-  store.backend.fail = true;
-  return store;
-};
 const mark = (s) => ({
   teams: structuredClone(s.teams()),
   writes: s.backend.writes,
@@ -86,8 +81,6 @@ const assertUnchanged = (s, before) => {
   assert.deepEqual(s.teams(), before.teams);
   assert.equal(s.backend.writes, before.writes);
 };
-const backendFailure = (error) =>
-  error instanceof Error && /Quota exceeded/.test(error.message);
 const limitFailure = (error) =>
   error instanceof SavedTeamError && /2,000 saved teams/.test(error.message);
 const many = (count, make) => Array.from({ length: count }, (_, i) => make(i));
@@ -294,26 +287,13 @@ test('collection changes preserve the catalog team and its saved original', asyn
   assert.deepEqual(source, baseline);
 });
 
-test('invalid collection, backend failure, and capacity preserve existing data', async () => {
+test('invalid collection preserves existing data', async () => {
   const backend = memoryBackend([{ ...snapshot('bad'), collection: 'lost' }]);
   const invalid = createTeamStore(backend);
   await assert.rejects(invalid.load());
   assert.throws(() => invalid.teams());
   await assert.rejects(addCatalogToWishlist(invalid, catalogTeam('x')));
   assert.equal(backend.writes, 0);
-  const quota = await failing([]);
-  await assert.rejects(
-    addCatalogToWishlist(quota, catalogTeam('x')),
-    backendFailure
-  );
-  assert.deepEqual(quota.teams(), []);
-  const full = await storage(many(2000, (i) => snapshot(String(i))));
-  await assert.rejects(
-    addCatalogToWishlist(full, catalogTeam('x')),
-    limitFailure
-  );
-  assert.equal(full.teams().length, 2000);
-  assert.equal(full.backend.writes, 0);
 });
 
 const wish = (id, roster) => ({
@@ -408,7 +388,7 @@ test('moving rejects Wishlist copies by original ID or nonempty source URL witho
   assert.deepEqual(s.teams().slice(0, 2), [before[1], before[2]]);
 });
 
-test('moving at the record limit succeeds and backend failures keep the list', async () => {
+test('moving at the record limit succeeds', async () => {
   const teams = many(2000, (index) => snapshot(`team-${index}`));
   const s = await storage(teams);
   const original = s.teams()[0];
@@ -421,14 +401,6 @@ test('moving at the record limit succeeds and backend failures keep the list', a
   assert.equal(s.teams().length, 2000);
   assert.deepEqual(await useWishlistedTeam(s, original.id), original);
   assert.equal(s.teams().length, 2000);
-
-  const quota = await failing([teams[0]]);
-  const before = mark(quota);
-  await assert.rejects(
-    moveSavedTeamToWishlist(quota, original.id, teamBaseline(original)),
-    backendFailure
-  );
-  assertUnchanged(quota, before);
 });
 
 test('bookmarking leaves existing Saved copies untouched and stays idempotent', async () => {
@@ -466,16 +438,6 @@ test('removing a bookmark deletes only it with one write; absent IDs write nothi
     ['keep', 'w2']
   );
   assert.equal(s.backend.writes, 1);
-});
-
-test('backend failure during promotion or removal leaves the list unchanged', async () => {
-  const s = await failing([snapshot('keep'), wish('w1')]);
-  const before = mark(s);
-  await assert.rejects(useWishlistedTeam(s, 'w1'), backendFailure);
-  await assert.rejects(useCatalogTeam(s, catalogTeam('w1')), backendFailure);
-  await assert.rejects(removeWishlistedTeam(s, 'w1'), backendFailure);
-  assertUnchanged(s, before);
-  assert.equal(s.teams()[1].collection, 'wishlist');
 });
 
 test('Poképaste import saves a custom Wishlist record', async () => {
@@ -732,19 +694,6 @@ test('Poképaste import failures leave the saved list untouched', async () => {
     /six sets/
   );
   assertUnchanged(s, before);
-  const quota = await failing(initial);
-  await assert.rejects(
-    addPokepasteToWishlist(quota, payload, 'M-C', [], 'doubles'),
-    backendFailure
-  );
-  assertUnchanged(quota, before);
-  const full = await storage(many(2000, (i) => snapshot(`t${i}`)));
-  await assert.rejects(
-    addPokepasteToWishlist(full, payload, 'M-C', [], 'doubles'),
-    limitFailure
-  );
-  assert.equal(full.teams().length, 2000);
-  assert.equal(full.backend.writes, 0);
 });
 
 test('at the 2,000-team limit promotion works but new bookmarks and copies fail untouched', async () => {

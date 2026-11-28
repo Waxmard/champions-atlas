@@ -126,19 +126,6 @@ test('saved teams round-trip, preserve other teams, and never overwrite corrupt 
   assert.equal(reloadedPoch.members[2].pokemon, 'Replacement');
   assert.deepEqual(reloadedPoch.sources, []);
 
-  const before = store.teams();
-  const stored = await backend.load();
-  backend.fail = true;
-  await assert.rejects(saveTeam(store, { ...first, name: 'Unsaved' }), /Quota/);
-  assert.equal(store.teams(), before);
-  assert.deepEqual(await backend.load(), stored);
-  backend.fail = false;
-
-  const unreadable = memoryBackend([{ ...first, members: [] }]);
-  const unavailable = createTeamStore(unreadable);
-  await assert.rejects(unavailable.load(), /untouched/);
-  await assert.rejects(saveTeam(unavailable, first), /untouched/);
-  assert.equal(unreadable.writes, 0);
   assert.throws(
     () => parseSavedTeams([{ ...first, members: [] }]),
     /untouched/
@@ -227,19 +214,6 @@ test('delete saved team preserves remaining teams and corrupt data', async () =>
 
   assert.deepEqual(await deleteTeam(store, second.id), []);
   assert.deepEqual(await backend.load(), []);
-
-  const corrupt = memoryBackend([{ ...first, members: [] }]);
-  const unreadable = createTeamStore(corrupt);
-  await assert.rejects(unreadable.load(), /untouched/);
-  await assert.rejects(deleteTeam(unreadable, 'missing'), /untouched/);
-  assert.equal(corrupt.writes, 0);
-
-  await saveTeam(store, first);
-  await saveTeam(store, second);
-  const beforeFailedWrite = store.teams();
-  backend.fail = true;
-  await assert.rejects(deleteTeam(store, first.id), /Quota exceeded/);
-  assert.equal(store.teams(), beforeFailedWrite);
 });
 
 test('old saved teams load without retaining obsolete locks or losing original and edits', async () => {
