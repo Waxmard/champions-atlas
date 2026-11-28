@@ -96,13 +96,6 @@ service cloud.firestore {
       }
       match /pokemonSetState/counts {
         allow read, delete: if owner();
-        allow create, update: if owner()
-          && request.resource.data.keys().hasAll(['schemaVersion', 'entries', 'updatedAt'])
-          && request.resource.data.keys().hasOnly(['schemaVersion', 'entries', 'updatedAt'])
-          && request.resource.data.schemaVersion == 1
-          && request.resource.data.entries is list
-          && request.resource.data.entries.size() <= 1500
-          && request.resource.data.updatedAt is timestamp;
       }
       match /pokemonSets/{setId} {
         allow read, delete: if owner();

@@ -256,8 +256,8 @@ document stays until account deletion. Team deletion does not affect sets.
 Builds that predate copies cannot read a registry holding a `copyN` ID.
 
 `users/{uid}/pokemonSetState/counts` is legacy data from an earlier build. The
-app no longer writes it; the rules still allow it only so account deletion
-removes it.
+app no longer writes it, and the rules allow only read and delete so account
+deletion can remove it.
 
 Account switching validates and caches both local stores, then replaces both
 under the existing owner guard. If the switch fails, the client restores both
