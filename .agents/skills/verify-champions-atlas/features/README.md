@@ -58,6 +58,29 @@ Run the index top to bottom. Each file resets to the baseline first.
 - [in-game-sets](in-game-sets.md): recording in-game sets, the in-game sets page, records
 - [wishlist](wishlist.md): Wishlist list, Poképaste import, Wishlist team view, remove
 
+## Source map
+
+Which feature file to drive for a changed `.svelte` file. Names are relative to `src/lib/components/`, or to `src/` when they start with `routes/`. Each line names at most two feature files, the most direct first. `npm run feature-map` fails when a `.svelte` file under `src/lib/components/` or `src/routes/` is not named here.
+
+- `routes/+layout.svelte`, `routes/login/+page.svelte`, `HelpSheet.svelte`, `HelpButton.svelte`, `AppFooter.svelte`, `Disclosure.svelte` → [shell-and-help](shell-and-help.md)
+- `routes/+page.svelte`, `WithEvsToggle.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
+- `PokemonFilters.svelte`, `SortMenu.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
+- `PokemonPicker.svelte`, `RemovableChip.svelte`, `SpeciesLabel.svelte` → [browse-and-filters](browse-and-filters.md), [in-game-sets](in-game-sets.md)
+- `TeamCard.svelte`, `TeamSummary.svelte` → [browse-and-filters](browse-and-filters.md), [wishlist](wishlist.md)
+- `routes/teams/[id]/+page.svelte` → [catalog-team-detail](catalog-team-detail.md)
+- `FullSetDialog.svelte` → [catalog-team-detail](catalog-team-detail.md), [wishlist](wishlist.md)
+- `TeamSetGrid.svelte`, `SetDetails.svelte` → [catalog-team-detail](catalog-team-detail.md), [saved-team-editor](saved-team-editor.md)
+- `routes/saved/+page.svelte` → [saved-collection](saved-collection.md)
+- `CollectionPage.svelte` → [saved-collection](saved-collection.md), [wishlist](wishlist.md)
+- `SavedTeamActions.svelte` → [saved-collection](saved-collection.md), [in-game-sets](in-game-sets.md)
+- `routes/saved/new/+page.svelte`, `SavedTeamEditor.svelte`, `SetEditorDetails.svelte`, `SetEditorHeader.svelte`, `SetEditorMoves.svelte`, `SetEditorPokemonSuggestions.svelte`, `EvEditor.svelte`, `SuggestionList.svelte`, `SuggestionRow.svelte`, `SwapSuggestions.svelte`, `SetPreview.svelte`, `TeamSources.svelte`, `TypeBadge.svelte`, `TypeMark.svelte` → [saved-team-editor](saved-team-editor.md)
+- `SetEditorSheet.svelte`, `MemberCard.svelte` → [saved-team-editor](saved-team-editor.md), [in-game-sets](in-game-sets.md)
+- `Modal.svelte`, `ui/button/button.svelte`, `PokemonSprite.svelte`, `ItemIcon.svelte` → [saved-team-editor](saved-team-editor.md), [browse-and-filters](browse-and-filters.md)
+- `routes/in-game-sets/+page.svelte`, `CurrentSetSaveButton.svelte`, `RecordPanel.svelte` → [in-game-sets](in-game-sets.md)
+- `MemberCurrentSetControls.svelte`, `SetVpCost.svelte` → [in-game-sets](in-game-sets.md), [saved-team-editor](saved-team-editor.md)
+- `routes/wishlist/+page.svelte`, `WishlistList.svelte`, `WishlistTeamView.svelte` → [wishlist](wishlist.md)
+- `SettingsSheet.svelte`, `NotificationSettings.svelte` → not driven (iPhone app only): report the iPhone steps instead
+
 ## Entry contract
 
 Every feature file has:

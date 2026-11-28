@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function checkFeatureMap({ readme, features, source }) {
+export function checkFeatureMap({ readme, features, source, sources }) {
   const errors = [];
   const linked = [...readme.matchAll(/\(([^)\s]+\.md)\)/g)].map(
     (match) => match[1]
@@ -18,6 +18,11 @@ export function checkFeatureMap({ readme, features, source }) {
     if (!(file in features))
       errors.push(
         `features/README.md links ${file}, which does not exist: remove the entry or restore the file`
+      );
+  for (const file of sources)
+    if (!readme.includes(`\`${file}\``))
+      errors.push(
+        `features/README.md does not map ${file}: add it to the source map with the feature file to drive`
       );
   for (const [file, text] of Object.entries(features)) {
     for (const [, label] of text.matchAll(/`aria\/([^`]+)`/g))
@@ -56,15 +61,19 @@ if (
       if (file.endsWith('.md') && file !== 'README.md')
         features[file] = readFileSync(join(featuresDir, file), 'utf8');
     const srcDir = join(rootDir, 'src');
-    const source = readdirSync(srcDir, { recursive: true })
+    const files = readdirSync(srcDir, { recursive: true });
+    const source = files
       .filter((file) => file.endsWith('.svelte') || file.endsWith('.ts'))
       .map((file) => readFileSync(join(srcDir, file), 'utf8'))
       .join('\n');
+    const sources = files
+      .filter((file) => /^(lib\/components|routes)\/.*\.svelte$/.test(file))
+      .map((file) => file.replace(/^lib\/components\//, ''));
     const readmePath = join(featuresDir, 'README.md');
     const readme = existsSync(readmePath)
       ? readFileSync(readmePath, 'utf8')
       : '';
-    const errors = checkFeatureMap({ readme, features, source });
+    const errors = checkFeatureMap({ readme, features, source, sources });
     for (const error of errors) console.error(error);
     if (errors.length) process.exitCode = 1;
   }

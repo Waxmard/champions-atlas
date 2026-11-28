@@ -49,10 +49,10 @@ scripts, tests, build configuration, or more than one file.
 
 ## UI verification
 
-- After changing UI or user-visible behavior, update the matching
-  `.agents/skills/verify-champions-atlas/features/*.md` file in the same change
-  and report the UI as not driven. Drive the browser only when asked to verify;
-  that skill says how.
+- After the last edit of a task that changed a `.svelte` file under
+  `src/lib/components/` or `src/routes/`, and after its checks pass, follow
+  `.agents/skills/verify-champions-atlas/SKILL.md` once; it scopes the browser
+  drive. Update the matching `features/*.md` file in the same change.
 - For new components in `src/lib/components/` and layout redesigns, also review
   markup and visual hierarchy against the `frontend-design` and
   `better-interface` skills.
