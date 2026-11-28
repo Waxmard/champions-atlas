@@ -193,8 +193,6 @@ textarea:focus,
 textarea:focus-visible,
 summary:focus,
 summary:focus-visible,
-dialog:focus,
-dialog:focus-visible,
 [tabindex]:focus,
 [tabindex]:focus-visible,
 .input:focus-within,
@@ -202,6 +200,11 @@ dialog:focus-visible,
 .textarea:focus-within {
   outline: none;
   box-shadow: none;
+}
+
+dialog:focus,
+dialog:focus-visible {
+  outline: none;
 }
 
 input:focus-visible,

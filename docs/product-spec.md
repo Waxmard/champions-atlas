@@ -134,12 +134,10 @@ won, rounded to a whole number, and is omitted before the first game. The
 record never goes below zero, resets only after confirmation, and is
 unavailable while edits are pending or the team changed elsewhere. It is saved
 with the team, so it stays when the team moves between Saved and Wishlist and
-syncs like other team content. Logging a win or loss records the team's
-in-game sets, as described below. On iPhone, the
-**Log Game Result** shortcut action names the current team, or the first team
-in Saved order when none is current, asks for **Win** or **Loss**, and logs it
-without opening the app. Results logged this way join the record, and record
-the team's in-game sets, the next time the app is opened.
+syncs like other team content. On iPhone, the **Log Game Result** shortcut
+action names the current team, or the first team in Saved order when none is
+current, asks for **Win** or **Loss**, and logs it without opening the app.
+Results logged this way join the record the next time the app is opened.
 
 Completed valid text saves on blur or Enter. Selections, clears, and suggestions
 save immediately and close the keyboard, and other editor text fields keep focus
@@ -196,15 +194,16 @@ takes the canonical id. Malformed data remains unreadable and untouched.
 Record individual committed sets from each set's actions or **Record all
 in-game sets** below the team, never from the editor. These secondary
 actions use the Save icon and appear only when a snapshot would change.
-Marking a team current or logging a win or loss records its sets the same way
-without a pop-up. Recording is unavailable while editing and never flushes
+Marking a team current records its sets the same way. Logging a win or loss
+does not record sets. Recording is unavailable while editing and never flushes
 pending editor input or a pending team name. A Pokémon with no recorded set
 gains one, and a Pokémon with one recorded set has it replaced. When a Pokémon
 has several recorded sets, one pop-up shows the team's set beside every
 recorded copy and the user chooses which copy to replace or **Keep recorded
-sets**; automatic recording skips those Pokémon and says how many need a
-choice. The app never picks among several copies. Identical snapshots do not
-prompt, and a team set that matches any recorded copy does not show a Record
+sets**; marking a team current on its team page shows the same pop-up, and
+marking it current from the Saved list skips those Pokémon and says how many
+need a choice. The app never picks among several copies. Identical snapshots do
+not prompt, and a team set that matches any recorded copy does not show a Record
 action. Canceling preserves every slot. Validate the entire batch before the
 choice and write it atomically, retaining unrelated snapshots. Reject stale
 teams, account changes, duplicate incoming Browse identities, and conflicting
@@ -218,9 +217,11 @@ The **In-game sets** page, reached from the account menu or the recording
 pop-up, lists every recorded set grouped by Pokémon. Each copy has a
 **Remove** button with native confirmation. Tapping a field on a recorded set
 opens the set editor on it, without the Pokémon section because a recorded set
-cannot change species. When a Pokémon has several recorded sets, the editor
-shows **Set N of M** with previous and next buttons that save the open set and
-move to its neighbour on the same section.
+cannot change species. A set without an item shows no item control on its
+card; add an item from the editor's Details tab, reached through Ability. When a
+Pokémon has several recorded sets, the editor shows **Set N of M** with previous
+and next buttons that save the open set and move to its neighbour on the same
+section.
 
 One search box finds or adds a Pokémon. Picking a recorded Pokémon filters the
 page to it with a removable chip. Unrecorded Pokémon from the current

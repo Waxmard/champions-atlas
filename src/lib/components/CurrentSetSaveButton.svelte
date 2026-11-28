@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
   import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
@@ -354,6 +355,10 @@
             ? 'Choose which recorded set each Pokémon replaces. This doesn’t change anything in Pokémon Champions.'
             : 'Choose which recorded set this replaces. This doesn’t change anything in Pokémon Champions.'}
         </p>
+        <a
+          class="mt-2 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
+          href={resolve('in-game-sets')}>View in-game sets</a
+        >
       </header>
       <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3">
         <div class="space-y-5">

@@ -233,15 +233,12 @@
     savePaste = false
   ) => enqueue(() => persistNow(patch, saveName, savePaste));
   const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
-  async function changeRecord(key: 'wins' | 'losses', step: number) {
-    const saved = await persistChange((team) => {
+  const changeRecord = (key: 'wins' | 'losses', step: number) =>
+    persistChange((team) => {
       const record = team.record ?? { wins: 0, losses: 0 };
       const count = Math.min(9999, Math.max(0, record[key] + step));
       return { ...team, record: { ...record, [key]: count } };
     });
-    if (step > 0 && saved) recordSoon();
-    return saved;
-  }
   const resetRecord = () =>
     persistChange((team) => ({ ...team, record: { wins: 0, losses: 0 } }));
   const toggleFavorite = () =>

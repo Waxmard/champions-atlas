@@ -144,7 +144,7 @@
         <button
           type="button"
           id={`set-move-${index + 1}`}
-          class="flex min-h-20 min-w-0 items-center gap-3 rounded-field px-4 py-3 text-start text-base-content"
+          class="flex min-h-20 min-w-0 items-center gap-1.5 rounded-field px-2.5 py-3 text-start text-base-content"
           style={typeFill(type)}
           aria-label={move
             ? `Change move ${index + 1}: ${move}`
