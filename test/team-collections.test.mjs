@@ -87,7 +87,7 @@ const assertUnchanged = (s, before) => {
   assert.equal(s.backend.writes, before.writes);
 };
 const backendFailure = (error) =>
-  error instanceof Error && !(error instanceof SavedTeamError);
+  error instanceof Error && /Quota exceeded/.test(error.message);
 const limitFailure = (error) =>
   error instanceof SavedTeamError && /2,000 saved teams/.test(error.message);
 const many = (count, make) => Array.from({ length: count }, (_, i) => make(i));
@@ -149,9 +149,11 @@ test('catalog resolution rejects missing, malformed, unmatched, and ambiguous UR
 test('my-teams, saved and absent collections all read as Saved; Wishlist is excluded', async () => {
   const legacy = snapshot('legacy');
   delete legacy.collection;
-  const s = await storage([legacy]);
+  const backend = memoryBackend([legacy]);
+  const s = createTeamStore(backend);
+  await s.load();
   assert.equal(s.teams()[0].collection, undefined);
-  assert.equal(s.backend.writes, 0);
+  assert.equal(backend.writes, 0);
   const list = parseSavedTeams([
     snapshot('a'),
     { ...snapshot('w'), collection: 'wishlist' },

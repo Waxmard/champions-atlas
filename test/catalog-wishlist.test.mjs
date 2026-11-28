@@ -269,7 +269,7 @@ test('Wishlist reorder preserves data on unreadable or failing storage', async (
   const before = failing.teams();
   await assert.rejects(
     collections.reorderWishlist(failing, ['A', 'B'], ['B', 'A'], 'doubles'),
-    (error) => !(error instanceof SavedTeamError)
+    /Quota exceeded/
   );
   assert.deepEqual(failing.teams(), before);
   const unavailable = createTeamStore(

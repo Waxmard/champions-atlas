@@ -255,13 +255,9 @@ unless another device edited it since the last sync; the unlisted child
 document stays until account deletion. Team deletion does not affect sets.
 Builds that predate copies cannot read a registry holding a `copyN` ID.
 
-How many copies of each Pokémon the user owns is stored on the device under
-`champions-atlas:copy-counts:v1` and syncs through
-`users/{uid}/pokemonSetState/counts`, which contains exactly
-`schemaVersion: 1`, `entries` (at most 1,500 `{id, count, at}` entries, `count`
-1 to 6), and `updatedAt: serverTimestamp()`. Entries merge by Browse identity,
-keeping the newest `at`. Counts are not partitioned per account, like Unknown
-regulations below.
+`users/{uid}/pokemonSetState/counts` is legacy data from an earlier build. The
+app no longer writes it; the rules still allow it only so account deletion
+removes it.
 
 Account switching validates and caches both local stores, then replaces both
 under the existing owner guard. If the switch fails, the client restores both

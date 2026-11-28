@@ -113,6 +113,11 @@ test('queued writes each plan against the result of the one before', async () =>
   const writes = backend.writes;
   assert.equal(await store.update(() => null), store.teams());
   assert.equal(backend.writes, writes);
+  await assert.rejects(
+    store.update(() => ({ teams: [team('a'), team('a')] })),
+    /Duplicate saved team IDs/
+  );
+  assert.equal(backend.writes, writes);
 });
 
 test('an unreadable record blocks every read and write and is never overwritten', async () => {

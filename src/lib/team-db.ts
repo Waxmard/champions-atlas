@@ -161,6 +161,8 @@ export function initTeamStore(): Promise<void> {
   init ??= (async () => {
     await importLegacyTeams(localStorage, backend);
     await store.load();
-  })().catch(() => undefined);
+  })().catch((error) => {
+    console.error(error);
+  });
   return init;
 }

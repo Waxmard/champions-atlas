@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { localImageSrc } from '#lib/assets.js';
   import type { Member } from '#lib/catalog.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
@@ -51,9 +50,6 @@
   const spread = $derived(
     member.spread?.trim() ? parseChampionsSpread(member.spread) : ZERO_SPREAD
   );
-  const itemSrc = $derived(
-    member.item?.trim() ? localImageSrc('items', member.item) : ''
-  );
   const band = $derived(typeBand(types));
   function clickablePlate(node: HTMLElement) {
     const handleClick = () => {
@@ -85,7 +81,7 @@
 {/snippet}
 
 {#snippet itemContent()}
-  {#if itemSrc}<ItemIcon item={member.item ?? ''} size={24} />{/if}
+  <ItemIcon item={member.item ?? ''} size={24} />
   {#if member.item?.trim()}<span class="sr-only">Item: {member.item}</span>{/if}
 {/snippet}
 

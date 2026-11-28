@@ -98,6 +98,16 @@ test('teams, digests and stashes arrive in one backend write and cleanup leaves 
   assert.deepEqual(await backend.switchOwner('y', 'proj:me'), []);
 });
 
+test('a failing backend write rejects and leaves localStorage untouched', async () => {
+  const initial = legacy();
+  const storage = fakeStorage(initial);
+  const backend = memoryBackend();
+  backend.fail = true;
+  await assert.rejects(importLegacyTeams(storage, backend), /Quota exceeded/);
+  assert.deepEqual(snapshot(storage), initial);
+  assert.equal(await backend.migrated(), false);
+});
+
 test('unreadable legacy teams leave localStorage untouched and import nothing', async () => {
   for (const unreadable of [
     '{broken',

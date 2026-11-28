@@ -384,8 +384,7 @@ Original field suggestions use exact Pokémon identity or a successfully
 resolved matching battle form, never unrelated base forms. In-game field values
 follow original values and precede catalog values.
 
-Each spread shows its own unmodified level-50 Speed, without item, ability,
-weather, or other battle modifiers. The app ranks recorded sets rather than
+The app ranks recorded sets rather than
 solving survive, KO, or outspeed benchmarks. It does not show a catalog Speed
 percentile or offer a calculator handoff.
 

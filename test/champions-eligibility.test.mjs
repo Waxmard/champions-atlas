@@ -294,3 +294,35 @@ test('malformed, unsupported, and unknown identities fail without mutation', () 
   assert.match(teamEligibilityError(unknown), /Missingno/);
   assert.deepEqual(unknown, before);
 });
+
+test('Mega stones resolve exact forms without rewriting saved pre-Mega abilities', () => {
+  const member = {
+    pokemon: 'Raichu',
+    item: 'Raichunite Y',
+    ability: 'Lightning Rod',
+  };
+  assert.deepEqual(resolveBattleForm(member), {
+    pokemon: 'Raichu-Mega-Y',
+    ability: 'No Guard',
+    error: null,
+  });
+  assert.equal(member.ability, 'Lightning Rod');
+  assert.equal(
+    resolveBattleForm({ ...member, item: 'Raichunite X' }).pokemon,
+    'Raichu-Mega-X'
+  );
+  assert.match(
+    resolveBattleForm({ ...member, pokemon: 'Raichu-Mega-X' }).error,
+    /conflict/i
+  );
+});
+
+test('Palafin preserves its saved form by default', () => {
+  const saved = {
+    pokemon: 'Palafin',
+    item: 'Leftovers',
+    ability: 'Zero to Hero',
+  };
+  assert.equal(resolveBattleForm(saved).pokemon, 'Palafin');
+  assert.equal(saved.pokemon, 'Palafin');
+});

@@ -189,14 +189,16 @@ test(
         setIds: ['garchomp', 'incineroar'],
         setHashes: [hash],
         updatedAt: serverTimestamp(),
-      })
+      }),
+      { code: 'permission-denied' }
     );
     await assert.rejects(
       setDoc(manifest('fern'), {
         schemaVersion: 1,
         setIds: ['garchomp'],
         updatedAt: serverTimestamp(),
-      })
+      }),
+      { code: 'permission-denied' }
     );
     await setDoc(manifest('sage'), {
       schemaVersion: 1,

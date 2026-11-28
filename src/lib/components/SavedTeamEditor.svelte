@@ -77,8 +77,10 @@
       previewing: () => boolean;
       applyPreview: () => void;
     }>(),
-    saving = $state(false),
+    queued = $state(0),
     appliedRevision = 0;
+  let turn: Promise<unknown> = Promise.resolve();
+  const saving = $derived(queued > 0);
   const teams = $derived(catalogState.catalog.teams);
   const current = $derived(catalogState.catalog.currentRegulation);
   const editing = $derived(activeEditIndex !== null);
@@ -185,13 +187,18 @@
       return;
     saveTeamName();
   }
-  async function persistChange(
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    queued++;
+    const run = turn.then(task, task).finally(() => queued--);
+    turn = run;
+    return run;
+  }
+  async function persistNow(
     patch: (team: SavedTeam) => SavedTeam,
     saveName = false,
     savePaste = false
   ): Promise<boolean> {
-    if (!draft || (changed && !savePaste) || saving) return false;
-    saving = true;
+    if (!draft || (changed && !savePaste)) return false;
     try {
       const latest = collections.liveSavedTeam(teamStore, draft.id);
       if (!latest || contentSnapshot(latest) !== baseline) {
@@ -219,10 +226,13 @@
       errorMessage =
         'Could not save changes. Check app storage access and available space. Your edits are still here; existing saved data was not replaced.';
       return false;
-    } finally {
-      saving = false;
     }
   }
+  const persistChange = (
+    patch: (team: SavedTeam) => SavedTeam,
+    saveName = false,
+    savePaste = false
+  ) => enqueue(() => persistNow(patch, saveName, savePaste));
   const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
   async function changeRecord(key: 'wins' | 'losses', step: number) {
     const saved = await persistChange((team) => {
@@ -239,9 +249,9 @@
     persistChange(({ favorite, ...team }) =>
       favorite ? team : { ...team, favorite: true }
     );
-  async function toggleCurrent() {
-    if (!draft || saving) return;
-    saving = true;
+  const toggleCurrent = () => enqueue(toggleCurrentNow);
+  async function toggleCurrentNow() {
+    if (!draft) return;
     const next = !draft.current;
     try {
       await collections.setCurrentTeam(teamStore, draft.id, next);
@@ -256,8 +266,6 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not update this team. Existing saved teams have been left untouched.';
-    } finally {
-      saving = false;
     }
   }
   function saveTeamName() {
