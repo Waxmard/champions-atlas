@@ -301,7 +301,7 @@
         </div>
       </div>
       <div
-        class="grid min-w-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
+        class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
       >
         {#each group.copies as copy, index (copy.id)}
           <MemberCard

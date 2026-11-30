@@ -2,8 +2,7 @@
   import { resolve } from '$app/paths';
   import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
-  import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
-  import { dialogOut } from '#lib/motion.js';
+  import Modal from '#lib/components/Modal.svelte';
   import { browsePokemon, type Member } from '#lib/catalog.js';
   import { notify } from '#lib/notifications.js';
   import {
@@ -51,7 +50,6 @@
   let choices = $state<Record<string, string>>({});
   let dialogTrigger: HTMLButtonElement | null = null;
   let dialogTriggerWasFocused = false;
-  let dialogTitle = $state<HTMLHeadingElement | null>(null);
   let saving = false;
   const registry = createCurrentSetRegistry();
 
@@ -129,45 +127,29 @@
     });
   }
 
-  function openDialog(node: HTMLDialogElement) {
-    const restoreScroll = lockBodyScroll();
-    const opener = dialogTrigger;
-    const restoreOpenerFocus = dialogTriggerWasFocused;
-    node.showModal();
-    void tick().then(() => dialogTitle?.focus());
-    return {
-      destroy() {
-        if (node.open) node.close();
-        restoreScroll();
-        pendingPlan = null;
-        choices = {};
-        dialogTrigger = null;
-        dialogTriggerWasFocused = false;
-        void tick().then(() => {
-          const active = document.activeElement;
-          const focusIsUnclaimed =
-            active === opener ||
-            active === document.body ||
-            active === document.documentElement;
-          if (opener?.isConnected) {
-            if (restoreOpenerFocus && (active === opener || focusIsUnclaimed))
-              opener.focus();
-          } else if (restoreOpenerFocus && focusIsUnclaimed) {
-            focusFallback()?.focus({ preventScroll: true });
-          }
-        });
-      },
-    };
-  }
-
   function clearPending() {
     pendingPlan = null;
     choices = {};
   }
 
-  function handleDialogCancel(event: Event) {
-    event.preventDefault();
-    clearPending();
+  function restoreFocusFallback(node: HTMLElement) {
+    const opener = dialogTrigger;
+    const wasFocused = dialogTriggerWasFocused;
+    return {
+      destroy() {
+        dialogTrigger = null;
+        dialogTriggerWasFocused = false;
+        void tick().then(() => {
+          const active = node.ownerDocument.activeElement;
+          if (
+            wasFocused &&
+            !opener?.isConnected &&
+            (active === document.body || active === document.documentElement)
+          )
+            focusFallback()?.focus({ preventScroll: true });
+        });
+      },
+    };
   }
 
   function reportError(caught: unknown) {
@@ -326,103 +308,82 @@
     {registry.error || alertMessage}
   </p>
   {#if pendingPlan}
-    <dialog
-      use:openDialog
-      out:dialogOut
-      oncancel={handleDialogCancel}
-      onclick={(event) => {
-        if (event.target === event.currentTarget) clearPending();
-      }}
-      aria-labelledby={`current-set-save-title-${uid}`}
-      aria-describedby={`current-set-save-description-${uid}`}
-      class="dialog-motion fixed inset-0 z-50 m-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl"
+    <Modal
+      title={memberIndex === undefined
+        ? 'Choose in-game sets to replace'
+        : `Record in-game ${browsePokemon(pokemon ?? pendingPlan.incoming[0].member.pokemon)} set`}
+      onclose={clearPending}
     >
-      <header class="shrink-0 border-b border-base-300 p-5">
-        <h2
-          bind:this={dialogTitle}
-          id={`current-set-save-title-${uid}`}
-          tabindex="-1"
-          class="font-display text-lg font-semibold tracking-tight"
-        >
-          {memberIndex === undefined
-            ? 'Choose in-game sets to replace'
-            : `Record in-game ${browsePokemon(pokemon ?? pendingPlan.incoming[0].member.pokemon)} set`}
-        </h2>
-        <p id={`current-set-save-description-${uid}`} class="provenance mt-2">
-          {memberIndex === undefined
-            ? 'Choose which recorded set each Pokémon replaces. This doesn’t change anything in Pokémon Champions.'
-            : 'Choose which recorded set this replaces. This doesn’t change anything in Pokémon Champions.'}
-        </p>
-        <a
-          class="mt-2 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
-          href={resolve('in-game-sets')}>View in-game sets</a
-        >
-      </header>
-      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3">
-        <div class="space-y-5">
-          {#each pendingPlan.conflicts.filter(({ copies }) => copies.length > 1) as conflict (conflict.id)}
-            {@const name = browsePokemon(conflict.member.pokemon)}
-            {@const radioName = `record-target-${uid}-${conflict.id}`}
-            <fieldset class="space-y-3">
-              <legend class="term">{name}</legend>
-              <div
-                class="grid min-w-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
-              >
-                <div class="space-y-1">
-                  <p class="provenance">This team’s set</p>
-                  <MemberCard member={conflict.member} />
-                </div>
-                {#each conflict.copies as copy, index (copy.id)}
-                  <div class="space-y-1">
-                    <p class="provenance">
-                      {`Recorded set ${index + 1}`}
-                    </p>
-                    <MemberCard member={copy.member} />
-                  </div>
-                {/each}
-              </div>
-              <div class="space-y-1">
-                {#if memberIndex === undefined}
-                  <label
-                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
-                  >
-                    <input
-                      type="radio"
-                      name={radioName}
-                      class="size-5 accent-primary"
-                      checked={choices[conflict.id] === undefined}
-                      onchange={() => keepRecorded(conflict.id)}
-                    />
-                    <span> Keep recorded sets </span>
-                  </label>
-                {/if}
-                {#each conflict.copies as copy, index (copy.id)}
-                  {@const label = `Recorded set ${index + 1}`}
-                  <label
-                    class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
-                  >
-                    <input
-                      type="radio"
-                      name={radioName}
-                      class="size-5 accent-primary"
-                      checked={choices[conflict.id] === copy.id}
-                      onchange={() => choose(conflict.id, copy.id)}
-                    />
-                    <span>
-                      Replace {label.toLowerCase()} · {formatVp(
-                        setVpCost(copy.member, conflict.member).vp
-                      )} of changes
-                    </span>
-                  </label>
-                {/each}
-              </div>
-            </fieldset>
-          {/each}
-        </div>
-      </div>
-      <footer
-        class="flex shrink-0 justify-end gap-2 border-t border-base-300 p-4 sm:p-5"
+      <p class="provenance">
+        {memberIndex === undefined
+          ? 'Choose which recorded set each Pokémon replaces. This doesn’t change anything in Pokémon Champions.'
+          : 'Choose which recorded set this replaces. This doesn’t change anything in Pokémon Champions.'}
+      </p>
+      <a
+        class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
+        href={resolve('in-game-sets')}>View in-game sets</a
       >
+      <div use:restoreFocusFallback class="space-y-5">
+        {#each pendingPlan.conflicts.filter(({ copies }) => copies.length > 1) as conflict (conflict.id)}
+          {@const name = browsePokemon(conflict.member.pokemon)}
+          {@const radioName = `record-target-${uid}-${conflict.id}`}
+          <fieldset class="space-y-3">
+            <legend class="term">{name}</legend>
+            <div
+              class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
+            >
+              <div class="space-y-1">
+                <p class="provenance">This team’s set</p>
+                <MemberCard member={conflict.member} />
+              </div>
+              {#each conflict.copies as copy, index (copy.id)}
+                <div class="space-y-1">
+                  <p class="provenance">
+                    {`Recorded set ${index + 1}`}
+                  </p>
+                  <MemberCard member={copy.member} />
+                </div>
+              {/each}
+            </div>
+            <div class="space-y-1">
+              {#if memberIndex === undefined}
+                <label
+                  class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
+                >
+                  <input
+                    type="radio"
+                    name={radioName}
+                    class="size-5 accent-primary"
+                    checked={choices[conflict.id] === undefined}
+                    onchange={() => keepRecorded(conflict.id)}
+                  />
+                  <span> Keep recorded sets </span>
+                </label>
+              {/if}
+              {#each conflict.copies as copy, index (copy.id)}
+                {@const label = `Recorded set ${index + 1}`}
+                <label
+                  class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
+                >
+                  <input
+                    type="radio"
+                    name={radioName}
+                    class="size-5 accent-primary"
+                    checked={choices[conflict.id] === copy.id}
+                    onchange={() => choose(conflict.id, copy.id)}
+                  />
+                  <span>
+                    Replace {label.toLowerCase()} · {formatVp(
+                      setVpCost(copy.member, conflict.member).vp
+                    )} of changes
+                  </span>
+                </label>
+              {/each}
+            </div>
+          </fieldset>
+        {/each}
+      </div>
+      {#snippet actions()}
         <Button
           type="button"
           variant="quiet"
@@ -440,7 +401,7 @@
           <Save class="size-4" aria-hidden="true" />
           {memberIndex === undefined ? 'Record sets' : 'Record set'}
         </Button>
-      </footer>
-    </dialog>
+      {/snippet}
+    </Modal>
   {/if}
 </div>
