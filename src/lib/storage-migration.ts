@@ -67,11 +67,11 @@ const cacheReadError =
 const changedSourcesError =
   'In-game sets changed while syncing. Review the latest sets and try again.';
 
-export interface SyncCacheSnapshot {
+interface SyncCacheSnapshot {
   root: Record<string, unknown>;
 }
 
-export interface SyncCacheRecord extends SyncCacheSnapshot {
+interface SyncCacheRecord extends SyncCacheSnapshot {
   setsBase: CurrentSet[] | null;
   setsLocal: CurrentSet[];
   rawSetsBase: unknown;
@@ -191,7 +191,7 @@ export function migrateStoredData(storage: Storage): void {
   rewrite(storage, currentSetsKey, readCurrentSets);
 }
 
-export interface StorageWrite {
+interface StorageWrite {
   key: string;
   before: string | null;
   after: string | null;

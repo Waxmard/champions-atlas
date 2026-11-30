@@ -103,7 +103,7 @@ export function sameTeamDigests(
   return b.every((digest) => full.get(digest.id) === digest.full);
 }
 
-export interface TeamWritePlan {
+interface TeamWritePlan {
   writes: SavedTeam[];
   deletes: string[];
   cloud: TeamDigest[];

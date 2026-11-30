@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_SAVED_TEAMS,
-  deleteTeam,
   exportPaste,
   newCustomTeam,
   newSavedTeam,
@@ -200,21 +199,6 @@ test('saved Wishlist ranks are validated and protected from stale saves', async 
   }
   assert.equal(store.teams(), unchanged);
   assert.equal(backend.writes, writesBeforeErrors);
-});
-
-test('delete saved team preserves remaining teams and corrupt data', async () => {
-  const first = newSavedTeam(team('first'));
-  const second = newSavedTeam(team('second'));
-  const { backend, store } = await storeWith([first, second]);
-
-  assert.deepEqual(await deleteTeam(store, first.id), [second]);
-  assert.deepEqual(await backend.load(), [second]);
-  const writesBeforeMissing = backend.writes;
-  assert.deepEqual(await deleteTeam(store, 'missing'), [second]);
-  assert.equal(backend.writes, writesBeforeMissing);
-
-  assert.deepEqual(await deleteTeam(store, second.id), []);
-  assert.deepEqual(await backend.load(), []);
 });
 
 test('old saved teams load without retaining obsolete locks or losing original and edits', async () => {

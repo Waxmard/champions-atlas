@@ -246,6 +246,33 @@ test('original recommendations prefer exact identity then only successful equal 
   );
 });
 
+const weavileCatalog = () => [
+  {
+    ...sourceTeam(),
+    members: [
+      member('Weavile', {
+        item: 'Life Orb',
+        ability: 'Pressure',
+        nature: 'Jolly',
+        moves: ['Protect', 'Ice Shard', 'Fake Out'],
+      }),
+    ],
+  },
+  {
+    ...sourceTeam(),
+    id: 'old',
+    regulation: 'M-B',
+    members: [
+      member('Weavile', {
+        item: 'Focus Sash',
+        ability: 'Pickpocket',
+        nature: 'Adamant',
+        moves: ['Protect', 'Fake Out'],
+      }),
+    ],
+  },
+];
+
 test('original field choices lead in published order without inflating catalog counts or scores', () => {
   const self = member('Weavile', { item: 'Life Orb', ability: 'Pressure' });
   const original = member('Weavile', {
@@ -254,32 +281,7 @@ test('original field choices lead in published order without inflating catalog c
     nature: 'jolly',
     moves: ['Snatch', 'Protect', 'snatch', 'Ice Shard'],
   });
-  const catalog = [
-    {
-      ...sourceTeam(),
-      members: [
-        member('Weavile', {
-          item: 'Life Orb',
-          ability: 'Pressure',
-          nature: 'Jolly',
-          moves: ['Protect', 'Ice Shard', 'Fake Out'],
-        }),
-      ],
-    },
-    {
-      ...sourceTeam(),
-      id: 'old',
-      regulation: 'M-B',
-      members: [
-        member('Weavile', {
-          item: 'Focus Sash',
-          ability: 'Pickpocket',
-          nature: 'Adamant',
-          moves: ['Protect', 'Fake Out'],
-        }),
-      ],
-    },
-  ];
+  const catalog = weavileCatalog();
   const ordinary = catalogSuggestions(self, catalog, 'M-C');
   const promoted = catalogSuggestions(self, catalog, 'M-C', [], original);
   assert.deepEqual(promoted.items[0], {
@@ -329,32 +331,7 @@ test('in-game field choices follow originals and preserve catalog evidence', () 
     nature: 'adamant',
     moves: ['protect', 'In-game move', 'Ice Shard'],
   });
-  const catalog = [
-    {
-      ...sourceTeam(),
-      members: [
-        member('Weavile', {
-          item: 'Life Orb',
-          ability: 'Pressure',
-          nature: 'Jolly',
-          moves: ['Protect', 'Ice Shard', 'Fake Out'],
-        }),
-      ],
-    },
-    {
-      ...sourceTeam(),
-      id: 'old',
-      regulation: 'M-B',
-      members: [
-        member('Weavile', {
-          item: 'Focus Sash',
-          ability: 'Pickpocket',
-          nature: 'Adamant',
-          moves: ['Protect', 'Fake Out'],
-        }),
-      ],
-    },
-  ];
+  const catalog = weavileCatalog();
   const ordinary = catalogSuggestions(self, catalog, 'M-C');
   const promoted = catalogSuggestions(
     self,

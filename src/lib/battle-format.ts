@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const battleFormats = ['doubles', 'singles'] as const;
 export type BattleFormat = (typeof battleFormats)[number];
-export interface BattleFormatSetting {
+interface BattleFormatSetting {
   format: BattleFormat;
   at: number;
 }

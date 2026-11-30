@@ -9,35 +9,10 @@ import {
   savedTeamsLimitError,
 } from '../src/lib/team-store.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
-import {
-  MAX_SAVED_TEAMS,
-  deleteTeam,
-  newSavedTeam,
-  saveTeam,
-} from '../src/lib/workbench.ts';
+import { ids, member, team } from './fixtures/teams.mjs';
+import { MAX_SAVED_TEAMS, saveTeam } from '../src/lib/workbench.ts';
+import { removeSavedTeam } from '../src/lib/team-collections.ts';
 
-const member = (pokemon) => ({
-  pokemon,
-  item: 'Item',
-  ability: 'Ability',
-  nature: 'Adamant',
-  spread: '32 HP',
-  moves: ['Protect', 'Fake Out'],
-});
-const team = (id) => ({
-  ...newSavedTeam({
-    id,
-    name: id,
-    regulation: 'M-B',
-    publishedAt: '2026-09-01',
-    paste: null,
-    pasteUrl: 'https://pokepast.es/0000000000000000',
-    members: Array.from({ length: 6 }, (_, i) => member(`Pokemon${i}`)),
-    reports: [],
-  }),
-  id,
-});
-const ids = (list) => list.map((entry) => entry.id);
 const loaded = async (teams = []) => {
   const backend = memoryBackend(teams);
   const store = createTeamStore(backend);
@@ -73,7 +48,7 @@ test('a failed commit rejects and leaves the list, the disk, and the queue intac
   const stored = await backend.load();
   backend.fail = true;
   await assert.rejects(saveTeam(store, team('b')), /Quota exceeded/);
-  await assert.rejects(deleteTeam(store, 'a'), /Quota exceeded/);
+  await assert.rejects(removeSavedTeam(store, 'a'), /Quota exceeded/);
   assert.equal(store.teams(), before);
   assert.deepEqual(await backend.load(), stored);
   backend.fail = false;
@@ -128,7 +103,7 @@ test('an unreadable record blocks every read and write and is never overwritten'
   await assert.rejects(store.load(), /untouched/);
   assert.throws(() => store.teams(), /untouched/);
   await assert.rejects(saveTeam(store, team('new')), /untouched/);
-  await assert.rejects(deleteTeam(store, 'good'), /untouched/);
+  await assert.rejects(removeSavedTeam(store, 'good'), /untouched/);
   await assert.rejects(store.switchOwner('a', 'b'), /untouched/);
   assert.equal(backend.writes, 0);
   assert.deepEqual(await backend.load(), [good, bad]);
@@ -205,7 +180,7 @@ test('commits carry only changed teams, and an order only when the id sequence c
   await store.load();
   commits.length = 0;
   await saveTeam(store, { ...structuredClone(store.teams()[1]), name: 'B2' });
-  await deleteTeam(store, 'a');
+  await removeSavedTeam(store, 'a');
   await store.update((teams) => ({ teams: [...teams].reverse() }));
   await saveTeam(store, team('d'));
   await store.update((teams) => ({

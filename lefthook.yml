@@ -19,3 +19,9 @@ pre-commit:
         - 'src/**/*.{ts,svelte}'
         - '.agents/skills/verify-champions-atlas/features/*.md'
       run: node scripts/check-feature-map.mjs
+    unused-exports:
+      glob:
+        - 'src/**/*.{ts,svelte}'
+        - 'scripts/**/*.mjs'
+        - 'test/**/*.mjs'
+      run: node scripts/check-unused-exports.mjs

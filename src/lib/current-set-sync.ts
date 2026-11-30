@@ -20,7 +20,7 @@ import {
 import { hashText } from './team-digest.ts';
 import { canonicalSnapshot } from './team-history.ts';
 
-export const currentSetCloudReadError =
+const currentSetCloudReadError =
   'Cloud in-game sets could not be read. Existing data has been left untouched.';
 
 const currentSetIdPattern = /^[a-z0-9]{1,1500}$/;
@@ -30,17 +30,17 @@ const fetchBatch = 50;
 const setHash = (entry: CurrentSet) =>
   hashText(canonicalSnapshot({ id: entry.id, member: entry.member }));
 
-export interface CurrentSetCloudDocument {
+interface CurrentSetCloudDocument {
   id: string;
   data: unknown;
 }
 
-export interface CurrentSetCloudProbe {
+interface CurrentSetCloudProbe {
   id: string;
   data: unknown | null;
 }
 
-export interface CurrentSetCloudSnapshot {
+interface CurrentSetCloudSnapshot {
   setIds: string[];
   canonical: CurrentSet[];
   stored: { setIds: string[]; entries: CurrentSet[] };
@@ -68,7 +68,7 @@ export function watchCurrentSetDocument(
   );
 }
 
-export interface CurrentSetCloudListing {
+interface CurrentSetCloudListing {
   manifest: unknown | null;
   setIds: string[];
   listed: CurrentSetCloudDocument[];
@@ -249,7 +249,7 @@ export async function getCurrent(
   return snapshot;
 }
 
-export async function readCurrentSetCloud(
+async function readCurrentSetCloud(
   transaction: Transaction,
   firestore: Firestore,
   uid: string,
@@ -338,7 +338,7 @@ export async function readCurrentSetCloud(
   };
 }
 
-export interface CurrentSetTransactionInput {
+interface CurrentSetTransactionInput {
   transaction: Transaction;
   firestore: Firestore;
   uid: string;

@@ -13,7 +13,7 @@ export type ShareOption = { label: string; detail: string } & (
   | { payload: PokepastePayload }
   | { error: true }
 );
-export type YoutubeVideo = {
+type YoutubeVideo = {
   title: string;
   channel: string;
   description: string;
@@ -75,7 +75,7 @@ export function descriptionPastes(
   return [...found].map(([url, label]) => ({ url, label }));
 }
 
-export async function loadYoutubeVideo(id: string): Promise<YoutubeVideo> {
+async function loadYoutubeVideo(id: string): Promise<YoutubeVideo> {
   const response = await CapacitorHttp.get({
     url: `https://www.youtube.com/watch?v=${id}`,
     headers: { 'Accept-Language': 'en' },

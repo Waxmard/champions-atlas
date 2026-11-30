@@ -2,7 +2,7 @@ import type { NavigationTarget, OnNavigate } from '$app/navigation';
 import type { TransitionConfig } from 'svelte/transition';
 
 type Place = Pick<NavigationTarget, 'route' | 'url'>;
-export type NavKind = 'tab' | 'push' | 'pop';
+type NavKind = 'tab' | 'push' | 'pop';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

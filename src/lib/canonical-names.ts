@@ -2,7 +2,7 @@ import { Generations } from '@smogon/calc/dist/data/index.js';
 import type { ID } from '@smogon/calc/dist/data/interface.js';
 import { normalize } from './catalog.ts';
 
-export type NameKind = 'item' | 'ability' | 'move';
+type NameKind = 'item' | 'ability' | 'move';
 
 const generation = Generations.get(9);
 

@@ -32,7 +32,7 @@ export interface SyncTeamStore extends TeamStore {
   switchOwner(from: string, to: string): Promise<void>;
 }
 
-export interface TeamBackendWrite {
+interface TeamBackendWrite {
   put: SavedTeam[];
   remove: string[];
   order?: string[];

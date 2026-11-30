@@ -26,13 +26,13 @@ export interface SetVpCost {
   recorded: boolean;
 }
 
-export interface TeamVpCost {
+interface TeamVpCost {
   total: number;
   unrecorded: number;
   estimated: number;
 }
 
-export interface VpCatalog {
+interface VpCatalog {
   teams: Team[];
   allTeams?: Team[];
   currentRegulation: string;

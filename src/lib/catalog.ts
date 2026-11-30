@@ -13,7 +13,7 @@ export interface SpreadSource {
   appliedSignature: string;
   borrowedNature: boolean;
 }
-export interface RegulationInference {
+interface RegulationInference {
   method: 'video-date' | 'post-date';
   publishedAt: string;
   sourceUrl: string;
@@ -467,7 +467,7 @@ export function admittedTeams(
   );
 }
 
-export interface TeamEvidence extends ClassifiedEvidence {
+interface TeamEvidence extends ClassifiedEvidence {
   event: string;
 }
 
@@ -562,7 +562,7 @@ export function sourceName(
   return listingReason(team).label;
 }
 
-export type SourceRow =
+type SourceRow =
   | { kind: 'report'; report: Report }
   | { kind: 'youtube'; channel: string; url: string; watch: boolean };
 

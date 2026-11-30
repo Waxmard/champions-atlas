@@ -17,58 +17,10 @@ import {
 } from '../src/lib/team-collections.ts';
 import { createTeamStore, SavedTeamError } from '../src/lib/team-store.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
-import { newSavedTeam, saveTeam } from '../src/lib/workbench.ts';
+import { assertUnchanged, mark, snapshot, storage } from './fixtures/teams.mjs';
+import { saveTeam } from '../src/lib/workbench.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
 
-const species = [
-  'Weavile',
-  'Rotom-Wash',
-  'Amoonguss',
-  'Incineroar',
-  'Landorus-Therian',
-  'Flutter Mane',
-];
-const catalogTeam = (id, name = id, roster = species) => ({
-  id,
-  name,
-  sheetIds: [],
-  creator: '',
-  regulation: 'M-C',
-  publishedAt: '',
-  pasteUrl: '',
-  replicaCode: null,
-  replicaStatus: '',
-  reports: [],
-  paste: null,
-  pasteNotes: null,
-  members: roster.map((pokemon) => ({
-    pokemon,
-    item: null,
-    ability: null,
-    moves: [],
-    nature: null,
-    spread: null,
-  })),
-});
-const snapshot = (id, name = id, roster = species) => ({
-  ...newSavedTeam(catalogTeam(id, name, roster)),
-  id,
-});
-const storage = async (teams = []) => {
-  const backend = memoryBackend(teams);
-  const store = createTeamStore(backend);
-  await store.load();
-  backend.writes = 0;
-  return Object.assign(store, { backend });
-};
-const mark = (s) => ({
-  teams: structuredClone(s.teams()),
-  writes: s.backend.writes,
-});
-const assertUnchanged = (s, before) => {
-  assert.deepEqual(s.teams(), before.teams);
-  assert.equal(s.backend.writes, before.writes);
-};
 const wish = (id, roster) => ({
   ...snapshot(id, id, roster),
   collection: 'wishlist',

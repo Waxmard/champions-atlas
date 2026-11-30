@@ -16,7 +16,7 @@ export interface CurrentSet {
   member: Member;
 }
 
-export interface CurrentSetConflict {
+interface CurrentSetConflict {
   id: string;
   member: Member;
   copies: CurrentSet[];
@@ -448,7 +448,7 @@ export function currentSetsSnapshot(sets: CurrentSet[]): string {
   );
 }
 
-export interface CurrentSetWireState {
+interface CurrentSetWireState {
   setIds: string[];
   entries: CurrentSet[];
 }

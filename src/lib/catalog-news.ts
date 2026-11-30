@@ -1,4 +1,4 @@
-export const notificationSettingsKey = 'champions-atlas:notifications:v1';
+const notificationSettingsKey = 'champions-atlas:notifications:v1';
 
 export interface NotificationSettings {
   newTeams: boolean;

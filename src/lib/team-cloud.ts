@@ -22,7 +22,7 @@ import { parseSavedTeams, type SavedTeam } from './workbench.ts';
 const fetchBatch = 50;
 const hashPattern = /^[0-9a-f]{32}$/;
 
-export interface TeamTransactionInput {
+interface TeamTransactionInput {
   transaction: Transaction;
   firestore: Firestore;
   uid: string;
@@ -32,7 +32,7 @@ export interface TeamTransactionInput {
   recoveryIds: Map<string, string>;
 }
 
-export interface TeamStage {
+interface TeamStage {
   teams: SavedTeam[];
   cloud: TeamDigest[];
   pending: boolean;

@@ -12,7 +12,7 @@ export interface TeamDigest {
   favorite?: true;
 }
 
-export function withoutMetadata(team: SavedTeam): SavedTeam {
+function withoutMetadata(team: SavedTeam): SavedTeam {
   const content = { ...team };
   delete content.wishlistOrder;
   delete content.savedOrder;

@@ -4,34 +4,13 @@ import { digestTeams } from '../src/lib/team-digest.ts';
 import { importLegacyTeams, legacyTeamsKey } from '../src/lib/team-import.ts';
 import { createTeamStore } from '../src/lib/team-store.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
-import { newSavedTeam, parseSavedTeams } from '../src/lib/workbench.ts';
+import { parseSavedTeams } from '../src/lib/workbench.ts';
+import { ids, team } from './fixtures/teams.mjs';
 
 const ownerKey = 'champions-atlas:sync-owner:v2';
 const recordKey = (owner) => `champions-atlas:sync:v2:${owner}`;
 
-const member = (pokemon) => ({
-  pokemon,
-  item: 'Item',
-  ability: 'Ability',
-  nature: 'Adamant',
-  spread: '32 HP',
-  moves: ['Protect', 'Fake Out'],
-});
-const team = (id) => ({
-  ...newSavedTeam({
-    id,
-    name: id,
-    regulation: 'M-B',
-    publishedAt: '2026-09-01',
-    paste: null,
-    pasteUrl: 'https://pokepast.es/0000000000000000',
-    members: Array.from({ length: 6 }, (_, i) => member(`Pokemon${i}`)),
-    reports: [],
-  }),
-  id,
-});
 const [a, b, c] = ['a', 'b', 'c'].map(team);
-const ids = (list) => list.map((entry) => entry.id);
 
 const fakeStorage = (initial) => {
   const entries = new Map(Object.entries(initial));

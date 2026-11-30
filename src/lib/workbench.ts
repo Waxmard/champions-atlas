@@ -252,17 +252,6 @@ export function saveTeam(
   return store.update((saved) => ({ teams: savedWith(saved, team) }));
 }
 
-export function deleteTeam(
-  store: TeamStore,
-  id: string
-): Promise<readonly SavedTeam[]> {
-  return store.update((saved) =>
-    saved.some((team) => team.id === id)
-      ? { teams: saved.filter((team) => team.id !== id) }
-      : null
-  );
-}
-
 export function rosterConflict(
   member: Member,
   members: Member[],
@@ -581,7 +570,7 @@ interface CatalogSpreadOption {
   sources: Team[];
 }
 
-export interface CatalogSpreadSuggestion {
+interface CatalogSpreadSuggestion {
   spread: string;
   nature: string;
   currentCount: number;
