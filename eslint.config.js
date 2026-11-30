@@ -146,5 +146,24 @@ export default defineConfig(
         })),
       ],
     },
+  },
+  {
+    files: ['test/**/*.mjs'],
+    ignores: [
+      'test/team-store.test.mjs',
+      'test/team-import.test.mjs',
+      'test/catalog-wishlist.test.mjs',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='fail'][right.value=true]",
+          message:
+            'Storage failures are tested in test/team-store.test.mjs. Assert the domain result here instead of forcing backend.fail.',
+        },
+      ],
+    },
   }
 );

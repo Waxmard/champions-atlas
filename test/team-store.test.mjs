@@ -6,9 +6,9 @@ import { canonicalSnapshot } from '../src/lib/team-history.ts';
 import {
   SavedTeamError,
   createTeamStore,
-  memoryBackend,
   savedTeamsLimitError,
 } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import {
   MAX_SAVED_TEAMS,
   deleteTeam,

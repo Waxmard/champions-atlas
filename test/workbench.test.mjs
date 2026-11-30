@@ -10,7 +10,8 @@ import {
   saveTeam,
   setText,
 } from '../src/lib/workbench.ts';
-import { createTeamStore, memoryBackend } from '../src/lib/team-store.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import {
   championsSpreadTotal,
   formatChampionsSpread,

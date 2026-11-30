@@ -17,7 +17,8 @@ import {
 } from '../src/lib/spread-provenance.ts';
 import { parsePaste } from '../src/lib/paste.ts';
 import { newSavedTeam, saveTeam } from '../src/lib/workbench.ts';
-import { createTeamStore, memoryBackend } from '../src/lib/team-store.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 
 const videoId = 'NgnKt46TIjs';
 const originalPasteUrl = youtubePasteUrl('0123456789abcdef');

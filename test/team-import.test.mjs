@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { digestTeams } from '../src/lib/team-digest.ts';
 import { importLegacyTeams, legacyTeamsKey } from '../src/lib/team-import.ts';
-import { createTeamStore, memoryBackend } from '../src/lib/team-store.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import { newSavedTeam, parseSavedTeams } from '../src/lib/workbench.ts';
 
 const ownerKey = 'champions-atlas:sync-owner:v2';

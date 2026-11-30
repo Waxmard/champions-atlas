@@ -19,7 +19,8 @@ import {
   parseSavedTeams,
   saveTeam,
 } from '../src/lib/workbench.ts';
-import { createTeamStore, memoryBackend } from '../src/lib/team-store.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 
 const roster = [
   'Raichu',

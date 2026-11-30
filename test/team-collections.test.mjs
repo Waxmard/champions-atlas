@@ -20,11 +20,8 @@ import {
   savedOpenTeamKey,
   savedTeamHeading,
 } from '../src/lib/team-collections.ts';
-import {
-  createTeamStore,
-  memoryBackend,
-  SavedTeamError,
-} from '../src/lib/team-store.ts';
+import { createTeamStore, SavedTeamError } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import {
   newSavedTeam,
   parseSavedTeams,

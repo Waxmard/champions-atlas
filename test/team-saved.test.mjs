@@ -15,11 +15,8 @@ import {
   sortByWinRate,
   currentFirst,
 } from '../src/lib/team-collections.ts';
-import {
-  createTeamStore,
-  memoryBackend,
-  SavedTeamError,
-} from '../src/lib/team-store.ts';
+import { createTeamStore, SavedTeamError } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import { newSavedTeam, saveTeam } from '../src/lib/workbench.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
 

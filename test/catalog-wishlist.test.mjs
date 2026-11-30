@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import {
-  createTeamStore,
-  memoryBackend,
-  SavedTeamError,
-} from '../src/lib/team-store.ts';
+import { createTeamStore, SavedTeamError } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import { newSavedTeam, saveTeam } from '../src/lib/workbench.ts';
 import * as collections from '../src/lib/team-collections.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
