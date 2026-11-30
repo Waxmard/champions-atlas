@@ -480,6 +480,14 @@ test('custom paste requires every editable field without tightening catalog pars
   const paste = blocks.join('\n\n');
   assert.equal(parseCustomPaste(paste).length, 6);
   assert.equal(parsePaste(paste.replace('Ability: Ability0\n', '')).length, 6);
+  assert.equal(
+    parseCustomPaste(
+      paste
+        .replace('Pokemon0 @ Item0', 'Gengar @ Gengarite')
+        .replace('Ability: Ability0\n', '')
+    ).length,
+    6
+  );
   for (const [removed, error] of [
     [' @ Item0', /missing an item/],
     ['Ability: Ability0\n', /missing an ability/],

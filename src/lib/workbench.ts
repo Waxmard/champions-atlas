@@ -16,7 +16,6 @@ import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
 import { abilitiesFor, championsItemsFor, movepoolFor } from './movepools.ts';
 import {
   NATURES,
-  canonicalMember,
   formatChampionsSpread,
   isCompleteSpread,
   normalizeSet,
@@ -25,6 +24,7 @@ import {
   parseCustomPaste,
   type ChampionsSpread,
 } from './paste.ts';
+import { canonicalMember } from './member-validation.ts';
 import {
   rankFavoriteTeams,
   sourceTeamFit,

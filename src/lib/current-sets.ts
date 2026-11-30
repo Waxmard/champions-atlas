@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { normalize, pokemonId, type Member } from './catalog.ts';
-import { canonicalMember, updateSetText } from './paste.ts';
+import { canonicalMember } from './member-validation.ts';
+import { updateSetText } from './paste.ts';
 import { memberSetSignature } from './spread-provenance.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import { memberSchema } from './workbench.ts';

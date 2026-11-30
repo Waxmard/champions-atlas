@@ -59,7 +59,7 @@ test('set VP cost prices retraining from the in-game set', () => {
   });
 });
 
-test('set VP cost ignores a Mega ability listed on a Mega-named member', () => {
+test('set VP cost prices a changed pre-Mega ability on a Mega', () => {
   const salamence = {
     ...weavile,
     pokemon: 'Salamence',
@@ -70,17 +70,21 @@ test('set VP cost ignores a Mega ability listed on a Mega-named member', () => {
     setVpCost(salamence, {
       ...salamence,
       pokemon: 'Salamence-Mega',
-      ability: 'Aerilate',
+      ability: 'Moxie',
     }).vp,
+    500
+  );
+  assert.equal(
+    setVpCost(salamence, { ...salamence, pokemon: 'Salamence-Mega' }).vp,
     0
   );
   assert.equal(
     setVpCost(salamence, {
       ...salamence,
-      item: 'Leftovers',
-      ability: 'Moxie',
+      pokemon: 'Salamence-Mega',
+      ability: null,
     }).vp,
-    500
+    0
   );
 });
 

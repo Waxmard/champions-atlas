@@ -292,3 +292,24 @@ test('Moving the current team to Wishlist clears the marker', async () => {
   assert.equal(Object.hasOwn(moved, 'current'), false);
   assert.equal(shortcutTeam(s, 'doubles').id, 'b');
 });
+
+test('Loading saved teams rewrites a Mega-only ability once', async () => {
+  const team = snapshot('a');
+  const mega = (slot) => ({
+    ...slot,
+    pokemon: 'Gengar-Mega',
+    item: 'Gengarite',
+    ability: 'Shadow Tag',
+  });
+  team.members[0] = mega(team.members[0]);
+  team.original.members[0] = mega(team.original.members[0]);
+  const backend = memoryBackend([team]);
+  const store = createTeamStore(backend);
+  await store.load();
+  const [saved] = store.teams();
+  assert.equal(saved.members[0].ability, 'Cursed Body');
+  assert.equal(saved.original.members[0].ability, 'Cursed Body');
+  assert.equal(backend.writes, 1);
+  await createTeamStore(backend).load();
+  assert.equal(backend.writes, 1);
+});

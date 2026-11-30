@@ -6,7 +6,7 @@ import {
   decodeCurrentSetCloud,
   inspectCurrentSetCloud,
 } from '../src/lib/current-set-sync.ts';
-import { canonicalMember } from '../src/lib/paste.ts';
+import { canonicalMember } from '../src/lib/member-validation.ts';
 import {
   applyGuardedStorageWrites,
   composeSyncCache,
@@ -32,6 +32,10 @@ import {
   resolveLegacyDuplicates,
   stageCurrentSets,
 } from '../src/lib/current-sets.ts';
+import {
+  activeSpreadSource,
+  memberSetSignature,
+} from '../src/lib/spread-provenance.ts';
 
 function member(changes = {}) {
   return {
@@ -60,8 +64,7 @@ function legacyRegistry() {
         ...base,
         pokemon: 'Garchomp-Mega-Z',
         item: 'Garchompite Z',
-        ability: 'Sand Force',
-        set: 'Garchomp-Mega-Z @ Garchompite Z\nAbility: Sand Force\nAdamant Nature\nEVs: 2 HP / 32 Atk / 32 Spe\n- Protect\n- Earthquake',
+        set: 'Garchomp-Mega-Z @ Garchompite Z\nAbility: Rough Skin\nAdamant Nature\nEVs: 2 HP / 32 Atk / 32 Spe\n- Protect\n- Earthquake',
         customMetadata: { source: 'legacy', preserved: true },
       },
     },
@@ -243,6 +246,78 @@ test('migrateStoredData rewrites current sets once', () => {
 
   migrateStoredData(store.storage);
   assert.equal(store.writes, 1);
+});
+
+test('canonicalMember keeps the pre-Mega ability of Mega Evolving Pokémon', () => {
+  const gengar = member({
+    pokemon: 'Gengar-Mega',
+    item: 'Gengarite',
+    ability: 'Shadow Tag',
+    moves: ['Protect', 'Shadow Ball', 'Sludge Bomb', 'Focus Blast'],
+    spread: '2 HP / 32 SpA / 32 Spe',
+    set: 'Gengar-Mega @ Gengarite\nAbility: Shadow Tag\nShiny: Yes\n- Protect',
+  });
+  const filled = canonicalMember(gengar);
+  assert.equal(filled.ability, 'Cursed Body');
+  assert.equal(
+    filled.set,
+    'Gengar-Mega @ Gengarite\nAbility: Cursed Body\nShiny: Yes\n- Protect'
+  );
+
+  const charizard = member({
+    pokemon: 'Charizard-Mega-Y',
+    item: 'Charizardite Y',
+    ability: 'Drought',
+    set: 'Zard (Charizard-Mega-Y) @ Charizardite Y\nAbility: Drought\n- Protect',
+  });
+  const cleared = canonicalMember(charizard);
+  assert.equal(cleared.ability, null);
+  assert.equal(
+    cleared.set,
+    'Zard (Charizard-Mega-Y) @ Charizardite Y\n- Protect'
+  );
+
+  const kept = [
+    ['Scrafty-Mega', 'Scraftinite', 'Intimidate'],
+    ['Tyranitar-Mega', 'Tyranitarite', 'Sand Stream'],
+    ['Charizard', 'Leftovers', 'Blaze'],
+    ['Gardevoir-Mega', 'Gardevoirite', 'Triage'],
+    ['Pokemon0', 'Leftovers', 'Drought'],
+  ].map(([pokemon, item, ability]) => member({ pokemon, item, ability }));
+  for (const entry of kept)
+    assert.equal(canonicalMember(entry).ability, entry.ability);
+
+  const unheld = member({
+    pokemon: 'Gengar',
+    item: null,
+    ability: 'Shadow Tag',
+  });
+  assert.equal(canonicalMember(unheld).ability, 'Cursed Body');
+
+  for (const entry of [gengar, charizard, unheld, ...kept]) {
+    const once = canonicalMember(entry);
+    assert.deepEqual(canonicalMember(once), once);
+  }
+
+  const borrowed = {
+    ...gengar,
+    spreadSource: {
+      pasteUrl: 'https://pokepast.es/0000000000000000',
+      videoUrls: ['https://www.youtube.com/watch?v=00000000000'],
+      sourceSet: '',
+      originalSet: '',
+      appliedSignature: memberSetSignature(gengar),
+      borrowedNature: false,
+    },
+  };
+  assert.notEqual(activeSpreadSource(canonicalMember(borrowed)), null);
+
+  const store = fakeStorage({
+    [currentSetsKey]: JSON.stringify([{ id: 'gengar', member: gengar }]),
+  });
+  migrateStoredData(store.storage);
+  assert.equal(readCurrentSets(store.storage)[0].member.ability, 'Cursed Body');
+  assert.ok(!store.entries.get(currentSetsKey).includes('Shadow Tag'));
 });
 
 test('migrateStoredData leaves unreadable data untouched', () => {

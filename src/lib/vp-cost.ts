@@ -1,5 +1,4 @@
-import { resolveBattleForm } from './battle-forms.ts';
-import { isMegaSpecies, normalize, type Member, type Team } from './catalog.ts';
+import { normalize, type Member, type Team } from './catalog.ts';
 import { copiesOf, type CurrentSet } from './current-sets.ts';
 import {
   CHAMPIONS_STATS,
@@ -38,16 +37,6 @@ interface VpCatalog {
   currentRegulation: string;
 }
 
-function trainedAbility(member: Member): string {
-  const ability = normalize(member.ability ?? '');
-  const form = resolveBattleForm(member);
-  return !form.error &&
-    isMegaSpecies(form.pokemon) &&
-    ability === normalize(form.ability ?? '')
-    ? ''
-    : ability;
-}
-
 function addedStatPoints(from: Member, to: Member): number {
   if (!from.spread?.trim() || !to.spread?.trim()) return 0;
   const before = parseChampionsSpread(from.spread);
@@ -63,8 +52,8 @@ export function setVpCost(from: Member | undefined, to: Member): SetVpCost {
   if (from === undefined) return { vp: VP_COSTS.unrecorded, recorded: false };
   let vp = 0;
 
-  const fromAbility = trainedAbility(from);
-  const toAbility = trainedAbility(to);
+  const fromAbility = normalize(from.ability ?? '');
+  const toAbility = normalize(to.ability ?? '');
   if (fromAbility && toAbility && fromAbility !== toAbility)
     vp += VP_COSTS.ability;
 
