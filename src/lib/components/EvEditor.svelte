@@ -166,18 +166,9 @@
       teammates,
       ladderSpreadsFor()
     )) {
-      const source =
-        option.ladderShare === undefined
-          ? ''
-          : `Smogon ladder ${option.ladderShare < 0.01 ? '<1' : Math.round(option.ladderShare * 100)}%`;
       const key = spreadKey(option.nature, option.spread);
-      const existing = rows.find(
-        (row) => spreadKey(row.nature, row.spread) === key
-      );
-      if (existing) {
-        if (source) existing.source += ' · ' + source;
+      if (rows.some((row) => spreadKey(row.nature, row.spread) === key))
         continue;
-      }
       if (catalogCount === visibleCatalogCount) {
         hasMore = true;
         continue;
@@ -185,7 +176,7 @@
       rows.push({
         spread: option.spread,
         nature: option.nature,
-        source,
+        source: '',
       });
       catalogCount++;
     }
@@ -538,39 +529,46 @@
     </Modal>
   {/if}
 </section>
-<SuggestionList
-  id="set-spread-suggestions"
-  label="EV spread suggestions"
-  count={spreadSuggestions.rows.length}
-  class="mt-4 phone-landscape:mt-0"
-  empty="Choose a Nature to see EV spread suggestions, or adjust EVs manually."
-  hasMore={spreadSuggestions.hasMore}
-  onshowmore={() => (visibleCatalogCount += 5)}
->
-  {#each spreadSuggestions.rows as option (option.spread + option.nature)}
-    <SuggestionRow
-      label={'Use ' +
-        option.nature +
-        ' spread ' +
-        option.spread +
-        (option.inGame
-          ? option.original
-            ? ' (original team and in-game set)'
-            : ' (in-game set)'
-          : option.favorite
-            ? ' (favorite team)'
-            : '')}
-      primary={option.spread}
-      secondary={option.source}
-      selected={spread === option.spread}
-      onclick={() => {
-        if (option.inGame) {
-          if (inGameMember) oningame({ kind: 'spread' }, inGameMember);
-        } else onspreadchange(option.spread, option.nature);
-      }}
-    />
-  {/each}
-</SuggestionList>
+<div class="mt-4 min-w-0 phone-landscape:mt-0">
+  {#if spreadSuggestions.rows.length}
+    <p class="term flex items-center gap-1 px-0.5">
+      Atlas picks
+      <HelpButton topic="atlas-picks" label="About Atlas picks" />
+    </p>
+  {/if}
+  <SuggestionList
+    id="set-spread-suggestions"
+    label="EV spread suggestions"
+    count={spreadSuggestions.rows.length}
+    empty="Choose a Nature to see EV spread suggestions, or adjust EVs manually."
+    hasMore={spreadSuggestions.hasMore}
+    onshowmore={() => (visibleCatalogCount += 5)}
+  >
+    {#each spreadSuggestions.rows as option (option.spread + option.nature)}
+      <SuggestionRow
+        label={'Use ' +
+          option.nature +
+          ' spread ' +
+          option.spread +
+          (option.inGame
+            ? option.original
+              ? ' (original team and in-game set)'
+              : ' (in-game set)'
+            : option.favorite
+              ? ' (favorite team)'
+              : '')}
+        primary={option.spread}
+        secondary={option.source}
+        selected={spread === option.spread}
+        onclick={() => {
+          if (option.inGame) {
+            if (inGameMember) oningame({ kind: 'spread' }, inGameMember);
+          } else onspreadchange(option.spread, option.nature);
+        }}
+      />
+    {/each}
+  </SuggestionList>
+</div>
 
 <style>
   .range {

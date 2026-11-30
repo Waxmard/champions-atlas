@@ -388,12 +388,14 @@ Mega form, whose stone is fixed), then by the overall vote, then by the best sou
 details, then by recency-adjusted results, regulation, and credentials. Total
 observations break ties before publication date or ID. The overall vote adds each pair's share of that Pokémon's sets on the current
 regulation's Smogon ladder for the chosen format, counted as that fraction of
-one top-placed team. Ladder pairs no catalog team recorded join the same list,
-labelled **Smogon ladder** with their share; ladder data from another
-regulation is listed with no vote. When no pair exists, one **Standard spread**
-built from the Nature and base Speed is offered, so a set with a standard Nature
+one top-placed team. Ladder pairs no catalog team recorded join the same list
+with no source label; ladder data from another
+regulation is listed with no vote. When no pair exists, one computed spread
+built from the Nature and base Speed is offered, described by its two maxed
+stats (for example **Max Attack and Speed**), so a set with a standard Nature
 always has a suggestion. Catalog counts use catalog observations only. Original and in-game suggestions retain their source
-labels and do not fill in unpublished original EVs.
+labels and do not fill in unpublished original EVs. The list sits under the
+heading **Atlas picks**, whose Help topic explains the order.
 
 Original field suggestions use exact Pokémon identity or a successfully
 resolved matching battle form, never unrelated base forms. In-game field values

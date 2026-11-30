@@ -9,6 +9,7 @@ import {
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
 import {
   canonicalNature,
+  CHAMPIONS_STATS,
   formatChampionsSpread,
   isCompleteSpread,
   parseChampionsSpread,
@@ -34,7 +35,6 @@ interface CatalogSpreadSuggestion {
   nature: string;
   currentCount: number;
   totalCount: number;
-  ladderShare?: number;
 }
 
 export interface SpreadSuggestion {
@@ -66,6 +66,15 @@ export function originalSpreadSuggestion(
   };
 }
 
+const STAT_NAMES: Record<keyof ChampionsSpread, string> = {
+  HP: 'HP',
+  Atk: 'Attack',
+  Def: 'Defense',
+  SpA: 'Sp. Atk',
+  SpD: 'Sp. Def',
+  Spe: 'Speed',
+};
+
 export function standardSpreadSuggestion(
   self: Member
 ): SpreadSuggestion | undefined {
@@ -73,10 +82,16 @@ export function standardSpreadSuggestion(
   const form = resolveBattleForm(self);
   const base = form.error ? undefined : battleSpecies(form.pokemon)?.baseStats;
   if (!nature || !base) return;
+  const spread = standardSpread(nature, base);
+  const values = parseChampionsSpread(spread);
   return {
-    spread: standardSpread(nature, base),
+    spread,
     nature,
-    source: 'Standard spread',
+    source:
+      'Max ' +
+      CHAMPIONS_STATS.filter((stat) => values?.[stat] === 32)
+        .map((stat) => STAT_NAMES[stat])
+        .join(' and '),
   };
 }
 
@@ -249,11 +264,10 @@ export function catalogSpreadSuggestions(
       (b.ladderShare ?? 0) - (a.ladderShare ?? 0) ||
       a.option.spread.localeCompare(b.option.spread)
   );
-  return ranked.slice(0, limit).map(({ option, ladderShare }) => ({
+  return ranked.slice(0, limit).map(({ option }) => ({
     spread: option.spread,
     nature: option.nature,
     currentCount: option.currentCount,
     totalCount: option.totalCount,
-    ...(ladderShare !== undefined && { ladderShare }),
   }));
 }

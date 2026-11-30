@@ -36,6 +36,11 @@
       body: 'Raises one stat by 10% and lowers another.',
     },
     {
+      id: 'atlas-picks',
+      title: 'Atlas picks',
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build.",
+    },
+    {
       id: 'vp',
       title: 'VP',
       body: 'The in-game cost of changing a Pokémon. Estimated spend is roughly what this team would cost you.',

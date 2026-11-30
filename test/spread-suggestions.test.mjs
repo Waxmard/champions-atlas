@@ -553,14 +553,12 @@ test('ladder shares join the overall vote and add spreads no team recorded', () 
       nature: 'Modest',
       currentCount: 0,
       totalCount: 0,
-      ladderShare: 0.4,
     },
     {
       spread: modestSpreads[1],
       nature: 'Modest',
       currentCount: 1,
       totalCount: 1,
-      ladderShare: 0.05,
     },
   ]);
   assert.deepEqual(spreadList(rows([], ladderOf(shares))), [
@@ -658,9 +656,21 @@ test('the standard spread follows the Nature and the base Speed', () => {
     {
       spread: '32 HP / 32 Atk / 2 Def',
       nature: 'Adamant',
-      source: 'Standard spread',
+      source: 'Max HP and Attack',
     }
   );
+  for (const [nature, source] of [
+    ['Jolly', 'Max Attack and Speed'],
+    ['Timid', 'Max Sp. Atk and Speed'],
+    ['Bold', 'Max HP and Defense'],
+    ['Calm', 'Max HP and Sp. Def'],
+    ['Modest', 'Max HP and Sp. Atk'],
+  ])
+    assert.equal(
+      standardSpreadSuggestion(member('Swampert', nature, null))?.source,
+      source,
+      nature
+    );
   assert.equal(standardSpreadSuggestion(member('Swampert', null)), undefined);
   assert.equal(
     standardSpreadSuggestion(member('Missingno', 'Adamant')),
