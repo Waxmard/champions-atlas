@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/Waxmard/champions-atlas/compare/v0.19.0...v0.20.0) (2026-11-30)
+
+
+### Features
+
+* reopen last catalog team from Browse tab ([#133](https://github.com/Waxmard/champions-atlas/issues/133)) ([2382afe](https://github.com/Waxmard/champions-atlas/commit/2382afefb43e5a0d1d59baa128405bcb9f604ce0))
+
 ## [0.19.0](https://github.com/Waxmard/champions-atlas/compare/v0.18.0...v0.19.0) (2026-11-24)
 
 
