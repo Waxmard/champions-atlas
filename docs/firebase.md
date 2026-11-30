@@ -175,10 +175,8 @@ authentication block rather than assuming it works.
 
 ## Data model
 
-A signed-in user owns a manifest at `users/{uid}` containing exactly
-`schemaVersion: 3`, ordered `teamIds`, `teamHashes`, and
-`updatedAt: serverTimestamp()`. `teamHashes[i]` is the first 32 hex characters
-of the SHA-256 of the canonical form of team `teamIds[i]`. Each
+A signed-in user owns a manifest at `users/{uid}` that lists team IDs in order
+with one content hash per team; `firestore.rules` defines its exact fields. Each
 `users/{uid}/teams/{teamId}` document contains one complete validated saved team,
 including its immutable original and provenance. The
 team's `id` matches its document ID. The manifest holds at most 2,000 unique IDs
@@ -197,23 +195,21 @@ parent listener requests reconciliation; it never adopts partial snapshots
 directly. Per-team documents avoid Firestore's 1 MiB document limit for combined
 histories, though each team must still fit that limit.
 
-An absent parent becomes an empty v3 manifest even when you have no teams. A
-version 2 manifest (`teamIds` without hashes) is read in full once and replaced
-by version 3 on the first write. A legacy parent with a valid `teams` array
-migrates in one transaction: the client writes every resulting child and
-replaces the parent, removing legacy `teams`, `activeTeamId`, and `browse`
-fields. Unsupported schema versions stop sync and preserve existing data, so a
-device on a build before version 3 stops syncing with "Cloud saved teams could
-not be read" and keeps its own data until it is updated.
+An absent parent becomes an empty manifest even when you have no teams. A
+manifest from an older build (IDs without hashes) is read in full once and
+replaced on the first write. A legacy parent with a valid `teams` array migrates
+in one transaction: the client writes every resulting child and replaces the
+parent, removing legacy `teams`, `activeTeamId`, and `browse` fields. Unsupported
+schema versions stop sync and preserve existing data, so a device on an older
+build stops syncing with "Cloud saved teams could not be read" and keeps its own
+data until it is updated.
 
-Rules permit only the owner to read the parent and its team children. Parent
-creation requires the v3 or v2 manifest shape; v3 requires `teamHashes` to match
-`teamIds` in length. Updates accept v3, v2 only while the stored parent is not
-v3, and legacy writes only while both the stored and requested parent lack
-`schemaVersion`. Removing all teams writes an empty manifest; only account
-deletion deletes the parent. Child writes require the document ID to match the
-saved-team ID. Other nested paths remain inaccessible. Deploy the rules before
-shipping a build that writes v3.
+Rules permit only the owner to read the parent and its team children;
+`firestore.rules` defines which manifest shapes each write accepts. Removing all
+teams writes an empty manifest; only account deletion deletes the parent. Child
+writes require the document ID to match the saved-team ID. Other nested paths
+remain inaccessible. Deploy the rules before shipping a build that changes the
+manifest shape.
 
 The app listens for server changes and reconciles saved teams in Firestore
 transactions. Sequential saves update the same team ID without making copies.
@@ -234,17 +230,13 @@ copies use `{identity}copy2` through `{identity}copy6`. Mawile and Mawile-Mega
 share an ID, while ordinary Floette and Floette-Eternal use different IDs.
 Each registry supports at most 1,500 sets.
 
-The registry manifest lives at
-`users/{uid}/pokemonSetState/manifest`. Version 2 contains exactly
-`schemaVersion: 2`, sorted unique `setIds`, a same-length `setHashes` list
-holding one hash of `{id, member}` per ID, and `updatedAt: serverTimestamp()`.
-A device skips reading child documents whose hash matches its local copy. A
-version 1 manifest (no `setHashes`) stays readable and becomes version 2 on the
-next sync; rules refuse to write version 1 over version 2. Each listed
-`users/{uid}/pokemonSets/{id}` document contains exactly `{id, member}`, with
-`id` matching the document ID. Owner rules allow reads, valid writes, and
-deletes to these paths. A missing manifest means an empty registry; a new
-account creates its empty manifest.
+The registry manifest lives at `users/{uid}/pokemonSetState/manifest` and lists
+sorted set IDs with one content hash per set; each listed
+`users/{uid}/pokemonSets/{id}` document holds that set. `firestore.rules`
+defines the exact fields and which manifest shapes each write accepts. A device
+skips reading child documents whose hash matches its local copy, and a manifest
+from an older build is upgraded on the next sync. A missing manifest means an
+empty registry; a new account creates its empty manifest.
 Malformed manifests, missing or invalid children, and mismatched IDs stop sync
 without replacing either local working store or either sync baseline.
 
@@ -260,8 +252,7 @@ document stays until account deletion. Team deletion does not affect sets.
 Builds that predate copies cannot read a registry holding a `copyN` ID.
 
 `users/{uid}/pokemonSetState/counts` is legacy data from an earlier build. The
-app no longer writes it, and the rules allow only read and delete so account
-deletion can remove it.
+app no longer writes it, and account deletion removes it.
 
 Account switching validates and caches both local stores, then replaces both
 under the existing owner guard. If the switch fails, the client restores both
@@ -271,18 +262,18 @@ manifest listener requests reconciliation rather than replacing local state.
 
 Regulations the user sets on Unknown catalog teams are stored on the device under
 `champions-atlas:regulations:v1` and sync through
-`users/{uid}/catalogState/regulations`, which contains exactly
-`schemaVersion: 1`, `entries` (at most 2,000 `{id, regulation, at}` entries), and
-`updatedAt: serverTimestamp()`. Entries merge by team ID, keeping the newest
-`at`; choosing "Regulation unknown" stores a `null` regulation so the undo syncs.
+`users/{uid}/catalogState/regulations`, which holds at most 2,000 entries;
+`firestore.rules` defines its fields. Entries merge by team ID, keeping the
+newest change; choosing "Regulation unknown" stores a `null` regulation so the
+undo syncs.
 Labels are not partitioned per account: a device's labels merge into whichever
 account signs in there. A malformed document stops this sync without changing
 local labels.
 
 The battle format (Doubles or Singles) is stored on the device under
 `champions-atlas:battle-format:v1` and syncs through
-`users/{uid}/profile/settings`, which contains exactly `schemaVersion: 1`,
-`format`, `at`, and `updatedAt: serverTimestamp()`. The newest `at` wins. The
+`users/{uid}/profile/settings`, whose fields `firestore.rules` defines. The
+newest change wins. The
 setting stays on the device across account switches; the next sync then
 applies the newer of the two. A malformed document stops this sync without
 changing the local setting.
@@ -350,7 +341,7 @@ deletion fails with a permission error and signs the device out.
 ## Secrets and continuous integration
 
 Until updated Firestore rules are deployed, child access fails visibly; successful local saves remain available
-for **Retry sync**. After the version 3 team manifest is written, builds that
+for **Retry sync**. After a build writes a newer manifest shape, builds that
 predate it fail their read validation instead of clearing local storage.
 Install an updated client to use the new format.
 

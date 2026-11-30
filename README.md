@@ -69,9 +69,10 @@ uses the bundled catalog without fetching source data at runtime. Importing an
 unknown Poképaste link fetches that paste directly from Poképaste.
 
 Species movepools are generated the same way: `npm run sync:movepools` writes
-the ignored `src/lib/data/movepools.json` from each species' learnsets,
-and the dev, build, typecheck, and test hooks generate it when missing. See
-[data sources](docs/data-sources.md#species-movepools).
+the ignored `src/lib/data/movepools.json`, and the dev, build, typecheck, and
+test hooks generate it when missing.
+[Data sources](docs/data-sources.md#species-movepools) describes which moves it
+includes.
 
 `npm run sync:ladder` refreshes the checked-in `src/lib/data/ladder-partners.json`
 from the latest Smogon M-C doubles ladder stats and
