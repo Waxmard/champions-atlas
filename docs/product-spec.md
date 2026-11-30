@@ -504,6 +504,13 @@ troubleshooting. Deleting the account leaves saved data on the device. Sync
 failure reports, account deletion, native setup, and signing are described in
 [iOS installation and Firebase sync](firebase.md).
 
+## On-screen text
+
+- Each fact appears once per screen. A title, a label and a note never repeat it.
+- A section whose content explains itself has no title.
+- Secondary detail sits behind a tap: a disclosure, a pop-up, or Help.
+- Helper text is one short sentence.
+
 ## Pop-up buttons
 
 Every pop-up ends with a footer with one primary button at the right edge.
