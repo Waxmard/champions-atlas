@@ -29,6 +29,11 @@ const hexSelectors = ['Literal', 'SvelteLiteral'].map((node) => ({
   message:
     'Use a theme colour from src/routes/layout.css instead of a raw hex value.',
 }));
+const dialogSelector = {
+  selector: "SvelteElement[name.name='dialog']",
+  message:
+    'Use Modal (src/lib/components/Modal.svelte) for pop-ups, or SetEditorDialog for the set editor; they own the footer, dismiss gestures and scroll lock.',
+};
 const keptComment = /^\s*(?:ponytail:|prettier-ignore)|https?:\/\/\S+/;
 const suppression = /eslint-disable|svelte-ignore|@ts-ignore|@ts-expect-error/;
 const cssComment = /\/\*[\s\S]*?\*\//g;
@@ -101,12 +106,28 @@ export default defineConfig(
   {
     files: ['src/**/*.{js,ts,svelte}'],
     rules: {
-      'no-restricted-syntax': ['error', ...bracketSelectors, ...hexSelectors],
+      'no-restricted-syntax': [
+        'error',
+        ...bracketSelectors,
+        ...hexSelectors,
+        dialogSelector,
+      ],
     },
   },
   {
     files: ['src/lib/types.ts', 'src/routes/login/+page.svelte'],
-    rules: { 'no-restricted-syntax': ['error', ...bracketSelectors] },
+    rules: {
+      'no-restricted-syntax': ['error', ...bracketSelectors, dialogSelector],
+    },
+  },
+  {
+    files: [
+      'src/lib/components/Modal.svelte',
+      'src/lib/components/SetEditorDialog.svelte',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', ...bracketSelectors, ...hexSelectors],
+    },
   },
   {
     files: ['src/**/*.{js,ts,svelte}'],
