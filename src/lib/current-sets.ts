@@ -171,16 +171,19 @@ function sameMember(a: Member, b: Member) {
   return canonicalSnapshot(a) === canonicalSnapshot(b) || sameSet(a, b);
 }
 
+export const matchingCopy = (
+  sets: readonly CurrentSet[],
+  member: Member
+): CurrentSet | undefined =>
+  copiesOf(sets, member.pokemon).find((copy) =>
+    sameMember(copy.member, member)
+  );
+
 export function currentSetsWouldChange(
   sets: CurrentSet[],
   members: Member[]
 ): boolean {
-  return members.some(
-    (member) =>
-      !copiesOf(sets, member.pokemon).some((copy) =>
-        sameMember(copy.member, member)
-      )
-  );
+  return members.some((member) => !matchingCopy(sets, member));
 }
 
 export function unrecordedMembers(
@@ -298,15 +301,32 @@ export function singleCopyTargets(
   );
 }
 
-export function recordSingleCopies(
+export function rememberedTargets(
+  plan: CurrentSetSavePlan,
+  remembered: Readonly<Record<string, string>> = {}
+): Map<string, string> {
+  const targets = singleCopyTargets(plan);
+  for (const { id, copies } of plan.conflicts) {
+    const target = remembered[id];
+    if (copies.length > 1 && copies.some((copy) => copy.id === target))
+      targets.set(id, target);
+  }
+  return targets;
+}
+
+export function recordKnownCopies(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
-  members: Member[]
+  members: Member[],
+  remembered?: Readonly<Record<string, string>>
 ): { changed: boolean; skipped: number } {
   const plan = prepareCurrentSets(storage, members);
-  const sets = saveCurrentSets(storage, plan, singleCopyTargets(plan));
+  const targets = rememberedTargets(plan, remembered);
+  const sets = saveCurrentSets(storage, plan, targets);
   return {
     changed: currentSetsSnapshot(plan.current) !== currentSetsSnapshot(sets),
-    skipped: plan.conflicts.filter(({ copies }) => copies.length > 1).length,
+    skipped: plan.conflicts.filter(
+      ({ id, copies }) => copies.length > 1 && !targets.has(id)
+    ).length,
   };
 }
 

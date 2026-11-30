@@ -31,7 +31,6 @@
   import { initSync, pushNow, signOut, sync } from '#lib/sync.svelte.js';
   import { migrateStoredData } from '#lib/storage-migration.js';
   import {
-    applyGameResults,
     findTeamById,
     liveSavedTeam,
     savedFormat,
@@ -40,6 +39,7 @@
     shortcutTeam,
   } from '#lib/team-collections.js';
   import { initTeamStore, teamStore } from '#lib/team-db.js';
+  import { applyPlayedResults } from '#lib/current-set-registry.svelte.js';
   import { normalizeInitialUrl } from '#lib/initial-url.js';
   import { AtlasNative, isNativeApp } from '#lib/native.js';
   import { clearNotification } from '#lib/notifications.js';
@@ -476,7 +476,7 @@
     try {
       const { results } = await AtlasNative.getPendingResults();
       if (results.length) {
-        if (await applyGameResults(teamStore, results)) {
+        if (await applyPlayedResults(results)) {
           sync.revision++;
           void pushNow();
         }

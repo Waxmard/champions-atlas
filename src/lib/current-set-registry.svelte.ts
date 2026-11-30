@@ -1,13 +1,20 @@
 import { onMount } from 'svelte';
-import type { Member } from './catalog.ts';
 import {
   currentSetsChangedEvent,
   readCurrentSets,
-  recordSingleCopies,
+  recordKnownCopies,
   type CurrentSet,
 } from './current-sets.ts';
 import { notify } from './notifications.ts';
 import { pushNow, sync } from './sync.svelte';
+import {
+  applyGameResults,
+  isSavedTeam,
+  rememberRecordedCopies,
+  type GameTally,
+} from './team-collections.ts';
+import { teamStore } from './team-db.ts';
+import type { SavedTeam } from './workbench.ts';
 
 const ownerKey = 'champions-atlas:sync-owner:v2';
 const ownershipError = 'Sync account changed. Reopen the team to continue.';
@@ -26,10 +33,27 @@ export function announceCurrentSetsChanged(): void {
   window.dispatchEvent(new Event(currentSetsChangedEvent));
 }
 
-export function autoRecordTeam(members: Member[]): void {
+export function rememberCopies(
+  teamId: string,
+  sets: readonly CurrentSet[]
+): void {
+  void rememberRecordedCopies(teamStore, teamId, sets).then(
+    (changed) => {
+      if (changed) void pushNow();
+    },
+    () => {}
+  );
+}
+
+export function autoRecordTeam(team: SavedTeam, remembered = false): void {
   try {
     if (!currentSetOwnerMatches()) return;
-    const { changed, skipped } = recordSingleCopies(localStorage, members);
+    const { changed, skipped } = recordKnownCopies(
+      localStorage,
+      team.members,
+      remembered ? team.recordedCopies : undefined
+    );
+    rememberCopies(team.id, readCurrentSets(localStorage));
     if (changed) {
       announceCurrentSetsChanged();
     }
@@ -44,6 +68,22 @@ export function autoRecordTeam(members: Member[]): void {
       `Could not record in-game sets. ${error instanceof Error ? error.message : String(error)}`
     );
   }
+}
+
+export async function applyPlayedResults(
+  results: GameTally[]
+): Promise<boolean> {
+  if (!(await applyGameResults(teamStore, results))) return false;
+  for (const team of teamStore.teams())
+    if (
+      team.current &&
+      isSavedTeam(team) &&
+      results.some(
+        ({ teamId, wins, losses }) => teamId === team.id && (wins || losses)
+      )
+    )
+      autoRecordTeam(team, true);
+  return true;
 }
 
 export function createCurrentSetRegistry() {

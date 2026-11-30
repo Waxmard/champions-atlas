@@ -4,7 +4,7 @@ import {
   addCurrentSet,
   currentSetsKey,
   readCurrentSets,
-  recordSingleCopies,
+  recordKnownCopies,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -113,8 +113,8 @@ test('updateCurrentSet rejects unknown ids and other Pokémon without writing', 
   assert.equal(storage.writes, 0);
 });
 
-test('recordSingleCopies writes new and single-copy Pokémon and leaves several-copy Pokémon alone', () => {
-  const storage = memoryStorage([
+const twoIncineroars = () =>
+  memoryStorage([
     { id: 'weavile', member: set('Weavile') },
     { id: 'incineroar', member: set('Incineroar') },
     {
@@ -122,12 +122,16 @@ test('recordSingleCopies writes new and single-copy Pokémon and leaves several-
       member: set('Incineroar', { item: 'Sitrus Berry' }),
     },
   ]);
-  const members = [
-    set('Weavile', { item: 'Focus Sash' }),
-    set('Incineroar', { item: 'Safety Goggles' }),
-    set('Ditto'),
-  ];
-  assert.deepEqual(recordSingleCopies(storage, members), {
+const playedMembers = [
+  set('Weavile', { item: 'Focus Sash' }),
+  set('Incineroar', { item: 'Safety Goggles' }),
+  set('Ditto'),
+];
+
+test('recordKnownCopies writes new and single-copy Pokémon and leaves several-copy Pokémon alone', () => {
+  const storage = twoIncineroars();
+  const members = playedMembers;
+  assert.deepEqual(recordKnownCopies(storage, members), {
     changed: true,
     skipped: 1,
   });
@@ -141,11 +145,43 @@ test('recordSingleCopies writes new and single-copy Pokémon and leaves several-
     ]
   );
   const writes = storage.writes;
-  assert.deepEqual(recordSingleCopies(storage, members), {
+  assert.deepEqual(recordKnownCopies(storage, members), {
     changed: false,
     skipped: 1,
   });
   assert.equal(storage.writes, writes);
+});
+
+test('recordKnownCopies replaces a remembered copy and ignores one that is gone', () => {
+  const members = playedMembers;
+  const storage = twoIncineroars();
+  assert.deepEqual(
+    recordKnownCopies(storage, members, { incineroar: 'incineroarcopy2' }),
+    { changed: true, skipped: 0 }
+  );
+  assert.deepEqual(
+    storage.entries.map(({ id, member }) => [id, member.item]),
+    [
+      ['weavile', 'Focus Sash'],
+      ['incineroar', 'Leftovers'],
+      ['incineroarcopy2', 'Safety Goggles'],
+      ['ditto', 'Leftovers'],
+    ]
+  );
+  const stale = twoIncineroars();
+  assert.deepEqual(
+    recordKnownCopies(stale, members, { incineroar: 'incineroarcopy9' }),
+    { changed: true, skipped: 1 }
+  );
+  assert.deepEqual(
+    stale.entries
+      .filter(({ id }) => id.startsWith('incineroar'))
+      .map(({ id, member }) => [id, member.item]),
+    [
+      ['incineroar', 'Leftovers'],
+      ['incineroarcopy2', 'Sitrus Berry'],
+    ]
+  );
 });
 
 test('commonSet returns the shared catalog set, or null without one', () => {

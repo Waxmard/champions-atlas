@@ -11,6 +11,7 @@
     currentSetsWouldChange,
     prepareCurrentSets,
     readCurrentSets,
+    rememberedTargets,
     saveCurrentSets,
     singleCopyTargets,
     type CurrentSetSavePlan,
@@ -19,6 +20,7 @@
     announceCurrentSetsChanged,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
+    rememberCopies,
   } from '#lib/current-set-registry.svelte.js';
   import { liveSavedTeam } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
@@ -182,6 +184,7 @@
         return;
       }
       const result = saveCurrentSets(localStorage, plan, targets);
+      rememberCopies(teamId, result);
       const changed = before !== currentSetsSnapshot(result);
       const skippedConflict = plan.conflicts.some(({ id }) => !targets.has(id));
       if (checklist && !changed) {
@@ -233,7 +236,11 @@
     }
   }
 
-  export function save(event?: MouseEvent, quiet = false): void {
+  export function save(
+    event?: MouseEvent,
+    quiet = false,
+    remembered = false
+  ): void {
     alertMessage = '';
     if (saving || pendingPlan || disabled) return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
@@ -253,13 +260,18 @@
       const selectedMembers: Member[] = member ? [member] : latest.members;
       const plan = prepareCurrentSets(localStorage, selectedMembers);
       if (!plan.conflicts.length && !hasNewIncoming(plan)) {
+        rememberCopies(teamId, plan.current);
         registry.refresh();
         if (!quiet) notify('No in-game sets changed.');
         if (trigger) restoreFocus(trigger, triggerWasFocused);
         return;
       }
-      const auto = singleCopyTargets(plan);
-      const several = plan.conflicts.some(({ copies }) => copies.length > 1);
+      const auto = remembered
+        ? rememberedTargets(plan, latest.recordedCopies)
+        : singleCopyTargets(plan);
+      const several = plan.conflicts.some(
+        ({ id, copies }) => copies.length > 1 && !auto.has(id)
+      );
       if (!several) {
         record(plan, auto, false, trigger, triggerWasFocused);
         return;
@@ -271,7 +283,7 @@
       dialogTrigger = trigger ?? null;
       dialogTriggerWasFocused = triggerWasFocused;
       choices = {};
-      pendingPlan = plan;
+      pendingPlan = prepareCurrentSets(localStorage, selectedMembers);
     } catch (caught) {
       registry.refresh();
       reportError(caught);

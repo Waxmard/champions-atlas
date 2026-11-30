@@ -187,6 +187,10 @@ const storedTeamSchema = z.object({
       losses: z.number().int().min(0).max(9999),
     })
     .optional(),
+  recordedCopies: z
+    .record(textSchema, textSchema)
+    .refine((copies) => Object.keys(copies).length <= 6)
+    .optional(),
 });
 type StoredTeam = z.infer<typeof storedTeamSchema>;
 export type SavedTeam = Omit<StoredTeam, 'collection' | 'favoriteOrder'> & {

@@ -194,15 +194,24 @@ takes the canonical id. Malformed data remains unreadable and untouched.
 Record individual committed sets from each set's actions or **Record all
 in-game sets** below the team, never from the editor. These secondary
 actions use the Save icon and appear only when a snapshot would change.
-Marking a team current records its sets the same way. Logging a win or loss
-does not record sets. Recording is unavailable while editing and never flushes
-pending editor input or a pending team name. A Pokémon with no recorded set
-gains one, and a Pokémon with one recorded set has it replaced. When a Pokémon
-has several recorded sets, one pop-up shows the team's set beside every
-recorded copy and the user chooses which copy to replace or **Keep recorded
-sets**; marking a team current on its team page shows the same pop-up, and
-marking it current from the Saved list skips those Pokémon and says how many
-need a choice. The app never picks among several copies. Identical snapshots do
+Marking a team current records its sets the same way. Tapping **Win** or
+**Loss** on a Saved team also records its sets. When the team is not the
+current team and recording would change something, a native confirmation asks
+first, and declining still logs the result. Count corrections under **Edit** do
+not record sets. A result from the **Log Game Result** shortcut records a
+current team's sets when it joins the record. Recording is unavailable while
+editing and never flushes pending editor input or a pending team name. A
+Pokémon with no recorded set gains one, and a Pokémon with one recorded set has
+it replaced. When a Pokémon has several recorded sets, one pop-up shows the
+team's set beside every recorded copy and the user chooses which copy to
+replace or **Keep recorded sets**; marking a team current on its team page shows
+the same pop-up, and marking it current from the Saved list skips those Pokémon
+and says how many need a choice. Each Saved team remembers which recorded copy
+each of its Pokémon last recorded into or matched, and that syncs with the
+team. Recording from a logged result replaces the remembered copy without
+asking; with none remembered, **Win** and **Loss** show the same pop-up and a
+shortcut result skips that Pokémon and says how many need a choice. Otherwise
+the app never picks among several copies. Identical snapshots do
 not prompt, and a team set that matches any recorded copy does not show a Record
 action. Canceling preserves every slot. Validate the entire batch before the
 choice and write it atomically, retaining unrelated snapshots. Reject stale

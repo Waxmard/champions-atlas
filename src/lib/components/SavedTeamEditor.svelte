@@ -71,7 +71,10 @@
       flush: () => Promise<boolean>;
       dismiss: () => Promise<void>;
     }>(),
-    actionsRef = $state<{ recordSets: () => void }>(),
+    actionsRef = $state<{
+      recordSets: (remembered?: boolean) => void;
+      canRecordSets: () => boolean;
+    }>(),
     swapsRef = $state<{
       previewing: () => boolean;
       applyPreview: () => void;
@@ -233,12 +236,31 @@
     savePaste = false
   ) => enqueue(() => persistNow(patch, saveName, savePaste));
   const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
-  const changeRecord = (key: 'wins' | 'losses', step: number) =>
-    persistChange((team) => {
+  const recordPlayed = () =>
+    void tick().then(() => {
+      if (!draft || !actionsRef) return;
+      if (
+        draft.current ||
+        (actionsRef.canRecordSets() &&
+          confirm(
+            `“${draft.name}” is not your current team. Record its sets as your in-game sets?`
+          ))
+      )
+        actionsRef.recordSets(true);
+    });
+  const changeRecord = async (
+    key: 'wins' | 'losses',
+    step: number,
+    played = false
+  ) => {
+    const saved = await persistChange((team) => {
       const record = team.record ?? { wins: 0, losses: 0 };
       const count = Math.min(9999, Math.max(0, record[key] + step));
       return { ...team, record: { ...record, [key]: count } };
     });
+    if (saved && played) recordPlayed();
+    return saved;
+  };
   const resetRecord = () =>
     persistChange((team) => ({ ...team, record: { wins: 0, losses: 0 } }));
   const toggleFavorite = () =>
