@@ -235,12 +235,16 @@ share an ID, while ordinary Floette and Floette-Eternal use different IDs.
 Each registry supports at most 1,500 sets.
 
 The registry manifest lives at
-`users/{uid}/pokemonSetState/manifest` and contains exactly
-`schemaVersion: 1`, sorted unique `setIds`, and `updatedAt:
-serverTimestamp()`. Each listed `users/{uid}/pokemonSets/{id}` document
-contains exactly `{id, member}`, with `id` matching the document ID. Owner rules
-allow reads, valid writes, and deletes to these paths. A missing manifest means
-an empty registry; a new account creates its empty manifest.
+`users/{uid}/pokemonSetState/manifest`. Version 2 contains exactly
+`schemaVersion: 2`, sorted unique `setIds`, a same-length `setHashes` list
+holding one hash of `{id, member}` per ID, and `updatedAt: serverTimestamp()`.
+A device skips reading child documents whose hash matches its local copy. A
+version 1 manifest (no `setHashes`) stays readable and becomes version 2 on the
+next sync; rules refuse to write version 1 over version 2. Each listed
+`users/{uid}/pokemonSets/{id}` document contains exactly `{id, member}`, with
+`id` matching the document ID. Owner rules allow reads, valid writes, and
+deletes to these paths. A missing manifest means an empty registry; a new
+account creates its empty manifest.
 Malformed manifests, missing or invalid children, and mismatched IDs stop sync
 without replacing either local working store or either sync baseline.
 
@@ -248,8 +252,8 @@ Sync merges whole entries by ID. Independent species changes are retained; when
 devices explicitly save competing snapshots for the same copy, the last
 server-accepted save wins. Current-set conflicts do not create recovered teams.
 Transactions stage at most 350 changed set documents and drain any remainder in
-later passes. The separate manifest and collection leave the existing v2 team
-manifest unchanged, so older team-only clients cannot erase the current-set
+later passes. The separate manifest and collection leave the team manifest
+unchanged, so older team-only clients cannot erase the current-set
 index. Removing a copy on the In-game sets page drops its ID from the manifest
 unless another device edited it since the last sync; the unlisted child
 document stays until account deletion. Team deletion does not affect sets.
@@ -346,9 +350,9 @@ deletion fails with a permission error and signs the device out.
 ## Secrets and continuous integration
 
 Until updated Firestore rules are deployed, child access fails visibly; successful local saves remain available
-for **Retry sync**. After a v2 migration, old clients fail their legacy read
-validation instead of clearing local storage. Install an updated client to use
-the new format.
+for **Retry sync**. After the version 3 team manifest is written, builds that
+predate it fail their read validation instead of clearing local storage.
+Install an updated client to use the new format.
 
 The TestFlight workflow uses the GitHub `preview` environment and
 `champions-atlas-test`. It reads `VITE_FIREBASE_API_KEY`,
