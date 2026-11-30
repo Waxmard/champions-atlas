@@ -5,6 +5,8 @@ import {
   catalogSpreadSuggestions,
   originalSpreadSuggestion,
   spreadChanges,
+  spreadFilterMatches,
+  spreadFilters,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
 import {
@@ -409,7 +411,6 @@ test('own spreads keep the original nature and spread even when already used', (
   assert.deepEqual(original, {
     spread: '18 HP / 25 Def / 23 Spe',
     nature: 'Timid',
-    source: 'Original team',
     original: true,
   });
   assert.ok(
@@ -461,7 +462,7 @@ test('catalog spreads original recommendations require complete standard sets an
 test('catalog paging budget absorbs a duplicate source row at the batch boundary', () => {
   const saved = member('Rotom-Wash', 'Modest', modestSpreads[4]);
   const original = originalSpreadSuggestion(self, saved);
-  assert.equal(original?.source, 'Original team');
+  assert.equal(original?.original, true);
   const rows = [original];
   const visibleCatalogCount = 5;
   const revealed = '25 HP / 10 Def / 31 SpA';
@@ -657,7 +658,6 @@ test('the standard spread follows the Nature and the base Speed', () => {
     {
       spread: '32 HP / 32 Atk / 2 Def',
       nature: 'Adamant',
-      source: '',
     }
   );
   assert.equal(standardSpreadSuggestion(member('Swampert', null)), undefined);
@@ -701,4 +701,27 @@ test('spread changes compare a row with the current spread', () => {
       expected,
       `${spread} from ${from}`
     );
+});
+
+test('spread filters offer only chips that narrow the list', () => {
+  const rows = [
+    ['Hits harder', 'Less special bulk'],
+    ['About the same'],
+    ['More physical bulk', 'Less special bulk'],
+  ];
+  assert.deepEqual(spreadFilters(rows), ['Hits harder', 'Bulkier']);
+  assert.equal(spreadFilterMatches('Bulkier', rows[2]), true);
+  assert.equal(spreadFilterMatches('Bulkier', rows[0]), false);
+  assert.equal(spreadFilterMatches('Nope', rows[0]), false);
+  assert.deepEqual(spreadFilters([['Hits harder', 'Faster', 'Less bulk']]), []);
+  assert.deepEqual(spreadFilters([['Bulky'], ['Bulky']]), []);
+  assert.deepEqual(
+    spreadFilters([['Hits hard', 'Fast'], ['Bulky'], ['Fast', 'Bulky']]),
+    ['Hits hard', 'Fast', 'Bulky']
+  );
+  assert.deepEqual(spreadFilters([['Slower'], ['Faster']]), [
+    'Faster',
+    'Slower',
+  ]);
+  assert.deepEqual(spreadFilters([]), []);
 });

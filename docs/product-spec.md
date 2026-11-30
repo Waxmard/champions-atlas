@@ -393,15 +393,21 @@ with no source label; ladder data from another
 regulation is listed with no vote. When no pair exists, one computed spread
 built from the Nature and base Speed is offered, so a set with a standard Nature
 always has a suggestion. Catalog counts use catalog observations only. Original and in-game suggestions retain their source
-labels and do not fill in unpublished original EVs. The list sits under the
-heading **Atlas picks**, whose Help topic explains the order. Rows form a table
-with one column per stat; the header marks the Nature's raised and lowered
-stats. Each row's line compares it with the set's current spread: **Hits
-harder** or **Less damage** when Atk plus SpA differ by 3 or more, **Faster** or
-**Slower** on any Speed difference, bulk wording when HP plus Def or HP plus SpD
-differ by 3 or more, otherwise **About the same**; the current spread's row
-reads **Current spread**. Without a complete current spread the line describes
-the row itself (**Hits hard**, **Fast**, **Bulky**).
+icons and do not fill in unpublished original EVs. The list sits under the
+heading **Atlas picks**, whose Help topic explains the order. The set's own
+spread shows above the list as **Your spread**, with **Adjust EVs manually**,
+and is never listed as a pick. Picks form a table with one column per stat; the
+header marks the Nature's raised and lowered stats. Under each pick, signed
+numbers show the points added (green) and removed (red) against a complete
+current spread, and a line names the effect: **Hits harder** or **Less damage**
+when Atk plus SpA differ by 3 or more, **Faster** or **Slower** on any Speed
+difference, bulk wording when HP plus Def or HP plus SpD differ by 3 or more,
+otherwise **About the same**. Without a complete current spread the line
+describes the pick itself (**Hits hard**, **Fast**, **Bulky**) and no deltas
+show. Chips filter the whole ranked list by one effect at a time; a chip shows
+only when it matches some picks but not all, and picking a spread clears it.
+Icons mark picks and Nature tiles from the original team, the in-game set and
+favorite teams; the Atlas picks and Nature Help topics explain them.
 
 Original field suggestions use exact Pokémon identity or a successfully
 resolved matching battle form, never unrelated base forms. In-game field values

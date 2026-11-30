@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import Disclosure from '#lib/components/Disclosure.svelte';
   import Modal from '#lib/components/Modal.svelte';
+  import { SOURCE_ICONS } from '#lib/components/SourceIcons.svelte';
   import {
     closeHelp,
     help,
@@ -14,7 +15,12 @@
   import { sync } from '#lib/sync.svelte.js';
 
   const helpSeenKey = 'champions-atlas:help-seen:v1';
-  const topics: { id: HelpTopic; title: string; body: string }[] = [
+  const topics: {
+    id: HelpTopic;
+    title: string;
+    body: string;
+    legend?: true;
+  }[] = [
     {
       id: 'regulation',
       title: 'Regulation',
@@ -34,11 +40,13 @@
       id: 'nature',
       title: 'Nature',
       body: 'Raises one stat by 10% and lowers another.',
+      legend: true,
     },
     {
       id: 'atlas-picks',
       title: 'Atlas picks',
-      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. The line under each spread says how it differs from the one you have now.",
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. Under each spread, green and red numbers show the points added and removed compared with your spread, and the line says what that changes. Tap a chip to list only spreads that match it.",
+      legend: true,
     },
     {
       id: 'vp',
@@ -90,6 +98,24 @@
   >
     {#if topic}
       <p class="text-body leading-relaxed">{topic.body}</p>
+      {#if topic.legend}
+        <ul class="mt-3 space-y-2">
+          {#each SOURCE_ICONS as { key, icon: Icon, name, text } (key)}
+            <li class="flex items-center gap-3">
+              <Icon
+                class="size-4 shrink-0 text-base-content/70 {key === 'favorite'
+                  ? 'fill-current'
+                  : ''}"
+                aria-hidden="true"
+              />
+              <div>
+                <p class="text-sm leading-tight font-bold">{name}</p>
+                <p class="text-sm text-base-content/70">{text}</p>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {:else}
       <ul class="space-y-3">
         {#each tabs as { icon: Icon, name, text } (name)}

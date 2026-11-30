@@ -41,7 +41,6 @@ interface CatalogSpreadSuggestion {
 export interface SpreadSuggestion {
   spread: string;
   nature: string;
-  source: string;
   original?: true;
   inGame?: true;
   favorite?: true;
@@ -59,12 +58,7 @@ export function originalSpreadSuggestion(
   const nature = canonicalNature(self.nature);
   const originalNature = canonicalNature(original.nature);
   if (!isCompleteSpread(spread) || !nature || originalNature !== nature) return;
-  return {
-    spread: formatChampionsSpread(spread),
-    nature,
-    source: 'Original team',
-    original: true,
-  };
+  return { spread: formatChampionsSpread(spread), nature, original: true };
 }
 
 export function standardSpreadSuggestion(
@@ -74,7 +68,7 @@ export function standardSpreadSuggestion(
   const form = resolveBattleForm(self);
   const base = form.error ? undefined : battleSpecies(form.pokemon)?.baseStats;
   if (!nature || !base) return;
-  return { spread: standardSpread(nature, base), nature, source: '' };
+  return { spread: standardSpread(nature, base), nature };
 }
 
 const NOTABLE_EV_CHANGE = 3;
@@ -116,6 +110,27 @@ export function spreadChanges(
   ].filter(isText);
   return changes.length ? changes : ['About the same'];
 }
+
+const SPREAD_FILTERS: Record<string, string[]> = {
+  'Hits harder': ['Hits harder'],
+  Faster: ['Faster'],
+  Slower: ['Slower'],
+  Bulkier: ['Bulkier', 'More physical bulk', 'More special bulk'],
+  'Hits hard': ['Hits hard'],
+  Fast: ['Fast'],
+  Bulky: ['Bulky'],
+};
+
+export const spreadFilterMatches = (filter: string, changes: string[]) =>
+  !!SPREAD_FILTERS[filter]?.some((word) => changes.includes(word));
+
+export const spreadFilters = (rows: string[][]) =>
+  Object.keys(SPREAD_FILTERS).filter((filter) => {
+    const matched = rows.filter((changes) =>
+      spreadFilterMatches(filter, changes)
+    ).length;
+    return matched > 0 && matched < rows.length;
+  });
 
 const spreadCache = new WeakMap<
   Team[],
