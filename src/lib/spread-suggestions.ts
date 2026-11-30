@@ -15,6 +15,7 @@ import {
   parseChampionsSpread,
   standardSpread,
   type ChampionsSpread,
+  type ChampionsStat,
 } from './paste.ts';
 import { ladderSpreadShares, type LadderSpreads } from './ladder.ts';
 import { sourceTeamFit, type SourceTeamFit } from './swap-suggestions.ts';
@@ -66,15 +67,6 @@ export function originalSpreadSuggestion(
   };
 }
 
-const STAT_NAMES: Record<keyof ChampionsSpread, string> = {
-  HP: 'HP',
-  Atk: 'Attack',
-  Def: 'Defense',
-  SpA: 'Sp. Atk',
-  SpD: 'Sp. Def',
-  Spe: 'Speed',
-};
-
 export function standardSpreadSuggestion(
   self: Member
 ): SpreadSuggestion | undefined {
@@ -82,17 +74,47 @@ export function standardSpreadSuggestion(
   const form = resolveBattleForm(self);
   const base = form.error ? undefined : battleSpecies(form.pokemon)?.baseStats;
   if (!nature || !base) return;
-  const spread = standardSpread(nature, base);
-  const values = parseChampionsSpread(spread);
-  return {
-    spread,
-    nature,
-    source:
-      'Max ' +
-      CHAMPIONS_STATS.filter((stat) => values?.[stat] === 32)
-        .map((stat) => STAT_NAMES[stat])
-        .join(' and '),
-  };
+  return { spread: standardSpread(nature, base), nature, source: '' };
+}
+
+const NOTABLE_EV_CHANGE = 3;
+const isText = (value: string | false): value is string => value !== false;
+
+export function spreadChanges(
+  spread: string,
+  current?: string | null
+): string[] {
+  const to = parseChampionsSpread(spread);
+  if (!to) return [];
+  const from = parseChampionsSpread(current ?? null);
+  if (!isCompleteSpread(from))
+    return [
+      to.Atk + to.SpA >= 16 && 'Hits hard',
+      to.Spe >= 16 && 'Fast',
+      to.HP + to.Def + to.SpD >= 32 && 'Bulky',
+    ].filter(isText);
+  if (CHAMPIONS_STATS.every((stat) => to[stat] === from[stat])) return [];
+  const delta = (...stats: ChampionsStat[]) =>
+    stats.reduce((sum, stat) => sum + to[stat] - from[stat], 0);
+  const power = delta('Atk', 'SpA');
+  const speed = delta('Spe');
+  const physical = delta('HP', 'Def');
+  const special = delta('HP', 'SpD');
+  const up = (value: number) => value >= NOTABLE_EV_CHANGE;
+  const down = (value: number) => value <= -NOTABLE_EV_CHANGE;
+  const changes = [
+    up(power) && 'Hits harder',
+    speed > 0 && 'Faster',
+    up(physical) && up(special) && 'Bulkier',
+    up(physical) && !up(special) && 'More physical bulk',
+    up(special) && !up(physical) && 'More special bulk',
+    down(power) && 'Less damage',
+    speed < 0 && 'Slower',
+    down(physical) && down(special) && 'Less bulk',
+    down(physical) && !down(special) && 'Less physical bulk',
+    down(special) && !down(physical) && 'Less special bulk',
+  ].filter(isText);
+  return changes.length ? changes : ['About the same'];
 }
 
 const spreadCache = new WeakMap<

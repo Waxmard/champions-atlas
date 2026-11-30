@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Check from '@lucide/svelte/icons/check';
   import X from '@lucide/svelte/icons/x';
   import HelpButton from '#lib/components/HelpButton.svelte';
   import {
@@ -21,6 +22,7 @@
   import {
     catalogSpreadSuggestions,
     originalSpreadSuggestion,
+    spreadChanges,
     standardSpreadSuggestion,
     type SpreadSuggestion,
   } from '#lib/spread-suggestions.js';
@@ -535,6 +537,26 @@
       Atlas picks
       <HelpButton topic="atlas-picks" label="About Atlas picks" />
     </p>
+    <div class="mt-1 flex gap-2.5 px-3" aria-hidden="true">
+      <span class="grid flex-1 grid-cols-6 text-center text-tiny font-bold">
+        {#each CHAMPIONS_STATS as stat (stat)}
+          <span
+            class={effect?.raised === stat
+              ? 'text-error-content'
+              : effect?.lowered === stat
+                ? 'text-info-content'
+                : 'text-muted'}
+          >
+            {stat}{effect?.raised === stat
+              ? ' ↑'
+              : effect?.lowered === stat
+                ? ' ↓'
+                : ''}
+          </span>
+        {/each}
+      </span>
+      <span class="size-4 shrink-0"></span>
+    </div>
   {/if}
   <SuggestionList
     id="set-spread-suggestions"
@@ -545,6 +567,8 @@
     onshowmore={() => (visibleCatalogCount += 5)}
   >
     {#each spreadSuggestions.rows as option (option.spread + option.nature)}
+      {@const evs = parseChampionsSpread(option.spread)}
+      {@const changes = spreadChanges(option.spread, spread)}
       <SuggestionRow
         label={'Use ' +
           option.nature +
@@ -556,16 +580,34 @@
               : ' (in-game set)'
             : option.favorite
               ? ' (favorite team)'
-              : '')}
-        primary={option.spread}
-        secondary={option.source}
+              : '') +
+          (changes.length ? ', ' + changes.join(', ').toLowerCase() : '')}
         selected={spread === option.spread}
         onclick={() => {
           if (option.inGame) {
             if (inGameMember) oningame({ kind: 'spread' }, inGameMember);
           } else onspreadchange(option.spread, option.nature);
         }}
-      />
+      >
+        <span class="min-w-0 flex-1 py-1.5">
+          <span class="grid grid-cols-6 text-center font-semibold tabular-nums">
+            {#each CHAMPIONS_STATS as stat (stat)}
+              <span class={evs?.[stat] ? '' : 'font-normal text-muted'}>
+                {evs?.[stat] ?? 0}
+              </span>
+            {/each}
+          </span>
+          <span class="provenance mt-0.5 block">
+            {[option.source, ...changes].filter(Boolean).join(' · ') ||
+              'Current spread'}
+          </span>
+        </span>
+        <span class="grid size-4 shrink-0 place-items-center">
+          {#if spread === option.spread}
+            <Check class="size-4 text-primary" aria-hidden="true" />
+          {/if}
+        </span>
+      </SuggestionRow>
     {/each}
   </SuggestionList>
 </div>

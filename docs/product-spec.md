@@ -391,11 +391,17 @@ regulation's Smogon ladder for the chosen format, counted as that fraction of
 one top-placed team. Ladder pairs no catalog team recorded join the same list
 with no source label; ladder data from another
 regulation is listed with no vote. When no pair exists, one computed spread
-built from the Nature and base Speed is offered, described by its two maxed
-stats (for example **Max Attack and Speed**), so a set with a standard Nature
+built from the Nature and base Speed is offered, so a set with a standard Nature
 always has a suggestion. Catalog counts use catalog observations only. Original and in-game suggestions retain their source
 labels and do not fill in unpublished original EVs. The list sits under the
-heading **Atlas picks**, whose Help topic explains the order.
+heading **Atlas picks**, whose Help topic explains the order. Rows form a table
+with one column per stat; the header marks the Nature's raised and lowered
+stats. Each row's line compares it with the set's current spread: **Hits
+harder** or **Less damage** when Atk plus SpA differ by 3 or more, **Faster** or
+**Slower** on any Speed difference, bulk wording when HP plus Def or HP plus SpD
+differ by 3 or more, otherwise **About the same**; the current spread's row
+reads **Current spread**. Without a complete current spread the line describes
+the row itself (**Hits hard**, **Fast**, **Bulky**).
 
 Original field suggestions use exact Pokémon identity or a successfully
 resolved matching battle form, never unrelated base forms. In-game field values

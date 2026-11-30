@@ -4,6 +4,7 @@ import { favoriteMembersFor } from '../src/lib/workbench.ts';
 import {
   catalogSpreadSuggestions,
   originalSpreadSuggestion,
+  spreadChanges,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
 import {
@@ -656,24 +657,48 @@ test('the standard spread follows the Nature and the base Speed', () => {
     {
       spread: '32 HP / 32 Atk / 2 Def',
       nature: 'Adamant',
-      source: 'Max HP and Attack',
+      source: '',
     }
   );
-  for (const [nature, source] of [
-    ['Jolly', 'Max Attack and Speed'],
-    ['Timid', 'Max Sp. Atk and Speed'],
-    ['Bold', 'Max HP and Defense'],
-    ['Calm', 'Max HP and Sp. Def'],
-    ['Modest', 'Max HP and Sp. Atk'],
-  ])
-    assert.equal(
-      standardSpreadSuggestion(member('Swampert', nature, null))?.source,
-      source,
-      nature
-    );
   assert.equal(standardSpreadSuggestion(member('Swampert', null)), undefined);
   assert.equal(
     standardSpreadSuggestion(member('Missingno', 'Adamant')),
     undefined
   );
+});
+
+test('spread changes compare a row with the current spread', () => {
+  const current = '31 HP / 23 Def / 12 SpD';
+  const cases = [
+    [current, current, []],
+    [
+      '32 HP / 22 Def / 11 SpA / 1 SpD',
+      current,
+      ['Hits harder', 'Less special bulk'],
+    ],
+    ['32 HP / 23 Def / 11 SpD', current, ['About the same']],
+    [
+      '32 HP / 32 Def / 2 SpD',
+      current,
+      ['More physical bulk', 'Less special bulk'],
+    ],
+    ['2 HP / 32 SpA / 32 Spe', current, ['Hits harder', 'Faster', 'Less bulk']],
+    ['32 HP / 32 SpA / 2 Def', '2 HP / 32 SpA / 32 Spe', ['Bulkier', 'Slower']],
+    ['3 HP / 32 SpA / 31 Spe', '2 HP / 32 SpA / 32 Spe', ['Slower']],
+    [
+      '32 HP / 20 Atk / 14 Def',
+      '32 HP / 32 Atk / 2 Def',
+      ['More physical bulk', 'Less damage'],
+    ],
+    ['2 HP / 32 SpA / 32 Spe', null, ['Hits hard', 'Fast']],
+    ['32 HP / 32 Atk / 2 Def', '', ['Hits hard', 'Bulky']],
+    ['32 HP / 32 Def / 2 SpD', '32 HP', ['Bulky']],
+    ['not a spread', current, []],
+  ];
+  for (const [spread, from, expected] of cases)
+    assert.deepEqual(
+      spreadChanges(spread, from),
+      expected,
+      `${spread} from ${from}`
+    );
 });
