@@ -219,6 +219,42 @@ test('canonicalMember canonicalizes item, ability, and move spellings', () => {
   );
 });
 
+test('canonicalMember corrects one-letter typos with a single match', () => {
+  const cases = [
+    member({
+      pokemon: 'Gengar-Mega',
+      item: 'Gengarite',
+      ability: 'curse body',
+      moves: ['Grassy Slide', 'Wave Crush', 'Last Respect'],
+      set: 'Gengar-Mega @ Gengarite\nAbility: curse body\n- Grassy Slide',
+    }),
+    member({ item: 'Raihunite Y', ability: 'Adatability' }),
+    member({ item: 'Charizardite Z', ability: 'Ability0', moves: ['Move 0A'] }),
+    member({ item: 'Item0', ability: 'Curs' }),
+  ];
+  const [gengar, raichu, ambiguous, short] = cases.map(canonicalMember);
+
+  assert.equal(gengar.ability, 'Cursed Body');
+  assert.deepEqual(gengar.moves, [
+    'Grassy Glide',
+    'Wave Crash',
+    'Last Respects',
+  ]);
+  assert.equal(
+    gengar.set,
+    'Gengar-Mega @ Gengarite\nAbility: Cursed Body\n- Grassy Glide'
+  );
+  assert.equal(raichu.item, 'Raichunite Y');
+  assert.equal(raichu.ability, 'Adaptability');
+  assert.equal(ambiguous.item, 'Charizardite Z');
+  assert.equal(ambiguous.ability, 'Ability0');
+  assert.deepEqual(ambiguous.moves, ['Move 0A']);
+  assert.equal(short.item, 'Item0');
+  assert.equal(short.ability, 'Curs');
+  for (const once of [gengar, raichu, ambiguous, short])
+    assert.deepEqual(canonicalMember(once), once);
+});
+
 test('migrateStoredData rewrites current sets once', () => {
   const legacy = member({
     pokemon: 'Pokemon0',
