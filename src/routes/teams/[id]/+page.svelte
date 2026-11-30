@@ -236,7 +236,7 @@
       </Button>
       <Button
         variant="quiet"
-        class="catalog-wishlist-button min-h-11 w-full min-w-0 justify-center"
+        class="catalog-wishlist-button min-h-11 w-full min-w-0 justify-center transition-[scale] ease-(--motion-ease) hover:text-base-content/70"
         aria-label="Wishlist"
         aria-pressed={wishlisted}
         title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}

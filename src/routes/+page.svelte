@@ -367,7 +367,7 @@
                   type="button"
                   variant="quiet"
                   size="icon-compact"
-                  class="catalog-wishlist-button size-11"
+                  class="catalog-wishlist-button size-11 transition-[scale] ease-(--motion-ease) hover:text-base-content/70"
                   aria-label="Wishlist"
                   aria-pressed={isWishlisted}
                   title={isWishlisted
