@@ -235,8 +235,9 @@
                 class="provenance"
                 role="img"
                 aria-label={`Win–loss record: ${summary.label}`}
-                >{summary.text}</span
               >
+                {summary.text}
+              </span>
             {/if}
             {#if onfavorite}
               <Button

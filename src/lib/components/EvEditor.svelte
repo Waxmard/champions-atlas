@@ -408,17 +408,19 @@
     class="-ms-3 phone-landscape:justify-self-start"
     aria-haspopup="dialog"
     data-ev-toggle
-    onclick={openManual}>Adjust EVs manually</Button
+    onclick={openManual}
   >
+    Adjust EVs manually
+  </Button>
   {#if manualOpen}
     <Modal title="Adjust EVs manually" onclose={finishManual}>
       {#snippet actions(close)}
         {#if rejected && error}
           <p role="alert" class="w-full text-sm text-error-content">{error}</p>
         {/if}
-        <Button variant="quiet" class="me-auto" onclick={cancelManual}
-          >Cancel</Button
-        >
+        <Button variant="quiet" class="me-auto" onclick={cancelManual}>
+          Cancel
+        </Button>
         <p class="provenance hidden self-center phone-landscape:block">
           {total} / 66
         </p>
@@ -438,8 +440,9 @@
             <div class="flex items-center gap-2">
               <span
                 class="term inline-flex w-12 justify-center phone-landscape:w-auto"
-                >{stat}</span
               >
+                {stat}
+              </span>
               {#if effect && effect.raised === stat}
                 <span
                   class="value font-semibold"

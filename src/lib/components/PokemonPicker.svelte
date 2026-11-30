@@ -86,11 +86,12 @@
             value={pokemon}
             label={pokemon}
             class="option-row border-b border-base-300 last:border-b-0"
-            >{#if row}{@render row(pokemon)}{:else}<SpeciesLabel
+          >
+            {#if row}{@render row(pokemon)}{:else}<SpeciesLabel
                 {pokemon}
                 spriteSize={32}
-              />{/if}</Combobox.Item
-          >
+              />{/if}
+          </Combobox.Item>
         {:else}
           <p class="p-3 text-sm text-base-content/70">{empty}</p>
         {/each}

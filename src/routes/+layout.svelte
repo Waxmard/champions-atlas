@@ -638,8 +638,9 @@
 <a
   href="#main"
   class="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:border focus:bg-base-100 focus:p-3"
-  >Skip to content</a
 >
+  Skip to content
+</a>
 {#if isLogin}
   {@render children()}
 {:else if !startupReady || (sync.configured && (!sync.authResolved || !sync.user))}
@@ -665,8 +666,9 @@
         <img src="/favicon.svg" alt="" width="36" height="39" />
         <span
           class="font-display text-lg leading-none font-bold tracking-tight whitespace-nowrap sm:text-xl"
-          >Champion's Atlas</span
         >
+          Champion's Atlas
+        </span>
       </a>
       <div class="flex min-w-0 items-center justify-end gap-1">
         <HelpButton label="Help" class="size-11 shrink-0" />
@@ -687,8 +689,9 @@
                     />{/if}
                   <Avatar.Fallback
                     class="flex size-full items-center justify-center bg-base-200 text-xs font-medium"
-                    >{userInitials}</Avatar.Fallback
                   >
+                    {userInitials}
+                  </Avatar.Fallback>
                 </Avatar.Root>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
@@ -719,22 +722,28 @@
                     <DropdownMenu.Item
                       onSelect={() => void pushNow()}
                       class="option-row min-h-9 px-2"
-                      >Retry sync</DropdownMenu.Item
                     >
+                      Retry sync
+                    </DropdownMenu.Item>
                   {/if}
                   <DropdownMenu.Item
                     onSelect={() => void goto(resolve('in-game-sets'))}
                     class="option-row min-h-9 px-2"
-                    >In-game sets</DropdownMenu.Item
                   >
+                    In-game sets
+                  </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => (settingsOpen = true)}
-                    class="option-row min-h-9 px-2">Settings</DropdownMenu.Item
+                    class="option-row min-h-9 px-2"
                   >
+                    Settings
+                  </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={signOut}
-                    class="option-row min-h-9 px-2">Sign out</DropdownMenu.Item
+                    class="option-row min-h-9 px-2"
                   >
+                    Sign out
+                  </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>

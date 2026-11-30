@@ -71,9 +71,9 @@
 
 <div class="mt-4 flex items-center gap-2">
   <div class="min-w-0 flex-1">
-    <span class="sr-only" aria-live="polite"
-      >{filters.length} of 6 Pokémon selected</span
-    >
+    <span class="sr-only" aria-live="polite">
+      {filters.length} of 6 Pokémon selected
+    </span>
     <PokemonPicker
       options={availablePokemon}
       onselect={addPokemon}
@@ -112,9 +112,10 @@
             textClass="truncate"
           />
           {#if count}
-            <span class="sr-only"
-              >, {count} {count === 1 ? 'constraint' : 'constraints'}</span
-            >
+            <span class="sr-only">
+              , {count}
+              {count === 1 ? 'constraint' : 'constraints'}
+            </span>
           {/if}
         </RemovableChip>
       </li>
@@ -153,12 +154,13 @@
               class="shrink-0"
               aria-label={`Remove ${filter.pokemon}`}
               onclick={() => onchange(filters.filter((_, i) => i !== index))}
-              ><X class="size-4" aria-hidden="true" /></Button
             >
+              <X class="size-4" aria-hidden="true" />
+            </Button>
           </div>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <label for={`${id}-item-${index}`} class="term min-w-0"
-              >Held item
+            <label for={`${id}-item-${index}`} class="term min-w-0">
+              Held item
               <select
                 id={`${id}-item-${index}`}
                 class="select mt-1 min-h-11 w-full text-base sm:text-sm"
@@ -167,16 +169,19 @@
                   updateMember(index, 'item', event.currentTarget.value)}
               >
                 <option value="">Any item</option>
-                {#each items as item (item)}<option value={item}>{item}</option
-                  >{/each}
+                {#each items as item (item)}<option value={item}>
+                    {item}
+                  </option>{/each}
                 {#if filter.item && !items.includes(filter.item)}<option
-                    value={filter.item}>{filter.item}</option
-                  >{/if}
+                    value={filter.item}
+                  >
+                    {filter.item}
+                  </option>{/if}
               </select>
             </label>
 
-            <label for={`${id}-ability-${index}`} class="term min-w-0"
-              >Ability
+            <label for={`${id}-ability-${index}`} class="term min-w-0">
+              Ability
               <select
                 id={`${id}-ability-${index}`}
                 class="select mt-1 min-h-11 w-full text-base sm:text-sm"
@@ -186,18 +191,21 @@
               >
                 <option value="">Any ability</option>
                 {#if filter.ability && !abilities.includes(filter.ability)}<option
-                    value={filter.ability}>{filter.ability}</option
-                  >{/if}
-                {#each abilities as ability (ability)}<option value={ability}
-                    >{ability}</option
-                  >{/each}
+                    value={filter.ability}
+                  >
+                    {filter.ability}
+                  </option>{/if}
+                {#each abilities as ability (ability)}<option value={ability}>
+                    {ability}
+                  </option>{/each}
               </select>
             </label>
 
             <label
               for={`${id}-move-${index}`}
               class="term col-span-2 min-w-0 sm:col-span-1"
-              >Move
+            >
+              Move
               <select
                 id={`${id}-move-${index}`}
                 class="select mt-1 min-h-11 w-full text-base sm:text-sm"
@@ -207,10 +215,13 @@
               >
                 <option value="">Any move</option>
                 {#if filter.move && !moves.includes(filter.move)}<option
-                    value={filter.move}>{filter.move}</option
-                  >{/if}
-                {#each moves as move (move)}<option value={move}>{move}</option
-                  >{/each}
+                    value={filter.move}
+                  >
+                    {filter.move}
+                  </option>{/if}
+                {#each moves as move (move)}<option value={move}>
+                    {move}
+                  </option>{/each}
               </select>
             </label>
           </div>

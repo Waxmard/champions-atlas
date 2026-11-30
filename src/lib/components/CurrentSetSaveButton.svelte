@@ -321,8 +321,10 @@
       </p>
       <a
         class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
-        href={resolve('in-game-sets')}>View in-game sets</a
+        href={resolve('in-game-sets')}
       >
+        View in-game sets
+      </a>
       <div use:restoreFocusFallback class="space-y-5">
         {#each pendingPlan.conflicts.filter(({ copies }) => copies.length > 1) as conflict (conflict.id)}
           {@const name = browsePokemon(conflict.member.pokemon)}

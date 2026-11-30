@@ -116,13 +116,16 @@
             {stat}{#if tone}<span class="sr-only">, {tone} by nature</span>{/if}
           </span>
           <span class="block text-detail tabular-nums">
-            <span class={spread[stat] ? '' : 'text-muted'}>{spread[stat]}</span
-            >{#if tone}<span
+            <span class={spread[stat] ? '' : 'text-muted'}>
+              {spread[stat]}
+            </span>{#if tone}<span
                 aria-hidden="true"
                 class="text-micro font-bold {tone === 'raised'
                   ? 'text-error-content'
-                  : 'text-info-content'}">{tone === 'raised' ? '↑' : '↓'}</span
-              >{/if}
+                  : 'text-info-content'}"
+              >
+                {tone === 'raised' ? '↑' : '↓'}
+              </span>{/if}
           </span>
           <span
             aria-hidden="true"
@@ -141,11 +144,9 @@
       {/each}
     </span>
   {/if}
-  <span class="sr-only"
-    >{member.nature?.trim()
-      ? `Nature: ${member.nature}`
-      : 'Unknown nature'}</span
-  >
+  <span class="sr-only">
+    {member.nature?.trim() ? `Nature: ${member.nature}` : 'Unknown nature'}
+  </span>
 {/snippet}
 
 {#snippet moveContent(move: string, type: PokemonType | null)}

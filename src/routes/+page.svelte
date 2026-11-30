@@ -305,8 +305,10 @@
             type="button"
             variant="quiet"
             disabled={!ready}
-            onclick={clearFilters}>Clear filters</Button
-          >{/if}
+            onclick={clearFilters}
+          >
+            Clear filters
+          </Button>{/if}
       </div>
     </div>
     {#if pageCount > 1}
@@ -321,8 +323,9 @@
           class="justify-self-start text-detail max-md:min-h-11"
           disabled={pageNumber === 1}
           onclick={() => changeOption('page', String(pageNumber - 1))}
-          >Previous</Button
         >
+          Previous
+        </Button>
         <span class="provenance">Page {pageNumber} of {pageCount}</span>
         <Button
           variant="quiet"
@@ -330,8 +333,9 @@
           class="justify-self-end text-detail max-md:min-h-11"
           disabled={pageNumber === pageCount}
           onclick={() => changeOption('page', String(pageNumber + 1))}
-          >Next</Button
         >
+          Next
+        </Button>
       </nav>
     {/if}
     {#if !newOnly && visible.some((team) => catalogState.freshIds.has(team.id))}
@@ -412,8 +416,10 @@
           variant="quiet"
           class="mt-5"
           disabled={!ready}
-          onclick={clearFilters}>Clear filters</Button
+          onclick={clearFilters}
         >
+          Clear filters
+        </Button>
       </div>
     {/if}
     <p class="provenance mt-8 max-w-3xl">
@@ -422,8 +428,10 @@
           class="underline underline-offset-2"
           href={source.url}
           target="_blank"
-          rel="external noreferrer">{source.name}</a
-        >{index < catalog.sources.length - 1 ? ', ' : ''}{/each}.
+          rel="external noreferrer"
+        >
+          {source.name}
+        </a>{index < catalog.sources.length - 1 ? ', ' : ''}{/each}.
     </p>
   </section>
 </main>

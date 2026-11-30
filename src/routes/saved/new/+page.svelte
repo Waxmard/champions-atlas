@@ -48,8 +48,10 @@
           class="text-primary underline"
           href="https://play.pokemonshowdown.com/teambuilder"
           rel="external noreferrer"
-          target="_blank">Pokémon Showdown Teambuilder</a
-        >, then paste its exported text.
+          target="_blank"
+        >
+          Pokémon Showdown Teambuilder
+        </a>, then paste its exported text.
       </p>
     </div>
   </header>

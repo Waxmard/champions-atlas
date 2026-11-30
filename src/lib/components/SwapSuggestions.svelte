@@ -147,9 +147,9 @@
     {#if query}
       <div class="flex items-center justify-between gap-2">
         <span class="term min-w-0 truncate">{query}</span>
-        <Button variant="quiet" {disabled} onclick={() => (query = '')}
-          >Clear</Button
-        >
+        <Button variant="quiet" {disabled} onclick={() => (query = '')}>
+          Clear
+        </Button>
       </div>
       <SuggestionList
         id="swap-search-suggestions"

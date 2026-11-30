@@ -457,8 +457,9 @@
             bind:checked={picked[index]}
           />
           <span class="min-w-0">
-            <span class="block font-semibold wrap-anywhere">{option.label}</span
-            >
+            <span class="block font-semibold wrap-anywhere">
+              {option.label}
+            </span>
             <span class="provenance block wrap-anywhere">{option.detail}</span>
           </span>
         </label>
@@ -531,8 +532,10 @@
         <Button
           variant="quiet"
           disabled={importPending || queuePending}
-          onclick={closeImport}>Close import</Button
+          onclick={closeImport}
         >
+          Close import
+        </Button>
       </div>
       <p id="wishlist-share-hint" class="provenance mt-2">
         From a Poképaste page or a YouTube video, use Share → Champion's Atlas,
@@ -544,9 +547,9 @@
         novalidate
         onsubmit={submitPokepaste}
       >
-        <label for="pokepaste-link" class="term block"
-          >Poképaste link or ID</label
-        >
+        <label for="pokepaste-link" class="term block">
+          Poképaste link or ID
+        </label>
         <input
           id="pokepaste-link"
           name="pokepaste"
@@ -591,8 +594,9 @@
             variant="primary"
             aria-busy={importPending}
             disabled={!ready || !!storageError || importPending || queuePending}
-            >Import to Wishlist</Button
           >
+            Import to Wishlist
+          </Button>
           {#if importPending}
             <p role="status" class="provenance">Loading Poképaste…</p>
           {/if}

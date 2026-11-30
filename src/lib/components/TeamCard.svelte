@@ -102,11 +102,12 @@
           ? 'col-start-2 justify-center text-center'
           : 'col-span-2 col-start-1'}"
       >
-        {#if showRegulation}<span class="term"
-            >{regulationLabel(team.regulation)}</span
-          >{/if}
-        {#if team.publishedAt}<span class="provenance">{team.publishedAt}</span
-          >{/if}
+        {#if showRegulation}<span class="term">
+            {regulationLabel(team.regulation)}
+          </span>{/if}
+        {#if team.publishedAt}<span class="provenance">
+            {team.publishedAt}
+          </span>{/if}
       </div>
       {#if trailingActions}
         <div class="col-start-3 justify-self-end">

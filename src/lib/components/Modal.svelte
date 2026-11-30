@@ -91,8 +91,10 @@
     {:else}
       <Button
         variant={closeLabel === 'Close' ? 'quiet' : 'primary'}
-        onclick={close}>{closeLabel}</Button
+        onclick={close}
       >
+        {closeLabel}
+      </Button>
     {/if}
   </footer>
 </dialog>

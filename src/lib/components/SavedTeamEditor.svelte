@@ -532,21 +532,27 @@
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
-          <Button variant="quiet" class="me-auto" onclick={close}>Cancel</Button
-          >
+          <Button variant="quiet" class="me-auto" onclick={close}>
+            Cancel
+          </Button>
           <Button
             variant="primary"
             disabled={!changed || editing || busy || stale}
-            onclick={saveTeamPaste}>Save team text</Button
+            onclick={saveTeamPaste}
           >
+            Save team text
+          </Button>
         {:else if panel === 'swaps' && swapsRef?.previewing()}
-          <Button variant="quiet" class="me-auto" onclick={close}>Cancel</Button
-          >
+          <Button variant="quiet" class="me-auto" onclick={close}>
+            Cancel
+          </Button>
           <Button
             variant="primary"
             disabled={changed || editing || busy || stale}
-            onclick={() => swapsRef?.applyPreview()}>Apply swap</Button
+            onclick={() => swapsRef?.applyPreview()}
           >
+            Apply swap
+          </Button>
         {:else}
           <Button variant="primary" onclick={close}>Done</Button>
         {/if}
@@ -564,8 +570,8 @@
         {@const match = collections.resolveCatalogTeam(team.original, teams)}
         <div class="min-w-0 space-y-3">
           <div class="min-w-0">
-            <label class="term block"
-              >Team name
+            <label class="term block">
+              Team name
               <input
                 id="team-name"
                 class="input mt-1.5 min-h-11 w-full text-base"
@@ -586,8 +592,10 @@
           <TeamSources {team} currentRegulation={current} />
           {#if match}<a
               class="inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
-              href={resolve(`teams/${match.id}`)}>View catalog details</a
-            >{/if}
+              href={resolve(`teams/${match.id}`)}
+            >
+              View catalog details
+            </a>{/if}
           <div class="min-w-0 space-y-1">
             <p class="provenance">
               {dirty ? 'Unsaved input.' : 'Saved on this device.'}
@@ -633,8 +641,10 @@
             onclick={() => {
               if (draft) pasteText = exportPaste(draft.members);
               pasteError = '';
-            }}>Reset text</Button
+            }}
           >
+            Reset text
+          </Button>
         </div>
       {/if}
     </Modal>

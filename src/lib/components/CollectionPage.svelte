@@ -514,11 +514,11 @@
         onclick={recordUnrecorded}
       >
         <Save class="size-4" aria-hidden="true" />
-        <span
-          >Record {unrecorded.length} in-game {unrecorded.length === 1
+        <span>
+          Record {unrecorded.length} in-game {unrecorded.length === 1
             ? 'set'
-            : 'sets'}</span
-        >
+            : 'sets'}
+        </span>
       </Button>
     {/if}
     {#if !inlineError && errorMessage}
@@ -576,8 +576,10 @@
               <Button
                 type="button"
                 variant="quiet"
-                onclick={() => (filters = [])}>Clear filters</Button
+                onclick={() => (filters = [])}
               >
+                Clear filters
+              </Button>
             {/if}
           </div>
         </div>
@@ -617,8 +619,10 @@
               type="button"
               variant="quiet"
               class="-ms-2 mt-1 min-h-11"
-              onclick={() => setFavoritesOnly(false)}>Show all</Button
+              onclick={() => setFavoritesOnly(false)}
             >
+              Show all
+            </Button>
           </div>
         {:else if withEvsOnly && !filters.length}
           <div class="plate mt-2 max-w-xl px-4 py-3">
@@ -632,8 +636,10 @@
               type="button"
               variant="quiet"
               class="-ms-2 mt-1 min-h-11"
-              onclick={() => setWithEvsOnly(false)}>Show all</Button
+              onclick={() => setWithEvsOnly(false)}
             >
+              Show all
+            </Button>
           </div>
         {:else}
           <div class="plate mt-2 max-w-xl px-4 py-3">
@@ -667,9 +673,9 @@
         {empty}
       </p>
       <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <Button href={resolve('?browse=all')} variant="primary"
-          >Browse teams</Button
-        >
+        <Button href={resolve('?browse=all')} variant="primary">
+          Browse teams
+        </Button>
         {@render emptyAction?.()}
       </div>
       {#if otherFormat}

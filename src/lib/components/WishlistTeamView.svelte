@@ -173,8 +173,9 @@
         <p class="font-bold">Original replica code</p>
         {#if entry.original.replicaCode}<code
             class="font-mono text-sm wrap-anywhere select-all"
-            >{entry.original.replicaCode}</code
-          >{/if}
+          >
+            {entry.original.replicaCode}
+          </code>{/if}
         {#if entry.original.replicaStatus}<p class="provenance">
             Source status: {entry.original.replicaStatus}
           </p>{/if}
@@ -198,8 +199,10 @@
                   class="inline-flex min-h-11 link items-center"
                   href={report.sourceUrl}
                   target="_blank"
-                  rel="external noreferrer">Original source {index + 1}</a
+                  rel="external noreferrer"
                 >
+                  Original source {index + 1}
+                </a>
               {:else}
                 <p class="provenance wrap-anywhere">{report.sourceUrl}</p>
               {/if}
@@ -222,8 +225,10 @@
     {#if match}
       <a
         class="inline-flex min-h-11 link items-center"
-        href={resolve(`teams/${match.id}`)}>View catalog details</a
+        href={resolve(`teams/${match.id}`)}
       >
+        View catalog details
+      </a>
     {/if}
   </div>
 </section>

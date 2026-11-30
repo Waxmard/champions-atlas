@@ -191,16 +191,16 @@
               <option value={regulation}>{regulationLabel(regulation)}</option>
             {/each}
           </select>
-          {#if team.regulationSetByUser}<span class="provenance"
-              >Set by you</span
-            >{/if}
+          {#if team.regulationSetByUser}<span class="provenance">
+              Set by you
+            </span>{/if}
         {:else}
           <span class="detail-badge">{regulationLabel(team.regulation)}</span>
         {/if}
         <HelpButton topic="regulation" label="About regulations" />
-        <span class="detail-badge" data-grade={evidenceGrade(strongest.level)}
-          >{reason?.label ?? strongest.label}</span
-        >
+        <span class="detail-badge" data-grade={evidenceGrade(strongest.level)}>
+          {reason?.label ?? strongest.label}
+        </span>
         {#if team.regulationInference}
           <a
             class="provenance inline-flex min-h-11 link items-center gap-1.5"
@@ -214,9 +214,9 @@
             <ExternalLink class="size-3.5" aria-hidden="true" />
           </a>
         {/if}
-        <span class="provenance"
-          >Shared {team.publishedAt || 'date unknown'}</span
-        >
+        <span class="provenance">
+          Shared {team.publishedAt || 'date unknown'}
+        </span>
       </div>
     </div>
 
@@ -378,10 +378,11 @@
                 variant="quiet"
                 target="_blank"
                 rel="external noreferrer"
-                ><ExternalLink aria-hidden="true" />{row.watch
-                  ? 'Watch on YouTube'
-                  : 'View channel'}</Button
               >
+                <ExternalLink aria-hidden="true" />{row.watch
+                  ? 'Watch on YouTube'
+                  : 'View channel'}
+              </Button>
             </li>
           {:else}
             {@const report = row.report}
@@ -397,8 +398,9 @@
                 {#if team.reports.length > 1 && !result.none}<span
                     class="stamp"
                     data-grade={evidenceGrade(result.level)}
-                    >{result.label}</span
-                  >{/if}
+                  >
+                    {result.label}
+                  </span>{/if}
                 <div
                   class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"
                 >
@@ -418,8 +420,9 @@
                   variant="quiet"
                   target="_blank"
                   rel="external noreferrer"
-                  ><ExternalLink aria-hidden="true" />Original source</Button
-                >{/if}
+                >
+                  <ExternalLink aria-hidden="true" />Original source
+                </Button>{/if}
             </li>
           {/if}
         {/each}

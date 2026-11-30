@@ -87,8 +87,10 @@
       <Button
         variant="quiet"
         onpointerdown={(event) => event.preventDefault()}
-        onclick={() => onfind(null)}>Back</Button
+        onclick={() => onfind(null)}
       >
+        Back
+      </Button>
       <p class="term min-w-0 flex-1 truncate" aria-live="polite">
         {moves[slot] ? `Replacing ${moves[slot]}` : `Choosing move ${slot + 1}`}
       </p>
@@ -96,8 +98,10 @@
         <Button
           variant="quiet"
           onpointerdown={(event) => event.preventDefault()}
-          onclick={() => onclear(slot)}>Remove</Button
+          onclick={() => onclear(slot)}
         >
+          Remove
+        </Button>
       {/if}
     </div>
     <PokemonPicker
@@ -155,8 +159,10 @@
           <span
             class="line-clamp-2 min-w-0 text-body leading-tight font-semibold wrap-break-word {move
               ? ''
-              : 'text-base-content/60'}">{move || `Move ${index + 1}`}</span
+              : 'text-base-content/60'}"
           >
+            {move || `Move ${index + 1}`}
+          </span>
         </button>
       {/each}
     </div>
@@ -213,8 +219,9 @@
                 <TypeMark type={oldType} size="md" />
                 <span
                   class="line-clamp-2 min-w-0 text-sm leading-tight font-semibold wrap-break-word"
-                  >{old || `Move ${slot + 1}`}</span
                 >
+                  {old || `Move ${slot + 1}`}
+                </span>
               </span>
               <ArrowRight
                 class="size-4 shrink-0 self-center text-base-content/60"
@@ -228,13 +235,15 @@
                 <span class="grid min-w-0 gap-0.5">
                   <span
                     class="line-clamp-2 text-sm leading-tight font-semibold wrap-break-word"
-                    >{option.value}</span
                   >
+                    {option.value}
+                  </span>
                   {#if tags}
                     <span
                       class="truncate text-tiny leading-tight text-base-content/70"
-                      >{tags}</span
                     >
+                      {tags}
+                    </span>
                   {/if}
                 </span>
               </span>

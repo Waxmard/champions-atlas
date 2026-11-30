@@ -72,8 +72,10 @@
 {#snippet email()}<a
     class="link"
     rel="external"
-    href="mailto:maxward4@gmail.com">maxward4@gmail.com</a
-  >{/snippet}
+    href="mailto:maxward4@gmail.com"
+  >
+    maxward4@gmail.com
+  </a>{/snippet}
 
 {#if help.open}
   <Modal

@@ -7,13 +7,11 @@
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import SetEditorDetails from '#lib/components/SetEditorDetails.svelte';
   import SetEditorMoves from '#lib/components/SetEditorMoves.svelte';
-  import SetVpCost from '#lib/components/SetVpCost.svelte';
-  import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
+  import SetEditorFooter from '#lib/components/SetEditorFooter.svelte';
   import SetEditorHeader, {
     getInitialView,
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
   import { normalize, pokemonId, type Member, type Team } from '../catalog.js';
   import { knownName } from '#lib/canonical-names.js';
   import { parseSetBlock, updateSetText } from '#lib/paste.js';
@@ -763,38 +761,13 @@
       >
         {error}
       </p>{/if}
-    <div
-      class="phone-landscape:mb-1.5 phone-landscape:flex phone-landscape:items-center phone-landscape:gap-3"
-    >
-      <span class="hidden min-w-0 phone-landscape:flex">
-        <SpeciesLabel
-          pokemon={accepted.pokemon}
-          spriteSize={20}
-          textClass="provenance truncate"
-        />
-      </span>
-      <SetVpCost member={draftMember} class="mb-1 phone-landscape:mb-0" />
-      <p
-        role="status"
-        aria-live="polite"
-        class="provenance mb-3 phone-landscape:mb-0"
-      >
-        {pending ? 'Unsaved input.' : 'Saved on this device.'}
-      </p>
-    </div>
-    <div class="flex flex-wrap justify-end gap-2">
-      <Button
-        variant="quiet"
-        class="me-auto"
-        onpointerdown={keepFocus}
-        onclick={requestClose}>Cancel</Button
-      >
-      <Button
-        variant="primary"
-        onpointerdown={keepFocus}
-        onclick={stagedFrom ? applySwap : done}
-        >{stagedFrom ? 'Apply swap' : 'Done'}</Button
-      >
-    </div>
+    <SetEditorFooter
+      pokemon={accepted.pokemon}
+      member={draftMember}
+      {pending}
+      swap={stagedFrom !== null}
+      oncancel={requestClose}
+      ondone={stagedFrom ? applySwap : done}
+    />
   </footer>
 </div>
