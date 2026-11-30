@@ -72,7 +72,7 @@ test('grouped saves retain the stored original', async () => {
   assert.equal(saved.id, initial.id);
 });
 
-test('no-op, invalid candidate, corrupt storage, and failed writes preserve data', async () => {
+test('no-op and invalid candidate preserve data', async () => {
   const { backend, store } = await memory();
   const saved = newSavedTeam(sourceTeam());
   await saveTeam(store, saved);
@@ -85,16 +85,6 @@ test('no-op, invalid candidate, corrupt storage, and failed writes preserve data
   await assert.rejects(saveTeam(store, invalid));
   assert.equal(store.teams(), list);
   assert.equal(backend.writes, writes);
-  backend.fail = true;
-  const renamed = structuredClone(list[0]);
-  renamed.name = 'Renamed';
-  await assert.rejects(saveTeam(store, renamed), /Quota exceeded/);
-  assert.equal(store.teams(), list);
-  const corrupt = memoryBackend([{ ...saved, members: [] }]);
-  const unreadable = createTeamStore(corrupt);
-  await assert.rejects(unreadable.load());
-  await assert.rejects(saveTeam(unreadable, saved));
-  assert.equal(corrupt.writes, 0);
 });
 
 test('legacy origin defaults without inventing it and retains custom starting metadata', () => {

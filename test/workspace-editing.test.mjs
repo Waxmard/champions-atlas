@@ -672,7 +672,8 @@ test('current-set snapshots ignore order and merges reconcile whole entries and 
   const eevee = member('Eevee');
   const vaporeon = member('Vaporeon');
   const snorlax = member('Snorlax');
-  const base = [pikachu, eevee, vaporeon, snorlax].map(entry);
+  const jolteon = member('Jolteon');
+  const base = [pikachu, eevee, vaporeon, snorlax, jolteon].map(entry);
   const localPikachu = member('Pikachu', { item: 'Local item' });
   const localSnorlax = member('Snorlax', { item: 'Local item' });
   const localOnly = member('Sylveon');
@@ -686,6 +687,7 @@ test('current-set snapshots ignore order and merges reconcile whole entries and 
     remoteEevee,
     remoteVaporeon,
     snorlax,
+    jolteon,
     remoteOnly,
   ].map(entry);
   const merged = mergeCurrentSets(base, local, remote);
@@ -696,6 +698,7 @@ test('current-set snapshots ignore order and merges reconcile whole entries and 
   assert.deepEqual(byId.get('snorlax'), localSnorlax);
   assert.deepEqual(byId.get('sylveon'), localOnly);
   assert.deepEqual(byId.get('leafeon'), remoteOnly);
+  assert.equal(byId.has('jolteon'), false);
   assert.equal(
     currentSetsSnapshot(merged),
     currentSetsSnapshot([...merged].reverse())

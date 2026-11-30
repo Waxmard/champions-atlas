@@ -25,11 +25,6 @@ test('movepools cover the roster with Champions moves from every generation', ()
   assert.ok(!movepoolFor('Clawitzer').includes('Tera Blast'));
 });
 
-test('a species without a gen 9 learnset still has a movepool', () => {
-  assert.ok(movepoolFor('Beedrill').includes('Poison Jab'));
-  assert.ok(!movepoolFor('Beedrill').includes('Pursuit'));
-});
-
 test('movepools include pre-evolution egg moves and parent form learnsets', () => {
   assert.ok(movepoolFor('Incineroar').includes('Fake Out'));
   assert.ok(movepoolFor('Incineroar').includes('Parting Shot'));

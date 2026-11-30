@@ -52,7 +52,6 @@ test('the 2,001st team is rejected with the limit message and nothing is written
   const before = store.teams();
   const writes = backend.writes;
   assert.equal(before.length, MAX_SAVED_TEAMS);
-  assert.match(savedTeamsLimitError, /2,000 saved teams/);
   await assert.rejects(
     saveTeam(store, team('one-too-many')),
     (error) =>

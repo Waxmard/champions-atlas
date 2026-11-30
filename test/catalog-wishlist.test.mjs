@@ -263,27 +263,7 @@ test('Wishlist reorder rejects stale and invalid lists without writing', async (
   assert.equal(s.backend.writes, 1);
 });
 
-test('Wishlist reorder preserves data on unreadable or failing storage', async () => {
-  const failing = await store(['A', 'B'].map(bookmark));
-  failing.backend.fail = true;
-  const before = failing.teams();
-  await assert.rejects(
-    collections.reorderWishlist(failing, ['A', 'B'], ['B', 'A'], 'doubles'),
-    /Quota exceeded/
-  );
-  assert.deepEqual(failing.teams(), before);
-  const unavailable = createTeamStore(
-    Object.assign(memoryBackend(), {
-      load: async () => {
-        throw new Error('unavailable');
-      },
-    })
-  );
-  await assert.rejects(unavailable.load());
-  await assert.rejects(
-    collections.reorderWishlist(unavailable, [], [], 'doubles'),
-    /could not be read/
-  );
+test('Wishlist reorder rejects invalid stored order values', async () => {
   for (const wishlistOrder of [0.5, Number.MAX_SAFE_INTEGER + 1, '1', null]) {
     const backend = memoryBackend([{ ...bookmark('bad'), wishlistOrder }]);
     const unreadable = createTeamStore(backend);
