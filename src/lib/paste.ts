@@ -103,6 +103,9 @@ export const NATURES = [
   'Timid',
 ] as const;
 export type Nature = (typeof NATURES)[number];
+export const canonicalNature = (nature: string | null) =>
+  NATURES.find((name) => normalize(name) === normalize(nature ?? ''));
+
 type NatureEffect = { raised: ChampionsStat; lowered: ChampionsStat };
 
 const NATURE_EFFECTS: Record<Nature, NatureEffect | null> = {
@@ -268,4 +271,38 @@ export function parseCustomPaste(text: string): Member[] {
       throw new Error(`${member.pokemon} must have exactly four moves`);
   }
   return members;
+}
+
+const FAST_BASE_SPEED = 70;
+
+export function standardSpread(
+  nature: string,
+  base: { atk: number; spa: number; spe: number }
+): string {
+  const effect = natureEffect(nature);
+  const raised = effect?.raised;
+  const offense =
+    raised === 'Atk' || raised === 'SpA'
+      ? raised
+      : effect?.lowered === 'Atk'
+        ? 'SpA'
+        : effect?.lowered === 'SpA' || base.atk >= base.spa
+          ? 'Atk'
+          : 'SpA';
+  const spread = { HP: 32, Atk: 0, Def: 0, SpA: 0, SpD: 0, Spe: 0 };
+  if (raised === 'Def' || raised === 'SpD') {
+    spread[raised] = 32;
+    spread[raised === 'Def' ? 'SpD' : 'Def'] = 2;
+  } else if (
+    raised === 'Spe' ||
+    (effect?.lowered !== 'Spe' && base.spe >= FAST_BASE_SPEED)
+  ) {
+    spread.HP = 2;
+    spread[offense] = 32;
+    spread.Spe = 32;
+  } else {
+    spread[offense] = 32;
+    spread.Def = 2;
+  }
+  return formatChampionsSpread(spread);
 }

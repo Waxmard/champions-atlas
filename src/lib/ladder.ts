@@ -31,3 +31,30 @@ export function ladderScore(
   }
   return sum / teammates.length;
 }
+
+export interface LadderSpreads {
+  regulation: string;
+  spreads: Record<string, Record<string, Record<string, number>> | undefined>;
+}
+
+export const ladderSpreads = (format: BattleFormat): LadderSpreads =>
+  format === 'singles' ? singles : doubles;
+
+const STAT_IDS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
+
+export function ladderSpreadShares(
+  ladder: LadderSpreads | undefined,
+  form: string,
+  nature: string
+): Record<string, number> {
+  const species = battleSpecies(form);
+  const base = species?.baseSpecies && battleSpecies(species.baseSpecies);
+  const row =
+    ladder?.spreads[normalize(form)] ??
+    (species &&
+    base &&
+    STAT_IDS.every((stat) => species.baseStats[stat] === base.baseStats[stat])
+      ? ladder?.spreads[normalize(base.name)]
+      : undefined);
+  return row?.[nature] ?? {};
+}

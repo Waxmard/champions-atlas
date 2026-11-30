@@ -12,7 +12,7 @@ import bundledCatalog, {
   type CatalogData,
 } from './catalog-data.ts';
 import { admittedTeams, type Team } from './catalog.ts';
-import { ladderShares } from './ladder.ts';
+import { ladderShares, ladderSpreads } from './ladder.ts';
 import { withPreMegaAbility } from './movepools.ts';
 import {
   mergeRegulationOverrides,
@@ -117,6 +117,8 @@ export function reloadBattleFormat(): void {
 
 export const ladderFor = (regulation: string) =>
   ladderShares(regulation, catalogState.format);
+
+export const ladderSpreadsFor = () => ladderSpreads(catalogState.format);
 
 let activeBundleHash: string | undefined;
 let initPromise: Promise<void> | null = null;

@@ -383,11 +383,16 @@ Matching immutable original and in-game pairs come first. Exact duplicate pairs
 appear once with their source labels combined. A catalog pair whose best source
 team shares four or more teammates ranks first, more shared teammates first,
 then by that team's matching set details. Remaining pairs rank by the weighted
-vote of current-regulation sets holding the edited set's item, then by the
-overall vote, then by the best source team's shared teammates and matching
+vote of current-regulation sets holding the edited set's item (skipped for a
+Mega form, whose stone is fixed), then by the overall vote, then by the best source team's shared teammates and matching
 details, then by recency-adjusted results, regulation, and credentials. Total
-observations break ties before publication date or ID. Catalog counts use
-catalog observations only. Original and in-game suggestions retain their source
+observations break ties before publication date or ID. The overall vote adds each pair's share of that Pokémon's sets on the current
+regulation's Smogon ladder for the chosen format, counted as that fraction of
+one top-placed team. Ladder pairs no catalog team recorded join the same list,
+labelled **Smogon ladder** with their share; ladder data from another
+regulation is listed with no vote. When no pair exists, one **Standard spread**
+built from the Nature and base Speed is offered, so a set with a standard Nature
+always has a suggestion. Catalog counts use catalog observations only. Original and in-game suggestions retain their source
 labels and do not fill in unpublished original EVs.
 
 Original field suggestions use exact Pokémon identity or a successfully

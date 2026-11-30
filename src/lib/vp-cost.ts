@@ -5,11 +5,8 @@ import {
   natureEffect,
   parseChampionsSpread,
 } from './paste.ts';
-import {
-  catalogSpreadSuggestions,
-  catalogSuggestions,
-  type CatalogSuggestion,
-} from './workbench.ts';
+import { catalogSpreadSuggestions } from './spread-suggestions.ts';
+import { catalogSuggestions, type CatalogSuggestion } from './workbench.ts';
 
 export const VP_COSTS = {
   move: 250,

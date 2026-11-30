@@ -15,10 +15,10 @@ import {
 } from '../src/lib/catalog.ts';
 import {
   catalogSuggestions,
-  catalogSpreadSuggestions,
   parseSavedTeams,
   saveTeam,
 } from '../src/lib/workbench.ts';
+import { catalogSpreadSuggestions } from '../src/lib/spread-suggestions.ts';
 import { createTeamStore } from '../src/lib/team-store.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
 

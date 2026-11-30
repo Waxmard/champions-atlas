@@ -78,6 +78,7 @@ includes.
 from the latest Smogon M-C doubles ladder stats and
 `src/lib/data/ladder-partners-singles.json` from the `gen9championsbssregmc`
 singles file. Both rank Pokémon suggestions that no close catalog team supports.
+They also supply the ladder EV spreads the set editor suggests.
 
 A full refresh replaces historical records that sources change or remove.
 Offline imports require cached source files and do not disable asset downloads.

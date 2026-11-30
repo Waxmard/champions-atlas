@@ -4,12 +4,12 @@ import {
   catalogSuggestions,
   favoriteMembersFor,
   originalMemberFor,
-  originalSpreadSuggestion,
   newSavedTeam,
   newCustomTeam,
   parseSavedTeams,
   saveTeam,
 } from '../src/lib/workbench.ts';
+import { originalSpreadSuggestion } from '../src/lib/spread-suggestions.ts';
 import { createTeamStore } from '../src/lib/team-store.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
 

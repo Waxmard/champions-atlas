@@ -21,9 +21,11 @@
   import {
     catalogSpreadSuggestions,
     originalSpreadSuggestion,
-    type CatalogSuggestion,
+    standardSpreadSuggestion,
     type SpreadSuggestion,
-  } from '#lib/workbench.js';
+  } from '#lib/spread-suggestions.js';
+  import { ladderSpreadsFor } from '#lib/catalog-runtime.svelte.js';
+  import type { CatalogSuggestion } from '#lib/workbench.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
 
   let {
@@ -161,13 +163,19 @@
       teams,
       currentRegulation,
       visibleCatalogCount + rows.length + 1,
-      teammates
+      teammates,
+      ladderSpreadsFor()
     )) {
+      const source =
+        option.ladderShare === undefined
+          ? ''
+          : `Smogon ladder ${option.ladderShare < 0.01 ? '<1' : Math.round(option.ladderShare * 100)}%`;
       const key = spreadKey(option.nature, option.spread);
       const existing = rows.find(
         (row) => spreadKey(row.nature, row.spread) === key
       );
       if (existing) {
+        if (source) existing.source += ' · ' + source;
         continue;
       }
       if (catalogCount === visibleCatalogCount) {
@@ -177,10 +185,12 @@
       rows.push({
         spread: option.spread,
         nature: option.nature,
-        source: '',
+        source,
       });
       catalogCount++;
     }
+    const standard = rows.length ? undefined : standardSpreadSuggestion(member);
+    if (standard) rows.push(standard);
     return { rows, hasMore };
   });
   const spread = $derived(member.spread || '');
@@ -533,7 +543,7 @@
   label="EV spread suggestions"
   count={spreadSuggestions.rows.length}
   class="mt-4 phone-landscape:mt-0"
-  empty="No recorded spreads match this Nature. Try another Nature or adjust EVs manually."
+  empty="Choose a Nature to see EV spread suggestions, or adjust EVs manually."
   hasMore={spreadSuggestions.hasMore}
   onshowmore={() => (visibleCatalogCount += 5)}
 >
