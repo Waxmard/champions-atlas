@@ -27,6 +27,8 @@
     class="shrink-0 rounded-full"
     aria-label={`Remove ${label}`}
     {disabled}
-    onclick={onremove}><X class="size-4" aria-hidden="true" /></Button
+    onclick={onremove}
   >
+    <X class="size-4" aria-hidden="true" />
+  </Button>
 </span>

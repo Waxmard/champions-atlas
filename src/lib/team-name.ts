@@ -3,7 +3,7 @@ const suffixPattern =
   /^(?:(?<placement>Champion|Runner[ -]Up|Top \d+|\d+(?:st|nd|rd|th)(?: & \d+(?:st|nd|rd|th))*)(?: Place)? )?(?<division>\([^()]+\) )?Team(?: (?<variant>V\d+))?(?: (?<qualifier>\([^()]+\)))?$/i;
 const danglingWord = /(?:^|\s)(?:and|&|or|of|the|a|vs|versus)$/i;
 
-export interface TeamNameParts {
+interface TeamNameParts {
   title: string;
   middle: string;
   placement: string;

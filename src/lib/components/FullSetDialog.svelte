@@ -7,7 +7,7 @@
   let { member, onclose }: { member: Member; onclose: () => void } = $props();
 </script>
 
-<Modal title={`${member.pokemon} set`} {onclose}>
+<Modal title={`${member.pokemon} set`} closeLabel="Close" {onclose}>
   <SetDetails {member} />
   <SetVpCost {member} class="mt-3" />
 </Modal>

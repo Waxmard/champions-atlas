@@ -9,7 +9,7 @@ service cloud.firestore {
         return id is string && id.size() > 0 && id.size() <= 1500
           && id.matches('^[a-z0-9]+$');
       }
-      function currentSetManifest() {
+      function currentSetManifestV1() {
         let ids = request.resource.data.setIds;
         return request.resource.data.keys().hasAll(['schemaVersion', 'setIds', 'updatedAt'])
           && request.resource.data.keys().hasOnly(['schemaVersion', 'setIds', 'updatedAt'])
@@ -17,6 +17,18 @@ service cloud.firestore {
           && ids is list
           && ids.size() <= 1500
           && ids.toSet().size() == ids.size()
+          && request.resource.data.updatedAt is timestamp;
+      }
+      function currentSetManifestV2() {
+        let ids = request.resource.data.setIds;
+        return request.resource.data.keys().hasAll(['schemaVersion', 'setIds', 'setHashes', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['schemaVersion', 'setIds', 'setHashes', 'updatedAt'])
+          && request.resource.data.schemaVersion == 2
+          && ids is list
+          && ids.size() <= 1500
+          && ids.toSet().size() == ids.size()
+          && request.resource.data.setHashes is list
+          && request.resource.data.setHashes.size() == ids.size()
           && request.resource.data.updatedAt is timestamp;
       }
       function currentSetText(value) {
@@ -48,7 +60,7 @@ service cloud.firestore {
           && request.resource.data.id == setId
           && validCurrentSetMember(request.resource.data.member);
       }
-      function manifest() {
+      function manifestV2() {
         return request.resource.data.keys().hasAll(['schemaVersion', 'teamIds', 'updatedAt'])
           && request.resource.data.keys().hasOnly(['schemaVersion', 'teamIds', 'updatedAt'])
           && request.resource.data.schemaVersion == 2
@@ -56,9 +68,20 @@ service cloud.firestore {
           && request.resource.data.teamIds.size() <= 50
           && request.resource.data.updatedAt is timestamp;
       }
+      function manifestV3() {
+        return request.resource.data.keys().hasAll(['schemaVersion', 'teamIds', 'teamHashes', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['schemaVersion', 'teamIds', 'teamHashes', 'updatedAt'])
+          && request.resource.data.schemaVersion == 3
+          && request.resource.data.teamIds is list
+          && request.resource.data.teamIds.size() <= 2000
+          && request.resource.data.teamHashes is list
+          && request.resource.data.teamHashes.size() == request.resource.data.teamIds.size()
+          && request.resource.data.updatedAt is timestamp;
+      }
       allow read: if owner();
-      allow create: if owner() && manifest();
-      allow update: if owner() && (manifest()
+      allow create: if owner() && (manifestV3() || manifestV2());
+      allow update: if owner() && (manifestV3()
+        || (manifestV2() && resource.data.get('schemaVersion', 0) != 3)
         || (!('schemaVersion' in resource.data) && !('schemaVersion' in request.resource.data)));
       allow delete: if owner();
       match /teams/{teamId} {
@@ -67,7 +90,12 @@ service cloud.firestore {
       }
       match /pokemonSetState/manifest {
         allow read, delete: if owner();
-        allow create, update: if owner() && currentSetManifest();
+        allow create: if owner() && (currentSetManifestV2() || currentSetManifestV1());
+        allow update: if owner() && (currentSetManifestV2()
+          || (currentSetManifestV1() && resource.data.get('schemaVersion', 0) != 2));
+      }
+      match /pokemonSetState/counts {
+        allow read, delete: if owner();
       }
       match /pokemonSets/{setId} {
         allow read, delete: if owner();

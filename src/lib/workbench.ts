@@ -23,12 +23,8 @@ import {
   normalizeSpread,
   parseChampionsSpread,
   parseCustomPaste,
-  spreadDeltas,
-  spreadMoved,
   type ChampionsSpread,
-  type SpreadDelta,
 } from './paste.ts';
-import { speedFor } from './stats.ts';
 import {
   rankFavoriteTeams,
   sourceTeamFit,
@@ -43,8 +39,8 @@ import {
   spreadSourceSchema,
   textSchema,
 } from './spread-provenance.ts';
+import type { TeamStore } from './team-store.ts';
 
-export const storageKey = 'champions-atlas:teams:v1';
 export const savedFavoritesKey = 'champions-atlas:saved-favorites:v1';
 export const savedSortKey = 'champions-atlas:saved-sort:v1';
 export const wishlistSortKey = 'champions-atlas:wishlist-sort:v1';
@@ -207,35 +203,34 @@ const savedTeamSchema = storedTeamSchema.transform(
     };
   }
 );
-const savedTeamsSchema = z.array(savedTeamSchema).max(50);
+export const MAX_SAVED_TEAMS = 2000;
+export const savedTeamsReadError =
+  'Saved teams could not be read. Existing data has been left untouched.';
+const savedTeamsSchema = z.array(savedTeamSchema).max(MAX_SAVED_TEAMS);
 
 export const orderKeyOf = (team: Pick<SavedTeam, 'collection'>) =>
   team.collection === 'wishlist' ? 'wishlistOrder' : 'savedOrder';
 
-export function readSavedTeams(storage: Pick<Storage, 'getItem'>): SavedTeam[] {
-  const raw = storage.getItem(storageKey);
-  if (raw === null) return [];
-  const value: unknown = JSON.parse(raw);
-  const result = savedTeamsSchema.safeParse(value);
-  if (!result.success)
-    throw new Error(
-      'Saved teams could not be read. Existing data has been left untouched.'
-    );
-  const teams = result.data;
+export function assertUniqueTeamIds(teams: readonly Pick<SavedTeam, 'id'>[]) {
   if (new Set(teams.map((team) => team.id)).size !== teams.length)
     throw new Error(
       'Duplicate saved team IDs. Existing data has been left untouched.'
     );
-  return teams;
 }
 
-export function saveTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+export function parseSavedTeams(value: unknown): SavedTeam[] {
+  const result = savedTeamsSchema.safeParse(value);
+  if (!result.success) throw new Error(savedTeamsReadError);
+  assertUniqueTeamIds(result.data);
+  return result.data;
+}
+
+export function savedWith(
+  teams: readonly SavedTeam[],
   team: SavedTeam
 ): SavedTeam[] {
-  const [candidate] = readSavedTeams({ getItem: () => JSON.stringify([team]) });
-  const saved = readSavedTeams(storage);
-  const previous = saved.find((entry) => entry.id === candidate.id);
+  const [candidate] = parseSavedTeams([team]);
+  const previous = teams.find((entry) => entry.id === candidate.id);
   const key = orderKeyOf(candidate);
   const order =
     previous && orderKeyOf(previous) === key ? previous[key] : undefined;
@@ -245,22 +240,16 @@ export function saveTeam(
   const nextTeam = previous
     ? { ...candidate, original: previous.original, origin: previous.origin }
     : candidate;
-  const next = saved.filter((entry) => entry.id !== candidate.id);
-  next.push(nextTeam);
-  const raw = JSON.stringify(next);
-  const normalized = readSavedTeams({ getItem: () => raw });
-  storage.setItem(storageKey, raw);
-  return normalized;
+  return previous && orderKeyOf(previous) === key
+    ? teams.map((entry) => (entry.id === candidate.id ? nextTeam : entry))
+    : [...teams.filter((entry) => entry.id !== candidate.id), nextTeam];
 }
-export function deleteTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
-  id: string
-): SavedTeam[] {
-  const saved = readSavedTeams(storage);
-  const remaining = saved.filter((team) => team.id !== id);
-  if (remaining.length !== saved.length)
-    storage.setItem(storageKey, JSON.stringify(remaining));
-  return remaining;
+
+export function saveTeam(
+  store: TeamStore,
+  team: SavedTeam
+): Promise<readonly SavedTeam[]> {
+  return store.update((saved) => ({ teams: savedWith(saved, team) }));
 }
 
 export function rosterConflict(
@@ -581,23 +570,17 @@ interface CatalogSpreadOption {
   sources: Team[];
 }
 
-export interface CatalogSpreadSuggestion {
+interface CatalogSpreadSuggestion {
   spread: string;
   nature: string;
   currentCount: number;
   totalCount: number;
-  deltas: SpreadDelta[];
-  movedPoints: number;
-  speed: number | null;
 }
 
 export interface SpreadSuggestion {
   spread: string;
   nature: string;
   source: string;
-  deltas: SpreadDelta[];
-  movedPoints: number;
-  speed: number | null;
   original?: true;
   inGame?: true;
   favorite?: true;
@@ -615,15 +598,11 @@ export function originalSpreadSuggestion(
   const nature = canonicalNature(self.nature);
   const originalNature = canonicalNature(original.nature);
   if (!isCompleteSpread(spread) || !nature || originalNature !== nature) return;
-  const deltas = spreadDeltas(parseChampionsSpread(self.spread), spread);
   return {
     spread: formatChampionsSpread(spread),
     nature,
     source: 'Original team',
     original: true,
-    deltas,
-    movedPoints: spreadMoved(deltas) / 2,
-    speed: speedFor(form.pokemon, spread, nature),
   };
 }
 
@@ -711,7 +690,6 @@ export function catalogSpreadSuggestions(
     (option) => normalize(option.nature) === normalize(nature)
   );
   if (!eligible.length) return [];
-  const initial = parseChampionsSpread(self.spread);
   const fitCache = new Map<Team, SourceTeamFit>();
   const fitFor = (team: Team) => {
     const cached = fitCache.get(team);
@@ -762,16 +740,10 @@ export function catalogSpreadSuggestions(
       ) ||
       a.option.spread.localeCompare(b.option.spread)
   );
-  return ranked.slice(0, limit).map(({ option }) => {
-    const deltas = spreadDeltas(initial, option.values);
-    return {
-      spread: option.spread,
-      nature: option.nature,
-      currentCount: option.currentCount,
-      totalCount: option.totalCount,
-      deltas,
-      movedPoints: spreadMoved(deltas) / 2,
-      speed: speedFor(form.pokemon, option.values, option.nature),
-    };
-  });
+  return ranked.slice(0, limit).map(({ option }) => ({
+    spread: option.spread,
+    nature: option.nature,
+    currentCount: option.currentCount,
+    totalCount: option.totalCount,
+  }));
 }

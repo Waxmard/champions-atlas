@@ -5,6 +5,7 @@
   import { newCustomTeam, saveTeam } from '#lib/workbench.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { pushNow } from '#lib/sync.svelte.js';
+  import { teamStore } from '#lib/team-db.js';
   let name = $state('');
   let paste = $state('');
   let message = $state('');
@@ -18,7 +19,7 @@
         paste,
         catalogState.format
       );
-      saveTeam(localStorage, saved);
+      await saveTeam(teamStore, saved);
       void pushNow();
       await goto(resolve(`saved?team=${encodeURIComponent(saved.id)}`));
     } catch (error) {
@@ -47,8 +48,10 @@
           class="text-primary underline"
           href="https://play.pokemonshowdown.com/teambuilder"
           rel="external noreferrer"
-          target="_blank">Pokémon Showdown Teambuilder</a
-        >, then paste its exported text. No legality check.
+          target="_blank"
+        >
+          Pokémon Showdown Teambuilder
+        </a>, then paste its exported text.
       </p>
     </div>
   </header>

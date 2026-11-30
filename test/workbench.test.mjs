@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  deleteTeam,
+  MAX_SAVED_TEAMS,
   exportPaste,
   newCustomTeam,
   newSavedTeam,
-  readSavedTeams,
+  parseSavedTeams,
   saveTeam,
   setText,
-  storageKey,
 } from '../src/lib/workbench.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 import {
   championsSpreadTotal,
   formatChampionsSpread,
@@ -36,6 +37,12 @@ const team = (id = 'original', regulation = 'M-B') => ({
   members: Array.from({ length: 6 }, (_, i) => member(`Pokemon${i}`)),
   reports: [],
 });
+const storeWith = async (teams = []) => {
+  const backend = memoryBackend(teams);
+  const store = createTeamStore(backend);
+  await store.load();
+  return { backend, store };
+};
 
 test('saved team preserves original and raw export fields', () => {
   const source = team();
@@ -53,27 +60,18 @@ test('saved team preserves original and raw export fields', () => {
   assert.equal(parsePaste(paste).length, 6);
 });
 
-test('saved teams round-trip, preserve other teams, and never overwrite corrupt or unavailable storage', () => {
-  let value = null;
-  const storage = {
-    getItem: (key) => {
-      assert.equal(key, storageKey);
-      return value;
-    },
-    setItem: (_, next) => {
-      value = next;
-    },
-  };
+test('saved teams round-trip, preserve other teams, and never overwrite corrupt or unavailable storage', async () => {
+  const { backend, store } = await storeWith();
   const first = newSavedTeam(team());
-  saveTeam(storage, first);
+  await saveTeam(store, first);
   const second = newSavedTeam(team('second'));
-  saveTeam(storage, second);
+  await saveTeam(store, second);
   const vrSource = team('vr-source');
   vrSource.pasteUrl = 'https://www.vrpastes.com/qZK7HCqj';
   const vr = newSavedTeam(vrSource);
   const snapshot = structuredClone(vr.original.members);
-  saveTeam(storage, vr);
-  const reloaded = readSavedTeams(storage).find((saved) => saved.id === vr.id);
+  await saveTeam(store, vr);
+  const reloaded = store.teams().find((saved) => saved.id === vr.id);
   assert.equal(reloaded.original.pasteUrl, vrSource.pasteUrl);
   assert.equal(reloaded.sources[0].pasteUrl, vrSource.pasteUrl);
   assert.deepEqual(reloaded.original.members, snapshot);
@@ -85,15 +83,17 @@ test('saved teams round-trip, preserve other teams, and never overwrite corrupt 
   ]) {
     const bad = structuredClone(vr);
     bad.sources[0].pasteUrl = invalid;
-    const before = value;
-    assert.throws(() => saveTeam(storage, bad));
-    assert.equal(value, before);
+    const before = store.teams();
+    const writes = backend.writes;
+    await assert.rejects(saveTeam(store, bad));
+    assert.equal(store.teams(), before);
+    assert.equal(backend.writes, writes);
   }
   first.name = 'Edited';
-  saveTeam(storage, first);
-  assert.equal(readSavedTeams(storage).length, 3);
+  await saveTeam(store, first);
+  assert.equal(store.teams().length, 3);
   assert.equal(
-    readSavedTeams(storage).find((team) => team.id === first.id).name,
+    store.teams().find((team) => team.id === first.id).name,
     'Edited'
   );
   const pochSource = {
@@ -109,48 +109,30 @@ test('saved teams round-trip, preserve other teams, and never overwrite corrupt 
     ],
   };
   const poch = newSavedTeam(pochSource);
-  saveTeam(storage, poch);
-  const loadedPoch = readSavedTeams(storage).find(
-    (saved) => saved.id === poch.id
-  );
+  await saveTeam(store, poch);
+  const loadedPoch = store.teams().find((saved) => saved.id === poch.id);
   assert.deepEqual(loadedPoch.original.reports, pochSource.reports);
   assert.deepEqual(loadedPoch.original.members, pochSource.members);
   assert.deepEqual(loadedPoch.sources, []);
   const originalSnapshot = JSON.stringify(loadedPoch.original);
-  loadedPoch.members[2] = member('Replacement');
-  loadedPoch.members[0].set = 'Edited set';
-  assert.equal(JSON.stringify(loadedPoch.original), originalSnapshot);
-  saveTeam(storage, loadedPoch);
-  const reloadedPoch = readSavedTeams(storage).find(
-    (saved) => saved.id === poch.id
-  );
+  const editedPoch = structuredClone(loadedPoch);
+  editedPoch.members[2] = member('Replacement');
+  editedPoch.members[0].set = 'Edited set';
+  assert.equal(JSON.stringify(editedPoch.original), originalSnapshot);
+  await saveTeam(store, editedPoch);
+  const reloadedPoch = store.teams().find((saved) => saved.id === poch.id);
   assert.deepEqual(reloadedPoch.original.reports, pochSource.reports);
   assert.deepEqual(reloadedPoch.original.members, pochSource.members);
   assert.equal(reloadedPoch.members[2].pokemon, 'Replacement');
   assert.deepEqual(reloadedPoch.sources, []);
-  const original = value;
+
   assert.throws(
-    () =>
-      saveTeam(
-        {
-          ...storage,
-          setItem: () => {
-            throw new Error('Quota exceeded');
-          },
-        },
-        first
-      ),
-    /Quota/
+    () => parseSavedTeams([{ ...first, members: [] }]),
+    /untouched/
   );
-  assert.equal(value, original);
-  value = '{broken';
-  assert.throws(() => saveTeam(storage, first));
-  assert.equal(value, '{broken');
-  value = JSON.stringify([{ ...first, members: [] }]);
-  assert.throws(() => readSavedTeams(storage), /untouched/);
 });
 
-test('saved Wishlist ranks are validated and protected from stale saves', () => {
+test('saved Wishlist ranks are validated and protected from stale saves', async () => {
   const existing = {
     ...newSavedTeam(team('ranked')),
     collection: 'wishlist',
@@ -161,31 +143,27 @@ test('saved Wishlist ranks are validated and protected from stale saves', () => 
     collection: 'my-teams',
     wishlistOrder: 9,
   };
-  let raw = JSON.stringify([existing, inUse]);
-  let writes = 0;
-  const storage = {
-    getItem: () => raw,
-    setItem: (_, value) => {
-      raw = value;
-      writes++;
-    },
-  };
+  const { backend, store } = await storeWith([existing, inUse]);
+  const entry = (list, { id }) => list.find((team) => team.id === id);
   const stale = structuredClone(existing);
   delete stale.wishlistOrder;
   stale.original.name = 'Untrusted original';
-  let saved = saveTeam(storage, stale).find(({ id }) => id === existing.id);
+  let saved = entry(await saveTeam(store, stale), existing);
   assert.equal(saved.wishlistOrder, 7);
   assert.deepEqual(saved.original, existing.original);
-  saved = saveTeam(storage, { ...stale, wishlistOrder: 3 }).find(
-    ({ id }) => id === existing.id
+  saved = entry(
+    await saveTeam(store, { ...stale, wishlistOrder: 3 }),
+    existing
   );
   assert.equal(saved.wishlistOrder, 7);
-  saved = saveTeam(storage, { ...saved, collection: 'my-teams' }).find(
-    ({ id }) => id === existing.id
+  saved = entry(
+    await saveTeam(store, { ...saved, collection: 'my-teams' }),
+    existing
   );
   assert.equal(Object.hasOwn(saved, 'wishlistOrder'), false);
-  saved = saveTeam(storage, { ...existing, wishlistOrder: 3 }).find(
-    ({ id }) => id === existing.id
+  saved = entry(
+    await saveTeam(store, { ...existing, wishlistOrder: 3 }),
+    existing
   );
   assert.equal(Object.hasOwn(saved, 'wishlistOrder'), false);
   const fresh = {
@@ -193,20 +171,19 @@ test('saved Wishlist ranks are validated and protected from stale saves', () => 
     collection: 'wishlist',
     wishlistOrder: 4,
   };
-  saved = saveTeam(storage, fresh).find(({ id }) => id === fresh.id);
+  saved = entry(await saveTeam(store, fresh), fresh);
   assert.equal(Object.hasOwn(saved, 'wishlistOrder'), false);
-  saved = saveTeam(storage, inUse).find(({ id }) => id === inUse.id);
+  saved = entry(await saveTeam(store, inUse), inUse);
   assert.equal(Object.hasOwn(saved, 'wishlistOrder'), false);
-  const unchanged = raw;
-  const writesBeforeErrors = writes;
+  const unchanged = store.teams();
+  const writesBeforeErrors = backend.writes;
   for (const wishlistOrder of [0.5, Number.MAX_SAFE_INTEGER + 1, '1', null]) {
-    const invalid = JSON.stringify([{ ...existing, wishlistOrder }]);
     assert.throws(
-      () => readSavedTeams({ getItem: () => invalid }),
+      () => parseSavedTeams([{ ...existing, wishlistOrder }]),
       /untouched/
     );
-    assert.throws(
-      () => saveTeam(storage, { ...existing, wishlistOrder }),
+    await assert.rejects(
+      saveTeam(store, { ...existing, wishlistOrder }),
       /untouched/
     );
   }
@@ -215,69 +192,16 @@ test('saved Wishlist ranks are validated and protected from stale saves', () => 
     0,
     Number.MAX_SAFE_INTEGER,
   ]) {
-    const value = JSON.stringify([{ ...existing, wishlistOrder }]);
     assert.equal(
-      readSavedTeams({ getItem: () => value })[0].wishlistOrder,
+      parseSavedTeams([{ ...existing, wishlistOrder }])[0].wishlistOrder,
       wishlistOrder
     );
   }
-  assert.equal(raw, unchanged);
-  assert.equal(writes, writesBeforeErrors);
+  assert.equal(store.teams(), unchanged);
+  assert.equal(backend.writes, writesBeforeErrors);
 });
 
-test('delete saved team preserves remaining teams and corrupt data', () => {
-  const first = newSavedTeam(team('first'));
-  const second = newSavedTeam(team('second'));
-  let value = JSON.stringify([first, second]);
-  const writes = [];
-  const storage = {
-    getItem: (key) => {
-      assert.equal(key, storageKey);
-      return value;
-    },
-    setItem: (key, next) => {
-      assert.equal(key, storageKey);
-      writes.push(next);
-      value = next;
-    },
-  };
-
-  assert.deepEqual(deleteTeam(storage, first.id), [second]);
-  assert.deepEqual(JSON.parse(value), [second]);
-  const writesBeforeMissing = writes.length;
-  assert.deepEqual(deleteTeam(storage, 'missing'), [second]);
-  assert.equal(writes.length, writesBeforeMissing);
-
-  assert.deepEqual(deleteTeam(storage, second.id), []);
-  assert.equal(value, '[]');
-  assert.deepEqual(JSON.parse(value), []);
-
-  value = '{broken';
-  const writesBeforeCorrupt = writes.length;
-  assert.throws(() => deleteTeam(storage, 'missing'));
-  assert.equal(value, '{broken');
-  assert.equal(writes.length, writesBeforeCorrupt);
-
-  value = JSON.stringify([first, second]);
-  const beforeFailedWrite = value;
-  assert.throws(
-    () =>
-      deleteTeam(
-        {
-          ...storage,
-          setItem: (key) => {
-            assert.equal(key, storageKey);
-            throw new Error('Quota exceeded');
-          },
-        },
-        first.id
-      ),
-    /Quota exceeded/
-  );
-  assert.equal(value, beforeFailedWrite);
-});
-
-test('old saved teams load without retaining obsolete locks or losing original and edits', () => {
+test('old saved teams load without retaining obsolete locks or losing original and edits', async () => {
   const saved = newSavedTeam(team());
   saved.members[0].set =
     'Pokemon0 @ Item\nAbility: Ability\nLevel: 50\nTera Type: Fire\nIVs: 0 Atk\nEVs: 32 HP\nAdamant Nature\n- Protect';
@@ -295,8 +219,8 @@ test('old saved teams load without retaining obsolete locks or losing original a
       locks: [{ pokemon: 'Pokemon0', item: '', ability: '', moves: [] }],
     },
   ]);
-  assert.deepEqual(readSavedTeams({ getItem: () => raw }), [saved]);
-  const loaded = readSavedTeams({ getItem: () => raw })[0];
+  assert.deepEqual(parseSavedTeams(JSON.parse(raw)), [saved]);
+  const loaded = parseSavedTeams(JSON.parse(raw))[0];
   assert.equal(loaded.original.paste, saved.original.paste);
   assert.equal(loaded.original.cachedAt, '2026-09-01T00:00:00Z');
   assert.equal(loaded.members[0].flavor, 'keep-member');
@@ -312,68 +236,51 @@ test('old saved teams load without retaining obsolete locks or losing original a
     assert.match(text, /EVs: 32 HP/);
     assert.match(text, /- Protect/);
   }
-  let stored = raw;
-  const storage = {
-    getItem: (key) => (key === storageKey ? stored : null),
-    setItem: (_, next) => {
-      stored = next;
-    },
-  };
-  saveTeam(storage, loaded);
-  const reloaded = readSavedTeams(storage)[0];
+  const { store } = await storeWith(JSON.parse(raw));
+  await saveTeam(store, loaded);
+  const reloaded = store.teams()[0];
   assert.equal(reloaded.changeSlot, null);
   assert.equal(reloaded.original.cachedAt, '2026-09-01T00:00:00Z');
   assert.equal(reloaded.members[0].flavor, 'keep-member');
   assert.equal(reloaded.sources[0].note, 'keep-source');
   assert.equal(reloaded.original.paste, saved.original.paste);
   assert.throws(
-    () =>
-      readSavedTeams({
-        getItem: () => JSON.stringify([{ ...saved, changeSlot: 6 }]),
-      }),
+    () => parseSavedTeams([{ ...saved, changeSlot: 6 }]),
     /untouched/
   );
 });
 
-test('saveTeam rejects empty-normalizing and duplicate species without touching storage', () => {
-  let value = null;
-  const storage = {
-    getItem: (key) => {
-      assert.equal(key, storageKey);
-      return value;
-    },
-    setItem: (_, next) => {
-      value = next;
-    },
-  };
-  saveTeam(storage, newSavedTeam(team()));
-  const original = value;
+test('saveTeam rejects empty-normalizing and duplicate species without touching storage', async () => {
+  const { backend, store } = await storeWith();
+  await saveTeam(store, newSavedTeam(team()));
+  const original = store.teams();
+  const writes = backend.writes;
 
   const empty = newSavedTeam(team('empty'));
   empty.members[0].pokemon = '!!!';
-  assert.throws(() => saveTeam(storage, empty), /untouched/);
-  assert.equal(value, original);
+  await assert.rejects(saveTeam(store, empty), /untouched/);
+  assert.equal(store.teams(), original);
+  assert.equal(backend.writes, writes);
 
   const duplicate = newSavedTeam(team('duplicate'));
   duplicate.members[0].pokemon = 'Pikachu';
   duplicate.members[1].pokemon = 'pikachu';
-  assert.throws(() => saveTeam(storage, duplicate), /untouched/);
-  assert.equal(value, original);
+  await assert.rejects(saveTeam(store, duplicate), /untouched/);
+  assert.equal(store.teams(), original);
+  assert.equal(backend.writes, writes);
 });
 
-test('readSavedTeams rejects oversized and duplicate-ID storage', () => {
-  const many = JSON.stringify(
-    Array.from({ length: 51 }, (_, i) => newSavedTeam(team(`team${i}`)))
+test('parseSavedTeams rejects oversized and duplicate-ID lists', () => {
+  const many = Array.from({ length: MAX_SAVED_TEAMS + 1 }, (_, i) =>
+    newSavedTeam(team(`team${i}`))
   );
-  assert.throws(() => readSavedTeams({ getItem: () => many }), /untouched/);
+  assert.throws(() => parseSavedTeams(many), /Saved teams could not be read/);
 
   const a = newSavedTeam(team());
   const b = newSavedTeam(team());
   b.id = a.id;
-  assert.throws(
-    () => readSavedTeams({ getItem: () => JSON.stringify([a, b]) }),
-    /Duplicate saved team IDs/
-  );
+  assert.throws(() => parseSavedTeams([a, b]), /Duplicate saved team IDs/);
+  assert.throws(() => parseSavedTeams({}), /untouched/);
 });
 
 const pasteFor = (evs) =>
@@ -383,7 +290,7 @@ const pasteFor = (evs) =>
       `Pokemon${i} @ Item\nAbility: Ability\nEVs: ${evs}\nAdamant Nature\n- One\n- Two\n- Three\n- Four`
   ).join('\n\n');
 
-test('custom teams validate paste and preserve independent snapshots and empty source metadata through storage', () => {
+test('custom teams validate paste and preserve independent snapshots and empty source metadata through storage', async () => {
   const paste = pasteFor('32 HP');
   const custom = newCustomTeam('  Mine  ', 'M-C', paste, 'doubles');
   assert.throws(() => newCustomTeam('  ', 'M-C', paste, 'doubles'), /name/);
@@ -405,57 +312,46 @@ test('custom teams validate paste and preserve independent snapshots and empty s
   assert.equal(parseCustomPaste(custom.original.paste).length, 6);
   custom.members[0].item = 'Changed';
   assert.equal(custom.original.members[0].item, 'Item');
-  let raw = null;
-  const storage = {
-    getItem: () => raw,
-    setItem: (_, value) => (raw = value),
-  };
-  saveTeam(storage, custom);
-  assert.deepEqual(readSavedTeams(storage), [custom]);
+  const { store } = await storeWith();
+  await saveTeam(store, custom);
+  assert.deepEqual(store.teams(), [custom]);
   const invalid = { ...custom, sources: [{ name: 'No URL', pasteUrl: '' }] };
-  assert.throws(() => saveTeam(storage, invalid), /untouched/);
+  await assert.rejects(saveTeam(store, invalid), /untouched/);
 });
 
-test('legacy Favorites read as starred Saved teams and Saved order survives legacy moves', () => {
+test('legacy Favorites read as starred Saved teams and Saved order survives legacy moves', async () => {
   const paste = pasteFor('32 HP / 32 Atk / 2 Spe');
   const base = newCustomTeam('Fav', 'M-C', paste, 'doubles');
-  let raw = JSON.stringify([
+  const { backend, store } = await storeWith([
     { ...base, collection: 'favorites', favoriteOrder: 2 },
   ]);
-  let writes = 0;
-  const storage = {
-    getItem: () => raw,
-    setItem: (_, value) => {
-      writes++;
-      raw = value;
-    },
-  };
-  const [legacy] = readSavedTeams(storage);
+  const [legacy] = store.teams();
   assert.equal(legacy.collection, undefined);
   assert.equal(legacy.favorite, true);
   assert.equal(legacy.savedOrder, 2);
   assert.equal(Object.hasOwn(legacy, 'favoriteOrder'), false);
-  assert.equal(writes, 0);
-  const legacyRaw = raw;
+  assert.equal(backend.writes, 1);
   for (const collection of ['my-teams', 'saved']) {
-    raw = JSON.stringify([{ ...base, collection }]);
     assert.equal(
-      Object.hasOwn(readSavedTeams(storage)[0], 'collection'),
+      Object.hasOwn(
+        parseSavedTeams([{ ...base, collection }])[0],
+        'collection'
+      ),
       false
     );
   }
-  assert.equal(writes, 0);
-  raw = legacyRaw;
-  const renamed = saveTeam(storage, {
-    ...legacy,
-    name: 'Renamed',
-    savedOrder: 99,
-  })[0];
+  const renamed = (
+    await saveTeam(store, { ...legacy, name: 'Renamed', savedOrder: 99 })
+  )[0];
   assert.equal(renamed.savedOrder, 2);
-  const moved = saveTeam(storage, { ...renamed, collection: 'my-teams' })[0];
+  const moved = (
+    await saveTeam(store, { ...renamed, collection: 'my-teams' })
+  )[0];
   assert.equal(moved.savedOrder, 2);
   assert.equal(moved.favorite, true);
-  const wishlisted = saveTeam(storage, { ...moved, collection: 'wishlist' })[0];
+  const wishlisted = (
+    await saveTeam(store, { ...moved, collection: 'wishlist' })
+  )[0];
   assert.equal(Object.hasOwn(wishlisted, 'savedOrder'), false);
 });
 

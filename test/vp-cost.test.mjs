@@ -116,6 +116,29 @@ test('team VP cost looks up in-game sets by Browse identity', () => {
   assert.equal(formatVp(0), '0 VP');
 });
 
+test('team VP cost prices each member from its cheapest recorded copy', () => {
+  const copy = { ...weavile, ability: 'Pickpocket', nature: 'Adamant' };
+  const target = {
+    ...copy,
+    moves: ['Fake Out', 'Knock Off', 'Ice Shard', 'Triple Axel'],
+  };
+  const cost = teamVpCost(
+    [
+      { id: 'weavile', member: weavile },
+      { id: 'weavilecopy2', member: copy },
+    ],
+    [target],
+    emptyCatalog
+  );
+  assert.equal(cost.total, 250);
+  assert.equal(cost.unrecorded, 0);
+  assert.equal(
+    teamVpCost([{ id: 'weavile', member: weavile }], [target], emptyCatalog)
+      .total,
+    1250
+  );
+});
+
 test('VP sort orders teams cheapest first and keeps ties in order', () => {
   const sets = [{ id: pokemonId('Weavile'), member: weavile }];
   const a = { id: 'a', members: [{ ...weavile, pokemon: 'Pikachu' }] };

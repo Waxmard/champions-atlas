@@ -73,9 +73,9 @@
           {#if prefix}<span class="term me-1.5">{prefix}</span>{/if}{primary}
         </span>
         {#if secondary}
-          <span class="provenance mt-0.5 block {tertiary ? 'truncate' : ''}"
-            >{secondary}</span
-          >
+          <span class="provenance mt-0.5 block {tertiary ? 'truncate' : ''}">
+            {secondary}
+          </span>
         {/if}
         {#if tertiary}
           <span class="provenance block truncate">{tertiary}</span>

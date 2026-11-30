@@ -20,7 +20,7 @@
     currentRegulation: string;
     favoriteTeams?: SavedTeam[];
     disabled: boolean;
-    onapply: (slot: number, member: Member) => boolean;
+    onapply: (slot: number, member: Member) => Promise<boolean>;
   }
 
   let {
@@ -83,8 +83,9 @@
       opener?.focus({ preventScroll: true });
     });
   }
-  function applyPreview() {
-    if (preview) onapply(preview.slot, $state.snapshot(preview.member));
+  export const previewing = () => preview !== null;
+  export function applyPreview() {
+    if (preview) void onapply(preview.slot, $state.snapshot(preview.member));
   }
 </script>
 
@@ -106,9 +107,7 @@
   <SetPreview
     title={headline(preview)}
     member={preview.member}
-    {disabled}
     onback={closePreview}
-    onapply={applyPreview}
   />
 {/if}
 
@@ -143,14 +142,14 @@
       {disabled}
       label="Swap in a specific Pokémon"
       placeholder="Choose a Pokémon to swap in…"
-      disabledPlaceholder="Finish editing first"
+      disabledPlaceholder=""
     />
     {#if query}
       <div class="flex items-center justify-between gap-2">
         <span class="term min-w-0 truncate">{query}</span>
-        <Button variant="quiet" {disabled} onclick={() => (query = '')}
-          >Clear</Button
-        >
+        <Button variant="quiet" {disabled} onclick={() => (query = '')}>
+          Clear
+        </Button>
       </div>
       <SuggestionList
         id="swap-search-suggestions"

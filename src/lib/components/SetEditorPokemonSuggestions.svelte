@@ -39,10 +39,10 @@
     error?: string;
     errorField?: EditableSetField | null;
     onshowmore?: () => void;
-    onchoose: (member: Member) => boolean;
+    onchoose: (member: Member) => Promise<boolean>;
     onback: () => void;
     oninputchange: (value: string) => void;
-    oncommit: (blurOnSuccess?: boolean) => boolean;
+    oncommit: (blurOnSuccess?: boolean) => void;
   } = $props();
   const optionKey = (option: PokemonSuggestion) =>
     `${option.favorite ? 'fav:' + (option.favoriteTeamName ?? '') : 'cat'}:${option.pokemon}:${option.member.item ?? ''}:${option.member.ability ?? ''}:${option.member.nature ?? ''}:${option.member.spread ?? ''}:${option.member.moves.join(',')}`;
@@ -58,12 +58,12 @@
   let opener: HTMLElement | null = null;
   let listQuery = '';
 
-  function openPreview(event: MouseEvent, member: Member, note: string) {
+  async function openPreview(event: MouseEvent, member: Member, note: string) {
     opener = event.currentTarget as HTMLElement;
     listScroll = section?.parentElement?.scrollTop ?? 0;
     listQuery = query;
     const replaced = accepted;
-    if (!onchoose(member)) return;
+    if (!(await onchoose(member))) return;
     preview = {
       member,
       title: [`Replaces ${replaced}`, note].filter(Boolean).join(' · '),
@@ -127,15 +127,13 @@
       </Button>
     {/if}
   </label>
-  <p class="provenance">
-    Type any Pokémon legal in this regulation, or tap a suggestion to try its
-    set here. Nothing is saved until Apply swap.
-  </p>
   {#if favoriteSlotSets.length}
+    <p class="term">Favorite sets</p>
     <SuggestionList
       id="set-favorite-sets"
       label="Favorite sets for this Pokémon"
       count={favoriteSlotSets.length}
+      class="phone-landscape:grid phone-landscape:grid-cols-2 phone-landscape:gap-x-3 phone-landscape:divide-y-0"
     >
       {#each favoriteSlotSets as fav (fav.key)}
         <SuggestionRow
@@ -143,7 +141,6 @@
           glyph={{ kind: 'pokemon', value: fav.member.pokemon }}
           primary={fav.member.pokemon}
           secondary={[
-            'Favorite',
             fav.teamName,
             fav.member.item,
             fav.member.ability,
@@ -162,6 +159,7 @@
     id="set-pokemon-suggestions"
     label="Pokémon suggestions"
     count={options.length}
+    class="phone-landscape:grid phone-landscape:grid-cols-2 phone-landscape:gap-x-3 phone-landscape:divide-y-0"
     {hasMore}
     {onshowmore}
   >

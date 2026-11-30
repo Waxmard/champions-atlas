@@ -40,7 +40,7 @@ test('no-comments flags narration and suppressions but keeps the keep-list', asy
     '</style>',
   ];
   assert.deepEqual(
-    await flaggedLines(eslint, 'scripts/sync-stats.mjs', js),
+    await flaggedLines(eslint, 'scripts/catalog-cache.mjs', js),
     [2, 5, 6]
   );
   assert.deepEqual(

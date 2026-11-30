@@ -117,12 +117,13 @@
     Original evidence
   </h2>
   <div class="plate mt-4 space-y-3 px-4 py-3">
-    <p class="provenance">Source details belong to the original team.</p>
     <dl class="grid gap-3 sm:grid-cols-2">
-      <div class="min-w-0">
-        <dt class="term">Original name</dt>
-        <dd class="wrap-anywhere">{entry.original.name}</dd>
-      </div>
+      {#if entry.original.name !== entry.name}
+        <div class="min-w-0">
+          <dt class="term">Original name</dt>
+          <dd class="wrap-anywhere">{entry.original.name}</dd>
+        </div>
+      {/if}
       <div>
         <dt class="term">Original regulation</dt>
         <dd>{regulationLabel(entry.original.regulation)}</dd>
@@ -172,8 +173,9 @@
         <p class="font-bold">Original replica code</p>
         {#if entry.original.replicaCode}<code
             class="font-mono text-sm wrap-anywhere select-all"
-            >{entry.original.replicaCode}</code
-          >{/if}
+          >
+            {entry.original.replicaCode}
+          </code>{/if}
         {#if entry.original.replicaStatus}<p class="provenance">
             Source status: {entry.original.replicaStatus}
           </p>{/if}
@@ -197,8 +199,10 @@
                   class="inline-flex min-h-11 link items-center"
                   href={report.sourceUrl}
                   target="_blank"
-                  rel="external noreferrer">Original source {index + 1}</a
+                  rel="external noreferrer"
                 >
+                  Original source {index + 1}
+                </a>
               {:else}
                 <p class="provenance wrap-anywhere">{report.sourceUrl}</p>
               {/if}
@@ -221,8 +225,10 @@
     {#if match}
       <a
         class="inline-flex min-h-11 link items-center"
-        href={resolve(`teams/${match.id}`)}>View catalog details</a
+        href={resolve(`teams/${match.id}`)}
       >
+        View catalog details
+      </a>
     {/if}
   </div>
 </section>

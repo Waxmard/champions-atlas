@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Team } from './catalog.ts';
 import { rosterRegulations } from './rosters.ts';
 
-export const regulationOverridesKey = 'champions-atlas:regulations:v1';
+const regulationOverridesKey = 'champions-atlas:regulations:v1';
 
 const overridesSchema = z.array(
   z.object({

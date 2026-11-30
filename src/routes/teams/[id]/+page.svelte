@@ -71,14 +71,9 @@
   const strongest = $derived(bestEvidence(team, currentRegulation));
   const reason = $derived(strongest.none ? listingReason(team) : null);
   const channels = $derived(youtubeChannelNames(team.reports));
-  const summaryContext = $derived(
-    strongest.entrants === undefined
-      ? strongest.event
-      : `${strongest.event} (${strongest.entrants} players)`
-  );
   let ready = $state(false);
   let copyError = $state('');
-  let saved = $state.raw<SavedTeam[]>([]);
+  let saved = $state.raw<readonly SavedTeam[]>([]);
   let failedCopyText = $state('');
   let savedError = $state('');
   let actionError = $state('');
@@ -98,11 +93,11 @@
     saved = state.saved;
     savedError = state.error;
   }
-  function wishlist() {
+  async function wishlist() {
     if (pending) return;
     pending = true;
     actionError = '';
-    const result = toggleCatalogWishlist(team);
+    const result = await toggleCatalogWishlist(team);
     refreshSaved();
     actionError = result.error;
     if (result.status) notify(result.status);
@@ -196,19 +191,16 @@
               <option value={regulation}>{regulationLabel(regulation)}</option>
             {/each}
           </select>
-          {#if team.regulationSetByUser}<span class="provenance"
-              >Set by you</span
-            >{/if}
+          {#if team.regulationSetByUser}<span class="provenance">
+              Set by you
+            </span>{/if}
         {:else}
           <span class="detail-badge">{regulationLabel(team.regulation)}</span>
         {/if}
         <HelpButton topic="regulation" label="About regulations" />
-        <span class="detail-badge" data-grade={evidenceGrade(strongest.level)}
-          >{reason?.label ?? strongest.label}</span
-        >
-        {#if !reason && strongest.event}<span class="provenance"
-            >{summaryContext}</span
-          >{/if}
+        <span class="detail-badge" data-grade={evidenceGrade(strongest.level)}>
+          {reason?.label ?? strongest.label}
+        </span>
         {#if team.regulationInference}
           <a
             class="provenance inline-flex min-h-11 link items-center gap-1.5"
@@ -222,9 +214,9 @@
             <ExternalLink class="size-3.5" aria-hidden="true" />
           </a>
         {/if}
-        <span class="provenance"
-          >Shared {team.publishedAt || 'date unknown'}</span
-        >
+        <span class="provenance">
+          Shared {team.publishedAt || 'date unknown'}
+        </span>
       </div>
     </div>
 
@@ -244,7 +236,7 @@
       </Button>
       <Button
         variant="quiet"
-        class="catalog-wishlist-button min-h-11 w-full min-w-0 justify-center"
+        class="catalog-wishlist-button min-h-11 w-full min-w-0 justify-center transition-[scale] ease-(--motion-ease) hover:text-base-content/70"
         aria-label="Wishlist"
         aria-pressed={wishlisted}
         title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
@@ -379,17 +371,18 @@
               class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
               <p class="value">
-                {row.watch ? 'Video' : 'Channel'} · {row.channel}
+                {row.channel}
               </p>
               <Button
                 href={row.url}
                 variant="quiet"
                 target="_blank"
                 rel="external noreferrer"
-                ><ExternalLink aria-hidden="true" />{row.watch
-                  ? 'Watch on YouTube'
-                  : 'View channel'}</Button
               >
+                <ExternalLink aria-hidden="true" />{row.watch
+                  ? 'Watch on YouTube'
+                  : 'View channel'}
+              </Button>
             </li>
           {:else}
             {@const report = row.report}
@@ -405,8 +398,9 @@
                 {#if team.reports.length > 1 && !result.none}<span
                     class="stamp"
                     data-grade={evidenceGrade(result.level)}
-                    >{result.label}</span
-                  >{/if}
+                  >
+                    {result.label}
+                  </span>{/if}
                 <div
                   class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"
                 >
@@ -426,8 +420,9 @@
                   variant="quiet"
                   target="_blank"
                   rel="external noreferrer"
-                  ><ExternalLink aria-hidden="true" />Original source</Button
-                >{/if}
+                >
+                  <ExternalLink aria-hidden="true" />Original source
+                </Button>{/if}
             </li>
           {/if}
         {/each}
@@ -450,7 +445,11 @@
         Published paste text
       </Button>
       {#if pasteOpen}
-        <Modal title="Published paste text" onclose={() => (pasteOpen = false)}>
+        <Modal
+          title="Published paste text"
+          closeLabel="Close"
+          onclose={() => (pasteOpen = false)}
+        >
           <div class="space-y-3">
             {#if team.pasteNotes}<p class="term">
                 Paste notes (may differ from the listed regulation): {team.pasteNotes}

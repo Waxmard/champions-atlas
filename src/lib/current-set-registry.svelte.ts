@@ -1,10 +1,13 @@
 import { onMount } from 'svelte';
+import type { Member } from './catalog.ts';
 import {
   currentSetsChangedEvent,
   readCurrentSets,
+  recordSingleCopies,
   type CurrentSet,
 } from './current-sets.ts';
-import { sync } from './sync.svelte';
+import { notify } from './notifications.ts';
+import { pushNow, sync } from './sync.svelte';
 
 const ownerKey = 'champions-atlas:sync-owner:v2';
 const ownershipError = 'Sync account changed. Reopen the team to continue.';
@@ -16,6 +19,31 @@ export function currentSetOwnerMatches(): boolean {
   if (!user) return owner === null;
   const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
   return !!projectId && owner === `${projectId}:${user.uid}`;
+}
+
+export function announceCurrentSetsChanged(): void {
+  void pushNow();
+  window.dispatchEvent(new Event(currentSetsChangedEvent));
+}
+
+export function autoRecordTeam(members: Member[]): void {
+  try {
+    if (!currentSetOwnerMatches()) return;
+    const { changed, skipped } = recordSingleCopies(localStorage, members);
+    if (changed) {
+      announceCurrentSetsChanged();
+    }
+    if (skipped)
+      notify(
+        `${skipped} Pokémon ${skipped === 1 ? 'has' : 'have'} several in-game sets. Open the team and record to choose which to replace.`
+      );
+    else if (changed)
+      notify("Recorded this team's in-game sets on this device.");
+  } catch (error) {
+    notify(
+      `Could not record in-game sets. ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 }
 
 export function createCurrentSetRegistry() {

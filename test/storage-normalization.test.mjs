@@ -16,12 +16,12 @@ import {
   readSyncCacheSnapshot,
   readSyncLog,
   recordSyncFailure,
+  saveSyncRebase,
   syncLogKey,
   syncRecordKey,
   syncOutboxKey,
   writeSyncCache,
 } from '../src/lib/storage-migration.ts';
-import { storageKey } from '../src/lib/workbench.ts';
 import {
   currentSetsKey,
   inspectCurrentSets,
@@ -216,7 +216,7 @@ test('canonicalMember canonicalizes item, ability, and move spellings', () => {
   );
 });
 
-test('migrateStoredData rewrites legacy teams and current sets once', () => {
+test('migrateStoredData rewrites current sets once', () => {
   const legacy = member({
     pokemon: 'Pokemon0',
     nature: 'adamant',
@@ -225,73 +225,36 @@ test('migrateStoredData rewrites legacy teams and current sets once', () => {
     ability: 'limber',
     moves: ['protect', 'u-turn'],
   });
-  const members = Array.from({ length: 6 }, (_, index) =>
-    index === 0
-      ? legacy
-      : member({
-          pokemon: `Pokemon${index}`,
-          nature: 'Adamant',
-          spread: '32 HP',
-        })
-  );
-  const team = {
-    id: 'team',
-    name: 'Team',
-    original: {
-      id: 'team',
-      name: 'Team',
-      regulation: 'M-B',
-      pasteUrl: '',
-      members,
-      paste: null,
-    },
-    members,
-    changeSlot: null,
-    sources: [],
-  };
   const store = fakeStorage({
-    [storageKey]: JSON.stringify([team]),
     [currentSetsKey]: JSON.stringify([
       { id: 'pikachu', member: { ...legacy, pokemon: 'Pikachu' } },
     ]),
   });
 
   migrateStoredData(store.storage);
-  const rawTeam = store.entries.get(storageKey);
   const rawSets = store.entries.get(currentSetsKey);
-  for (const raw of [rawTeam, rawSets]) {
-    assert.ok(raw.includes('"item":"Leftovers"'));
-    assert.ok(raw.includes('"ability":"Limber"'));
-    assert.ok(raw.includes('"moves":["Protect","U-turn"]'));
-  }
-  const savedTeam = JSON.parse(rawTeam)[0];
-  assert.equal(savedTeam.members[0].spread, '2 HP / 32 Atk / 32 Spe');
-  assert.equal(savedTeam.members[0].nature, 'Adamant');
-  assert.equal(savedTeam.original.members[0].spread, '2 HP / 32 Atk / 32 Spe');
-  assert.equal(savedTeam.members[1].spread, '32 HP');
-  const savedSets = JSON.parse(store.entries.get(currentSetsKey));
+  assert.ok(rawSets.includes('"item":"Leftovers"'));
+  assert.ok(rawSets.includes('"ability":"Limber"'));
+  assert.ok(rawSets.includes('"moves":["Protect","U-turn"]'));
+  const savedSets = JSON.parse(rawSets);
   assert.equal(savedSets[0].member.spread, '2 HP / 32 Atk / 32 Spe');
   assert.equal(savedSets[0].member.nature, 'Adamant');
+  assert.equal(store.writes, 1);
 
-  const writes = store.writes;
   migrateStoredData(store.storage);
-  assert.equal(store.writes, writes);
+  assert.equal(store.writes, 1);
 });
 
 test('migrateStoredData leaves unreadable data untouched', () => {
   const store = fakeStorage({
-    [storageKey]: '{"not":"a team list"',
     [currentSetsKey]: '{"not":"a set list"',
   });
   migrateStoredData(store.storage);
   assert.equal(store.writes, 0);
-  assert.equal(store.entries.get(storageKey), '{"not":"a team list"');
   assert.equal(store.entries.get(currentSetsKey), '{"not":"a set list"');
 });
 function syncCacheRecord(fields) {
   return JSON.stringify({
-    base: null,
-    local: [],
     setsBase: null,
     setsLocal: [],
     ...fields,
@@ -316,7 +279,6 @@ test('Mega-Z duplicates keep the canonical slot and drop the legacy one', () => 
       [[pokemonId(base), pokemonId(base)]]
     );
     const store = fakeStorage({
-      [storageKey]: '[]',
       [currentSetsKey]: JSON.stringify(sets),
     });
     assert.deepEqual(readCurrentSets(store.storage), [
@@ -356,7 +318,6 @@ test('a lone legacy Mega-Z slot normalizes without touching its member', () => {
 test('invalid registries reject without startup writes', () => {
   const error =
     'In-game sets could not be read. Existing data has been left untouched.';
-  const savedTeams = '{ "saved": ["must", "stay", "byte-for-byte"] }';
   const pikachu = (changes) => ({ id: 'pikachu', member: member(changes) });
   const invalid = [
     [pikachu(), pikachu()],
@@ -371,14 +332,12 @@ test('invalid registries reject without startup writes', () => {
   for (const sets of invalid) {
     const rawSets = JSON.stringify(sets);
     const store = fakeStorage({
-      [storageKey]: savedTeams,
       [currentSetsKey]: rawSets,
     });
     assert.throws(() => readCurrentSets(store.storage), { message: error });
     migrateStoredData(store.storage);
     assert.equal(store.writes, 0);
     assert.equal(store.entries.get(currentSetsKey), rawSets);
-    assert.equal(store.entries.get(storageKey), savedTeams);
   }
 });
 
@@ -432,7 +391,6 @@ test('staging batches canonical writes and persists canonical cache ids', () => 
     };
   });
   const startup = fakeStorage({
-    [storageKey]: '[]',
     [currentSetsKey]: JSON.stringify([
       aliases[0],
       { id: 'pikachu', member: member() },
@@ -484,8 +442,6 @@ test('staging batches canonical writes and persists canonical cache ids', () => 
   assert.deepEqual(record.setsLocal, remote);
   assert.deepEqual(record.rawSetsLocal, rebased.local);
   const written = writeSyncCache(cache.storage, owner, {
-    base: null,
-    local: [],
     setsBase: null,
     setsLocal: remote,
   });
@@ -494,18 +450,8 @@ test('staging batches canonical writes and persists canonical cache ids', () => 
   assert.deepEqual([reloaded.setsBase, reloaded.setsLocal], [null, remote]);
   assert.deepEqual(reloaded.extraRootField, { preserve: true });
   assert.equal(
-    composeSyncCache(null, {
-      base: null,
-      local: [],
-      setsBase: null,
-      setsLocal: remote,
-    }),
-    JSON.stringify({
-      base: null,
-      local: [],
-      setsBase: null,
-      setsLocal: remote,
-    })
+    composeSyncCache(null, { setsBase: null, setsLocal: remote }),
+    JSON.stringify({ setsBase: null, setsLocal: remote })
   );
 
   const second = stageCurrentSets(
@@ -686,5 +632,72 @@ test('sent sync failures leave the upload queue and later ones stay', () => {
       sent
     ),
     false
+  );
+});
+
+test('sync records read with or without legacy team fields and keep them on rewrite', () => {
+  const owner = 'demo:legacy';
+  const sets = readCurrentSetsValue([{ id: 'pikachu', member: member() }]);
+  const legacyBase = [{ id: 'old', name: 'Old team' }];
+  const cache = fakeStorage({
+    [syncRecordKey(owner)]: JSON.stringify({
+      base: legacyBase,
+      local: [],
+      setsBase: null,
+      setsLocal: sets,
+    }),
+  });
+  const record = readSyncCache(cache.storage, owner);
+  assert.deepEqual(record.setsLocal, sets);
+  assert.equal(record.setsBase, null);
+  assert.equal('base' in record, false);
+  writeSyncCache(cache.storage, owner, { setsBase: sets, setsLocal: sets });
+  const root = readSyncCacheSnapshot(cache.storage, owner).root;
+  assert.deepEqual(root.base, legacyBase);
+  assert.deepEqual(root.local, []);
+  assert.deepEqual([root.setsBase, root.setsLocal], [sets, sets]);
+
+  const bare = fakeStorage({ [syncRecordKey(owner)]: '{}' });
+  assert.deepEqual(readSyncCache(bare.storage, owner).setsLocal, []);
+  for (const raw of ['[]', 'null', '"text"', '{']) {
+    const broken = fakeStorage({ [syncRecordKey(owner)]: raw });
+    assert.throws(() => readSyncCache(broken.storage, owner), {
+      message: /Sync cache could not be read/,
+    });
+  }
+  assert.equal(readSyncCache(fakeStorage().storage, owner), null);
+});
+
+test('saveSyncRebase writes only the sets and the cache record', () => {
+  const owner = 'demo:rebase';
+  const sets = readCurrentSetsValue([{ id: 'pikachu', member: member() }]);
+  const store = fakeStorage({
+    [currentSetsKey]: '[]',
+  });
+  const next = {
+    setsBase: sets,
+    setsLocal: sets,
+    setsRaw: JSON.stringify(sets),
+  };
+  const cacheRaw = saveSyncRebase(
+    store.storage,
+    owner,
+    { sets: '[]', cache: null },
+    next,
+    () => {}
+  );
+  assert.equal(store.entries.get(currentSetsKey), next.setsRaw);
+  assert.equal(store.entries.get(syncRecordKey(owner)), cacheRaw);
+  assert.equal(store.writes, 2);
+  assert.throws(
+    () =>
+      saveSyncRebase(
+        store.storage,
+        owner,
+        { sets: '[]', cache: cacheRaw },
+        next,
+        () => {}
+      ),
+    { message: /In-game sets changed while syncing/ }
   );
 });

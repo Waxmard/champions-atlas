@@ -32,12 +32,14 @@
   import { migrateStoredData } from '#lib/storage-migration.js';
   import {
     applyGameResults,
+    findTeamById,
     liveSavedTeam,
     savedFormat,
     savedOpenTeam,
     savedOpenTeamKey,
     shortcutTeam,
   } from '#lib/team-collections.js';
+  import { initTeamStore, teamStore } from '#lib/team-db.js';
   import { normalizeInitialUrl } from '#lib/initial-url.js';
   import { AtlasNative, isNativeApp } from '#lib/native.js';
   import { clearNotification } from '#lib/notifications.js';
@@ -60,9 +62,14 @@
   );
   const isBrowse = $derived(isHome || page.route.id === '/teams/[id]');
   const isLogin = $derived(page.url.pathname === resolve('login'));
+  let browseTeamId = $state<string | null>(null);
 
   const brandHref = $derived(
-    isBrowse ? resolve(`?${page.url.searchParams}`) : resolve('?browse=all')
+    isBrowse
+      ? resolve(`?${page.url.searchParams}`)
+      : browseTeamId && findTeamById(catalogState.catalog.teams, browseTeamId)
+        ? resolve(`teams/${encodeURIComponent(browseTeamId)}`)
+        : resolve('?browse=all')
   );
   const tabClass = (active: boolean) =>
     `flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-field text-tiny leading-none font-bold outline-none transition-[scale] duration-150 active:scale-95 [&>svg]:size-5 [&>svg]:shrink-0 ${active ? 'bg-info text-info-content' : 'text-muted hover:bg-base-200 hover:text-base-content focus-visible:bg-base-200'}`;
@@ -99,6 +106,7 @@
   let syncingResults = false;
   let notificationAccount: string | undefined;
   let settingsOpen = $state(false);
+  let teamsLoaded = $state(false);
 
   function validDestination(value: string | null): string | null {
     if (
@@ -161,7 +169,7 @@
 
   function openTeamId(): string | null {
     try {
-      return savedOpenTeam(localStorage, catalogState.format);
+      return savedOpenTeam(localStorage, teamStore, catalogState.format);
     } catch {
       return null;
     }
@@ -172,7 +180,7 @@
       const id = to.url.searchParams.get('team') || null;
       let format = catalogState.format;
       try {
-        const team = id ? liveSavedTeam(localStorage, id) : null;
+        const team = id ? liveSavedTeam(teamStore, id) : null;
         if (team) format = savedFormat(team);
       } catch {
         format = catalogState.format;
@@ -300,6 +308,8 @@
     navigationGeneration++;
     if (!to) return;
     trackSavedTeam(to);
+    if (to.route.id === '/' || to.route.id === '/teams/[id]')
+      browseTeamId = to.params?.id ?? null;
     settledUrl = urlString(to.url);
     if (!startupReady) return;
     if (pendingScroll && settledUrl !== pendingScroll.url) {
@@ -450,7 +460,7 @@
   async function publishShortcutTeam() {
     if (isNativeApp)
       await AtlasNative.setActiveTeam({
-        team: shortcutTeam(localStorage, catalogState.format),
+        team: shortcutTeam(teamStore, catalogState.format),
       });
   }
 
@@ -466,7 +476,7 @@
     try {
       const { results } = await AtlasNative.getPendingResults();
       if (results.length) {
-        if (applyGameResults(localStorage, results)) {
+        if (await applyGameResults(teamStore, results)) {
           sync.revision++;
           void pushNow();
         }
@@ -502,7 +512,10 @@
     } catch {}
     initialUrl = normalizeInitialUrl(location.href, resolve('/'));
     void initCatalogRuntime();
-    initSync();
+    void initTeamStore().finally(() => {
+      teamsLoaded = true;
+      initSync();
+    });
     const tapListener = isNativeApp
       ? AtlasNative.addListener('notificationTap', ({ path }) => {
           tappedPath = path;
@@ -549,7 +562,8 @@
   });
 
   $effect(() => {
-    if (initialUrl && (!sync.configured || sync.authResolved)) void resume();
+    if (initialUrl && teamsLoaded && (!sync.configured || sync.authResolved))
+      void resume();
   });
 
   $effect(() => {
@@ -603,6 +617,7 @@
 
   $effect(() => {
     void catalogState.format;
+    void teamsLoaded;
     untrack(() => {
       savedTeamId = openTeamId();
       if (startupSettled) void publishShortcutTeam().catch(() => {});
@@ -623,8 +638,9 @@
 <a
   href="#main"
   class="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:border focus:bg-base-100 focus:p-3"
-  >Skip to content</a
 >
+  Skip to content
+</a>
 {#if isLogin}
   {@render children()}
 {:else if !startupReady || (sync.configured && (!sync.authResolved || !sync.user))}
@@ -650,8 +666,9 @@
         <img src="/favicon.svg" alt="" width="36" height="39" />
         <span
           class="font-display text-lg leading-none font-bold tracking-tight whitespace-nowrap sm:text-xl"
-          >Champion's Atlas</span
         >
+          Champion's Atlas
+        </span>
       </a>
       <div class="flex min-w-0 items-center justify-end gap-1">
         <HelpButton label="Help" class="size-11 shrink-0" />
@@ -672,8 +689,9 @@
                     />{/if}
                   <Avatar.Fallback
                     class="flex size-full items-center justify-center bg-base-200 text-xs font-medium"
-                    >{userInitials}</Avatar.Fallback
                   >
+                    {userInitials}
+                  </Avatar.Fallback>
                 </Avatar.Root>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
@@ -704,17 +722,28 @@
                     <DropdownMenu.Item
                       onSelect={() => void pushNow()}
                       class="option-row min-h-9 px-2"
-                      >Retry sync</DropdownMenu.Item
                     >
+                      Retry sync
+                    </DropdownMenu.Item>
                   {/if}
                   <DropdownMenu.Item
-                    onSelect={() => (settingsOpen = true)}
-                    class="option-row min-h-9 px-2">Settings</DropdownMenu.Item
+                    onSelect={() => void goto(resolve('in-game-sets'))}
+                    class="option-row min-h-9 px-2"
                   >
+                    In-game sets
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={() => (settingsOpen = true)}
+                    class="option-row min-h-9 px-2"
+                  >
+                    Settings
+                  </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={signOut}
-                    class="option-row min-h-9 px-2">Sign out</DropdownMenu.Item
+                    class="option-row min-h-9 px-2"
                   >
+                    Sign out
+                  </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>

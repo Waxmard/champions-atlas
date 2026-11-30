@@ -38,7 +38,7 @@
   ] as const;
   let storageError = $state(false);
   let ready = $state(false);
-  let saved = $state.raw<SavedTeam[]>([]);
+  let saved = $state.raw<readonly SavedTeam[]>([]);
   let savedError = $state('');
   let actionError = $state('');
   let pager = $state<HTMLElement>();
@@ -192,11 +192,11 @@
     saved = state.saved;
     savedError = state.error;
   }
-  function wishlist(team: Team) {
+  async function wishlist(team: Team) {
     if (pending.has(team.id)) return;
     pending.add(team.id);
     actionError = '';
-    const result = toggleCatalogWishlist(team);
+    const result = await toggleCatalogWishlist(team);
     refreshSaved();
     actionError = result.error;
     if (result.status) notify(result.status);
@@ -305,8 +305,10 @@
             type="button"
             variant="quiet"
             disabled={!ready}
-            onclick={clearFilters}>Clear filters</Button
-          >{/if}
+            onclick={clearFilters}
+          >
+            Clear filters
+          </Button>{/if}
       </div>
     </div>
     {#if pageCount > 1}
@@ -321,8 +323,9 @@
           class="justify-self-start text-detail max-md:min-h-11"
           disabled={pageNumber === 1}
           onclick={() => changeOption('page', String(pageNumber - 1))}
-          >Previous</Button
         >
+          Previous
+        </Button>
         <span class="provenance">Page {pageNumber} of {pageCount}</span>
         <Button
           variant="quiet"
@@ -330,11 +333,12 @@
           class="justify-self-end text-detail max-md:min-h-11"
           disabled={pageNumber === pageCount}
           onclick={() => changeOption('page', String(pageNumber + 1))}
-          >Next</Button
         >
+          Next
+        </Button>
       </nav>
     {/if}
-    {#if visible.some((team) => catalogState.freshIds.has(team.id))}
+    {#if !newOnly && visible.some((team) => catalogState.freshIds.has(team.id))}
       <p class="provenance my-2 flex items-center gap-2">
         <span
           aria-hidden="true"
@@ -350,7 +354,8 @@
             <TeamCard
               {team}
               query={page.url.search}
-              isNew={catalogState.freshIds.has(team.id)}
+              isNew={!newOnly && catalogState.freshIds.has(team.id)}
+              showRegulation={!unknownOnly}
               currentSets={currentSets.sets}
             >
               {#snippet trailingActions()}
@@ -362,7 +367,7 @@
                   type="button"
                   variant="quiet"
                   size="icon-compact"
-                  class="catalog-wishlist-button size-11"
+                  class="catalog-wishlist-button size-11 transition-[scale] ease-(--motion-ease) hover:text-base-content/70"
                   aria-label="Wishlist"
                   aria-pressed={isWishlisted}
                   title={isWishlisted
@@ -411,8 +416,10 @@
           variant="quiet"
           class="mt-5"
           disabled={!ready}
-          onclick={clearFilters}>Clear filters</Button
+          onclick={clearFilters}
         >
+          Clear filters
+        </Button>
       </div>
     {/if}
     <p class="provenance mt-8 max-w-3xl">
@@ -421,10 +428,10 @@
           class="underline underline-offset-2"
           href={source.url}
           target="_blank"
-          rel="external noreferrer">{source.name}</a
-        >{index < catalog.sources.length - 1 ? ', ' : ''}{/each}. Published set
-      details available for {teams.filter((team) => team.paste).length}
-      teams.
+          rel="external noreferrer"
+        >
+          {source.name}
+        </a>{index < catalog.sources.length - 1 ? ', ' : ''}{/each}.
     </p>
   </section>
 </main>

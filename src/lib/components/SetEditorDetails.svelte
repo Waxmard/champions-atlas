@@ -52,7 +52,6 @@
   field: 'item' | 'ability',
   label: string,
   value: string,
-  placeholder: string,
   onvaluechange: (value: string) => void,
   options: CatalogSuggestion[],
   hasMore: boolean,
@@ -68,7 +67,6 @@
     <input
       id={`set-${field}-input`}
       class="grow bg-transparent text-sm focus:outline-none"
-      {placeholder}
       {value}
       onfocus={() => onresetquery(field)}
       onclick={() => onresetquery(field)}
@@ -141,7 +139,6 @@
         'item',
         'Item',
         item,
-        'Item',
         onitemchange,
         filteredItems,
         hasMoreItems,
@@ -154,7 +151,6 @@
         'ability',
         'Ability',
         ability,
-        'Ability',
         onabilitychange,
         filteredAbilities,
         hasMoreAbilities,

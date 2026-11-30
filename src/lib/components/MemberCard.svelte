@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { localImageSrc } from '#lib/assets.js';
   import type { Member } from '#lib/catalog.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
@@ -51,9 +50,6 @@
   const spread = $derived(
     member.spread?.trim() ? parseChampionsSpread(member.spread) : ZERO_SPREAD
   );
-  const itemSrc = $derived(
-    member.item?.trim() ? localImageSrc('items', member.item) : ''
-  );
   const band = $derived(typeBand(types));
   function clickablePlate(node: HTMLElement) {
     const handleClick = () => {
@@ -74,7 +70,7 @@
 {#snippet abilityContent()}
   {#if member.ability?.trim()}
     <span
-      class="line-clamp-2 min-w-0 text-sm wrap-break-word"
+      class="line-clamp-2 min-w-0 text-detail leading-tight font-semibold wrap-break-word"
       title={member.ability}
     >
       <span class="sr-only">Ability: </span>{member.ability}
@@ -85,18 +81,8 @@
 {/snippet}
 
 {#snippet itemContent()}
-  {#if itemSrc}
-    <ItemIcon item={member.item ?? ''} size={28} />
-  {:else}
-    <span
-      aria-hidden="true"
-      class="grid size-7 place-items-center rounded-field bg-base-200 text-sm font-bold text-muted"
-      >?</span
-    >
-  {/if}
-  <span class="sr-only"
-    >{member.item?.trim() ? `Item: ${member.item}` : 'Unknown item'}</span
-  >
+  <ItemIcon item={member.item ?? ''} size={24} />
+  {#if member.item?.trim()}<span class="sr-only">Item: {member.item}</span>{/if}
 {/snippet}
 
 {#snippet spreadContent()}
@@ -130,13 +116,16 @@
             {stat}{#if tone}<span class="sr-only">, {tone} by nature</span>{/if}
           </span>
           <span class="block text-detail tabular-nums">
-            <span class={spread[stat] ? '' : 'text-muted'}>{spread[stat]}</span
-            >{#if tone}<span
+            <span class={spread[stat] ? '' : 'text-muted'}>
+              {spread[stat]}
+            </span>{#if tone}<span
                 aria-hidden="true"
                 class="text-micro font-bold {tone === 'raised'
                   ? 'text-error-content'
-                  : 'text-info-content'}">{tone === 'raised' ? '↑' : '↓'}</span
-              >{/if}
+                  : 'text-info-content'}"
+              >
+                {tone === 'raised' ? '↑' : '↓'}
+              </span>{/if}
           </span>
           <span
             aria-hidden="true"
@@ -155,11 +144,9 @@
       {/each}
     </span>
   {/if}
-  <span class="sr-only"
-    >{member.nature?.trim()
-      ? `Nature: ${member.nature}`
-      : 'Unknown nature'}</span
-  >
+  <span class="sr-only">
+    {member.nature?.trim() ? `Nature: ${member.nature}` : 'Unknown nature'}
+  </span>
 {/snippet}
 
 {#snippet moveContent(move: string, type: PokemonType | null)}
@@ -215,6 +202,28 @@
           {member.pokemon}
         </p>
       {/if}
+      {#if member.item?.trim()}
+        {#if onedit}
+          <button
+            type="button"
+            data-set-field="item"
+            class="grid size-7 shrink-0 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
+            aria-label={`Edit ${member.pokemon} item`}
+            title={member.item}
+            {disabled}
+            onclick={() => onedit('item')}
+          >
+            {@render itemContent()}
+          </button>
+        {:else}
+          <span
+            class="grid size-7 shrink-0 place-items-center"
+            title={member.item}
+          >
+            {@render itemContent()}
+          </span>
+        {/if}
+      {/if}
       {#if actions}
         <div class="shrink-0">
           {@render actions()}
@@ -222,7 +231,7 @@
       {/if}
     </div>
     <div
-      class="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)_1.75rem] items-center gap-2"
+      class="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2"
     >
       {#if onedit}
         <button
@@ -244,28 +253,11 @@
         >
           {@render abilityContent()}
         </button>
-        <button
-          type="button"
-          data-set-field="item"
-          class="grid size-9 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
-          aria-label={`Edit ${member.pokemon} item`}
-          title={member.item?.trim() || 'Unknown item'}
-          {disabled}
-          onclick={() => onedit('item')}
-        >
-          {@render itemContent()}
-        </button>
       {:else}
         <span aria-hidden="true" class="grid size-14 place-items-center">
           <PokemonSprite pokemon={member.pokemon} size={56} />
         </span>
         {@render abilityContent()}
-        <span
-          class="grid size-7 place-items-center"
-          title={member.item?.trim() || 'Unknown item'}
-        >
-          {@render itemContent()}
-        </span>
       {/if}
     </div>
   </div>

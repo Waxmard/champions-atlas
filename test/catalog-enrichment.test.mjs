@@ -16,12 +16,9 @@ import {
   memberSetSignature,
 } from '../src/lib/spread-provenance.ts';
 import { parsePaste } from '../src/lib/paste.ts';
-import {
-  newSavedTeam,
-  readSavedTeams,
-  saveTeam,
-  storageKey,
-} from '../src/lib/workbench.ts';
+import { newSavedTeam, saveTeam } from '../src/lib/workbench.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 
 const videoId = 'NgnKt46TIjs';
 const originalPasteUrl = youtubePasteUrl('0123456789abcdef');
@@ -598,7 +595,7 @@ test('invalidates the active donor label after edits to any set-defining field',
   }
 });
 
-test('saved catalog inference and spread provenance round-trip and reject malformed metadata', () => {
+test('saved catalog inference and spread provenance round-trip and reject malformed metadata', async () => {
   const originalSpecs = defaultSpecs();
   originalSpecs[0].spread = null;
   const enriched = enrichLinkedSpreads(
@@ -614,19 +611,11 @@ test('saved catalog inference and spread provenance round-trip and reject malfor
     sourceUrl: `https://www.youtube.com/watch?v=${videoId}`,
   };
   const saved = newSavedTeam(enriched);
-  let value = null;
-  const storage = {
-    getItem: (key) => {
-      assert.equal(key, storageKey);
-      return value;
-    },
-    setItem: (key, next) => {
-      assert.equal(key, storageKey);
-      value = next;
-    },
-  };
-  saveTeam(storage, saved);
-  const loaded = readSavedTeams(storage)[0];
+  const backend = memoryBackend();
+  const store = createTeamStore(backend);
+  await store.load();
+  await saveTeam(store, saved);
+  const loaded = store.teams()[0];
   assert.deepEqual(
     loaded.original.regulationInference,
     enriched.regulationInference
@@ -640,21 +629,22 @@ test('saved catalog inference and spread provenance round-trip and reject malfor
   invalidSource.members[0].spreadSource.videoUrls = [
     'https://youtube.com/watch?v=NgnKt46TIjs',
   ];
-  const before = value;
-  assert.throws(() => saveTeam(storage, invalidSource));
-  assert.equal(value, before);
+  const before = store.teams();
+  const writes = backend.writes;
+  await assert.rejects(saveTeam(store, invalidSource));
+  assert.equal(store.teams(), before);
+  assert.equal(backend.writes, writes);
 
   const invalidInference = structuredClone(saved);
   invalidInference.original.regulationInference.publishedAt = 'yesterday';
-  assert.throws(() => saveTeam(storage, invalidInference));
+  await assert.rejects(saveTeam(store, invalidInference));
+  assert.equal(store.teams(), before);
 
   const legacy = newSavedTeam(
     teamFromSpecs('legacy-id', originalPasteUrl, defaultSpecs())
   );
-  saveTeam(storage, legacy);
-  const legacyLoaded = readSavedTeams(storage).find(
-    (entry) => entry.id === legacy.id
-  );
+  await saveTeam(store, legacy);
+  const legacyLoaded = store.teams().find((entry) => entry.id === legacy.id);
   assert.equal(legacyLoaded.original.regulationInference, undefined);
   assert.equal(legacyLoaded.members[0].spreadSource, undefined);
 });

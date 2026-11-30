@@ -16,16 +16,13 @@ const salamence = {
   moves: [],
 };
 
-test('movepools cover the roster from each newest learnset', () => {
+test('movepools cover the roster with Champions moves from every generation', () => {
   assert.ok(movepoolFor('Salamence').includes('Hyper Voice'));
   assert.ok(!movepoolFor('Salamence').includes('Pursuit'));
   assert.deepEqual(movepoolFor('Salamence-Mega'), movepoolFor('salamence'));
   assert.deepEqual(movepoolFor('Pokemon0'), []);
-});
-
-test('a species without a gen 9 learnset keeps its newest movepool', () => {
-  assert.ok(movepoolFor('Beedrill').includes('Poison Jab'));
-  assert.ok(movepoolFor('Beedrill').includes('Pursuit'));
+  assert.ok(movepoolFor('Clawitzer').includes('Terrain Pulse'));
+  assert.ok(!movepoolFor('Clawitzer').includes('Tera Blast'));
 });
 
 test('movepools include pre-evolution egg moves and parent form learnsets', () => {

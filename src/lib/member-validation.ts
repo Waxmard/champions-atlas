@@ -13,6 +13,7 @@ import {
   parseChampionsSpread,
   parsePaste,
 } from './paste.ts';
+import { resolvedForm } from './spread-provenance.ts';
 
 export function memberRosterError(
   next: Member,
@@ -156,16 +157,26 @@ export function memberValidationError(
 }
 
 export function parseTeamPaste(text: string, current: Member[]): Member[] {
-  const parsed = parsePaste(text);
-  if (
-    parsed.filter((member) => isMegaSpecies(member.pokemon)).length >
-    MAX_TEAM_MEGAS
-  )
-    throw new Error('A team can include at most two Mega Pokémon.');
-  return parsed.map((member, index) => {
-    const previous = current.find(
-      (candidate) => normalize(candidate.pokemon) === normalize(member.pokemon)
+  const megaCount = (members: Member[]) =>
+    members.filter((member) => isMegaSpecies(member.pokemon)).length;
+  const matches = parsePaste(text).map((parsed) => {
+    const exact = current.find(
+      (candidate) => normalize(candidate.pokemon) === normalize(parsed.pokemon)
     );
+    if (exact) return { member: parsed, previous: exact };
+    const form = resolvedForm(parsed);
+    const previous = form
+      ? current.find((candidate) => resolvedForm(candidate) === form)
+      : undefined;
+    return {
+      member: previous ? { ...parsed, pokemon: previous.pokemon } : parsed,
+      previous,
+    };
+  });
+  const members = matches.map(({ member }) => member);
+  if (megaCount(members) > Math.max(MAX_TEAM_MEGAS, megaCount(current)))
+    throw new Error('A team can include at most two Mega Pokémon.');
+  return matches.map(({ member, previous }, index) => {
     const accepted = previous ?? {
       ...member,
       pokemon: '',
@@ -178,7 +189,7 @@ export function parseTeamPaste(text: string, current: Member[]): Member[] {
     const error = memberValidationError(
       member,
       accepted,
-      parsed.filter((_, other) => other !== index),
+      members.filter((_, other) => other !== index),
       'text'
     );
     if (error)

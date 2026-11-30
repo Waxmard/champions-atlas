@@ -85,29 +85,6 @@
 
 @custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 32rem));
 
-:root {
-  --app-header-height: var(--app-header-measured, 0px);
-  --app-tabbar-height: calc(3.25rem + 1px + env(safe-area-inset-bottom));
-  --app-rail-width: 3.5rem;
-  @variant phone-landscape {
-    --app-header-height: 0px;
-    --app-tabbar-height: env(safe-area-inset-bottom);
-  }
-}
-
-body:has(nav[aria-label='Main']) {
-  display: flex;
-  flex-direction: column;
-  min-height: 100svh;
-  @variant phone-landscape {
-    padding-left: var(--app-rail-width);
-  }
-}
-
-body:has(nav[aria-label='Main']) #main {
-  flex: 1 0 auto;
-}
-
 @theme inline {
   --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Unbounded Variable', ui-sans-serif, system-ui, sans-serif;
@@ -160,73 +137,98 @@ body:has(nav[aria-label='Main']) #main {
   }
 }
 
-@media (max-width: 768px), (orientation: landscape) and (max-height: 32rem) {
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
+@layer utilities.app {
+  :root {
+    --app-header-height: var(--app-header-measured, 0px);
+    --app-tabbar-height: calc(3.25rem + 1px + env(safe-area-inset-bottom));
+    --app-rail-width: 3.5rem;
+    @variant phone-landscape {
+      --app-header-height: 0px;
+      --app-tabbar-height: env(safe-area-inset-bottom);
+    }
   }
-}
 
-/* daisyUI's own 20% control border sits under 3:1 against the surface it is
-   drawn on. Unlayered so it outranks the daisyui layer; 55% keeps the same
-   hue and clears the 3:1 UI boundary requirement in both themes. */
-.input,
-.select,
-.textarea {
-  --input-color: color-mix(
-    in oklab,
-    var(--color-base-content) 55%,
-    transparent
-  );
-}
+  body:has(nav[aria-label='Main']) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    @variant phone-landscape {
+      padding-left: var(--app-rail-width);
+    }
+  }
 
-a:focus,
-a:focus-visible,
-button:focus,
-button:focus-visible,
-input:focus,
-input:focus-visible,
-select:focus,
-select:focus-visible,
-textarea:focus,
-textarea:focus-visible,
-summary:focus,
-summary:focus-visible,
-[tabindex]:focus,
-[tabindex]:focus-visible,
-.input:focus-within,
-.select:focus-within,
-.textarea:focus-within {
-  outline: none;
-  box-shadow: none;
-}
+  body:has(nav[aria-label='Main']) #main {
+    flex: 1 0 auto;
+  }
 
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-.input:focus-within,
-.select:focus-visible,
-.textarea:focus-visible {
-  background-color: var(--color-base-200);
-}
+  @media (max-width: 768px), (orientation: landscape) and (max-height: 32rem) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
 
-/* Unlayered like the rule above: a layered rule would lose to it. */
-.field input:focus,
-.field input:focus-visible {
-  background-color: transparent;
-}
+  /* daisyUI's own 20% control border sits under 3:1 against the surface it is
+     drawn on. 55% keeps the same hue and clears the 3:1 UI boundary requirement
+     in both themes. */
+  .input,
+  .select,
+  .textarea {
+    --input-color: color-mix(
+      in oklab,
+      var(--color-base-content) 55%,
+      transparent
+    );
+  }
 
-.catalog-wishlist-button:not(:disabled) {
-  background-color: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  translate: none;
-  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
-  transition: scale var(--motion-fast) var(--motion-ease);
-}
+  a:focus,
+  a:focus-visible,
+  button:focus,
+  button:focus-visible,
+  input:focus,
+  input:focus-visible,
+  select:focus,
+  select:focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  summary:focus,
+  summary:focus-visible,
+  [tabindex]:focus,
+  [tabindex]:focus-visible,
+  .input:focus-within,
+  .select:focus-within,
+  .textarea:focus-within {
+    outline: none;
+    box-shadow: none;
+  }
 
-@layer components {
+  dialog:focus,
+  dialog:focus-visible {
+    outline: none;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  .input:focus-within,
+  .select:focus-visible,
+  .textarea:focus-visible {
+    background-color: var(--color-base-200);
+  }
+
+  .field input:focus,
+  .field input:focus-visible {
+    background-color: transparent;
+  }
+
+  .catalog-wishlist-button:not(:disabled) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    translate: none;
+  }
+
   .app-container {
     width: 100%;
     max-width: 80rem;
@@ -383,36 +385,31 @@ textarea:focus-visible,
     border-radius: var(--radius-field);
     background-color: var(--color-base-200);
   }
-  .field[data-tint] {
-    border-color: color-mix(
-      in oklab,
-      var(--field-tint) 38%,
-      var(--color-base-300)
-    );
-    background-color: var(--color-base-100);
-    background-image: linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--field-tint) 28%, transparent) 0%,
-      color-mix(in oklab, var(--field-tint) 16%, transparent) 100%
-    );
-  }
-  .field:not([data-tint]):is(:focus-within, [data-active]) {
+  .field:focus-within {
     background-color: color-mix(
       in oklab,
       var(--color-primary) 10%,
       var(--color-base-200)
     );
   }
-  .field[data-tint]:is(:focus-within, [data-active]) {
+  .type-tile {
+    border-radius: var(--radius-field);
+    background-color: var(--color-base-200);
     background-image: linear-gradient(
       135deg,
-      color-mix(in oklab, var(--field-tint) 40%, transparent) 0%,
-      color-mix(in oklab, var(--field-tint) 24%, transparent) 100%
+      color-mix(in oklab, var(--tile-tint, transparent) 18%, transparent) 0%,
+      color-mix(in oklab, var(--tile-tint, transparent) 8%, transparent) 100%
     );
   }
-  .field[data-active] {
-    border-color: var(--color-primary);
-    box-shadow: inset 0 0 0 1px var(--color-primary);
+  .type-tile[data-active] {
+    background-color: var(--color-base-300);
+    background-image: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--tile-tint, transparent) 48%, transparent) 0%,
+      color-mix(in oklab, var(--tile-tint, transparent) 32%, transparent) 100%
+    );
+    box-shadow: 0 1px 3px
+      color-mix(in oklab, var(--color-base-content) 22%, transparent);
   }
 
   .nav-pill {

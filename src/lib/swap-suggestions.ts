@@ -3,10 +3,12 @@ import { knownName } from './canonical-names.ts';
 import {
   MAX_TEAM_MEGAS,
   basePokemon,
+  browsePokemon,
   compareTeams,
   isMegaSpecies,
   megaStoneTargets,
   normalize,
+  pokemonId,
   voteWeights,
   type Member,
   type Team,
@@ -573,6 +575,28 @@ export function pokemonSuggestions(
         Number(Boolean(b.favorite)) - Number(Boolean(a.favorite))
     );
   return [...sourced, ...rosterRows];
+}
+
+export function commonSet(
+  pokemon: string,
+  teams: Team[],
+  currentRegulation: string,
+  ladder?: LadderShares
+): Member | null {
+  const id = pokemonId(pokemon);
+  return (
+    pokemonSuggestions(
+      [],
+      teams,
+      currentRegulation,
+      undefined,
+      browsePokemon(pokemon),
+      { limit: SLOT_SUGGESTION_LIMIT, ladder }
+    ).find(
+      ({ member }) =>
+        member.moves.length > 0 && pokemonId(member.pokemon) === id
+    )?.member ?? null
+  );
 }
 
 export function swapSuggestions(

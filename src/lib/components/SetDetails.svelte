@@ -114,19 +114,21 @@
                   ? 'text-info-content'
                   : 'text-muted'}"
             >
-              {stat}{#if tone}<span class="sr-only">, {tone} by nature</span
-                >{/if}
+              {stat}{#if tone}<span class="sr-only">
+                  , {tone} by nature
+                </span>{/if}
             </dt>
             <dd class="text-sm tabular-nums">
-              <span class={spread[stat] ? '' : 'text-muted'}
-                >{spread[stat]}</span
-              >{#if tone}<span
+              <span class={spread[stat] ? '' : 'text-muted'}>
+                {spread[stat]}
+              </span>{#if tone}<span
                   aria-hidden="true"
                   class="text-tiny font-bold {tone === 'raised'
                     ? 'text-error-content'
                     : 'text-info-content'}"
-                  >{tone === 'raised' ? '↑' : '↓'}</span
-                >{/if}
+                >
+                  {tone === 'raised' ? '↑' : '↓'}
+                </span>{/if}
             </dd>
             <div
               aria-hidden="true"

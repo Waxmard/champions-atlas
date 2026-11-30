@@ -63,10 +63,11 @@
     href={team.original.regulationInference.sourceUrl}
     target="_blank"
     rel="external noreferrer"
-    >Regulation inferred from {inferenceSource(
+  >
+    Regulation inferred from {inferenceSource(
       team.original.regulationInference.method
-    )} date</a
-  >{/if}
+    )} date
+  </a>{/if}
 {#if missingMetadata}<p class="provenance">
     Some original metadata was not retained when this team was saved.
   </p>{/if}
@@ -84,16 +85,20 @@
           <li class="space-y-1 py-3 wrap-anywhere">
             <p class="font-bold">{report.event || 'Event not listed'}</p>
             {#if !result.none}<p>
-                <span class="stamp" data-grade={evidenceGrade(result.level)}
-                  >{result.label}</span
-                > <span class="provenance">{result.platform}</span>
+                <span class="stamp" data-grade={evidenceGrade(result.level)}>
+                  {result.label}
+                </span> <span class="provenance">{result.platform}</span>
               </p>{/if}
             {#if report.sourceUrl}{#if safeUrl(report.sourceUrl)}<a
                   class="inline-flex min-h-11 link items-center"
                   href={report.sourceUrl}
                   target="_blank"
-                  rel="external noreferrer">Original source {index + 1}</a
-                >{:else}<p class="provenance">{report.sourceUrl}</p>{/if}{/if}
+                  rel="external noreferrer"
+                >
+                  Original source {index + 1}
+                </a>{:else}<p class="provenance">
+                  {report.sourceUrl}
+                </p>{/if}{/if}
           </li>
         {/each}
       </ul>
@@ -107,8 +112,10 @@
       class="inline-flex min-h-11 link items-center wrap-anywhere"
       href={team.original.pasteUrl}
       rel="external noreferrer"
-      target="_blank">Open original paste</a
-    >{:else}<p class="provenance wrap-anywhere">
+      target="_blank"
+    >
+      Open original paste
+    </a>{:else}<p class="provenance wrap-anywhere">
       Original paste: {team.original.pasteUrl}
     </p>{/if}
 {/if}
@@ -117,12 +124,13 @@
     <h3 class="font-bold">Original replica code</h3>
     {#if team.original.replicaCode}<code
         class="font-mono text-sm wrap-anywhere select-all"
-        >{team.original.replicaCode}</code
-      >{/if}
-    {#if team.original.replicaCode && team.original.replicaStatus === '✔'}
-      <Button variant="quiet" size="compact" onclick={copyReplica}
-        ><Copy aria-hidden="true" />Copy replica code</Button
       >
+        {team.original.replicaCode}
+      </code>{/if}
+    {#if team.original.replicaCode && team.original.replicaStatus === '✔'}
+      <Button variant="quiet" size="compact" onclick={copyReplica}>
+        <Copy aria-hidden="true" />Copy replica code
+      </Button>
       {#if replicaCopyFailed}<p role="alert" class="provenance">
           Copy unavailable. Select the code above and copy it.
         </p>{/if}

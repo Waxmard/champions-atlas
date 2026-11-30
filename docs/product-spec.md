@@ -115,6 +115,10 @@ Older saved teams show only metadata they retained. Custom originals are
 starting teams without public source claims; never backfill legacy originals from
 a refreshed catalog.
 
+Saved and Wishlist together hold at most 2,000 teams across both formats.
+Adding past the limit is refused with a message that names it and asks you to
+remove a team first.
+
 Saved originals link to current catalog details when the original ID matches,
 or otherwise when their canonical Poképaste or VRPastes URL exactly and uniquely
 matches a catalog URL. Current details do not change the original evidence,
@@ -130,49 +134,57 @@ won, rounded to a whole number, and is omitted before the first game. The
 record never goes below zero, resets only after confirmation, and is
 unavailable while edits are pending or the team changed elsewhere. It is saved
 with the team, so it stays when the team moves between Saved and Wishlist and
-syncs like other team content. After a game is logged, the app reminds you when
-in-game sets differ from the team and offers to record them. On iPhone, the
-**Log Game Result** shortcut action names the current team, or the first team
-in Saved order when none is current, asks for **Win** or **Loss**, and logs it
-without opening the app. Results logged this way join the record the next time
-the app is opened.
+syncs like other team content. On iPhone, the **Log Game Result** shortcut
+action names the current team, or the first team in Saved order when none is
+current, asks for **Win** or **Loss**, and logs it without opening the app.
+Results logged this way join the record the next time the app is opened.
 
 Completed valid text saves on blur or Enter. Selections, clears, and suggestions
-save immediately and close the keyboard; invalid interim EV allocations remain
-uncommitted, and other editor text fields keep focus until a valid option is
-chosen or cleared. Item suggestions include all valid Pokémon Champions items for the
-Pokémon, ability suggestions include all legal species abilities, and nature
-suggestions include all 25 standard natures. There is no separate Apply step.
+save immediately and close the keyboard, and other editor text fields keep focus
+until a valid option is chosen or cleared. In **Adjust EVs manually**, changes
+apply on **Done**, which stays open and says why when a changed spread does not
+total 66; **Cancel** leaves the spread as it was. Item suggestions include all
+valid Pokémon Champions items for the Pokémon, ability suggestions include all
+legal species abilities, and nature suggestions include all 25 standard
+natures. There is no separate Apply step.
 
-Tapping a move slot selects it; its pencil button opens it for typing. Enter
-takes the exact match, or else the top suggestion, and shows an error when
-nothing matches. Blur, Done, view switches, and swaps keep an exact match and
-otherwise drop the typed text, leaving the slot's previous move.
+The Moves section opens on the four moves as large 2×2 tiles coloured like the
+move tiles on set cards, followed by four suggested swaps and **Show 5 more**.
+Each swap row shows the current move's tile, an arrow, and the new move's tile,
+and applies in one tap. A swap fills
+the first empty slot; otherwise it replaces the current move that catalog sets
+of this Pokémon running the new move most often leave out. Tapping a tile opens
+the finder for that slot: **Back**, a line saying what is being replaced,
+**Remove**, the **Find a move…** box, a row of type icons (only types the
+Pokémon can use) that narrows the box and the list to one type, and the full
+move list. A pick, **Remove** or **Back** returns to the tiles.
 
 **Done** commits valid pending input. **Cancel** discards pending input and
 restores the set to how it was when the editor opened, undoing changes saved
 while it was open, without asking. If the set cannot be restored, the editor
 stays open and says so, and **Done** then closes it with the saved changes kept.
 **Advanced set text** explicitly replaces a set. Structured edits preserve
-nicknames and untouched supported lines; apart from Enter in a move slot, they
-never guess unknown values.
+nicknames and untouched supported lines; they never guess unknown values.
 
 **Save team text** replaces the current sets with the edited Showdown text;
 **Reset text** discards its unsaved changes. While team text is unsaved, team
 selection and competing edits are unavailable. Reordered sets keep their
-Pokémon's metadata and unchanged legacy details. Deleting the team still confirms
-before discarding unsaved input. Closing the team text pop-up with unsaved
-changes asks before discarding them. Saving closes the pop-up.
+Pokémon's metadata and unchanged legacy details. A set whose text names the base
+form of a saved Mega or alternate form ("Gengar @ Gengarite" for Gengar-Mega)
+keeps that Pokémon's name and metadata. A team that already holds more than two
+Mega Pokémon can save its text without adding another. Deleting the team still
+confirms before discarding unsaved input. Closing the team text pop-up with
+unsaved changes asks before discarding them. Saving closes the pop-up.
 
 **Fill** adds or removes points from the selected stat to reach 66 total,
 within that stat's 0–32 bounds. It never changes another stat. If the selected
 stat cannot absorb the full difference, the differing total stays uncommitted
 and the editor reports it when you finish.
 
-Record and reuse one explicit **my in-game set** per Browse identity,
-representing the set currently in your Pokémon Champions box. Recording changes
-only Champion's Atlas, never Pokémon Champions, and does not save the team
-itself. A base Pokémon and its Mega share a slot; ordinary Floette and
+Record and reuse explicit **my in-game sets**, up to six copies per Browse
+identity, representing the sets currently in your Pokémon Champions box.
+Recording changes only Champion's Atlas, never Pokémon Champions, and does not
+save the team itself. A base Pokémon and its Mega share a slot; ordinary Floette and
 Floette-Eternal remain separate. Legacy Garchomp-Mega-Z slots normalize to the
 Garchomp identity when read. When a canonical slot and its legacy Mega-Z
 duplicate both exist, the canonical slot is kept and the duplicate is dropped
@@ -182,22 +194,49 @@ takes the canonical id. Malformed data remains unreadable and untouched.
 Record individual committed sets from each set's actions or **Record all
 in-game sets** below the team, never from the editor. These secondary
 actions use the Save icon and appear only when a snapshot would change.
-Recording is unavailable while editing and never flushes pending editor input or
-a pending team name. Individual replacements use native
-confirmation. Bulk recording offers one checklist of different existing
-snapshots, initially unchecked. Select one, several, all, or none to replace.
-Unchecked Pokémon keep their latest recorded sets; selecting none still records
-new snapshots. New and identical snapshots do not prompt, and identical
-snapshots do not show a Record action. Canceling preserves every slot, including
-new ones. Validate the entire batch before the choice and write it atomically,
-retaining unrelated snapshots. Reject stale teams, account changes, duplicate
-incoming Browse identities, and conflicting eligible-slot changes during the
-choice without overwriting data.
+Marking a team current records its sets the same way. Logging a win or loss
+does not record sets. Recording is unavailable while editing and never flushes
+pending editor input or a pending team name. A Pokémon with no recorded set
+gains one, and a Pokémon with one recorded set has it replaced. When a Pokémon
+has several recorded sets, one pop-up shows the team's set beside every
+recorded copy and the user chooses which copy to replace or **Keep recorded
+sets**; marking a team current on its team page shows the same pop-up, and
+marking it current from the Saved list skips those Pokémon and says how many
+need a choice. The app never picks among several copies. Identical snapshots do
+not prompt, and a team set that matches any recorded copy does not show a Record
+action. Canceling preserves every slot. Validate the entire batch before the
+choice and write it atomically, retaining unrelated snapshots. Reject stale
+teams, account changes, duplicate incoming Browse identities, and conflicting
+eligible-slot changes during the choice without overwriting data.
 
 Snapshots remain independent of teams. Team edits do not update them, and
-deleting a team does not delete them. The app does not auto-seed current sets
-from teams or create snapshot history during normal recording, and it keeps no
-in-game set backups.
+deleting a team does not delete them. Recording never seeds sets from teams and
+creates no snapshot history, and the app keeps no in-game set backups.
+
+The **In-game sets** page, reached from the account menu or the recording
+pop-up, lists every recorded set grouped by Pokémon. Each copy has a
+**Remove** button with native confirmation. Tapping a field on a recorded set
+opens the set editor on it, without the Pokémon section because a recorded set
+cannot change species. A set without an item shows no item control on its
+card; add an item from the editor's Details tab, reached through Ability. When a
+Pokémon has several recorded sets, the editor shows **Set N of M** with previous
+and next buttons that save the open set and move to its neighbour on the same
+section.
+
+One search box finds or adds a Pokémon. Picking a recorded Pokémon filters the
+page to it with a removable chip. Unrecorded Pokémon from the current
+regulation and the catalog are listed with **Add**; picking one creates its
+first set and opens the editor on it, and it stays visible while the page is
+filtered. The **+** button on a recorded Pokémon creates another copy, up to
+six. Recruit Ranch picks a random nature, ability and moves and spreads the
+stats randomly, so a new set cannot match it; the app seeds it with the most
+common catalog set for that Pokémon in the current battle format (then any
+format, then the Pokémon's first recorded set for a copy, or a blank set for a
+new Pokémon), always without an item. Until the new set is edited, the editor
+offers **Discard new
+set**, which removes it. **Done** keeps the set with any edits, and **Cancel**
+keeps the seeded set. Once edited or closed, the set is removed with
+**Remove**.
 
 The Saved list offers **Record N in-game sets** when a Saved team has a Pokémon
 with no in-game set. It records only those Pokémon and never replaces a recorded
@@ -205,13 +244,15 @@ set. When Saved teams list the same unrecorded Pokémon with different sets, the
 first team in Saved order wins.
 
 Team cards show the expected VP spend to reach the team from the recorded
-in-game sets, labelled **Estimated spend**. A Pokémon with a recorded set whose
+in-game sets, labelled **Estimated spend**, pricing each Pokémon from its
+cheapest recorded copy. A Pokémon with a recorded set whose
 team leaves out its ability, nature, a move, or EVs is priced from the most
 common catalog set for the missing details, and the team's set list says how
 many Pokémon were priced that way. The **VP spend** sort uses listed details
 only, so its order can differ slightly from the totals on cards. The set
 editor footer, full-set dialog, and member menu show the VP needed to change
-that Pokémon's in-game set to the shown set.
+that Pokémon's closest in-game copy to the shown set, and the editor's in-game
+choices come from that closest copy.
 
 When a snapshot exists, its item, ability, nature, and move values appear as
 subtly source-labelled choices in the corresponding editor suggestion surfaces.
@@ -252,11 +293,12 @@ page after sign-in. With no remembered page, it opens Browse. Explicit links
 take precedence, and a missing remembered detail falls back to browsing.
 Editors and dialogs reopen closed. From outside Saved, the Saved tab reopens the
 team that was open when you left Saved, if it is still in Saved; from inside
-Saved, or after returning to the Saved list, it opens the list.
+Saved, or after returning to the Saved list, it opens the list. The Browse tab
+does the same for a team opened in Browse, until the app restarts.
 
 A rightward swipe from the left screen edge follows the screen's Back link, a
-downward swipe inside a dialog closes it as Escape does (the set editor cancels
-its edits), and dragging a Wishlist or Saved row left past half its width asks
+downward swipe inside a dialog closes it as Escape does (the set editor keeps
+its edits unless a swap is waiting), and dragging a Wishlist or Saved row left past half its width asks
 to remove or delete it, while dragging a Wishlist row right saves the team and
 opens it in Saved. On Browse, dragging a card right adds it to the Wishlist and
 dragging a wishlisted card left removes it without asking, as its Wishlist
@@ -317,8 +359,8 @@ labels: **Original** for the original team's value, **In-game** for the
 recorded in-game set, **Favorite** for a value from a matching set in another
 favorite team, and **Movepool** for a move no catalog team recorded. Favorite
 values rank after Original and In-game values. Items another teammate already
-holds are not offered. Move suggestions include the species' newest available
-movepool, which ranks after catalog observations. In the set editor's Pokémon
+holds are not offered. Move suggestions include the species' movepool, which
+ranks after catalog observations. In the set editor's Pokémon
 suggestions, favorite teams' sets rank among catalog suggestions by shared
 teammates until a name is typed, then they list first. Tapping a row there
 loads that set into the pop-up only, as a waiting swap. Details, EVs, and Moves
@@ -343,8 +385,7 @@ Original field suggestions use exact Pokémon identity or a successfully
 resolved matching battle form, never unrelated base forms. In-game field values
 follow original values and precede catalog values.
 
-Each spread shows its own unmodified level-50 Speed, without item, ability,
-weather, or other battle modifiers. The app ranks recorded sets rather than
+The app ranks recorded sets rather than
 solving survive, KO, or outspeed benchmarks. It does not show a catalog Speed
 percentile or offer a calculator handoff.
 
@@ -433,13 +474,15 @@ is selected. Manual order is the default, and each list remembers its choice on
 this device.
 
 Each Saved row has a swords toggle marking it as the **current team**. Marking
-a team moves it to the top of Saved and clears the marker on any other team of the same format.
-When a team stops being current, by toggling it off or marking another team, it
-moves to just above the first team with a lower win rate (more games break
-ties), leaving the other teams in their order; a team that outranks no one goes
-last. Only one team per format is current at a time. The marker syncs with the account and
-is cleared when the team moves to Wishlist. The current team stays listed while
-Favorites is on, even when unstarred, but Pokémon filters still apply to it.
+a team current records its in-game sets. The current team is always listed
+first in Saved, under every sort. Its row has no
+reorder arrows and no other team can move above it; newly saved teams appear
+directly below it. Marking a team clears the marker on any other team of the
+same format. Marking or unmarking never changes the manual order: a team that
+stops being current returns to its own place. Only one team per format is
+current at a time. The marker syncs with the account and is cleared when the
+team moves to Wishlist. The current team stays listed while Favorites is on,
+even when unstarred, but Pokémon filters still apply to it.
 
 The catalog **Wishlist** button adds a bookmark or immediately removes the
 matching saved Wishlist copy and its edits; Saved copies remain unchanged.
@@ -460,6 +503,37 @@ connected. A first sign-in may require connectivity. **Copy sync log** in
 troubleshooting. Deleting the account leaves saved data on the device. Sync
 failure reports, account deletion, native setup, and signing are described in
 [iOS installation and Firebase sync](firebase.md).
+
+## On-screen text
+
+- Each fact appears once per screen. A title, a label and a note never repeat it.
+- A section whose content explains itself has no title.
+- Secondary detail sits behind a tap: a disclosure, a pop-up, or Help.
+- Helper text is one short sentence.
+
+## Pop-up buttons
+
+Every pop-up ends with a footer with one primary button at the right edge.
+**Cancel**, where present, sits at the left edge, deliberately away from the
+primary button; a lone **Done** or **Close** sits at the right. No pop-up has
+an X in its header; the X icon only clears a field or removes a chip or row.
+
+- **Done** (primary) closes the pop-up and keeps what it shows. It first
+  commits valid pending input; if input is invalid the pop-up stays open and
+  says why.
+- **Cancel** (quiet) appears only where the pop-up can put everything back, and
+  closes it with nothing changed: the set editor, **Adjust EVs manually**, and
+  any pop-up whose primary button is a named action.
+- A named action (primary) replaces Done when nothing happens until it is
+  pressed: **Apply swap**, **Save team text**, **Record set**.
+- **Close** (quiet) is the only button on a pop-up with nothing to change:
+  help, a full set, published paste text.
+- **Back** (quiet) sits at the top of a view inside a pop-up and returns to the
+  previous view without closing.
+- Swiping down, tapping outside, and Escape do what Done does. Where the
+  primary button is a named action they do what Cancel does.
+- Destructive actions use the red quiet style and confirm with the system
+  prompt.
 
 ## Future scope
 

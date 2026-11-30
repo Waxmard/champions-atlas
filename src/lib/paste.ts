@@ -71,29 +71,6 @@ export const hasCompleteEvs = (team: Pick<Team, 'members'>) =>
     isCompleteSpread(parseChampionsSpread(member.spread))
   );
 
-export interface SpreadDelta {
-  stat: ChampionsStat;
-  from: number;
-  to: number;
-  delta: number;
-}
-
-export function spreadDeltas(
-  from: ChampionsSpread | null,
-  to: ChampionsSpread | null
-): SpreadDelta[] {
-  if (!from || !to) return [];
-  return CHAMPIONS_STATS.map((stat) => ({
-    stat,
-    from: from[stat],
-    to: to[stat],
-    delta: to[stat] - from[stat],
-  })).filter((entry) => entry.delta !== 0);
-}
-
-export const spreadMoved = (deltas: SpreadDelta[]) =>
-  deltas.reduce((total, entry) => total + Math.abs(entry.delta), 0);
-
 export const NATURES = [
   'Adamant',
   'Bashful',
@@ -122,7 +99,7 @@ export const NATURES = [
   'Timid',
 ] as const;
 export type Nature = (typeof NATURES)[number];
-export type NatureEffect = { raised: ChampionsStat; lowered: ChampionsStat };
+type NatureEffect = { raised: ChampionsStat; lowered: ChampionsStat };
 
 const NATURE_EFFECTS: Record<Nature, NatureEffect | null> = {
   Adamant: { raised: 'Atk', lowered: 'SpA' },

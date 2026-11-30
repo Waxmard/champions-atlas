@@ -34,8 +34,10 @@
   </h2>
   {#if context || spend}<p class="provenance mt-1 flex flex-wrap gap-x-2">
       <span class="wrap-anywhere">{context}</span>{#if spend}<span
-          class="ms-auto">Estimated spend · {spend}</span
-        >{/if}
+          class="ms-auto"
+        >
+          Estimated spend · {spend}
+        </span>{/if}
     </p>{/if}
 </div>
 <ul class="mt-3 grid grid-cols-3 gap-2" aria-label="Team members">

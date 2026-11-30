@@ -7,11 +7,11 @@
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import SetEditorDetails from '#lib/components/SetEditorDetails.svelte';
   import SetEditorMoves from '#lib/components/SetEditorMoves.svelte';
-  import SetVpCost from '#lib/components/SetVpCost.svelte';
+  import SetEditorFooter from '#lib/components/SetEditorFooter.svelte';
   import SetEditorHeader, {
+    getInitialView,
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
   import { normalize, pokemonId, type Member, type Team } from '../catalog.js';
   import { knownName } from '#lib/canonical-names.js';
   import { parseSetBlock, updateSetText } from '#lib/paste.js';
@@ -26,6 +26,8 @@
     SLOT_SUGGESTION_LIMIT,
   } from '#lib/swap-suggestions.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
+  import { closestCopy } from '#lib/vp-cost.js';
+  import { getMoveType, TYPE_COLORS, type PokemonType } from '#lib/types.js';
   import {
     catalogSuggestions,
     favoriteMembersFor,
@@ -38,11 +40,11 @@
     teams: Team[];
     currentRegulation: string;
     initialField: EditableSetField;
-    initialMoveSlot?: number;
+    lockPokemon?: boolean;
     teammates?: Member[];
     originalMembers?: Member[];
     favoriteTeams?: SavedTeam[];
-    onchange: (member: Member) => boolean;
+    onchange: (member: Member) => boolean | Promise<boolean>;
     onclose: () => void;
     onpendingchange: (pending: boolean) => void;
   }
@@ -51,7 +53,7 @@
     teams,
     currentRegulation,
     initialField,
-    initialMoveSlot = 0,
+    lockPokemon = false,
     teammates = [],
     originalMembers = [],
     favoriteTeams = [],
@@ -59,17 +61,10 @@
     onclose,
     onpendingchange,
   }: Props = $props();
-  function getInitialView(field: EditableSetField): EditorView {
-    if (field === 'set' || field === 'pokemon') return 'pokemon';
-    if (field === 'item' || field === 'ability') return 'details';
-    if (field === 'nature') return 'spread';
-    return field;
-  }
   const MOVE_SLOTS = [0, 1, 2, 3];
   const initialMember = (() => member)();
   const fieldOnOpen = (() => initialField)();
   const initialView = (() => getInitialView(fieldOnOpen))();
-  const initialMoveIndex = (() => initialMoveSlot)();
   const currentSets = createCurrentSetRegistry();
   const fields = (next: Member) => ({
     pokemon: next.pokemon,
@@ -85,16 +80,15 @@
   let form = $state(fields(initialMember));
   let acceptedFields = $state(fields(initialMember));
   let currentView = $state<EditorView>(initialView);
-  let activeMoveSlot = $state(initialMoveIndex);
+  let findingSlot = $state<number | null>(null);
   let replacement = $state<Member | null>(null);
   let pokemonQuery = $state(''),
     itemQuery = $state(''),
     abilityQuery = $state('');
-  let moveQueries = $state(['', '', '', '']);
-  let editingMoveSlot = $state<number | null>(null);
   let visibleItemCount = $state(10);
   let visibleAbilityCount = $state(10);
-  let visibleMoveCount = $state(10);
+  let extraMoveCount = $state(0);
+  let moveType = $state<PokemonType | null>(null);
   let visiblePokemonCount = $state(10);
   let stagedFrom = $state<Member | null>(null);
   let error = $state('');
@@ -124,9 +118,9 @@
     originalMemberFor(draftMember, originalMembers)
   );
   const inGameMember = $derived(
-    currentSets.sets?.find(
-      (entry) => entry.id === pokemonId(draftMember.pokemon)
-    )?.member
+    currentSets.sets
+      ? closestCopy(currentSets.sets, draftMember)?.member
+      : undefined
   );
   const favoriteEntries = $derived(
     favoriteMembersFor(draftMember, favoriteTeams, teammates)
@@ -140,6 +134,11 @@
       originalMember,
       inGameMember,
       favoriteTeams
+    )
+  );
+  const moveTypes = $derived(
+    (Object.keys(TYPE_COLORS) as PokemonType[]).filter((type) =>
+      suggestions.moves.some(({ value }) => getMoveType(value) === type)
     )
   );
   const norm = (value: string, query: string) =>
@@ -180,7 +179,10 @@
     )
   );
   const movePage = $derived(
-    pageList(moveSuggestions(activeMoveSlot), visibleMoveCount)
+    pageList(
+      moveSuggestions(findingSlot),
+      (findingSlot === null ? 4 : 10) + extraMoveCount
+    )
   );
   const setSignature = (candidate: Member) =>
     memberSetSignature(candidate) ?? canonicalSnapshot(fields(candidate));
@@ -216,13 +218,9 @@
   }
   function resetQueries() {
     pokemonQuery = itemQuery = abilityQuery = '';
-    moveQueries = ['', '', '', ''];
-    editingMoveSlot = null;
-    visibleItemCount =
-      visibleAbilityCount =
-      visibleMoveCount =
-      visiblePokemonCount =
-        10;
+    moveType = null;
+    visibleItemCount = visibleAbilityCount = visiblePokemonCount = 10;
+    extraMoveCount = 0;
   }
   function resetQuery(field: string) {
     if (
@@ -236,8 +234,9 @@
     )
       abilityQuery = '';
   }
-  function accept(next: Member, preserveMoves = false) {
-    if (!stagedFrom && !onchange(next)) {
+  async function accept(next: Member, preserveMoves = false) {
+    const moves = form.moves.map((move) => move.trim());
+    if (!stagedFrom && !(await onchange(next))) {
       showError(
         'set',
         'Could not save this input. Your edits are still here. Close and reopen the editor, then try again.'
@@ -245,7 +244,6 @@
       return false;
     }
     resetQueries();
-    const moves = form.moves.map((move) => move.trim());
     accepted = structuredClone($state.snapshot(next));
     replacement = null;
     form = fields(next);
@@ -258,12 +256,12 @@
   function rosterError(next: Member) {
     return memberRosterError(next, accepted, teammates);
   }
-  function chooseSet(
+  async function chooseSet(
     next: Member,
     trusted = false,
     moveSlots?: string[],
     stage = false
-  ): boolean {
+  ): Promise<boolean> {
     const candidate = structuredClone($state.snapshot(next));
     const reason = rosterError(candidate);
     if (reason) {
@@ -275,18 +273,19 @@
     replacement = candidate;
     form = fields(candidate);
     if (moveSlots) form.moves = [...moveSlots];
-    const ok = accept(candidate, !!moveSlots);
+    const ok = await accept(candidate, !!moveSlots);
     if (ok) (document.activeElement as HTMLElement | null)?.blur();
     return ok;
   }
-  function chooseInGame(choice: CurrentSetChoice, displayed: Member): void {
+  async function chooseInGame(choice: CurrentSetChoice, displayed: Member) {
     const displayedSnapshot = canonicalSnapshot($state.snapshot(displayed));
     const moveSlots = MOVE_SLOTS.map((index) => form.moves[index].trim());
     const selectedId = pokemonId(displayed.pokemon);
     const latestSets = currentSets.refresh();
     if (!latestSets) return;
     const latestMember = latestSets.find(
-      (entry) => entry.id === selectedId
+      (entry) =>
+        canonicalSnapshot($state.snapshot(entry.member)) === displayedSnapshot
     )?.member;
     if (
       pokemonId(draftMember.pokemon) !== selectedId ||
@@ -309,7 +308,7 @@
         choice
       );
       if (choice.kind === 'move') moveSlots[choice.index] = choice.move;
-      chooseSet(candidate, choice.kind === 'move', moveSlots);
+      await chooseSet(candidate, choice.kind === 'move', moveSlots);
     } catch (caught) {
       showError(
         'set',
@@ -317,50 +316,33 @@
       );
     }
   }
-  function chooseMove(index: number, value: string) {
+  async function chooseMove(index: number, value: string) {
     form.moves[index] = value;
-    if (commit()) (document.activeElement as HTMLElement | null)?.blur();
+    if (await commit()) (document.activeElement as HTMLElement | null)?.blur();
   }
-  function clearMove(index: number) {
+  async function clearMove(index: number) {
     form.moves[index] = '';
-    if (commit()) (document.activeElement as HTMLElement | null)?.blur();
+    if (!(await commit())) return;
+    (document.activeElement as HTMLElement | null)?.blur();
+    findMove(null);
   }
-  function pickMove(index: number, option: CatalogSuggestion) {
-    if (!option.inGame) return chooseMove(index, option.value);
-    if (inGameMember)
-      chooseInGame({ kind: 'move', index, move: option.value }, inGameMember);
+  async function pickMove(index: number, option: CatalogSuggestion) {
+    const choice = { kind: 'move', index, move: option.value } as const;
+    if (!option.inGame) await chooseMove(index, option.value);
+    else if (inGameMember) await chooseInGame(choice, inGameMember);
+    if (!error && normalize(form.moves[index]) === normalize(option.value))
+      findMove(null);
   }
-  function commitMoveText(pickFirst: boolean): boolean {
-    const index = editingMoveSlot;
-    if (index === null) return true;
-    const text = normalize(moveQueries[index]);
-    const options = text ? moveSuggestions(index) : [];
-    const hit =
-      options.find((option) => normalize(option.value) === text) ??
-      (pickFirst ? options[0] : undefined);
-    if (text && pickFirst && !hit) {
-      showError('moves', 'Choose a known move.');
-      return false;
-    }
-    moveQueries[index] = '';
-    editingMoveSlot = null;
-    visibleMoveCount = 10;
-    clearError();
-    if (!hit) return true;
-    pickMove(index, hit);
-    return !error;
+  function findMove(index: number | null) {
+    findingSlot = index;
+    moveType = null;
+    extraMoveCount = 0;
+    if (contentElement) contentElement.scrollTop = 0;
   }
-  function selectMoveSlot(index: number, edit: boolean) {
-    if (edit && editingMoveSlot === index) return;
-    if (!commitMoveText(false)) return focusError();
-    activeMoveSlot = index;
-    editingMoveSlot = edit ? index : null;
-    visibleMoveCount = 10;
-  }
-  function moveSuggestions(index: number) {
+  function moveSuggestions(index: number | null) {
     return suggestions.moves.filter(
       (option) =>
-        norm(option.value, moveQueries[index]) &&
+        (!moveType || getMoveType(option.value) === moveType) &&
         !form.moves.some(
           (move, otherIndex) =>
             otherIndex !== index &&
@@ -379,14 +361,14 @@
     if (err) showError(err.field === 'text' ? 'set' : err.field, err.message);
     return !err;
   }
-  export function flush(): boolean {
+  export function flush(): Promise<boolean> {
     evEditor?.flush();
-    if (!commitMoveText(false)) return false;
     return commit();
   }
-  function finishInput(blurOnSuccess = false): boolean {
+  export const view = () => currentView;
+  async function finishInput(blurOnSuccess = false): Promise<boolean> {
     if (closing) return true;
-    const ok = flush();
+    const ok = await flush();
     if (ok) {
       if (blurOnSuccess) (document.activeElement as HTMLElement | null)?.blur();
       return true;
@@ -395,11 +377,11 @@
     return false;
   }
   function keepFocus(event: PointerEvent) {
-    const active = document.activeElement;
-    if (active instanceof HTMLInputElement && active.dataset.evStat) return;
     event.preventDefault();
   }
-  function commit(): boolean {
+  let turn: Promise<unknown> = Promise.resolve();
+  const commit = () => (turn = turn.then(commitNow, commitNow));
+  async function commitNow(): Promise<boolean> {
     if (!dirty) {
       resetQueries();
       clearError();
@@ -411,7 +393,7 @@
         replacement &&
         canonicalSnapshot(form) === canonicalSnapshot(fields(replacement))
       )
-        return accept(structuredClone($state.snapshot(replacement)));
+        return await accept(structuredClone($state.snapshot(replacement)));
       if (normalize(form.pokemon) !== normalize(acceptedFields.pokemon)) {
         const targetKey = normalize(form.pokemon.trim());
         const favMatch = favoriteSlotSets.find(
@@ -421,7 +403,7 @@
           favMatch ??
           pokemonMatches.find((opt) => normalize(opt.pokemon) === targetKey);
         if (match) {
-          return chooseSet(match.member, true, undefined, true);
+          return await chooseSet(match.member, true, undefined, true);
         }
         showError(
           'pokemon',
@@ -461,10 +443,7 @@
           'moves',
           'Choose a known move.'
         );
-        if (nextMove === null) {
-          activeMoveSlot = i;
-          return false;
-        }
+        if (nextMove === null) return false;
         form.moves[i] = nextMove;
       }
       const nextNature = matchChoice(
@@ -502,7 +481,7 @@
         })
       )
         return false;
-      return accept(
+      return await accept(
         {
           ...candidate,
           item: candidate.item
@@ -523,13 +502,14 @@
       return false;
     }
   }
-  function switchView(view: EditorView) {
+  async function switchView(view: EditorView) {
     if (view === currentView) return;
-    if (!flush()) {
+    if (!(await flush())) {
       focusError();
       return;
     }
     currentView = view;
+    findingSlot = null;
     afterFrame(() => {
       if (contentElement) contentElement.scrollTop = 0;
       editorHeading?.focus({ preventScroll: true });
@@ -542,9 +522,7 @@
         errorField &&
         ['pokemon', 'item', 'ability', 'nature'].includes(errorField)
           ? `#set-${errorField}-input`
-          : errorField === 'moves'
-            ? `#set-move-${activeMoveSlot + 1}`
-            : '';
+          : '';
       const el =
         (sel ? editorElement?.querySelector<HTMLElement>(sel) : null) ??
         editorElement?.querySelector<HTMLElement>(
@@ -554,18 +532,18 @@
     };
     afterFrame(focusTarget);
   }
-  function done() {
-    if (!flush() && !undoFailed) return focusError();
+  async function done() {
+    if (!(await flush()) && !undoFailed) return focusError();
     if (stagedFrom) return;
     closing = true;
     onclose();
   }
-  function unstage() {
-    if (stagedFrom && accept(stagedFrom)) stagedFrom = null;
+  async function unstage() {
+    if (stagedFrom && (await accept(stagedFrom))) stagedFrom = null;
   }
-  function applySwap() {
-    if (!flush()) return focusError();
-    if (!onchange(structuredClone($state.snapshot(accepted))))
+  async function applySwap() {
+    if (!(await flush())) return focusError();
+    if (!(await onchange(structuredClone($state.snapshot(accepted)))))
       return showError(
         'set',
         'Could not save this swap. Your edits are still here. Close and reopen the editor, then try again.'
@@ -574,15 +552,15 @@
     closing = true;
     onclose();
   }
-  export function requestClose(): boolean {
+  async function requestClose() {
     closing = true;
     const opened = structuredClone($state.snapshot(initialMember));
     if (
       canonicalSnapshot($state.snapshot(stagedFrom ?? accepted)) ===
         canonicalSnapshot(opened) ||
-      onchange(opened)
+      (await onchange(opened))
     )
-      return true;
+      return onclose();
     closing = false;
     undoFailed = true;
     showError(
@@ -590,7 +568,10 @@
       'Could not undo the changes already saved to this set. Choose Done to keep them.'
     );
     focusError();
-    return false;
+  }
+  export async function dismiss() {
+    if (!stagedFrom) await done();
+    else await requestClose();
   }
   export function focusInitialSection() {
     afterFrame(() => {
@@ -602,7 +583,7 @@
         field === 'pokemon'
           ? '#set-' + field + '-input'
           : field === 'moves'
-            ? `#set-move-${activeMoveSlot + 1}`
+            ? '#set-move-1'
             : field === 'spread'
               ? '[data-ev-toggle]'
               : '';
@@ -623,7 +604,7 @@
 
 <div
   bind:this={editorElement}
-  class="flex min-h-0 grow flex-col phone-landscape:grid phone-landscape:grid-cols-[14rem_minmax(0,1fr)] phone-landscape:grid-rows-[minmax(0,1fr)_auto]"
+  class="flex min-h-0 grow flex-col phone-landscape:grid phone-landscape:grid-cols-[6rem_minmax(0,1fr)] phone-landscape:grid-rows-[minmax(0,1fr)_auto]"
 >
   <SetEditorHeader
     bind:heading={editorHeading}
@@ -634,14 +615,13 @@
         : 'item'
       : currentView}
     pokemon={accepted.pokemon}
-    staged={stagedFrom !== null}
     onswitch={switchView}
-    onapply={applySwap}
+    {lockPokemon}
     onpointerdown={keepFocus}
   />
   <div
     bind:this={contentElement}
-    class="min-h-0 flex-auto overflow-y-auto overscroll-contain py-4 pr-7 pl-5 sm:pr-8.5 sm:pl-6 phone-landscape:row-span-2"
+    class="min-h-0 flex-auto overflow-y-auto overscroll-contain py-4 pr-7 pl-5 sm:pr-8.5 sm:pl-6 phone-landscape:p-3"
   >
     {#if currentSets.error}
       <p
@@ -654,26 +634,30 @@
     {/if}
     {#if currentView === 'moves'}
       <SetEditorMoves
+        pokemon={draftMember.pokemon}
+        {teams}
         moves={form.moves}
-        {activeMoveSlot}
-        {editingMoveSlot}
-        query={editingMoveSlot === null ? '' : moveQueries[editingMoveSlot]}
+        finding={findingSlot}
+        moveNames={moveSuggestions(findingSlot).map(({ value }) => value)}
         moveOptions={movePage.visible}
         hasMore={movePage.hasMore}
-        onshowmore={() => (visibleMoveCount += 5)}
+        onshowmore={() => (extraMoveCount += 5)}
         {error}
         {errorField}
-        onselect={(index) => selectMoveSlot(index, false)}
-        onedit={(index) => selectMoveSlot(index, true)}
-        onchange={(value) => {
-          moveQueries[activeMoveSlot] = value;
-          visibleMoveCount = 10;
-          clearError();
+        onfind={findMove}
+        onpick={(value) => {
+          const option = moveSuggestions(findingSlot).find(
+            (candidate) => candidate.value === value
+          );
+          if (option && findingSlot !== null) pickMove(findingSlot, option);
         }}
-        onchoose={(option) => pickMove(activeMoveSlot, option)}
+        onchoose={pickMove}
         onclear={clearMove}
-        oncommit={(pickFirst) => {
-          if (!closing && !commitMoveText(pickFirst)) focusError();
+        {moveTypes}
+        {moveType}
+        ontype={(type) => {
+          moveType = moveType === type ? null : type;
+          extraMoveCount = 0;
         }}
       />
     {:else if currentView === 'details'}
@@ -704,7 +688,10 @@
         oncommit={finishInput}
       />
     {:else if currentView === 'spread'}
-      <section aria-label="EV spread" class="grid gap-4">
+      <section
+        aria-label="EV spread"
+        class="grid gap-4 phone-landscape:grid-cols-[16.5rem_minmax(0,1fr)] phone-landscape:items-start phone-landscape:gap-x-3 phone-landscape:gap-y-1"
+      >
         <EvEditor
           bind:this={evEditor}
           member={draftMember}
@@ -715,23 +702,24 @@
           favoriteMembers={favoriteEntries.map(({ member: fav }) => fav)}
           natureSuggestions={suggestions.natures}
           {inGameMember}
+          {error}
           oningame={chooseInGame}
           onspreadchange={(spread, nature) => {
             form.spread = spread;
             if (nature) form.nature = nature;
             clearError();
-            commit();
+            return commit();
           }}
           onnaturechange={(value) => {
             form.nature = value;
-            commit();
+            void commit();
           }}
         />
         {#if error && (errorField === 'spread' || errorField === 'nature')}
           <p
             role="alert"
             tabindex="-1"
-            class="text-body leading-relaxed"
+            class="text-body leading-relaxed phone-landscape:col-span-2"
             style="color: var(--color-error-content)"
           >
             {error}
@@ -763,7 +751,7 @@
     {/if}
   </div>
   <footer
-    class="shrink-0 border-t border-base-300 bg-base-100 px-5 pt-3 pb-3 sm:px-6 sm:pb-4 phone-landscape:border-r"
+    class="shrink-0 border-t border-base-300 bg-base-100 px-5 pt-3 pb-3 sm:px-6 sm:pb-4 phone-landscape:col-span-2 phone-landscape:px-4 phone-landscape:py-1.5"
   >
     {#if error && !((currentView === 'moves' && errorField === 'moves') || (currentView === 'details' && ['item', 'ability'].includes(errorField || '')) || (currentView === 'spread' && (errorField === 'spread' || errorField === 'nature')) || (currentView === 'pokemon' && errorField === 'pokemon'))}<p
         role="alert"
@@ -773,23 +761,13 @@
       >
         {error}
       </p>{/if}
-    <SetVpCost member={draftMember} class="mb-1" />
-    <p role="status" aria-live="polite" class="provenance mb-3">
-      {pending ? 'Unsaved input.' : 'Saved on this device.'}
-    </p>
-    <div class="flex flex-wrap justify-end gap-2">
-      <Button
-        variant="quiet"
-        onpointerdown={keepFocus}
-        onclick={() => {
-          if (requestClose()) onclose();
-        }}>Cancel</Button
-      >
-      {#if !stagedFrom}
-        <Button variant="primary" onpointerdown={keepFocus} onclick={done}
-          >Done</Button
-        >
-      {/if}
-    </div>
+    <SetEditorFooter
+      pokemon={accepted.pokemon}
+      member={draftMember}
+      {pending}
+      swap={stagedFrom !== null}
+      oncancel={requestClose}
+      ondone={stagedFrom ? applySwap : done}
+    />
   </footer>
 </div>

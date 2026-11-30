@@ -21,11 +21,12 @@
   import { matchesTeam, type MemberFilter } from '#lib/catalog.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
+    announceCurrentSetsChanged,
+    autoRecordTeam,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
   import {
-    currentSetsChangedEvent,
     prepareCurrentSets,
     readCurrentSets,
     saveCurrentSets,
@@ -35,14 +36,15 @@
   import { notify } from '#lib/notifications.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
   import {
+    currentFirst,
     displaySavedTeam,
     resolveCatalogTeam,
-    SavedTeamError,
     savedTeamHeading,
     sortByWinRate,
   } from '#lib/team-collections.js';
+  import { teamStore } from '#lib/team-db.js';
+  import { SavedTeamError, type TeamStore } from '#lib/team-store.js';
   import {
-    readSavedTeams,
     savedFavoritesKey,
     savedSortKey,
     wishlistEvsKey,
@@ -72,29 +74,32 @@
     shareRecovery,
   }: {
     collection: 'wishlist' | 'saved';
-    orderTeams: (teams: SavedTeam[], format: BattleFormat) => SavedTeam[];
+    orderTeams: (
+      teams: readonly SavedTeam[],
+      format: BattleFormat
+    ) => SavedTeam[];
     reorderTeams: (
-      storage: Storage,
+      store: TeamStore,
       orderedIds: string[],
       expectedIds: string[],
       format: BattleFormat
-    ) => SavedTeam[] | null;
-    useTeam?: (storage: Storage, id: string) => SavedTeam;
-    removeTeam: (storage: Storage, id: string) => void;
+    ) => Promise<readonly SavedTeam[] | null>;
+    useTeam?: (store: TeamStore, id: string) => Promise<SavedTeam>;
+    removeTeam: (store: TeamStore, id: string) => Promise<readonly SavedTeam[]>;
     empty: string;
     emptyTitle: string;
     emptyAction?: Snippet;
     busy?: boolean;
     setFavorite?: (
-      storage: Storage,
+      store: TeamStore,
       id: string,
       favorite: boolean
-    ) => SavedTeam;
+    ) => Promise<SavedTeam>;
     setCurrent?: (
-      storage: Storage,
+      store: TeamStore,
       id: string,
       current: boolean
-    ) => SavedTeam[];
+    ) => Promise<readonly SavedTeam[]>;
     ready?: boolean;
     loaded?: boolean;
     storageError?: string;
@@ -142,11 +147,13 @@
         (!favoritesOnly || entry.favorite || entry.current) &&
         (!withEvsOnly || hasCompleteEvs(entry))
     );
-    return sort === 'record'
-      ? sortByWinRate(matching)
-      : sort === 'vp'
-        ? sortByVpCost(matching, currentSets.sets, catalogState.vpCatalog)
-        : matching;
+    return currentFirst(
+      sort === 'record'
+        ? sortByWinRate(matching)
+        : sort === 'vp'
+          ? sortByVpCost(matching, currentSets.sets, catalogState.vpCatalog)
+          : matching
+    );
   });
   const unrecorded = $derived(
     collection === 'saved' && currentSets.sets
@@ -204,7 +211,7 @@
 
   export function refresh() {
     try {
-      const saved = readSavedTeams(localStorage);
+      const saved = teamStore.teams();
       entries = orderTeams(saved, catalogState.format);
       otherFormat =
         battleFormats.find(
@@ -292,12 +299,15 @@
     untrack(() => (filters = []));
   });
 
-  function reorder(orderedIds: string[], expectedIds: string[]): boolean {
+  async function reorder(
+    orderedIds: string[],
+    expectedIds: string[]
+  ): Promise<boolean> {
     errorMessage = '';
     inlineError = false;
     try {
-      const next = reorderTeams(
-        localStorage,
+      const next = await reorderTeams(
+        teamStore,
         orderedIds,
         expectedIds,
         catalogState.format
@@ -326,7 +336,7 @@
       }
       const members = unrecordedMembers(
         readCurrentSets(localStorage),
-        orderTeams(readSavedTeams(localStorage), catalogState.format)
+        orderTeams(teamStore.teams(), catalogState.format)
       );
       if (!members.length) {
         currentSets.refresh();
@@ -336,10 +346,9 @@
       saveCurrentSets(
         localStorage,
         prepareCurrentSets(localStorage, members),
-        new Set()
+        new Map()
       );
-      void pushNow();
-      window.dispatchEvent(new Event(currentSetsChangedEvent));
+      announceCurrentSetsChanged();
       notify(
         `Recorded ${members.length} in-game ${members.length === 1 ? 'set' : 'sets'} on this device.`
       );
@@ -359,7 +368,7 @@
     inlineError = false;
     let promoted: SavedTeam;
     try {
-      promoted = useTeam(localStorage, entry.id);
+      promoted = await useTeam(teamStore, entry.id);
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError
@@ -384,12 +393,12 @@
     pendingId = '';
   }
 
-  function updateFlag(run: () => unknown) {
+  async function updateFlag(run: () => Promise<unknown>) {
     if (pendingId) return;
     errorMessage = '';
     inlineError = false;
     try {
-      run();
+      await run();
       void pushNow();
     } catch (error) {
       errorMessage =
@@ -402,11 +411,14 @@
 
   const toggleFavorite = (entry: SavedTeam) =>
     setFavorite &&
-    updateFlag(() => setFavorite(localStorage, entry.id, !entry.favorite));
+    updateFlag(() => setFavorite(teamStore, entry.id, !entry.favorite));
 
   const toggleCurrent = (entry: SavedTeam) =>
     setCurrent &&
-    updateFlag(() => setCurrent(localStorage, entry.id, !entry.current));
+    updateFlag(async () => {
+      await setCurrent(teamStore, entry.id, !entry.current);
+      if (!entry.current) autoRecordTeam(entry.members);
+    });
 
   async function remove(entry: SavedTeam) {
     if (pendingId) return;
@@ -424,7 +436,7 @@
     const index = visibleEntries.findIndex(({ id }) => id === entry.id);
     const wasSelected = selectedId === entry.id;
     try {
-      removeTeam(localStorage, entry.id);
+      await removeTeam(teamStore, entry.id);
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError
@@ -502,11 +514,11 @@
         onclick={recordUnrecorded}
       >
         <Save class="size-4" aria-hidden="true" />
-        <span
-          >Record {unrecorded.length} in-game {unrecorded.length === 1
+        <span>
+          Record {unrecorded.length} in-game {unrecorded.length === 1
             ? 'set'
-            : 'sets'}</span
-        >
+            : 'sets'}
+        </span>
       </Button>
     {/if}
     {#if !inlineError && errorMessage}
@@ -564,8 +576,10 @@
               <Button
                 type="button"
                 variant="quiet"
-                onclick={() => (filters = [])}>Clear filters</Button
+                onclick={() => (filters = [])}
               >
+                Clear filters
+              </Button>
             {/if}
           </div>
         </div>
@@ -605,8 +619,10 @@
               type="button"
               variant="quiet"
               class="-ms-2 mt-1 min-h-11"
-              onclick={() => setFavoritesOnly(false)}>Show all</Button
+              onclick={() => setFavoritesOnly(false)}
             >
+              Show all
+            </Button>
           </div>
         {:else if withEvsOnly && !filters.length}
           <div class="plate mt-2 max-w-xl px-4 py-3">
@@ -620,8 +636,10 @@
               type="button"
               variant="quiet"
               class="-ms-2 mt-1 min-h-11"
-              onclick={() => setWithEvsOnly(false)}>Show all</Button
+              onclick={() => setWithEvsOnly(false)}
             >
+              Show all
+            </Button>
           </div>
         {:else}
           <div class="plate mt-2 max-w-xl px-4 py-3">
@@ -655,9 +673,9 @@
         {empty}
       </p>
       <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <Button href={resolve('?browse=all')} variant="primary"
-          >Browse teams</Button
-        >
+        <Button href={resolve('?browse=all')} variant="primary">
+          Browse teams
+        </Button>
         {@render emptyAction?.()}
       </div>
       {#if otherFormat}

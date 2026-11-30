@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
   import Minus from '@lucide/svelte/icons/minus';
   import Plus from '@lucide/svelte/icons/plus';
   import Modal from '#lib/components/Modal.svelte';
@@ -11,12 +10,11 @@
   interface Props {
     record: WinLossRecord;
     disabled: boolean;
-    onstep: (key: keyof WinLossRecord, step: number) => boolean;
-    onreset: () => boolean;
-    reminder?: Snippet;
+    onstep: (key: keyof WinLossRecord, step: number) => Promise<boolean>;
+    onreset: () => Promise<boolean>;
   }
 
-  let { record, disabled, onstep, onreset, reminder }: Props = $props();
+  let { record, disabled, onstep, onreset }: Props = $props();
   let open = $state(false);
   let editing = $state(false);
   let logged = $state<{ key: keyof WinLossRecord; id: number }>();
@@ -31,14 +29,14 @@
     open = editing = false;
     logged = undefined;
   }
-  function step(key: keyof WinLossRecord, by: number) {
-    if (!onstep(key, by)) return close();
+  async function step(key: keyof WinLossRecord, by: number) {
+    if (!(await onstep(key, by))) return close();
     logged = by > 0 ? { key, id: (logged?.id ?? 0) + 1 } : undefined;
   }
-  function reset() {
+  async function reset() {
     if (!confirm('Reset this record to 0W – 0L?')) return;
     logged = undefined;
-    if (!onreset()) close();
+    if (!(await onreset())) close();
   }
 </script>
 
@@ -62,16 +60,18 @@
           aria-hidden="true"
           class="flex min-w-0 items-baseline justify-center font-display leading-none font-bold tracking-tight {scoreSize}"
         >
-          <span class="text-success-content" class:win={logged?.key === 'wins'}
-            >{record.wins}<span class="ms-0.5 text-[0.33em] opacity-60">W</span
-            ></span
-          >
+          <span class="text-success-content" class:win={logged?.key === 'wins'}>
+            {record.wins}<span class="ms-0.5 text-[0.33em] opacity-60">W</span>
+          </span>
           <span class="mx-[0.15em] opacity-30">–</span>
-          <span class="text-error-content" class:loss={logged?.key === 'losses'}
-            >{record.losses}<span class="ms-0.5 text-[0.33em] opacity-60"
-              >L</span
-            ></span
+          <span
+            class="text-error-content"
+            class:loss={logged?.key === 'losses'}
           >
+            {record.losses}<span class="ms-0.5 text-[0.33em] opacity-60">
+              L
+            </span>
+          </span>
         </p>
       {/key}
       <p class="sr-only" role="status">{summary.label}</p>
@@ -111,17 +111,14 @@
           </button>
         {/each}
       </div>
-      {#if logged && reminder}<div
-          class="mt-3 flex flex-col items-center gap-1 text-center"
-        >
-          {@render reminder()}
-        </div>{/if}
       <div class="mt-2 flex justify-end">
         <Button
           variant="quiet"
           aria-expanded={editing}
-          onclick={() => (editing = !editing)}>Edit</Button
+          onclick={() => (editing = !editing)}
         >
+          Edit
+        </Button>
       </div>
       {#if editing}
         <div
@@ -143,9 +140,10 @@
               </Button>
               <span class="min-w-10 text-center text-body font-medium">
                 <span aria-hidden="true">{record[key]}{mark}</span>
-                <span class="sr-only"
-                  >{record[key]} {record[key] === 1 ? noun : key}</span
-                >
+                <span class="sr-only">
+                  {record[key]}
+                  {record[key] === 1 ? noun : key}
+                </span>
               </span>
               <Button
                 variant="quiet"
@@ -162,8 +160,10 @@
             variant="quiet"
             class="ms-auto"
             disabled={disabled || record.wins + record.losses === 0}
-            onclick={reset}>Reset</Button
+            onclick={reset}
           >
+            Reset
+          </Button>
         </div>
       {/if}
     </div>

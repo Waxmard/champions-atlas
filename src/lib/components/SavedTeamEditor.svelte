@@ -7,13 +7,13 @@
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import MemberCurrentSetControls from '#lib/components/MemberCurrentSetControls.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
   import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
   import Star from '@lucide/svelte/icons/star';
   import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
+  import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import TeamSources from '#lib/components/TeamSources.svelte';
   import { canonicalSnapshot } from '#lib/team-history.js';
@@ -23,16 +23,15 @@
   import { parseTeamPaste } from '#lib/member-validation.js';
   import {
     exportPaste,
-    readSavedTeams,
     rosterConflict,
     saveTeam,
     type SavedTeam,
   } from '#lib/workbench.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
-  import { lockBodyScroll } from '#lib/dialog-scroll-lock.js';
-  import { dialogOut } from '#lib/motion.js';
   import * as collections from '#lib/team-collections.js';
+  import { teamStore } from '#lib/team-db.js';
+  import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'text';
   const panels = [
     ['details', 'Details'],
@@ -69,10 +68,18 @@
     editorMember = $state<Member | null>(null),
     editorRef = $state<{
       focusInitialSection: () => void;
-      flush: () => boolean;
-      requestClose: () => boolean;
+      flush: () => Promise<boolean>;
+      dismiss: () => Promise<void>;
     }>(),
+    actionsRef = $state<{ recordSets: () => void }>(),
+    swapsRef = $state<{
+      previewing: () => boolean;
+      applyPreview: () => void;
+    }>(),
+    queued = $state(0),
     appliedRevision = 0;
+  let turn: Promise<unknown> = Promise.resolve();
+  const saving = $derived(queued > 0);
   const teams = $derived(catalogState.catalog.teams);
   const current = $derived(catalogState.catalog.currentRegulation);
   const editing = $derived(activeEditIndex !== null);
@@ -90,7 +97,7 @@
     canonicalSnapshot({ name: team.name, members: team.members });
   function load() {
     try {
-      const allSaved = readSavedTeams(localStorage);
+      const allSaved = teamStore.teams();
       const entry = allSaved.find(
         (team) => team.id === teamId && collections.isSavedTeam(team)
       );
@@ -113,7 +120,10 @@
         'Saved teams could not be read. Check app storage access. Existing data has been left untouched.';
     }
   }
-  const persistDraft = () => (editorRef?.flush(), saveTeamName());
+  const persistDraft = async () => {
+    await editorRef?.flush();
+    saveTeamName();
+  };
   onMount(() => {
     ready = true;
     load();
@@ -135,6 +145,7 @@
       dirty ||
       editing ||
       busy ||
+      saving ||
       (sync.revision === appliedRevision && !stale)
     )
       return;
@@ -144,7 +155,7 @@
   beforeNavigate(({ cancel, willUnload, shallow, type }) => {
     if ((shallow && type === 'goto') || willUnload || !dirty) return;
     try {
-      if (!collections.liveSavedTeam(localStorage, teamId)) return;
+      if (!collections.liveSavedTeam(teamStore, teamId)) return;
     } catch {
       return;
     }
@@ -175,14 +186,20 @@
       return;
     saveTeamName();
   }
-  function persistChange(
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    queued++;
+    const run = turn.then(task, task).finally(() => queued--);
+    turn = run;
+    return run;
+  }
+  async function persistNow(
     patch: (team: SavedTeam) => SavedTeam,
     saveName = false,
     savePaste = false
-  ): boolean {
+  ): Promise<boolean> {
     if (!draft || (changed && !savePaste)) return false;
     try {
-      const latest = collections.liveSavedTeam(localStorage, draft.id);
+      const latest = collections.liveSavedTeam(teamStore, draft.id);
       if (!latest || contentSnapshot(latest) !== baseline) {
         stale = true;
         errorMessage =
@@ -190,11 +207,11 @@
         return false;
       }
       const next = patch(latest);
-      const pendingName = draft.name;
-      const allSaved = saveTeam(localStorage, next);
+      const allSaved = await saveTeam(teamStore, next);
       favorites = collections.favoriteTeams(allSaved, catalogState.format);
       const persisted = allSaved.find(({ id }) => id === next.id);
       if (!persisted) throw new Error('saved team is missing after saving');
+      const pendingName = draft.name;
       baseline = contentSnapshot(persisted);
       draft = structuredClone(persisted);
       if (!saveName) draft.name = pendingName;
@@ -210,6 +227,12 @@
       return false;
     }
   }
+  const persistChange = (
+    patch: (team: SavedTeam) => SavedTeam,
+    saveName = false,
+    savePaste = false
+  ) => enqueue(() => persistNow(patch, saveName, savePaste));
+  const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
   const changeRecord = (key: 'wins' | 'losses', step: number) =>
     persistChange((team) => {
       const record = team.record ?? { wins: 0, losses: 0 };
@@ -222,18 +245,21 @@
     persistChange(({ favorite, ...team }) =>
       favorite ? team : { ...team, favorite: true }
     );
-  function toggleCurrent() {
+  const toggleCurrent = () => enqueue(toggleCurrentNow);
+  async function toggleCurrentNow() {
     if (!draft) return;
+    const next = !draft.current;
     try {
-      collections.setCurrentTeam(localStorage, draft.id, !draft.current);
-      if (draft.current) delete draft.current;
-      else draft.current = true;
+      await collections.setCurrentTeam(teamStore, draft.id, next);
+      if (next) draft.current = true;
+      else delete draft.current;
       errorMessage = '';
       void pushNow();
       onchange();
+      if (next) recordSoon();
     } catch (error) {
       errorMessage =
-        error instanceof collections.SavedTeamError
+        error instanceof SavedTeamError
           ? error.message
           : 'Could not update this team. Existing saved teams have been left untouched.';
     }
@@ -249,24 +275,24 @@
     nameError = '';
     if (baseline && name === JSON.parse(baseline).name)
       return void (draft.name = name);
-    persistChange((team) => ({ ...team, name }), true);
+    void persistChange((team) => ({ ...team, name }), true);
   }
   const replaceSlot = (members: Member[], index: number, next: Member) =>
     members.map((m, slot) => (slot === index ? structuredClone(next) : m));
-  function saveMember(index: number, member: Member): boolean {
+  async function saveMember(index: number, member: Member): Promise<boolean> {
     return (
       !!draft &&
-      persistChange((t) => ({
+      (await persistChange((t) => ({
         ...t,
         members: replaceSlot(t.members, index, $state.snapshot(member)),
-      }))
+      })))
     );
   }
-  function saveTeamPaste() {
+  async function saveTeamPaste() {
     if (!draft || !changed || editing || busy || stale) return;
     try {
       const members = parseTeamPaste(pasteText, draft.members);
-      if (persistChange((team) => ({ ...team, members }), false, true)) {
+      if (await persistChange((team) => ({ ...team, members }), false, true)) {
         panel = null;
         notify('Team text saved.');
       }
@@ -293,11 +319,11 @@
       !slotRevertReason(index)
     );
   }
-  function revertSlot(index: number) {
+  async function revertSlot(index: number) {
     const target = visitBaseline?.members[index];
     if (!target || !canRevertSlot(index)) return;
     if (
-      persistChange((t) => ({
+      await persistChange((t) => ({
         ...t,
         members: replaceSlot(t.members, index, $state.snapshot(target)),
       }))
@@ -324,16 +350,7 @@
     [activeEditIndex, activeEditField, activeEditMoveSlot] = [i, field, move];
     editorMember = structuredClone($state.snapshot(member));
   };
-  function openSetDialog(node: HTMLDialogElement) {
-    const restoreScroll = lockBodyScroll();
-    node.showModal();
-    void tick().then(() => editorRef?.focusInitialSection());
-    return { destroy: () => (node.open && node.close(), restoreScroll()) };
-  }
-  const handleDialogCancel = (e: Event) => (
-    e.preventDefault(),
-    (editorRef?.requestClose() ?? true) && closeSetEdit()
-  );
+
   function closeSetEdit() {
     const [slot, field, move] = [
       activeEditIndex,
@@ -344,9 +361,9 @@
     editorPending = false;
     if (slot !== null) void tick().then(() => focusSetField(slot, field, move));
   }
-  function applySwap(slot: number, member: Member): boolean {
+  async function applySwap(slot: number, member: Member): Promise<boolean> {
     if (!draft || changed || editing || busy || stale) return false;
-    const applied = persistChange((team) => ({
+    const applied = await persistChange((team) => ({
       ...team,
       members: replaceSlot(team.members, slot, $state.snapshot(member)),
     }));
@@ -382,7 +399,6 @@
       </p>{/if}
     {#if !storageError && draft}
       {@const heading = collections.savedTeamHeading(draft)}
-      {@const recordTeam = draft}
       <div class="flex min-w-0 items-start gap-1">
         <div class="min-w-0 flex-1">
           <h1
@@ -444,18 +460,9 @@
           disabled={changed || editing || busy || stale}
           onstep={changeRecord}
           onreset={resetRecord}
-        >
-          {#snippet reminder()}
-            <CurrentSetSaveButton
-              teamId={recordTeam.id}
-              {baseline}
-              members={recordTeam.members}
-              disabled={changed || editing || busy || stale}
-              reminder
-            />
-          {/snippet}
-        </RecordPanel>
+        />
         <SavedTeamActions
+          bind:this={actionsRef}
           teamId={draft.id}
           name={draft.name}
           {baseline}
@@ -523,6 +530,33 @@
       title={panels.find(([id]) => id === panel)?.[1] ?? ''}
       onclose={closePanel}
     >
+      {#snippet actions(close)}
+        {#if panel === 'text'}
+          <Button variant="quiet" class="me-auto" onclick={close}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!changed || editing || busy || stale}
+            onclick={saveTeamPaste}
+          >
+            Save team text
+          </Button>
+        {:else if panel === 'swaps' && swapsRef?.previewing()}
+          <Button variant="quiet" class="me-auto" onclick={close}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={changed || editing || busy || stale}
+            onclick={() => swapsRef?.applyPreview()}
+          >
+            Apply swap
+          </Button>
+        {:else}
+          <Button variant="primary" onclick={close}>Done</Button>
+        {/if}
+      {/snippet}
       {#if errorMessage}
         <p
           role="alert"
@@ -536,8 +570,8 @@
         {@const match = collections.resolveCatalogTeam(team.original, teams)}
         <div class="min-w-0 space-y-3">
           <div class="min-w-0">
-            <label class="term block"
-              >Team name
+            <label class="term block">
+              Team name
               <input
                 id="team-name"
                 class="input mt-1.5 min-h-11 w-full text-base"
@@ -558,8 +592,10 @@
           <TeamSources {team} currentRegulation={current} />
           {#if match}<a
               class="inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
-              href={resolve(`teams/${match.id}`)}>View catalog details</a
-            >{/if}
+              href={resolve(`teams/${match.id}`)}
+            >
+              View catalog details
+            </a>{/if}
           <div class="min-w-0 space-y-1">
             <p class="provenance">
               {dirty ? 'Unsaved input.' : 'Saved on this device.'}
@@ -576,6 +612,7 @@
         </div>
       {:else if panel === 'swaps'}
         <SwapSuggestions
+          bind:this={swapsRef}
           members={team.members}
           {teams}
           currentRegulation={current}
@@ -599,18 +636,15 @@
           </p>{/if}
         <div class="mt-1 flex flex-wrap gap-2">
           <Button
-            variant="primary"
-            disabled={!changed || editing || busy || stale}
-            onclick={saveTeamPaste}>Save team text</Button
-          >
-          <Button
             variant="quiet"
             disabled={!changed || editing || busy}
             onclick={() => {
               if (draft) pasteText = exportPaste(draft.members);
               pasteError = '';
-            }}>Reset text</Button
+            }}
           >
+            Reset text
+          </Button>
         </div>
       {/if}
     </Modal>
@@ -618,12 +652,10 @@
 {/if}
 {#if activeEditIndex !== null && draft && editorMember}
   {@const editIndex = activeEditIndex}
-  <dialog
-    use:openSetDialog
-    out:dialogOut
-    oncancel={handleDialogCancel}
-    aria-label={`Edit ${editorMember.pokemon} set`}
-    class="dialog-motion fixed inset-0 z-50 m-auto flex h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-h-[46rem] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-4xl"
+  <SetEditorDialog
+    label={`Edit ${editorMember.pokemon} set`}
+    ondismiss={() => editorRef?.dismiss()}
+    onopen={() => editorRef?.focusInitialSection()}
   >
     <SetEditorSheet
       bind:this={editorRef}
@@ -632,12 +664,11 @@
       {teams}
       currentRegulation={current}
       initialField={activeEditField}
-      initialMoveSlot={activeEditMoveSlot}
       teammates={draft.members.filter((_, i) => i !== editIndex)}
       favoriteTeams={favoriteSources}
       onchange={(next) => saveMember(editIndex, next)}
       onclose={closeSetEdit}
       onpendingchange={(value) => (editorPending = value)}
     />
-  </dialog>
+  </SetEditorDialog>
 {/if}

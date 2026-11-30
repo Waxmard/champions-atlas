@@ -34,11 +34,12 @@
     removeWishlistedTeam,
     resolveCatalogTeam,
     savedFormat,
-    SavedTeamError,
     useWishlistedTeam,
     wishlistedCatalogEntries,
   } from '#lib/team-collections.js';
-  import { readSavedTeams, type SavedTeam } from '#lib/workbench.js';
+  import { teamStore } from '#lib/team-db.js';
+  import { SavedTeamError } from '#lib/team-store.js';
+  import type { SavedTeam } from '#lib/workbench.js';
   let collectionPage = $state<CollectionPage>();
   let ready = $state(false),
     loaded = $state(false),
@@ -132,7 +133,7 @@
     let owner: string | null;
     let userId: string | undefined;
     try {
-      const saved = readSavedTeams(localStorage);
+      const saved = teamStore.teams();
       userId = sync.user?.uid;
       owner = localStorage.getItem(syncOwnerKey);
       if (accountChanged(userId, owner)) {
@@ -154,7 +155,7 @@
         { pasteUrl: url },
         catalogState.catalog.teams
       );
-      if (catalogTeam) return bookmarkCatalogTeam(saved, catalogTeam);
+      if (catalogTeam) return await bookmarkCatalogTeam(saved, catalogTeam);
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError ? error.message : SAVE_FAILURE;
@@ -187,8 +188,8 @@
           errorMessage = 'Account changed. Import the Poképaste again.';
           return null;
         }
-        const entry = addPokepasteToWishlist(
-          localStorage,
+        const entry = await addPokepasteToWishlist(
+          teamStore,
           payload,
           catalogState.catalog.currentRegulation,
           catalogState.catalog.teams,
@@ -223,13 +224,13 @@
     }
   }
 
-  function bookmarkCatalogTeam(
-    saved: SavedTeam[],
+  async function bookmarkCatalogTeam(
+    saved: readonly SavedTeam[],
     team: Team,
     video?: Report
-  ): SavedTeam {
+  ): Promise<SavedTeam> {
     const existing = wishlistedCatalogEntries(saved, team)[0];
-    const entry = addCatalogToWishlist(localStorage, team, video);
+    const entry = await addCatalogToWishlist(teamStore, team, video);
     if (
       !existing ||
       entry.original.reports?.length !== existing.original.reports?.length
@@ -278,12 +279,12 @@
     if (!canProcessShares() || importPending) return null;
     errorMessage = '';
     try {
-      const saved = readSavedTeams(localStorage);
+      const saved = teamStore.teams();
       if (accountChanged(sync.user?.uid, localStorage.getItem(syncOwnerKey))) {
         errorMessage = 'Account changed. Share the video again.';
         return null;
       }
-      return bookmarkCatalogTeam(saved, option.team, option.report);
+      return await bookmarkCatalogTeam(saved, option.team, option.report);
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError ? error.message : SAVE_FAILURE;
@@ -456,8 +457,9 @@
             bind:checked={picked[index]}
           />
           <span class="min-w-0">
-            <span class="block font-semibold wrap-anywhere">{option.label}</span
-            >
+            <span class="block font-semibold wrap-anywhere">
+              {option.label}
+            </span>
             <span class="provenance block wrap-anywhere">{option.detail}</span>
           </span>
         </label>
@@ -530,8 +532,10 @@
         <Button
           variant="quiet"
           disabled={importPending || queuePending}
-          onclick={closeImport}>Close import</Button
+          onclick={closeImport}
         >
+          Close import
+        </Button>
       </div>
       <p id="wishlist-share-hint" class="provenance mt-2">
         From a Poképaste page or a YouTube video, use Share → Champion's Atlas,
@@ -543,9 +547,9 @@
         novalidate
         onsubmit={submitPokepaste}
       >
-        <label for="pokepaste-link" class="term block"
-          >Poképaste link or ID</label
-        >
+        <label for="pokepaste-link" class="term block">
+          Poképaste link or ID
+        </label>
         <input
           id="pokepaste-link"
           name="pokepaste"
@@ -590,8 +594,9 @@
             variant="primary"
             aria-busy={importPending}
             disabled={!ready || !!storageError || importPending || queuePending}
-            >Import to Wishlist</Button
           >
+            Import to Wishlist
+          </Button>
           {#if importPending}
             <p role="status" class="provenance">Loading Poképaste…</p>
           {/if}

@@ -39,12 +39,16 @@
     displayTeam: (entry: SavedTeam) => Team;
     onuse?: (entry: SavedTeam) => void;
     onremove: (entry: SavedTeam) => void;
-    onreorder: (orderedIds: string[], expectedIds: string[]) => boolean;
+    onreorder: (
+      orderedIds: string[],
+      expectedIds: string[]
+    ) => Promise<boolean>;
     onfavorite?: (entry: SavedTeam) => void;
     oncurrent?: (entry: SavedTeam) => void;
   } = $props();
 
   const currentSets = createCurrentSetRegistry();
+  const pinned = $derived(entries[0]?.current ? 1 : 0);
   let list: HTMLUListElement;
   let jump = $state<{
     entry: SavedTeam;
@@ -78,20 +82,25 @@
     });
   }
 
-  function move(entry: SavedTeam, direction: -1 | 1, toEnd = false) {
+  async function move(entry: SavedTeam, direction: -1 | 1, toEnd = false) {
     if (disabled || !sortable) return;
     const expectedIds = entries.map(({ id }) => id);
     const index = expectedIds.indexOf(entry.id);
     const next = toEnd
       ? direction < 0
-        ? 0
+        ? pinned
         : expectedIds.length - 1
       : index + direction;
-    if (index < 0 || next < 0 || next >= expectedIds.length || next === index)
+    if (
+      index < pinned ||
+      next < pinned ||
+      next >= expectedIds.length ||
+      next === index
+    )
       return;
     const orderedIds = expectedIds.filter((id) => id !== entry.id);
     orderedIds.splice(next, 0, entry.id);
-    if (onreorder(orderedIds, expectedIds))
+    if (await onreorder(orderedIds, expectedIds))
       focusMoved(entry.id, direction < 0 ? 'up' : 'down');
   }
 
@@ -115,7 +124,7 @@
 
   function tap(entry: SavedTeam, direction: -1 | 1) {
     if (held) held = false;
-    else move(entry, direction);
+    else void move(entry, direction);
   }
 </script>
 
@@ -137,7 +146,7 @@
             data-wishlist-control="up"
             aria-label={`Move ${heading.title} up`}
             title={`Move ${heading.title} up. Hold to move to top`}
-            disabled={disabled || index === 0}
+            disabled={disabled || index <= pinned}
             onclick={() => tap(entry, -1)}
             onpointerdown={(event) => startHold(event, entry, -1)}
             onpointermove={trackHold}
@@ -207,7 +216,7 @@
         team={displayTeam(entry)}
         currentSets={currentSets.sets}
         {heading}
-        titleActions={sortable ? titleActions : undefined}
+        titleActions={sortable && !entry.current ? titleActions : undefined}
         leadingActions={onuse
           ? useAction
           : oncurrent
@@ -226,8 +235,9 @@
                 class="provenance"
                 role="img"
                 aria-label={`Win–loss record: ${summary.label}`}
-                >{summary.text}</span
               >
+                {summary.text}
+              </span>
             {/if}
             {#if onfavorite}
               <Button
@@ -293,7 +303,7 @@
       <DropdownMenu.Item
         class="option-row"
         onSelect={() => {
-          if (jump) move(jump.entry, jump.direction, true);
+          if (jump) void move(jump.entry, jump.direction, true);
         }}
       >
         {#if jump?.direction === 1}

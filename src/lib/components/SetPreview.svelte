@@ -7,12 +7,10 @@
   interface Props {
     title: string;
     member: Member;
-    disabled?: boolean;
     onback: () => void;
-    onapply?: () => void;
   }
 
-  let { title, member, disabled = false, onback, onapply }: Props = $props();
+  let { title, member, onback }: Props = $props();
   let root = $state<HTMLDivElement>();
   let heading = $state<HTMLHeadingElement>();
 
@@ -29,12 +27,7 @@
     <h3 bind:this={heading} tabindex="-1" class="term min-w-0 wrap-anywhere">
       {title}
     </h3>
-    <div class="flex gap-2">
-      <Button variant="quiet" onclick={onback}>Back</Button>
-      {#if onapply}<Button variant="primary" {disabled} onclick={onapply}
-          >Apply swap</Button
-        >{/if}
-    </div>
+    <Button variant="quiet" onclick={onback}>Back</Button>
   </div>
   <SetDetails {member} />
 </div>

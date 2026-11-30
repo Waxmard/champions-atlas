@@ -102,9 +102,9 @@
         />
         <span class="min-w-0">
           <span class="block font-semibold">Notify me</span>
-          <span class="provenance block"
-            >When teams are added to the current regulation.</span
-          >
+          <span class="provenance block">
+            When teams are added to the current regulation.
+          </span>
         </span>
       </label>
       {@render withoutEvs('newTeamsWithoutEvs', !settings.newTeams)}

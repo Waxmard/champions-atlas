@@ -9,13 +9,15 @@ import {
 import type { PokepastePayload } from './pokepaste.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import {
-  deleteTeam,
+  SavedTeamError,
+  type TeamChange,
+  type TeamStore,
+} from './team-store.ts';
+import {
   newCustomTeam,
   newSavedTeam,
   orderKeyOf,
-  readSavedTeams,
-  saveTeam,
-  storageKey,
+  savedWith,
   type SavedTeam,
 } from './workbench.ts';
 
@@ -65,9 +67,12 @@ const winRate = (team: SavedTeam) =>
 const byWinRate = (a: SavedTeam, b: SavedTeam) =>
   winRate(b) - winRate(a) || played(b) - played(a);
 
-export function sortByWinRate(teams: SavedTeam[]): SavedTeam[] {
+export function sortByWinRate(teams: readonly SavedTeam[]): SavedTeam[] {
   return [...teams].sort(byWinRate);
 }
+
+export const currentFirst = (teams: readonly SavedTeam[]): SavedTeam[] =>
+  [...teams].sort((a, b) => Number(!!b.current) - Number(!!a.current));
 
 export interface GameTally {
   teamId: string;
@@ -82,46 +87,37 @@ export interface ShortcutTeam {
   losses: number;
 }
 
-function writeTeams(
-  storage: Pick<Storage, 'setItem'>,
-  teams: unknown[]
-): SavedTeam[] {
-  const raw = JSON.stringify(teams);
-  const normalized = readSavedTeams({ getItem: () => raw });
-  storage.setItem(storageKey, raw);
-  return normalized;
-}
-
-export function applyGameResults(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+export async function applyGameResults(
+  store: TeamStore,
   results: GameTally[]
-): boolean {
+): Promise<boolean> {
   const tallies = new Map(results.map((result) => [result.teamId, result]));
-  let changed = false;
-  const teams = readSavedTeams(storage).map((team) => {
-    const tally = tallies.get(team.id);
-    if (!tally || !(tally.wins || tally.losses)) return team;
-    changed = true;
-    const record = team.record ?? { wins: 0, losses: 0 };
-    return {
-      ...team,
-      record: {
-        wins: Math.min(9999, record.wins + tally.wins),
-        losses: Math.min(9999, record.losses + tally.losses),
-      },
-    };
+  const outcome = { changed: false };
+  await store.update((saved) => {
+    outcome.changed = false;
+    const teams = saved.map((team) => {
+      const tally = tallies.get(team.id);
+      if (!tally || !(tally.wins || tally.losses)) return team;
+      outcome.changed = true;
+      const record = team.record ?? { wins: 0, losses: 0 };
+      return {
+        ...team,
+        record: {
+          wins: Math.min(9999, record.wins + tally.wins),
+          losses: Math.min(9999, record.losses + tally.losses),
+        },
+      };
+    });
+    return outcome.changed ? { teams } : null;
   });
-  if (!changed) return false;
-  writeTeams(storage, teams);
-  return true;
+  return outcome.changed;
 }
 
 export function shortcutTeam(
-  storage: Pick<Storage, 'getItem'>,
+  store: TeamStore,
   format: BattleFormat
 ): ShortcutTeam | null {
-  const saved = orderedSaved(readSavedTeams(storage), format);
-  const team = saved.find((entry) => entry.current) ?? saved[0];
+  const team = orderedSaved(store.teams(), format)[0];
   return team
     ? {
         id: team.id,
@@ -145,80 +141,87 @@ export const displaySavedTeam = (entry: SavedTeam): Team =>
     members: entry.members,
   }) as Team;
 
-export class SavedTeamError extends Error {}
-
 const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 function orderedCollection(
-  teams: SavedTeam[],
+  teams: readonly SavedTeam[],
   orderKey: 'wishlistOrder' | 'savedOrder',
   format: BattleFormat
 ): SavedTeam[] {
-  return teams
-    .filter(
-      (team) => orderKeyOf(team) === orderKey && savedFormat(team) === format
-    )
-    .reverse()
-    .sort((a, b) => {
-      const rankA = a[orderKey];
-      const rankB = b[orderKey];
-      if (rankA === undefined) return rankB === undefined ? 0 : -1;
-      if (rankB === undefined) return 1;
-      return rankA - rankB || compareIds(a.id, b.id);
-    });
+  return currentFirst(
+    teams
+      .filter(
+        (team) => orderKeyOf(team) === orderKey && savedFormat(team) === format
+      )
+      .reverse()
+      .sort((a, b) => {
+        const rankA = a[orderKey];
+        const rankB = b[orderKey];
+        if (rankA === undefined) return rankB === undefined ? 0 : -1;
+        if (rankB === undefined) return 1;
+        return rankA - rankB || compareIds(a.id, b.id);
+      })
+  );
 }
 
 function reorderCollection(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   orderedIds: string[],
   expectedIds: string[],
   orderKey: 'wishlistOrder' | 'savedOrder',
   label: 'Wishlist' | 'Saved',
   format: BattleFormat
-): SavedTeam[] | null {
-  const saved = readSavedTeams(storage);
-  const currentIds = orderedCollection(saved, orderKey, format).map(
-    (team) => team.id
-  );
-  if (
-    currentIds.length !== expectedIds.length ||
-    currentIds.some((id, index) => id !== expectedIds[index])
-  )
-    throw new SavedTeamError(
-      `${label} changed elsewhere. Refresh before reordering.`
-    );
-  const currentIdSet = new Set(currentIds);
-  if (
-    orderedIds.length !== currentIds.length ||
-    new Set(orderedIds).size !== currentIds.length ||
-    orderedIds.some((id) => !currentIdSet.has(id))
-  )
-    throw new SavedTeamError(
-      `Could not reorder ${label}. Refresh the list and try again.`
-    );
-  if (orderedIds.every((id, index) => id === currentIds[index])) return null;
-  const ranks = new Map(orderedIds.map((id, index) => [id, index]));
-  return writeTeams(
-    storage,
-    saved.map((team) =>
-      ranks.has(team.id) ? { ...team, [orderKey]: ranks.get(team.id) } : team
-    )
-  );
+): Promise<readonly SavedTeam[] | null> {
+  const outcome = { changed: false };
+  return store
+    .update((saved) => {
+      const currentIds = orderedCollection(saved, orderKey, format).map(
+        (team) => team.id
+      );
+      if (
+        currentIds.length !== expectedIds.length ||
+        currentIds.some((id, index) => id !== expectedIds[index])
+      )
+        throw new SavedTeamError(
+          `${label} changed elsewhere. Refresh before reordering.`
+        );
+      const currentIdSet = new Set(currentIds);
+      if (
+        orderedIds.length !== currentIds.length ||
+        new Set(orderedIds).size !== currentIds.length ||
+        orderedIds.some((id) => !currentIdSet.has(id))
+      )
+        throw new SavedTeamError(
+          `Could not reorder ${label}. Refresh the list and try again.`
+        );
+      if (orderedIds.every((id, index) => id === currentIds[index]))
+        return null;
+      outcome.changed = true;
+      const ranks = new Map(orderedIds.map((id, index) => [id, index]));
+      return {
+        teams: saved.map((team) =>
+          ranks.has(team.id)
+            ? { ...team, [orderKey]: ranks.get(team.id) }
+            : team
+        ),
+      };
+    })
+    .then((list) => (outcome.changed ? list : null));
 }
 
 export const orderedWishlist = (
-  teams: SavedTeam[],
+  teams: readonly SavedTeam[],
   format: BattleFormat
 ): SavedTeam[] => orderedCollection(teams, 'wishlistOrder', format);
 
 export function reorderWishlist(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   orderedIds: string[],
   expectedIds: string[],
   format: BattleFormat
-): SavedTeam[] | null {
+): Promise<readonly SavedTeam[] | null> {
   return reorderCollection(
-    storage,
+    store,
     orderedIds,
     expectedIds,
     'wishlistOrder',
@@ -228,18 +231,18 @@ export function reorderWishlist(
 }
 
 export const orderedSaved = (
-  teams: SavedTeam[],
+  teams: readonly SavedTeam[],
   format: BattleFormat
 ): SavedTeam[] => orderedCollection(teams, 'savedOrder', format);
 
 export function reorderSaved(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   orderedIds: string[],
   expectedIds: string[],
   format: BattleFormat
-): SavedTeam[] | null {
+): Promise<readonly SavedTeam[] | null> {
   return reorderCollection(
-    storage,
+    store,
     orderedIds,
     expectedIds,
     'savedOrder',
@@ -248,15 +251,31 @@ export function reorderSaved(
   );
 }
 
-const saveAndGet = (
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
-  team: SavedTeam
-): SavedTeam => {
-  const saved = saveTeam(storage, team).find((entry) => entry.id === team.id);
+interface Planned {
+  id: string;
+  change: TeamChange | null;
+}
+
+const saving = (teams: readonly SavedTeam[], team: SavedTeam): Planned => ({
+  id: team.id,
+  change: teams.includes(team) ? null : { teams: savedWith(teams, team) },
+});
+
+async function apply(
+  store: TeamStore,
+  plan: (teams: readonly SavedTeam[]) => Planned
+): Promise<SavedTeam> {
+  let id = '';
+  const list = await store.update((teams) => {
+    const planned = plan(teams);
+    id = planned.id;
+    return planned.change;
+  });
+  const saved = list.find((entry) => entry.id === id);
   if (!saved)
     throw new SavedTeamError('This team was not saved. Refresh the list.');
   return saved;
-};
+}
 
 export function findTeamById(
   teams: readonly Team[],
@@ -285,7 +304,7 @@ export function resolveCatalogTeam(
 }
 
 export function wishlistedCatalogEntries(
-  saved: SavedTeam[],
+  saved: readonly SavedTeam[],
   team: Team
 ): SavedTeam[] {
   const pasteUrl = isPasteUrl(team.pasteUrl) ? team.pasteUrl : '';
@@ -299,12 +318,19 @@ export function wishlistedCatalogEntries(
 }
 
 export function addCatalogToWishlist(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   team: Team,
   video?: Report
-): SavedTeam {
-  const saved = readSavedTeams(storage);
-  const existing = wishlistedCatalogEntries(saved, team)[0];
+): Promise<SavedTeam> {
+  return apply(store, (teams) => wishlistAdd(teams, team, video));
+}
+
+function wishlistAdd(
+  teams: readonly SavedTeam[],
+  team: Team,
+  video?: Report
+): Planned {
+  const existing = wishlistedCatalogEntries(teams, team)[0];
   const lists = (reports: readonly Report[] = []) =>
     !video ||
     reports.some(
@@ -312,7 +338,7 @@ export function addCatalogToWishlist(
         youtubeVideoId(report.sourceUrl) === youtubeVideoId(video.sourceUrl)
     );
   if (!existing)
-    return saveAndGet(storage, {
+    return saving(teams, {
       ...newSavedTeam(
         video && !lists(team.reports)
           ? { ...team, reports: [...team.reports, video] }
@@ -320,7 +346,8 @@ export function addCatalogToWishlist(
       ),
       collection: 'wishlist' as const,
     });
-  if (!video || lists(existing.original.reports)) return existing;
+  if (!video || lists(existing.original.reports))
+    return { id: existing.id, change: null };
   const next = {
     ...existing,
     original: {
@@ -328,65 +355,70 @@ export function addCatalogToWishlist(
       reports: [...(existing.original.reports ?? []), video],
     },
   };
-  writeTeams(
-    storage,
-    saved.map((entry) => (entry === existing ? next : entry))
-  );
-  return next;
+  return {
+    id: next.id,
+    change: {
+      teams: teams.map((entry) => (entry === existing ? next : entry)),
+    },
+  };
 }
 
 export function addPokepasteToWishlist(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   payload: PokepastePayload,
   currentRegulation: string,
   catalog: Team[],
   format: BattleFormat
-): SavedTeam {
-  const saved = readSavedTeams(storage);
-  const existing = saved.find(
-    (entry) =>
-      entry.collection === 'wishlist' &&
-      savedFormat(entry) === format &&
-      entry.original.pasteUrl === payload.url
-  );
-  if (existing) return existing;
-  const team = resolveCatalogTeam({ pasteUrl: payload.url }, catalog);
-  if (team) return addCatalogToWishlist(storage, team);
-  const custom = newCustomTeam(
-    payload.title,
-    currentRegulation,
-    payload.paste,
-    format
-  );
-  return saveAndGet(storage, {
-    ...custom,
-    collection: 'wishlist',
-    original: {
-      ...custom.original,
-      pasteUrl: payload.url,
-      ...(payload.report && { reports: [payload.report] }),
-    },
-    sources: [{ name: payload.title, pasteUrl: payload.url }],
+): Promise<SavedTeam> {
+  return apply(store, (teams) => {
+    const existing = teams.find(
+      (entry) =>
+        entry.collection === 'wishlist' &&
+        savedFormat(entry) === format &&
+        entry.original.pasteUrl === payload.url
+    );
+    if (existing) return { id: existing.id, change: null };
+    const team = resolveCatalogTeam({ pasteUrl: payload.url }, catalog);
+    if (team) return wishlistAdd(teams, team);
+    const custom = newCustomTeam(
+      payload.title,
+      currentRegulation,
+      payload.paste,
+      format
+    );
+    return saving(teams, {
+      ...custom,
+      collection: 'wishlist',
+      original: {
+        ...custom.original,
+        pasteUrl: payload.url,
+        ...(payload.report && { reports: [payload.report] }),
+      },
+      sources: [{ name: payload.title, pasteUrl: payload.url }],
+    });
   });
 }
 
-export function useWishlistedTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
-  id: string
-): SavedTeam {
-  const saved = readSavedTeams(storage);
-  const entry = saved.find((team) => team.id === id);
+function promote(teams: readonly SavedTeam[], id: string): Planned {
+  const entry = teams.find((team) => team.id === id);
   if (!entry)
     throw new SavedTeamError(
       'This Wishlist team is no longer saved. Refresh the list.'
     );
-  if (isSavedTeam(entry)) return entry;
+  if (isSavedTeam(entry)) return { id, change: null };
   const promoted = { ...entry };
   delete promoted.collection;
-  return saveAndGet(storage, promoted);
+  return saving(teams, promoted);
 }
 
-function rejectWishlistCopy(saved: SavedTeam[], latest: SavedTeam) {
+export function useWishlistedTeam(
+  store: TeamStore,
+  id: string
+): Promise<SavedTeam> {
+  return apply(store, (teams) => promote(teams, id));
+}
+
+function rejectWishlistCopy(saved: readonly SavedTeam[], latest: SavedTeam) {
   if (
     saved.some(
       (team) =>
@@ -404,134 +436,129 @@ function rejectWishlistCopy(saved: SavedTeam[], latest: SavedTeam) {
 }
 
 export function moveSavedTeamToWishlist(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   id: string,
   baseline: string
-): SavedTeam {
-  const saved = readSavedTeams(storage);
-  const latest = saved.find((team) => team.id === id);
-  if (
-    !latest ||
-    !isSavedTeam(latest) ||
-    canonicalSnapshot({ name: latest.name, members: latest.members }) !==
-      baseline
-  )
-    throw new SavedTeamError(
-      'This team changed elsewhere. Reopen it before moving it.'
-    );
-  if (hasSetEdits(latest)) throw new SavedTeamError(WISHLIST_EDITED_ERROR);
-  rejectWishlistCopy(saved, latest);
-  const moved: SavedTeam = { ...latest, collection: 'wishlist' };
-  delete moved.current;
-  return saveAndGet(storage, moved);
+): Promise<SavedTeam> {
+  return apply(store, (saved) => {
+    const latest = saved.find((team) => team.id === id);
+    if (
+      !latest ||
+      !isSavedTeam(latest) ||
+      canonicalSnapshot({ name: latest.name, members: latest.members }) !==
+        baseline
+    )
+      throw new SavedTeamError(
+        'This team changed elsewhere. Reopen it before moving it.'
+      );
+    if (hasSetEdits(latest)) throw new SavedTeamError(WISHLIST_EDITED_ERROR);
+    rejectWishlistCopy(saved, latest);
+    const moved: SavedTeam = { ...latest, collection: 'wishlist' };
+    delete moved.current;
+    return saving(saved, moved);
+  });
 }
 
 export function useCatalogTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   team: Team
-): SavedTeam {
-  const saved = readSavedTeams(storage);
-  const bookmarked = wishlistedCatalogEntries(saved, team);
-  if (bookmarked.length > 1)
-    throw new SavedTeamError(
-      'Multiple copies are in Wishlist. Choose a copy in Wishlist.'
-    );
-  if (bookmarked[0]) return useWishlistedTeam(storage, bookmarked[0].id);
-  const candidate = newSavedTeam(team);
-  return saveAndGet(storage, candidate);
+): Promise<SavedTeam> {
+  return apply(store, (saved) => {
+    const bookmarked = wishlistedCatalogEntries(saved, team);
+    if (bookmarked.length > 1)
+      throw new SavedTeamError(
+        'Multiple copies are in Wishlist. Choose a copy in Wishlist.'
+      );
+    if (bookmarked[0]) return promote(saved, bookmarked[0].id);
+    return saving(saved, newSavedTeam(team));
+  });
 }
 
 export function removeWishlistedTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   id: string
-): SavedTeam[] {
-  const saved = readSavedTeams(storage);
-  const entry = saved.find((team) => team.id === id);
-  if (!entry) return saved;
-  if (entry.collection !== 'wishlist')
-    throw new SavedTeamError(
-      'This team is no longer in Wishlist. Refresh the list.'
-    );
-  return deleteTeam(storage, id);
+): Promise<readonly SavedTeam[]> {
+  return store.update((saved) => {
+    const entry = saved.find((team) => team.id === id);
+    if (!entry) return null;
+    if (entry.collection !== 'wishlist')
+      throw new SavedTeamError(
+        'This team is no longer in Wishlist. Refresh the list.'
+      );
+    return { teams: saved.filter((team) => team.id !== id) };
+  });
 }
 
 export function removeSavedTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   id: string
-): SavedTeam[] {
-  const saved = readSavedTeams(storage);
-  const entry = saved.find((team) => team.id === id);
-  if (!entry) return saved;
-  if (entry.collection === 'wishlist')
-    throw new SavedTeamError(
-      'This team is no longer in Saved. Refresh the list.'
-    );
-  return deleteTeam(storage, id);
+): Promise<readonly SavedTeam[]> {
+  return store.update((saved) => {
+    const entry = saved.find((team) => team.id === id);
+    if (!entry) return null;
+    if (entry.collection === 'wishlist')
+      throw new SavedTeamError(
+        'This team is no longer in Saved. Refresh the list.'
+      );
+    return { teams: saved.filter((team) => team.id !== id) };
+  });
 }
 
 export function setTeamFavorite(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   id: string,
   favorite: boolean
-): SavedTeam {
-  const entry = readSavedTeams(storage).find((team) => team.id === id);
-  if (!entry || entry.collection === 'wishlist')
-    throw new SavedTeamError(
-      'This team is no longer in Saved. Refresh the list.'
-    );
-  const rest = { ...entry };
-  delete rest.favorite;
-  return saveAndGet(storage, favorite ? { ...rest, favorite: true } : rest);
+): Promise<SavedTeam> {
+  return apply(store, (teams) => {
+    const entry = teams.find((team) => team.id === id);
+    if (!entry || entry.collection === 'wishlist')
+      throw new SavedTeamError(
+        'This team is no longer in Saved. Refresh the list.'
+      );
+    const rest = { ...entry };
+    delete rest.favorite;
+    return saving(teams, favorite ? { ...rest, favorite: true } : rest);
+  });
 }
 
 export function setCurrentTeam(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  store: TeamStore,
   id: string,
   current: boolean
-): SavedTeam[] {
-  const saved = readSavedTeams(storage);
-  const target = saved.find((team) => team.id === id);
-  if (!target || !isSavedTeam(target))
-    throw new SavedTeamError(
-      'This team is no longer in Saved. Refresh the list.'
-    );
-  const order = orderedSaved(saved, savedFormat(target));
-  const retiring = order.filter(
-    (team) => team.current && !(current && team === target)
-  );
-  if (!current && !retiring.length) return saved;
-  const ranked = order.filter(
-    (team) => !retiring.includes(team) && !(current && team === target)
-  );
-  for (const team of retiring) {
-    const index = ranked.findIndex((other) => byWinRate(team, other) < 0);
-    ranked.splice(index < 0 ? ranked.length : index, 0, team);
-  }
-  if (current) ranked.unshift(target);
-  const ranks = new Map(ranked.map((team, index) => [team.id, index]));
-  return writeTeams(
-    storage,
-    saved.map((team) => {
-      const rank = ranks.get(team.id);
-      if (rank === undefined) return team;
-      const next: SavedTeam = { ...team, savedOrder: rank };
-      delete next.current;
-      return current && team.id === id ? { ...next, current: true } : next;
-    })
-  );
+): Promise<readonly SavedTeam[]> {
+  return store.update((saved) => {
+    const target = saved.find((team) => team.id === id);
+    if (!target || !isSavedTeam(target))
+      throw new SavedTeamError(
+        'This team is no longer in Saved. Refresh the list.'
+      );
+    const format = savedFormat(target);
+    const inFormat = (team: SavedTeam) =>
+      isSavedTeam(team) && savedFormat(team) === format;
+    if (!current && !saved.some((team) => inFormat(team) && team.current))
+      return null;
+    return {
+      teams: saved.map((team) => {
+        if (!inFormat(team)) return team;
+        const next: SavedTeam = { ...team };
+        delete next.current;
+        return current && team.id === id ? { ...next, current: true } : next;
+      }),
+    };
+  });
 }
 
 export const favoriteTeams = (
-  teams: SavedTeam[],
+  teams: readonly SavedTeam[],
   format: BattleFormat
 ): SavedTeam[] => orderedSaved(teams, format).filter((team) => team.favorite);
 
 export function liveSavedTeam(
-  storage: Pick<Storage, 'getItem'>,
+  store: TeamStore,
   id: string,
   format?: BattleFormat
 ): SavedTeam | null {
-  const latest = readSavedTeams(storage).find((team) => team.id === id);
+  const latest = store.teams().find((team) => team.id === id);
   return latest &&
     isSavedTeam(latest) &&
     (format === undefined || savedFormat(latest) === format)
@@ -544,8 +571,9 @@ export const savedOpenTeamKey = (format: BattleFormat) =>
 
 export function savedOpenTeam(
   storage: Pick<Storage, 'getItem'>,
+  store: TeamStore,
   format: BattleFormat
 ): string | null {
   const id = storage.getItem(savedOpenTeamKey(format));
-  return id && liveSavedTeam(storage, id, format) ? id : null;
+  return id && liveSavedTeam(store, id, format) ? id : null;
 }

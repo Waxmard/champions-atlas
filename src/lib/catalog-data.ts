@@ -13,7 +13,7 @@ import { reportSchema, textSchema } from './spread-provenance.ts';
 import { originalSchema } from './workbench.ts';
 import { later } from './timers.ts';
 
-export interface CatalogSource {
+interface CatalogSource {
   name: string;
   url: string;
 }
@@ -26,7 +26,7 @@ export interface CatalogData {
   teams: Team[];
 }
 
-export interface CatalogManifest {
+interface CatalogManifest {
   schemaVersion: 1;
   updatedAt: string;
   currentRegulation: string;
@@ -46,7 +46,7 @@ const bundledCatalog = rawCatalog as CatalogData;
 export default bundledCatalog;
 
 export const MANIFEST_MAX_BYTES = 64 * 1024;
-export const BUNDLE_MAX_BYTES = 15 * 1024 * 1024;
+const BUNDLE_MAX_BYTES = 15 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 const hashSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -137,7 +137,7 @@ export function selectStoredCatalogBundle(
     : null;
 }
 
-export function isEligibleCatalogCandidate(
+function isEligibleCatalogCandidate(
   candidate: {
     updatedAt: string;
     sourceHash: string;

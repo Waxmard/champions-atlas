@@ -3,7 +3,7 @@
 
   interface Props {
     type: string;
-    size?: 'sm' | 'md';
+    size?: 'sm' | 'md' | 'lg';
     class?: string;
   }
 
@@ -13,7 +13,9 @@
 <img
   src={getTypeIcon(type)}
   alt={type}
-  class="shrink-0 object-contain {size === 'md'
-    ? 'size-4'
-    : 'size-3.5'} {className}"
+  class="shrink-0 object-contain {size === 'lg'
+    ? 'size-6'
+    : size === 'md'
+      ? 'size-4'
+      : 'size-3.5'} {className}"
 />

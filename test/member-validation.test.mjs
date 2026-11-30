@@ -365,3 +365,59 @@ test('structured validation enforces Champions items, species abilities, and mov
     null
   );
 });
+
+test('team text keeps a Pokémon whose saved set names its base form', () => {
+  const stored = (pokemon, base, item) => ({
+    ...member(pokemon),
+    item,
+    set: `${base} @ ${item}\nAbility: Intimidate\nEVs: 32 Atk / 32 Spe / 2 HP\nSerious Nature\n- Protect`,
+    marker: pokemon,
+  });
+  const current = [
+    stored('Baxcalibur-Mega', 'Baxcalibur', 'Baxcalibrite'),
+    stored('Raichu-Mega-Y', 'Raichu', 'Raichunite Y'),
+    stored('Aerodactyl-Mega', 'Aerodactyl', 'Aerodactylite'),
+    stored('Sinistcha-Masterpiece', 'Sinistcha', 'Colbur Berry'),
+    member('Incineroar'),
+    member('Rillaboom'),
+  ];
+  const before = snapshot(...current);
+  const text = exportPaste(current);
+  const kept = [
+    'Baxcalibur-Mega',
+    'Raichu-Mega-Y',
+    'Aerodactyl-Mega',
+    'Sinistcha-Masterpiece',
+  ];
+
+  const edited = parseTeamPaste(
+    text.replace('Incineroar @ Leftovers', 'Incineroar @ Sitrus Berry'),
+    current
+  );
+  assert.deepEqual(
+    edited.slice(0, 4).map(({ pokemon, marker }) => [pokemon, marker]),
+    kept.map((name) => [name, name])
+  );
+  assert.equal(edited[4].item, 'Sitrus Berry');
+  assert.deepEqual(current, before);
+
+  const swapped = parseTeamPaste(
+    text.replace('Raichunite Y', 'Raichunite X'),
+    current
+  );
+  assert.equal(swapped[1].pokemon, 'Raichu');
+  assert.equal(swapped[1].marker, undefined);
+  assert.equal(swapped[0].marker, 'Baxcalibur-Mega');
+
+  assert.throws(
+    () =>
+      parseTeamPaste(
+        text.replace(
+          'Incineroar @ Leftovers',
+          'Charizard-Mega-Y @ Charizardite Y'
+        ),
+        current
+      ),
+    /at most two Mega Pokémon/
+  );
+});

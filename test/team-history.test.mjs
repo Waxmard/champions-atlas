@@ -7,9 +7,11 @@ import {
   originalSpreadSuggestion,
   newSavedTeam,
   newCustomTeam,
-  readSavedTeams,
+  parseSavedTeams,
   saveTeam,
 } from '../src/lib/workbench.ts';
+import { createTeamStore } from '../src/lib/team-store.ts';
+import { memoryBackend } from './fixtures/memory-backend.mjs';
 
 const member = (pokemon, extra = {}) => ({
   pokemon,
@@ -42,32 +44,28 @@ const sourceTeam = () => ({
   paste: null,
   pasteNotes: null,
 });
-const memory = () => {
-  let raw = null;
-  return {
-    getItem: () => raw,
-    setItem: (_, next) => {
-      raw = next;
-    },
-    raw: () => raw,
-  };
+const memory = async (teams = []) => {
+  const backend = memoryBackend(teams);
+  const store = createTeamStore(backend);
+  await store.load();
+  return { backend, store };
 };
 
-test('grouped saves retain the stored original', () => {
-  const storage = memory(),
-    initial = newSavedTeam(sourceTeam());
+test('grouped saves retain the stored original', async () => {
+  const { store } = await memory();
+  const initial = newSavedTeam(sourceTeam());
   initial.members[0].mystery = 'keep';
-  saveTeam(storage, initial);
-  let candidate = readSavedTeams(storage)[0];
+  await saveTeam(store, initial);
+  let candidate = structuredClone(store.teams()[0]);
   candidate.members[0].item = 'Orb';
-  let saved = saveTeam(storage, candidate)[0];
+  let saved = (await saveTeam(store, candidate))[0];
   candidate = structuredClone(saved);
   candidate.members[0].ability = 'Ability';
-  saved = saveTeam(storage, candidate)[0];
+  saved = (await saveTeam(store, candidate))[0];
   assert.equal(saved.members[0].item, 'Orb');
   candidate = structuredClone(saved);
   candidate.name = 'Renamed';
-  saved = saveTeam(storage, candidate)[0];
+  saved = (await saveTeam(store, candidate))[0];
   assert.equal(saved.name, 'Renamed');
   assert.equal(saved.original.name, 'Published');
   assert.equal(saved.original.members[0].item, null);
@@ -75,21 +73,19 @@ test('grouped saves retain the stored original', () => {
   assert.equal(saved.id, initial.id);
 });
 
-test('no-op, invalid candidate, corrupt storage, and failed writes preserve data', () => {
-  const storage = memory(),
-    saved = newSavedTeam(sourceTeam());
-  saveTeam(storage, saved);
-  const raw = storage.raw();
-  saveTeam(storage, readSavedTeams(storage)[0]);
-  assert.equal(storage.raw(), raw);
-  const invalid = structuredClone(readSavedTeams(storage)[0]);
+test('no-op and invalid candidate preserve data', async () => {
+  const { backend, store } = await memory();
+  const saved = newSavedTeam(sourceTeam());
+  await saveTeam(store, saved);
+  const list = store.teams();
+  const writes = backend.writes;
+  assert.equal(await saveTeam(store, list[0]), list);
+  assert.equal(backend.writes, writes);
+  const invalid = structuredClone(list[0]);
   invalid.members[0].pokemon = '!!!';
-  assert.throws(() => saveTeam(storage, invalid));
-  assert.equal(storage.raw(), raw);
-  assert.throws(() => readSavedTeams({ getItem: () => '{broken' }));
-  assert.throws(() =>
-    saveTeam({ getItem: () => '{broken', setItem: () => assert.fail() }, saved)
-  );
+  await assert.rejects(saveTeam(store, invalid));
+  assert.equal(store.teams(), list);
+  assert.equal(backend.writes, writes);
 });
 
 test('legacy origin defaults without inventing it and retains custom starting metadata', () => {
@@ -119,15 +115,16 @@ test('legacy origin defaults without inventing it and retains custom starting me
     },
   ];
   delete legacy.origin;
-  const loaded = readSavedTeams({ getItem: () => JSON.stringify([legacy]) })[0];
+  const loaded = parseSavedTeams([legacy])[0];
   assert.equal(loaded.origin, undefined);
   assert.equal(loaded.history, undefined);
 });
 
-test('invalid incoming sources and originals cannot hide behind retained fields', () => {
-  const storage = memory(),
-    saved = saveTeam(storage, newSavedTeam(sourceTeam()))[0];
-  const raw = storage.raw();
+test('invalid incoming sources and originals cannot hide behind retained fields', async () => {
+  const { backend, store } = await memory();
+  const saved = (await saveTeam(store, newSavedTeam(sourceTeam())))[0];
+  const before = store.teams();
+  const writes = backend.writes;
   for (const mutate of [
     (t) => {
       t.sources = [{ name: 'Bad', pasteUrl: 'javascript:bad' }];
@@ -141,31 +138,32 @@ test('invalid incoming sources and originals cannot hide behind retained fields'
   ]) {
     const candidate = structuredClone(saved);
     mutate(candidate);
-    assert.throws(() => saveTeam(storage, candidate));
-    assert.equal(storage.raw(), raw);
+    await assert.rejects(saveTeam(store, candidate));
+    assert.equal(store.teams(), before);
+    assert.equal(backend.writes, writes);
   }
 });
 
-test('stale metadata copies cannot replace stored provenance', () => {
-  const storage = memory(),
-    initial = saveTeam(storage, newSavedTeam(sourceTeam()))[0];
-  const edited = saveTeam(storage, { ...initial, name: 'Edited' })[0];
+test('stale metadata copies cannot replace stored provenance', async () => {
+  const { store } = await memory();
+  const initial = (await saveTeam(store, newSavedTeam(sourceTeam())))[0];
+  const edited = (await saveTeam(store, { ...initial, name: 'Edited' }))[0];
   const stale = structuredClone(edited);
   stale.original.creator = 'Wrong';
   stale.origin = 'custom';
   stale.sources = [
     { name: 'Extra', pasteUrl: 'https://pokepast.es/1234567890abcdef' },
   ];
-  const metadata = saveTeam(storage, stale)[0];
+  const metadata = (await saveTeam(store, stale))[0];
   assert.deepEqual(metadata.original, initial.original);
   assert.equal(metadata.origin, 'catalog');
   assert.deepEqual(metadata.sources, stale.sources);
   stale.name = 'Next';
-  const next = saveTeam(storage, stale)[0];
+  const next = (await saveTeam(store, stale))[0];
   assert.deepEqual(next.original, initial.original);
 });
 
-test('full detached provenance survives reload and edits', () => {
+test('full detached provenance survives reload and edits', async () => {
   const source = sourceTeam();
   Object.assign(source, {
     pasteUrl: 'https://pokepast.es/1234567890abcdef',
@@ -181,25 +179,27 @@ test('full detached provenance survives reload and edits', () => {
   source.members.forEach((m, i) => {
     m.set = m.pokemon + '\nIVs: ' + i + ' Atk\n- Protect';
   });
-  const baseline = structuredClone(source),
-    storage = memory();
-  saveTeam(storage, newSavedTeam(source));
+  const baseline = structuredClone(source);
+  const { backend, store } = await memory();
+  await saveTeam(store, newSavedTeam(source));
   source.members = [];
   source.creator = 'Refreshed catalog';
-  const loaded = readSavedTeams(storage)[0];
+  const reopened = createTeamStore(backend);
+  await reopened.load();
+  const loaded = reopened.teams()[0];
   assert.deepEqual(loaded.original, baseline);
   const candidate = structuredClone(loaded);
   candidate.name = 'Changed';
   candidate.members.reverse();
   candidate.members[0].mystery = { edited: true };
   candidate.members[0].set += '\nShiny: Yes';
-  const edited = saveTeam(storage, candidate)[0];
+  const edited = (await saveTeam(reopened, candidate))[0];
   assert.deepEqual(edited.original, baseline);
   assert.deepEqual(edited.sources, loaded.sources);
   assert.equal(edited.id, loaded.id);
 });
 
-test('custom and legacy starting originals survive edits without inferred origin', () => {
+test('custom and legacy starting originals survive edits without inferred origin', async () => {
   const custom = newCustomTeam(
     'Custom',
     'M-C',
@@ -216,10 +216,10 @@ test('custom and legacy starting originals survive edits without inferred origin
   delete legacy.origin;
   delete legacy.original.creator;
   for (const initial of [custom, legacy]) {
-    const storage = memory();
-    const saved = saveTeam(storage, initial)[0];
-    const edited = saveTeam(storage, { ...saved, name: 'First' })[0];
-    const second = saveTeam(storage, { ...edited, name: 'Second' })[0];
+    const { store } = await memory();
+    const saved = (await saveTeam(store, initial))[0];
+    const edited = (await saveTeam(store, { ...saved, name: 'First' }))[0];
+    const second = (await saveTeam(store, { ...edited, name: 'Second' }))[0];
     assert.equal(second.origin, initial.origin);
     assert.deepEqual(second.original, initial.original);
   }
@@ -246,6 +246,33 @@ test('original recommendations prefer exact identity then only successful equal 
   );
 });
 
+const weavileCatalog = () => [
+  {
+    ...sourceTeam(),
+    members: [
+      member('Weavile', {
+        item: 'Life Orb',
+        ability: 'Pressure',
+        nature: 'Jolly',
+        moves: ['Protect', 'Ice Shard', 'Fake Out'],
+      }),
+    ],
+  },
+  {
+    ...sourceTeam(),
+    id: 'old',
+    regulation: 'M-B',
+    members: [
+      member('Weavile', {
+        item: 'Focus Sash',
+        ability: 'Pickpocket',
+        nature: 'Adamant',
+        moves: ['Protect', 'Fake Out'],
+      }),
+    ],
+  },
+];
+
 test('original field choices lead in published order without inflating catalog counts or scores', () => {
   const self = member('Weavile', { item: 'Life Orb', ability: 'Pressure' });
   const original = member('Weavile', {
@@ -254,32 +281,7 @@ test('original field choices lead in published order without inflating catalog c
     nature: 'jolly',
     moves: ['Snatch', 'Protect', 'snatch', 'Ice Shard'],
   });
-  const catalog = [
-    {
-      ...sourceTeam(),
-      members: [
-        member('Weavile', {
-          item: 'Life Orb',
-          ability: 'Pressure',
-          nature: 'Jolly',
-          moves: ['Protect', 'Ice Shard', 'Fake Out'],
-        }),
-      ],
-    },
-    {
-      ...sourceTeam(),
-      id: 'old',
-      regulation: 'M-B',
-      members: [
-        member('Weavile', {
-          item: 'Focus Sash',
-          ability: 'Pickpocket',
-          nature: 'Adamant',
-          moves: ['Protect', 'Fake Out'],
-        }),
-      ],
-    },
-  ];
+  const catalog = weavileCatalog();
   const ordinary = catalogSuggestions(self, catalog, 'M-C');
   const promoted = catalogSuggestions(self, catalog, 'M-C', [], original);
   assert.deepEqual(promoted.items[0], {
@@ -329,32 +331,7 @@ test('in-game field choices follow originals and preserve catalog evidence', () 
     nature: 'adamant',
     moves: ['protect', 'In-game move', 'Ice Shard'],
   });
-  const catalog = [
-    {
-      ...sourceTeam(),
-      members: [
-        member('Weavile', {
-          item: 'Life Orb',
-          ability: 'Pressure',
-          nature: 'Jolly',
-          moves: ['Protect', 'Ice Shard', 'Fake Out'],
-        }),
-      ],
-    },
-    {
-      ...sourceTeam(),
-      id: 'old',
-      regulation: 'M-B',
-      members: [
-        member('Weavile', {
-          item: 'Focus Sash',
-          ability: 'Pickpocket',
-          nature: 'Adamant',
-          moves: ['Protect', 'Fake Out'],
-        }),
-      ],
-    },
-  ];
+  const catalog = weavileCatalog();
   const ordinary = catalogSuggestions(self, catalog, 'M-C');
   const promoted = catalogSuggestions(
     self,
@@ -483,7 +460,7 @@ test('original field recommendations reject unrelated forms, unknown values, and
   );
 });
 
-test('original EV recommendation computes spread deltas and speed without changing the original', () => {
+test('original EV recommendation keeps the selected Nature without changing the original', () => {
   const self = member('Raichu', {
     item: 'Raichunite Y',
     nature: 'tImId',
@@ -496,12 +473,6 @@ test('original EV recommendation computes spread deltas and speed without changi
   };
   const unchanged = structuredClone(original);
   const changed = originalSpreadSuggestion(self, original);
-  assert.deepEqual(changed.deltas, [
-    { stat: 'Def', from: 25, to: 24, delta: -1 },
-    { stat: 'Spe', from: 23, to: 24, delta: 1 },
-  ]);
-  assert.equal(changed.movedPoints, 1);
-  assert.equal(changed.speed, 191);
   assert.equal(changed.nature, 'Timid');
   assert.equal(changed.spread, original.spread);
   assert.equal(changed.source, 'Original team');

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { Combobox } from 'bits-ui';
   import Search from '@lucide/svelte/icons/search';
   import { normalize } from '#lib/catalog.js';
@@ -13,6 +13,8 @@
     placeholder = 'Find a Pokémon…',
     disabledPlaceholder = 'Six Pokémon selected',
     portal = true,
+    row,
+    empty = 'No matching Pokémon.',
   }: {
     options: string[];
     onselect: (pokemon: string) => void;
@@ -21,6 +23,8 @@
     placeholder?: string;
     disabledPlaceholder?: string;
     portal?: boolean;
+    row?: Snippet<[string]>;
+    empty?: string;
   } = $props();
   let search = $state('');
   let selected = $state('');
@@ -55,6 +59,12 @@
       clearOnDeselect
       aria-label={label}
       placeholder={disabled ? disabledPlaceholder : placeholder}
+      onfocus={() => {
+        if (
+          matchMedia('(orientation: landscape) and (max-height: 32rem)').matches
+        )
+          fieldEl?.scrollIntoView({ block: 'start' });
+      }}
       oninput={(event) => {
         search = event.currentTarget.value;
         open = true;
@@ -66,18 +76,24 @@
     <Combobox.Content
       customAnchor={fieldEl}
       sideOffset={6}
-      class="surface popover-motion z-50 max-h-72 w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg"
+      class="surface popover-motion z-50 max-h-[min(18rem,var(--bits-combobox-content-available-height))] w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg"
     >
-      <Combobox.Viewport>
+      <Combobox.Viewport
+        class="phone-landscape:grid phone-landscape:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
+      >
         {#each filtered as pokemon (pokemon)}
           <Combobox.Item
             value={pokemon}
             label={pokemon}
             class="option-row border-b border-base-300 last:border-b-0"
-            ><SpeciesLabel {pokemon} spriteSize={32} /></Combobox.Item
           >
+            {#if row}{@render row(pokemon)}{:else}<SpeciesLabel
+                {pokemon}
+                spriteSize={32}
+              />{/if}
+          </Combobox.Item>
         {:else}
-          <p class="p-3 text-sm text-base-content/70">No matching Pokémon.</p>
+          <p class="p-3 text-sm text-base-content/70">{empty}</p>
         {/each}
       </Combobox.Viewport>
     </Combobox.Content>
