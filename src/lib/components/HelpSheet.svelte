@@ -116,6 +116,23 @@
           {/each}
         </ul>
       {/if}
+      {#if help.rows.length}
+        <ul class="mt-3 space-y-2" aria-label="Cost by Pokémon">
+          {#each help.rows as row, index (index)}
+            <li>
+              <p
+                class="flex justify-between gap-3 text-sm leading-tight font-bold"
+              >
+                <span class="wrap-anywhere">{row.label}</span>
+                <span class="shrink-0">{row.value}</span>
+              </p>
+              {#each row.notes as note (note)}
+                <p class="text-sm text-base-content/70">{note}</p>
+              {/each}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {:else}
       <ul class="space-y-3">
         {#each tabs as { icon: Icon, name, text } (name)}

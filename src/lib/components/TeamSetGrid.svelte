@@ -5,6 +5,7 @@
   import HelpButton from '#lib/components/HelpButton.svelte';
   import { createCurrentSetRegistry } from '#lib/current-set-registry.svelte.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
+  import type { HelpRow } from '#lib/help.svelte.js';
   import { formatVp, teamVpCost, VP_COSTS } from '#lib/vp-cost.js';
 
   let {
@@ -21,6 +22,24 @@
     currentSets.sets
       ? teamVpCost(currentSets.sets, members, catalogState.vpCatalog)
       : null
+  );
+  const rows: HelpRow[] = $derived(
+    (cost?.members ?? []).map(({ pokemon, vp, parts, note }) => ({
+      label: pokemon,
+      value: formatVp(vp),
+      notes: [
+        note === 'unrecorded'
+          ? `No in-game set recorded, estimated at ${formatVp(VP_COSTS.unrecorded)}`
+          : parts.length
+            ? parts
+                .map((part) => `${part.label} ${formatVp(part.vp)}`)
+                .join(' · ')
+            : 'No changes needed',
+        ...(note === 'estimated'
+          ? ['Missing details priced from the most common catalog set']
+          : []),
+      ],
+    }))
   );
 </script>
 
@@ -48,17 +67,6 @@
 {#if cost}
   <p class="provenance mt-3 flex items-center justify-end gap-1" data-team-vp>
     Estimated spend · {formatVp(cost.total)}
-    <HelpButton topic="vp" label="About estimated spend" />
+    <HelpButton topic="vp" {rows} label="About estimated spend" />
   </p>
-  {#if cost.unrecorded}
-    <p class="provenance">
-      {cost.unrecorded} without a recorded in-game set, estimated at
-      {VP_COSTS.unrecorded.toLocaleString('en-US')} VP each
-    </p>
-  {/if}
-  {#if cost.estimated}
-    <p class="provenance">
-      {cost.estimated} with missing details, priced from the most common catalog set
-    </p>
-  {/if}
 {/if}

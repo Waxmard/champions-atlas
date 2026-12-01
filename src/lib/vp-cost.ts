@@ -22,10 +22,23 @@ export interface SetVpCost {
   recorded: boolean;
 }
 
+interface VpPart {
+  label: string;
+  vp: number;
+}
+
+interface MemberVpCost {
+  pokemon: string;
+  vp: number;
+  parts: VpPart[];
+  note: '' | 'unrecorded' | 'estimated';
+}
+
 interface TeamVpCost {
   total: number;
   unrecorded: number;
   estimated: number;
+  members: MemberVpCost[];
 }
 
 interface VpCatalog {
@@ -45,14 +58,16 @@ function addedStatPoints(from: Member, to: Member): number {
   );
 }
 
-export function setVpCost(from: Member | undefined, to: Member): SetVpCost {
-  if (from === undefined) return { vp: VP_COSTS.unrecorded, recorded: false };
-  let vp = 0;
+const sumVp = (parts: readonly { vp: number }[]) =>
+  parts.reduce((sum, part) => sum + part.vp, 0);
+
+function setVpParts(from: Member, to: Member): VpPart[] {
+  const parts: VpPart[] = [];
 
   const fromAbility = normalize(from.ability ?? '');
   const toAbility = normalize(to.ability ?? '');
   if (fromAbility && toAbility && fromAbility !== toAbility)
-    vp += VP_COSTS.ability;
+    parts.push({ label: 'Ability', vp: VP_COSTS.ability });
 
   const fromNature = normalize(from.nature ?? '');
   const toNature = normalize(to.nature ?? '');
@@ -62,19 +77,34 @@ export function setVpCost(from: Member | undefined, to: Member): SetVpCost {
     fromNature !== toNature &&
     (natureEffect(from.nature) || natureEffect(to.nature))
   )
-    vp += VP_COSTS.nature;
+    parts.push({ label: 'Nature', vp: VP_COSTS.nature });
 
   const known = new Set(from.moves.map(normalize).filter(Boolean));
-  if (known.size > 0)
-    vp +=
-      VP_COSTS.move *
-      to.moves.filter((move) => {
-        const key = normalize(move);
-        return key && !known.has(key);
-      }).length;
+  const moves =
+    known.size > 0
+      ? to.moves.filter((move) => {
+          const key = normalize(move);
+          return key && !known.has(key);
+        }).length
+      : 0;
+  if (moves)
+    parts.push({
+      label: moves === 1 ? '1 move' : `${moves} moves`,
+      vp: VP_COSTS.move * moves,
+    });
 
-  vp += VP_COSTS.statPoint * addedStatPoints(from, to);
-  return { vp, recorded: true };
+  const points = addedStatPoints(from, to);
+  if (points)
+    parts.push({
+      label: points === 1 ? '1 stat point' : `${points} stat points`,
+      vp: VP_COSTS.statPoint * points,
+    });
+  return parts;
+}
+
+export function setVpCost(from: Member | undefined, to: Member): SetVpCost {
+  if (from === undefined) return { vp: VP_COSTS.unrecorded, recorded: false };
+  return { vp: sumVp(setVpParts(from, to)), recorded: true };
 }
 
 const estimateCache = new WeakMap<Team[], Map<string, Member>>();
@@ -172,24 +202,38 @@ export function teamVpCost(
   members: readonly Member[],
   catalog: VpCatalog
 ): TeamVpCost {
-  let estimated = 0;
-  const costs = members.map((member) => {
-    if (copiesOf(sets, member.pokemon).length === 0)
-      return setVpCost(undefined, member);
-    const to = estimatedMember(member, members, catalog);
-    if (
-      to.ability !== member.ability ||
-      to.nature !== member.nature ||
-      to.spread !== member.spread ||
-      to.moves.filter(listed).length !== member.moves.filter(listed).length
-    )
-      estimated++;
-    return copyVpCost(sets, to);
+  const costs = members.map((member): MemberVpCost => {
+    const to =
+      copiesOf(sets, member.pokemon).length > 0
+        ? estimatedMember(member, members, catalog)
+        : member;
+    const copy = closestCopy(sets, to);
+    if (!copy)
+      return {
+        pokemon: member.pokemon,
+        vp: VP_COSTS.unrecorded,
+        parts: [],
+        note: 'unrecorded',
+      };
+    const parts = setVpParts(copy.member, to);
+    return {
+      pokemon: member.pokemon,
+      vp: sumVp(parts),
+      parts,
+      note:
+        to.ability !== member.ability ||
+        to.nature !== member.nature ||
+        to.spread !== member.spread ||
+        to.moves.filter(listed).length !== member.moves.filter(listed).length
+          ? 'estimated'
+          : '',
+    };
   });
   return {
-    total: costs.reduce((sum, cost) => sum + cost.vp, 0),
-    unrecorded: costs.filter((cost) => !cost.recorded).length,
-    estimated,
+    total: sumVp(costs),
+    unrecorded: costs.filter(({ note }) => note === 'unrecorded').length,
+    estimated: costs.filter(({ note }) => note === 'estimated').length,
+    members: costs,
   };
 }
 

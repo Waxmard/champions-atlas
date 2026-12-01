@@ -256,8 +256,10 @@ Team cards show the expected VP spend to reach the team from the recorded
 in-game sets, labelled **Estimated spend**, pricing each Pokémon from its
 cheapest recorded copy. A Pokémon with a recorded set whose
 team leaves out its ability, nature, a move, or EVs is priced from the most
-common catalog set for the missing details, and the team's set list says how
-many Pokémon were priced that way. The **VP spend** sort uses listed details
+common catalog set for the missing details. The **About estimated spend** help
+pop-up under the team's set list lists each Pokémon's cost, what makes it up,
+and which Pokémon were priced from a flat estimate or the most common catalog
+set. The **VP spend** sort uses listed details
 only, so its order can differ slightly from the totals on cards. The set
 editor footer, full-set dialog, and member menu show the VP needed to change
 that Pokémon's closest in-game copy to the shown set, and the editor's in-game

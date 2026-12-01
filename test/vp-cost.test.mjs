@@ -116,6 +116,16 @@ test('team VP cost looks up in-game sets by Browse identity', () => {
   assert.equal(cost.total, 1750);
   assert.equal(cost.unrecorded, 1);
   assert.equal(cost.estimated, 0);
+  assert.deepEqual(cost.members, [
+    {
+      pokemon: 'Weavile',
+      vp: 250,
+      parts: [{ label: '1 move', vp: 250 }],
+      note: '',
+    },
+    { pokemon: 'Garchomp-Mega', vp: 0, parts: [], note: '' },
+    { pokemon: 'Pikachu', vp: 1500, parts: [], note: 'unrecorded' },
+  ]);
   assert.equal(formatVp(9000), '9,000 VP');
   assert.equal(formatVp(0), '0 VP');
 });
@@ -236,10 +246,12 @@ test('team VP cost fills a roster-only member from catalog sets', () => {
       spread: '32 HP / 32 Atk / 2 Spe',
     }),
   ]);
-  assert.deepEqual(
-    teamVpCost(sets, [bare], { teams: [source], currentRegulation: 'M-C' }),
-    { total: 1400, unrecorded: 0, estimated: 1 }
-  );
+  const { members: filledMembers, ...filledTotals } = teamVpCost(sets, [bare], {
+    teams: [source],
+    currentRegulation: 'M-C',
+  });
+  assert.deepEqual(filledTotals, { total: 1400, unrecorded: 0, estimated: 1 });
+  assert.equal(filledMembers[0].note, 'estimated');
   assert.equal(
     teamVpCost(sets, [bare], {
       teams: [],
@@ -248,11 +260,13 @@ test('team VP cost fills a roster-only member from catalog sets', () => {
     }).total,
     1400
   );
-  assert.deepEqual(teamVpCost(sets, [bare], emptyCatalog), {
-    total: 0,
-    unrecorded: 0,
-    estimated: 0,
-  });
+  const { members: emptyMembers, ...emptyTotals } = teamVpCost(
+    sets,
+    [bare],
+    emptyCatalog
+  );
+  assert.deepEqual(emptyTotals, { total: 0, unrecorded: 0, estimated: 0 });
+  assert.equal(emptyMembers[0].note, '');
   assert.equal(
     teamVpCost(sets, [bare], {
       teams: [team('same', [structuredClone(weavile)])],
