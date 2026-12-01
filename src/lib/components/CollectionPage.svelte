@@ -417,7 +417,7 @@
     setCurrent &&
     updateFlag(async () => {
       await setCurrent(teamStore, entry.id, !entry.current);
-      if (!entry.current) autoRecordTeam(entry.members);
+      if (!entry.current) autoRecordTeam(entry);
     });
 
   async function remove(entry: SavedTeam) {

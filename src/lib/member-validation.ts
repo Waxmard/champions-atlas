@@ -5,10 +5,18 @@ import {
   type Member,
 } from './catalog.ts';
 import { battleSpecies } from './battle-forms.ts';
-import { knownName } from './canonical-names.ts';
-import { abilitiesFor, championsItemsFor, movepoolFor } from './movepools.ts';
+import { canonicalName, knownName } from './canonical-names.ts';
 import {
+  abilitiesFor,
+  championsItemsFor,
+  movepoolFor,
+  withPreMegaAbility,
+} from './movepools.ts';
+import {
+  canonicalNature,
   championsSpreadTotal,
+  formatChampionsSpread,
+  normalizeSpread,
   NATURES,
   parseChampionsSpread,
   parsePaste,
@@ -198,4 +206,42 @@ export function parseTeamPaste(text: string, current: Member[]): Member[] {
       );
     return previous ? { ...previous, ...member } : member;
   });
+}
+
+export function canonicalMember(member: Member): Member {
+  const parsed = parseChampionsSpread(normalizeSpread(member.spread ?? null));
+  const spread = parsed
+    ? formatChampionsSpread(parsed) || null
+    : (member.spread ?? null);
+  const nature = canonicalNature(member.nature) ?? member.nature ?? null;
+  const item = member.item === null ? null : canonicalName('item', member.item);
+  const ability =
+    member.ability === null ? null : canonicalName('ability', member.ability);
+  const moves = member.moves.map((move) => canonicalName('move', move));
+  const set =
+    typeof member.set === 'string'
+      ? member.set
+          .split('\n')
+          .map((line, index) => {
+            const text = line.trim();
+            if (spread && text.startsWith('EVs:')) return `EVs: ${spread}`;
+            if (text.endsWith(' Nature')) {
+              const name = canonicalNature(text.slice(0, -7));
+              if (name) return `${name} Nature`;
+            }
+            if (text.startsWith('Ability: '))
+              return `Ability: ${canonicalName('ability', text.slice(9))}`;
+            if (text.startsWith('- '))
+              return `- ${canonicalName('move', text.slice(2))}`;
+            const at = text.indexOf(' @ ');
+            if (index === 0 && at > 0)
+              return `${text.slice(0, at)} @ ${canonicalName('item', text.slice(at + 3))}`;
+            return line;
+          })
+          .join('\n')
+      : member.set;
+  const canonical = { ...member, item, ability, moves, spread, nature };
+  return withPreMegaAbility(
+    set === undefined ? canonical : { ...canonical, set }
+  );
 }

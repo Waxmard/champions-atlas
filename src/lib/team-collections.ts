@@ -1,11 +1,13 @@
 import { teamFormat, type BattleFormat } from './battle-format.ts';
 import {
   isPasteUrl,
+  pokemonId,
   teamHeading,
   youtubeVideoId,
   type Report,
   type Team,
 } from './catalog.ts';
+import { matchingCopy, type CurrentSet } from './current-sets.ts';
 import type { PokepastePayload } from './pokepaste.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import {
@@ -111,6 +113,37 @@ export async function applyGameResults(
     return outcome.changed ? { teams } : null;
   });
   return outcome.changed;
+}
+
+export async function rememberRecordedCopies(
+  store: TeamStore,
+  id: string,
+  sets: readonly CurrentSet[]
+): Promise<boolean> {
+  let changed = false;
+  await store.update((saved) => {
+    changed = false;
+    const team = saved.find((entry) => entry.id === id);
+    if (!team) return null;
+    const recordedCopies: Record<string, string> = {};
+    for (const member of team.members) {
+      const key = pokemonId(member.pokemon);
+      const copy = matchingCopy(sets, member)?.id ?? team.recordedCopies?.[key];
+      if (copy) recordedCopies[key] = copy;
+    }
+    if (
+      canonicalSnapshot(recordedCopies) ===
+      canonicalSnapshot(team.recordedCopies ?? {})
+    )
+      return null;
+    changed = true;
+    return {
+      teams: saved.map((entry) =>
+        entry === team ? { ...team, recordedCopies } : entry
+      ),
+    };
+  });
+  return changed;
 }
 
 export function shortcutTeam(

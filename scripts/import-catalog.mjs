@@ -27,6 +27,7 @@ import {
   enrichPastes,
   mergeSources,
   isLowDataTeam,
+  hasRepeatedItem,
 } from './catalog-payloads.mjs';
 import {
   enrichLinkedSpreads,
@@ -647,9 +648,15 @@ async function main() {
     deduplicate([...linked.teams, ...frozenTeams]),
     currentRegulation
   );
-  const catalogTeams = admitted.filter((team) => !isLowDataTeam(team));
-  const lowData = admitted.length - catalogTeams.length;
+  const complete = admitted.filter((team) => !isLowDataTeam(team));
+  const lowData = admitted.length - complete.length;
   if (lowData) reasons.set('low_data', lowData);
+  const catalogTeams = complete.filter((team) => {
+    if (!hasRepeatedItem(team)) return true;
+    noteReason('repeated_item');
+    console.warn(`Skipped ${team.name || team.id} (repeated item)`);
+    return false;
+  });
   if (linked.spread_conflict)
     reasons.set('spread_conflict', linked.spread_conflict);
   const sources = mergeSources(

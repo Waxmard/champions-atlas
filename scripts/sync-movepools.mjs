@@ -21,24 +21,15 @@ async function rosterIds() {
   return [...names];
 }
 
-function buildMegaPeers(gen0) {
-  const peers = new Map();
-  const link = (a, b) => {
-    if (!a || !b || a === b) return;
-    if (!peers.has(a)) peers.set(a, new Set());
-    if (!peers.has(b)) peers.set(b, new Set());
-    peers.get(a).add(b);
-    peers.get(b).add(a);
-  };
-  for (const item of gen0.items) {
-    if (!item.megaStone) continue;
-    for (const [base, mega] of Object.entries(item.megaStone)) {
-      link(normalize(base), normalize(mega));
-    }
-  }
+function megaBases(gen0) {
+  const bases = new Map();
+  const link = (mega, base) =>
+    bases.set(mega, (bases.get(mega) ?? new Set()).add(base));
+  for (const item of gen0.items)
+    for (const [base, mega] of Object.entries(item.megaStone ?? {}))
+      link(normalize(mega), normalize(base));
   link('floetteeternalmega', 'floetteeternal');
-  link('floetteeternalmega', 'floettemega');
-  return peers;
+  return bases;
 }
 
 async function main() {
@@ -50,7 +41,8 @@ async function main() {
       Array.isArray(existing?.moves?.rotomwash) &&
       existing.moves.rotomwash.length > 1 &&
       Array.isArray(existing?.abilities?.abomasnow) &&
-      existing.moves.clawitzer?.includes('Terrain Pulse')
+      existing.moves.clawitzer?.includes('Terrain Pulse') &&
+      existing.abilities.gengar?.length === 1
     ) {
       console.log('[movepools] using existing file');
       return;
@@ -59,7 +51,7 @@ async function main() {
   const { Dex } = await import('@pkmn/dex');
   const dex = Dex.forGen(9);
   const gen0 = Generations.get(0);
-  const megaPeers = buildMegaPeers(gen0);
+  const megaBase = megaBases(gen0);
   const moves = {};
   const abilities = {};
   let skipped = 0;
@@ -105,7 +97,7 @@ async function main() {
 
     if (dex.species.get(canonicalId)?.exists) {
       const abilityNames = new Set();
-      const relatedIds = [canonicalId, ...(megaPeers.get(canonicalId) ?? [])];
+      const relatedIds = megaBase.get(canonicalId) ?? [canonicalId];
       for (const relId of relatedIds) {
         const dexAbilities = dex.species.get(relId)?.abilities;
         if (dexAbilities) {

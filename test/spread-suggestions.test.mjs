@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { favoriteMembersFor } from '../src/lib/workbench.ts';
 import {
   catalogSpreadSuggestions,
-  favoriteMembersFor,
   originalSpreadSuggestion,
-} from '../src/lib/workbench.ts';
+  spreadChanges,
+  standardSpreadSuggestion,
+} from '../src/lib/spread-suggestions.ts';
+import {
+  NATURES,
+  isCompleteSpread,
+  parseChampionsSpread,
+  standardSpread,
+} from '../src/lib/paste.ts';
 import { RECENCY_WINDOW_DAYS } from '../src/lib/recency.ts';
 
 const team = (
@@ -401,7 +409,6 @@ test('own spreads keep the original nature and spread even when already used', (
   assert.deepEqual(original, {
     spread: '18 HP / 25 Def / 23 Spe',
     nature: 'Timid',
-    source: 'Original team',
     original: true,
   });
   assert.ok(
@@ -453,7 +460,7 @@ test('catalog spreads original recommendations require complete standard sets an
 test('catalog paging budget absorbs a duplicate source row at the batch boundary', () => {
   const saved = member('Rotom-Wash', 'Modest', modestSpreads[4]);
   const original = originalSpreadSuggestion(self, saved);
-  assert.equal(original?.source, 'Original team');
+  assert.equal(original?.original, true);
   const rows = [original];
   const visibleCatalogCount = 5;
   const revealed = '25 HP / 10 Def / 31 SpA';
@@ -516,4 +523,180 @@ test('Favorite teams produce distinct spread suggestions in fit+order sequence',
     spreads.map((s) => s.spread),
     [modestSpreads[1], modestSpreads[0]]
   );
+});
+
+const championTier = [
+  { event: 'Champions ranked battles', rank: 'Champion Tier', sourceUrl: '' },
+];
+const ladderOf = (spreads, regulation = 'M-C') => ({
+  regulation,
+  spreads: { rotomwash: { Modest: spreads } },
+});
+
+test('ladder shares join the overall vote and add spreads no team recorded', () => {
+  const champion = source('champion', modestSpreads[0], {
+    reports: championTier,
+  });
+  const plain = source('plain', modestSpreads[1]);
+  const shares = { [modestSpreads[2]]: 0.4, [modestSpreads[1]]: 0.05 };
+  const rows = (teams, ladder, nature = 'Modest') =>
+    catalogSpreadSuggestions({ ...self, nature }, teams, 'M-C', 5, [], ladder);
+  assert.deepEqual(rows([champion, plain], ladderOf(shares)), [
+    {
+      spread: modestSpreads[0],
+      nature: 'Modest',
+      currentCount: 1,
+      totalCount: 1,
+    },
+    {
+      spread: modestSpreads[2],
+      nature: 'Modest',
+      currentCount: 0,
+      totalCount: 0,
+    },
+    {
+      spread: modestSpreads[1],
+      nature: 'Modest',
+      currentCount: 1,
+      totalCount: 1,
+    },
+  ]);
+  assert.deepEqual(spreadList(rows([], ladderOf(shares))), [
+    ['Modest', modestSpreads[2]],
+    ['Modest', modestSpreads[1]],
+  ]);
+  assert.deepEqual(rows([], ladderOf(shares), 'Bold'), []);
+  assert.deepEqual(
+    spreadList(rows([champion, plain], ladderOf(shares, 'M-B'))),
+    [
+      ['Modest', modestSpreads[0]],
+      ['Modest', modestSpreads[1]],
+      ['Modest', modestSpreads[2]],
+    ]
+  );
+  const held = source('held', modestSpreads[1]);
+  held.members[0].item = 'Leftovers';
+  assert.deepEqual(
+    spreadList(
+      catalogSpreadSuggestions(
+        { ...self, item: 'Leftovers' },
+        [champion, held],
+        'M-C',
+        5,
+        [],
+        ladderOf({ [modestSpreads[2]]: 0.9 })
+      )
+    ),
+    [
+      ['Modest', modestSpreads[1]],
+      ['Modest', modestSpreads[0]],
+      ['Modest', modestSpreads[2]],
+    ]
+  );
+});
+
+test('a Mega form ranks by the overall vote because every set holds its stone', () => {
+  const mega = (id, spread, reports = []) =>
+    team(
+      id,
+      'M-C',
+      [
+        member('Swampert', 'Adamant', spread, {
+          item: 'Swampertite',
+          ability: 'Torrent',
+        }),
+      ],
+      '2026-01-01',
+      reports
+    );
+  const fast = '2 HP / 32 Atk / 32 Spe';
+  const bulky = '32 HP / 16 Atk / 5 Def / 13 Spe';
+  const odd = '18 HP / 30 Atk / 18 Spe';
+  const teams = [mega('top', fast, championTier), mega('plain', odd)];
+  assert.deepEqual(
+    spreadList(
+      catalogSpreadSuggestions(teams[0].members[0], teams, 'M-C', 5, [], {
+        regulation: 'M-C',
+        spreads: { swampertmega: { Adamant: { [bulky]: 0.4 } } },
+      })
+    ),
+    [
+      ['Adamant', fast],
+      ['Adamant', bulky],
+      ['Adamant', odd],
+    ]
+  );
+});
+
+test('the standard spread follows the Nature and the base Speed', () => {
+  const swampert = { atk: 110, spa: 85, spe: 60 };
+  const weavile = { atk: 120, spa: 45, spe: 125 };
+  const cases = [
+    ['Adamant', swampert, '32 HP / 32 Atk / 2 Def'],
+    ['Adamant', { ...swampert, spe: 70 }, '2 HP / 32 Atk / 32 Spe'],
+    ['Modest', weavile, '2 HP / 32 SpA / 32 Spe'],
+    ['Jolly', swampert, '2 HP / 32 Atk / 32 Spe'],
+    ['Timid', swampert, '2 HP / 32 SpA / 32 Spe'],
+    ['Brave', weavile, '32 HP / 32 Atk / 2 Def'],
+    ['Bold', weavile, '32 HP / 32 Def / 2 SpD'],
+    ['Careful', weavile, '32 HP / 2 Def / 32 SpD'],
+    ['Hasty', { atk: 80, spa: 100, spe: 40 }, '2 HP / 32 SpA / 32 Spe'],
+    ['Hardy', swampert, '32 HP / 32 Atk / 2 Def'],
+  ];
+  for (const [nature, base, spread] of cases)
+    assert.equal(standardSpread(nature, base), spread, nature);
+  for (const nature of NATURES)
+    for (const base of [swampert, weavile])
+      assert.ok(
+        isCompleteSpread(parseChampionsSpread(standardSpread(nature, base))),
+        nature
+      );
+  assert.deepEqual(
+    standardSpreadSuggestion(member('Swampert', 'adamant', null)),
+    {
+      spread: '32 HP / 32 Atk / 2 Def',
+      nature: 'Adamant',
+    }
+  );
+  assert.equal(standardSpreadSuggestion(member('Swampert', null)), undefined);
+  assert.equal(
+    standardSpreadSuggestion(member('Missingno', 'Adamant')),
+    undefined
+  );
+});
+
+test('spread changes compare a row with the current spread', () => {
+  const current = '31 HP / 23 Def / 12 SpD';
+  const cases = [
+    [current, current, []],
+    [
+      '32 HP / 22 Def / 11 SpA / 1 SpD',
+      current,
+      ['Hits harder', 'Less special bulk'],
+    ],
+    ['32 HP / 23 Def / 11 SpD', current, ['About the same']],
+    [
+      '32 HP / 32 Def / 2 SpD',
+      current,
+      ['More physical bulk', 'Less special bulk'],
+    ],
+    ['2 HP / 32 SpA / 32 Spe', current, ['Hits harder', 'Faster', 'Less bulk']],
+    ['32 HP / 32 SpA / 2 Def', '2 HP / 32 SpA / 32 Spe', ['Bulkier', 'Slower']],
+    ['3 HP / 32 SpA / 31 Spe', '2 HP / 32 SpA / 32 Spe', ['Slower']],
+    [
+      '32 HP / 20 Atk / 14 Def',
+      '32 HP / 32 Atk / 2 Def',
+      ['More physical bulk', 'Less damage'],
+    ],
+    ['2 HP / 32 SpA / 32 Spe', null, ['Hits hard', 'Fast']],
+    ['32 HP / 32 Atk / 2 Def', '', ['Hits hard', 'Bulky']],
+    ['32 HP / 32 Def / 2 SpD', '32 HP', ['Bulky']],
+    ['not a spread', current, []],
+  ];
+  for (const [spread, from, expected] of cases)
+    assert.deepEqual(
+      spreadChanges(spread, from),
+      expected,
+      `${spread} from ${from}`
+    );
 });

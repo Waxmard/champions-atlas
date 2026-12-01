@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reducePartners } from '../scripts/sync-ladder.mjs';
-import { ladderScore } from '../src/lib/ladder.ts';
+import { reducePartners, reduceSpreads } from '../scripts/sync-ladder.mjs';
+import { ladderScore, ladderSpreadShares } from '../src/lib/ladder.ts';
 import { swapIdeas } from '../src/lib/swap-ideas.ts';
 import { pokemonSuggestions } from '../src/lib/swap-suggestions.ts';
 import { set, team } from './fixtures/swap.mjs';
@@ -122,4 +122,53 @@ test('extended swap ideas keep the first rows and list each Pokémon once', () =
     ['Tyranitar', 3],
     ['Gardevoir', 0],
   ]);
+});
+
+test('ladder files reduce to the top spreads of each nature', () => {
+  const spreads = {
+    'Adamant:32/8/14/0/12/0': 40,
+    'Adamant:31/30/5/0/0/0': 10,
+    'Adamant:2/32/0/0/0/32': 0.4,
+    'Adamant:252/252/0/0/0/4': 30,
+    'Adamant:32/32/0/0/0/0': 30,
+    'Relaxed:32/0/32/0/2/0': 0.2,
+    'Relaxed:32/0/30/0/4/0': 0.1,
+    'Typo:2/32/0/0/0/32': 30,
+    'Sassy:32/2/0/0/32/0': 0.04,
+  };
+  assert.deepEqual(
+    reduceSpreads({
+      Aegislash: { Abilities: { 'Stance Change': 100 }, Spreads: spreads },
+      Unused: { Abilities: {}, Spreads: spreads },
+    }),
+    {
+      aegislashshield: {
+        Adamant: {
+          '32 HP / 8 Atk / 14 Def / 12 SpD': 0.4,
+          '31 HP / 30 Atk / 5 Def': 0.1,
+        },
+        Relaxed: { '32 HP / 32 Def / 2 SpD': 0.002 },
+      },
+    }
+  );
+});
+
+test('ladder spreads fall back to a base species only when its stats match', () => {
+  const ladder = {
+    regulation: 'M-C',
+    spreads: {
+      maushold: { Jolly: { '2 HP / 32 Atk / 32 Spe': 0.5 } },
+      palafin: { Adamant: { '32 HP / 32 Atk / 2 Def': 0.5 } },
+      swampertmega: { Adamant: { '2 HP / 32 Atk / 32 Spe': 0.4 } },
+    },
+  };
+  assert.deepEqual(ladderSpreadShares(ladder, 'Maushold-Four', 'Jolly'), {
+    '2 HP / 32 Atk / 32 Spe': 0.5,
+  });
+  assert.deepEqual(ladderSpreadShares(ladder, 'Swampert-Mega', 'Adamant'), {
+    '2 HP / 32 Atk / 32 Spe': 0.4,
+  });
+  assert.deepEqual(ladderSpreadShares(ladder, 'Palafin-Hero', 'Adamant'), {});
+  assert.deepEqual(ladderSpreadShares(ladder, 'Maushold-Four', 'Timid'), {});
+  assert.deepEqual(ladderSpreadShares(undefined, 'Maushold', 'Jolly'), {});
 });

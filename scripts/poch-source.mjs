@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'parse5';
 import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
+import { canonicalName } from '../src/lib/canonical-names.ts';
 import { normalize } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 import { isObject as object, reasonError } from './catalog-sources.mjs';
@@ -190,10 +191,12 @@ function membersFrom(rows, tournament, canonicalNames) {
     if (gender && !['F', 'M'].includes(gender))
       fail('invalid_member', 'member.gender must be F, M, or unknown');
     if (gender === 'F' && battleSpecies(`${pokemon}-F`)) pokemon += '-F';
+    const item = text(row.item, 'member.item');
+    const ability = text(row.ability, 'member.ability');
     const member = {
       pokemon,
-      item: text(row.item, 'member.item'),
-      ability: text(row.ability, 'member.ability'),
+      item: item && canonicalName('item', item),
+      ability: ability && canonicalName('ability', ability),
       moves: [],
       nature: text(row.nature, 'member.nature'),
       spread: null,
@@ -204,7 +207,9 @@ function membersFrom(rows, tournament, canonicalNames) {
           'invalid_moves',
           'member.moves must be an array of at most four moves'
         );
-      member.moves = row.moves.map((move) => text(move, 'member.move', true));
+      member.moves = row.moves.map((move) =>
+        canonicalName('move', text(move, 'member.move', true))
+      );
       if (new Set(member.moves.map(normalize)).size !== member.moves.length)
         fail('invalid_moves', 'member.moves contains duplicates');
     }

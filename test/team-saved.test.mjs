@@ -11,6 +11,7 @@ import {
   favoriteTeams,
   recordSummary,
   applyGameResults,
+  rememberRecordedCopies,
   shortcutTeam,
   sortByWinRate,
   currentFirst,
@@ -20,6 +21,7 @@ import { memoryBackend } from './fixtures/memory-backend.mjs';
 import { assertUnchanged, mark, snapshot, storage } from './fixtures/teams.mjs';
 import { saveTeam } from '../src/lib/workbench.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
+import { pokemonId } from '../src/lib/catalog.ts';
 
 const wish = (id, roster) => ({
   ...snapshot(id, id, roster),
@@ -154,6 +156,45 @@ test('Shortcut results add to saved records once and name the current team', asy
   assert.equal(shortcutTeam(await storage(), 'doubles'), null);
 });
 
+test('A saved team remembers which recorded copy each Pokémon matched', async () => {
+  const s = await storage([snapshot('a')]);
+  const { members } = s.teams()[0];
+  const sets = members.map((member) => ({
+    id: pokemonId(member.pokemon),
+    member,
+  }));
+  sets.push({ id: 'weavilecopy2', member: { ...members[0], item: 'Other' } });
+  const copies = () => s.teams()[0].recordedCopies;
+  assert.equal(await rememberRecordedCopies(s, 'a', sets), true);
+  assert.deepEqual(
+    copies(),
+    Object.fromEntries(sets.slice(0, 6).map(({ id }) => [id, id]))
+  );
+  const writes = s.backend.writes;
+  assert.equal(await rememberRecordedCopies(s, 'a', sets), false);
+  assert.equal(s.backend.writes, writes);
+  const edit = async (index, change) => {
+    const team = s.teams()[0];
+    await saveTeam(s, {
+      ...team,
+      members: team.members.map((member, at) =>
+        at === index ? { ...member, ...change } : member
+      ),
+    });
+    return rememberRecordedCopies(s, 'a', sets);
+  };
+  assert.equal(await edit(0, { item: 'Other' }), true);
+  assert.equal(copies().weavile, 'weavilecopy2');
+  assert.equal(await edit(0, { item: 'Changed' }), false);
+  assert.equal(copies().weavile, 'weavilecopy2');
+  assert.equal(await edit(1, { pokemon: 'Ditto' }), true);
+  assert.equal(copies()[sets[1].id], undefined);
+  assert.equal(copies().ditto, undefined);
+  const before = mark(s);
+  assert.equal(await rememberRecordedCopies(s, 'gone', sets), false);
+  assertUnchanged(s, before);
+});
+
 test('Win rate sort ranks by rate, then games, and leaves unplayed teams last in manual order', () => {
   const teams = [
     snapshot('a'),
@@ -250,4 +291,25 @@ test('Moving the current team to Wishlist clears the marker', async () => {
   const moved = await moveSavedTeamToWishlist(s, 'a', teamBaseline(a));
   assert.equal(Object.hasOwn(moved, 'current'), false);
   assert.equal(shortcutTeam(s, 'doubles').id, 'b');
+});
+
+test('Loading saved teams rewrites a Mega-only ability once', async () => {
+  const team = snapshot('a');
+  const mega = (slot) => ({
+    ...slot,
+    pokemon: 'Gengar-Mega',
+    item: 'Gengarite',
+    ability: 'Shadow Tag',
+  });
+  team.members[0] = mega(team.members[0]);
+  team.original.members[0] = mega(team.original.members[0]);
+  const backend = memoryBackend([team]);
+  const store = createTeamStore(backend);
+  await store.load();
+  const [saved] = store.teams();
+  assert.equal(saved.members[0].ability, 'Cursed Body');
+  assert.equal(saved.original.members[0].ability, 'Cursed Body');
+  assert.equal(backend.writes, 1);
+  await createTeamStore(backend).load();
+  assert.equal(backend.writes, 1);
 });

@@ -12,7 +12,7 @@ pre-commit:
       glob: '*.{mjs,ts,svelte,css}'
       run: bash scripts/check-line-limit.sh {staged_files}
     doc-budgets:
-      glob: '{AGENTS.md,doc-budgets.json}'
+      glob: '{AGENTS.md,doc-budgets.json,docs/product-spec.md}'
       run: bash scripts/check-doc-budgets.sh
     feature-map:
       glob:

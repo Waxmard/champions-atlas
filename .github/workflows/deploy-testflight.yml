@@ -25,6 +25,7 @@ jobs:
     environment: preview
     outputs:
       build_number: ${{ steps.meta.outputs.build_number }}
+      artifact: web-build-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - id: meta
         run: echo "build_number=${{ github.run_number }}.${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
@@ -83,7 +84,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v8
         with:
-          name: web-build-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ needs.build-app.outputs.artifact }}
           path: build
       - name: Upload to TestFlight
         run: |

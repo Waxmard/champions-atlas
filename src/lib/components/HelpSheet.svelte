@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import Disclosure from '#lib/components/Disclosure.svelte';
   import Modal from '#lib/components/Modal.svelte';
+  import { SOURCE_ICONS } from '#lib/components/SourceIcons.svelte';
   import {
     closeHelp,
     help,
@@ -14,7 +15,12 @@
   import { sync } from '#lib/sync.svelte.js';
 
   const helpSeenKey = 'champions-atlas:help-seen:v1';
-  const topics: { id: HelpTopic; title: string; body: string }[] = [
+  const topics: {
+    id: HelpTopic;
+    title: string;
+    body: string;
+    legend?: true;
+  }[] = [
     {
       id: 'regulation',
       title: 'Regulation',
@@ -24,6 +30,7 @@
       id: 'evs',
       title: 'EVs',
       body: 'Stat points: 66 per Pokémon, up to 32 in one stat.',
+      legend: true,
     },
     {
       id: 'ev-spreads',
@@ -34,11 +41,18 @@
       id: 'nature',
       title: 'Nature',
       body: 'Raises one stat by 10% and lowers another.',
+      legend: true,
+    },
+    {
+      id: 'atlas-picks',
+      title: 'Atlas picks',
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
+      legend: true,
     },
     {
       id: 'vp',
       title: 'VP',
-      body: 'The in-game cost of changing a Pokémon. Estimated spend is roughly what this team would cost you.',
+      body: 'The in-game cost of changing a Pokémon. Estimated spend is roughly what this team would cost you. Details a team leaves out are priced from the most common catalog set.',
     },
     {
       id: 'in-game',
@@ -85,6 +99,39 @@
   >
     {#if topic}
       <p class="text-body leading-relaxed">{topic.body}</p>
+      {#if topic.legend}
+        <ul class="mt-3 space-y-2">
+          {#each SOURCE_ICONS as { key, icon: Icon, name, text } (key)}
+            <li class="flex items-center gap-3">
+              <Icon
+                class="size-4 shrink-0 text-base-content/70 {key === 'favorite'
+                  ? 'fill-current'
+                  : ''}"
+                aria-hidden="true"
+              />
+              <div>
+                <p class="text-sm leading-tight font-bold">{name}</p>
+                <p class="text-sm text-base-content/70">{text}</p>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if help.rows.length}
+        <ul class="mt-3 space-y-2" aria-label="Cost by Pokémon">
+          {#each help.rows as row, index (index)}
+            <li>
+              <p
+                class="flex justify-between gap-3 text-sm leading-tight font-bold"
+              >
+                <span class="wrap-anywhere">{row.label}</span>
+                <span class="shrink-0 tabular-nums">{row.value}</span>
+              </p>
+              <p class="text-sm text-base-content/70">{row.note}</p>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {:else}
       <ul class="space-y-3">
         {#each tabs as { icon: Icon, name, text } (name)}

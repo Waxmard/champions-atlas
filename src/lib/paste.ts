@@ -1,5 +1,9 @@
-import { normalize, type Member, type Team } from './catalog.ts';
-import { canonicalName } from './canonical-names.ts';
+import {
+  megaStoneTargets,
+  normalize,
+  type Member,
+  type Team,
+} from './catalog.ts';
 
 export const CHAMPIONS_STATS = [
   'HP',
@@ -99,6 +103,9 @@ export const NATURES = [
   'Timid',
 ] as const;
 export type Nature = (typeof NATURES)[number];
+export const canonicalNature = (nature: string | null) =>
+  NATURES.find((name) => normalize(name) === normalize(nature ?? ''));
+
 type NatureEffect = { raised: ChampionsStat; lowered: ChampionsStat };
 
 const NATURE_EFFECTS: Record<Nature, NatureEffect | null> = {
@@ -255,7 +262,7 @@ export function parseCustomPaste(text: string): Member[] {
   const members = parsePaste(text);
   for (const member of members) {
     if (!member.item) throw new Error(`${member.pokemon} is missing an item`);
-    if (!member.ability)
+    if (!member.ability && !megaStoneTargets(member.item ?? ''))
       throw new Error(`${member.pokemon} is missing an ability`);
     if (!member.nature)
       throw new Error(`${member.pokemon} is missing a nature`);
@@ -266,46 +273,36 @@ export function parseCustomPaste(text: string): Member[] {
   return members;
 }
 
-export function canonicalMember(member: Member): Member {
-  const parsed = parseChampionsSpread(normalizeSpread(member.spread ?? null));
-  const spread = parsed
-    ? formatChampionsSpread(parsed) || null
-    : (member.spread ?? null);
-  const nature =
-    NATURES.find(
-      (name) => normalize(name) === normalize(member.nature ?? '')
-    ) ??
-    member.nature ??
-    null;
-  const item = member.item === null ? null : canonicalName('item', member.item);
-  const ability =
-    member.ability === null ? null : canonicalName('ability', member.ability);
-  const moves = member.moves.map((move) => canonicalName('move', move));
-  const set =
-    typeof member.set === 'string'
-      ? member.set
-          .split('\n')
-          .map((line, index) => {
-            const text = line.trim();
-            if (spread && text.startsWith('EVs:')) return `EVs: ${spread}`;
-            if (text.endsWith(' Nature')) {
-              const name = NATURES.find(
-                (candidate) =>
-                  normalize(candidate) === normalize(text.slice(0, -7))
-              );
-              if (name) return `${name} Nature`;
-            }
-            if (text.startsWith('Ability: '))
-              return `Ability: ${canonicalName('ability', text.slice(9))}`;
-            if (text.startsWith('- '))
-              return `- ${canonicalName('move', text.slice(2))}`;
-            const at = text.indexOf(' @ ');
-            if (index === 0 && at > 0)
-              return `${text.slice(0, at)} @ ${canonicalName('item', text.slice(at + 3))}`;
-            return line;
-          })
-          .join('\n')
-      : member.set;
-  const canonical = { ...member, item, ability, moves, spread, nature };
-  return set === undefined ? canonical : { ...canonical, set };
+const FAST_BASE_SPEED = 70;
+
+export function standardSpread(
+  nature: string,
+  base: { atk: number; spa: number; spe: number }
+): string {
+  const effect = natureEffect(nature);
+  const raised = effect?.raised;
+  const offense =
+    raised === 'Atk' || raised === 'SpA'
+      ? raised
+      : effect?.lowered === 'Atk'
+        ? 'SpA'
+        : effect?.lowered === 'SpA' || base.atk >= base.spa
+          ? 'Atk'
+          : 'SpA';
+  const spread = { HP: 32, Atk: 0, Def: 0, SpA: 0, SpD: 0, Spe: 0 };
+  if (raised === 'Def' || raised === 'SpD') {
+    spread[raised] = 32;
+    spread[raised === 'Def' ? 'SpD' : 'Def'] = 2;
+  } else if (
+    raised === 'Spe' ||
+    (effect?.lowered !== 'Spe' && base.spe >= FAST_BASE_SPEED)
+  ) {
+    spread.HP = 2;
+    spread[offense] = 32;
+    spread.Spe = 32;
+  } else {
+    spread[offense] = 32;
+    spread.Def = 2;
+  }
+  return formatChampionsSpread(spread);
 }

@@ -239,6 +239,18 @@ test('optional published set fields remain partial and exports contain only know
   );
 });
 
+test('published typos correct to the single real name one letter away', () => {
+  const row = clone(tournament);
+  row.team[0] = member(
+    'Gengar|Leftovers|curse body|Timid|Shadow Ball,Wave Crush,Protect,Sludge Bomb'
+  );
+  const gengar = parsePoch(page([row])).teams[0].members[0];
+  assert.equal(gengar.ability, 'Cursed Body');
+  assert.ok(gengar.moves.includes('Wave Crash'));
+  assert.match(gengar.set, /Ability: Cursed Body/);
+  assert.match(gengar.set, /- Wave Crash/);
+});
+
 test('forms resolve only from published species, supported female forms, and Mega stones', () => {
   const femaleRoster = 'Indeedee,Meowstic,Raichu,Dragonite,Rillaboom,Gholdengo'
     .split(',')

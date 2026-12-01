@@ -15,15 +15,11 @@
   import { normalize, type Member, type Team } from '#lib/catalog.js';
   import { afterFrame } from '#lib/timers.js';
   import Modal from '#lib/components/Modal.svelte';
+  import SourceIcons from '#lib/components/SourceIcons.svelte';
+  import SpreadPicks from '#lib/components/SpreadPicks.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
-  import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import {
-    catalogSpreadSuggestions,
-    originalSpreadSuggestion,
-    type CatalogSuggestion,
-    type SpreadSuggestion,
-  } from '#lib/workbench.js';
+  import type { CatalogSuggestion } from '#lib/workbench.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
 
   let {
@@ -56,7 +52,6 @@
     onnaturechange: (nature: string) => void;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
   } = $props();
-  let visibleCatalogCount = $state(10);
   let visibleNatureCount = $state(3);
   let natureDraft = $state<string | null>(null);
   let natureQuery = $state('');
@@ -106,83 +101,6 @@
     afterFrame(() => input?.focus({ preventScroll: true }));
     return false;
   }
-  const spreadKey = (candidateNature: string, candidateSpread: string) =>
-    `${normalize(candidateNature)}|${normalize(candidateSpread)}`;
-
-  const spreadSuggestions = $derived.by(() => {
-    const rows: SpreadSuggestion[] = [];
-    const original =
-      originalMember && originalSpreadSuggestion(member, originalMember);
-    if (original) rows.push(original);
-    const inGame =
-      inGameMember && originalSpreadSuggestion(member, inGameMember);
-    if (inGame) {
-      const key = spreadKey(inGame.nature, inGame.spread);
-      const existing = rows.find(
-        (row) => spreadKey(row.nature, row.spread) === key
-      );
-      if (existing) {
-        existing.inGame = true;
-        existing.source = 'Original team · My in-game set';
-      } else {
-        rows.push({
-          ...inGame,
-          source: 'My in-game set',
-          original: undefined,
-          inGame: true,
-        });
-      }
-    }
-    for (const favMember of favoriteMembers) {
-      const fav = originalSpreadSuggestion(member, favMember);
-      if (!fav) continue;
-      const key = spreadKey(fav.nature, fav.spread);
-      const existing = rows.find(
-        (row) => spreadKey(row.nature, row.spread) === key
-      );
-      if (existing) {
-        if (!existing.favorite) {
-          existing.favorite = true;
-          existing.source += ' · Favorite team';
-        }
-      } else {
-        rows.push({
-          ...fav,
-          source: 'Favorite team',
-          original: undefined,
-          favorite: true,
-        });
-      }
-    }
-    let catalogCount = 0;
-    let hasMore = false;
-    for (const option of catalogSpreadSuggestions(
-      member,
-      teams,
-      currentRegulation,
-      visibleCatalogCount + rows.length + 1,
-      teammates
-    )) {
-      const key = spreadKey(option.nature, option.spread);
-      const existing = rows.find(
-        (row) => spreadKey(row.nature, row.spread) === key
-      );
-      if (existing) {
-        continue;
-      }
-      if (catalogCount === visibleCatalogCount) {
-        hasMore = true;
-        continue;
-      }
-      rows.push({
-        spread: option.spread,
-        nature: option.nature,
-        source: '',
-      });
-      catalogCount++;
-    }
-    return { rows, hasMore };
-  });
   const spread = $derived(member.spread || '');
   const nature = $derived(member.nature || '');
 
@@ -200,9 +118,6 @@
       } satisfies ChampionsSpread)
   );
   const total = $derived(championsSpreadTotal(values));
-  const allocation = $derived(
-    `${formatChampionsSpread(values) || 'No EVs allocated'} · ${total} / 66`
-  );
   const effect = $derived(natureEffect(nature));
 
   const clampEv = (value: number) => Math.max(0, Math.min(32, value || 0));
@@ -279,9 +194,7 @@
   class="plate enter-fade min-w-0 p-3.5 sm:p-4 phone-landscape:contents"
   aria-label="EV editor"
 >
-  <fieldset
-    class="mb-4 grid min-w-0 gap-2 border-b pb-4 phone-landscape:row-span-3 phone-landscape:mb-0 phone-landscape:border-b-0 phone-landscape:pb-0"
-  >
+  <fieldset class="grid min-w-0 gap-2">
     <legend class="sr-only">Nature</legend>
     <div class="flex items-center gap-1">
       <label for="set-nature-input" class="term">Nature</label>
@@ -344,13 +257,6 @@
       {#each visibleNatures as option (option.value)}
         {@const modifier = natureEffect(option.value)}
         {@const active = normalize(option.value) === normalize(nature)}
-        {@const source = [
-          option.original ? 'Original' : '',
-          option.inGame ? 'In-game' : '',
-          option.favorite ? 'Favorite' : '',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
         <li class="grid min-w-0 gap-0.5">
           <button
             type="button"
@@ -372,7 +278,6 @@
             onpointerdown={(event) => event.preventDefault()}
             onclick={() => {
               if (normalize(option.value) !== normalize(member.nature ?? '')) {
-                visibleCatalogCount = 10;
                 visibleNatureCount = 3;
               }
               natureDraft = null;
@@ -390,28 +295,19 @@
                 : 'Neutral'}
             </span>
           </button>
-          {#if source}
-            <p class="provenance text-center">{source}</p>
+          {#if option.original || option.inGame || option.favorite}
+            <p class="flex justify-center gap-1 text-muted">
+              <SourceIcons
+                original={!!option.original}
+                inGame={!!option.inGame}
+                favorite={!!option.favorite}
+              />
+            </p>
           {/if}
         </li>
       {/each}
     </SuggestionList>
   </fieldset>
-  <p
-    class="provenance mb-2 flex items-center gap-1 px-0.5 phone-landscape:mb-0"
-  >
-    {allocation}
-    <HelpButton topic="evs" label="About EVs" />
-  </p>
-  <Button
-    variant="quiet"
-    class="-ms-3 phone-landscape:justify-self-start"
-    aria-haspopup="dialog"
-    data-ev-toggle
-    onclick={openManual}
-  >
-    Adjust EVs manually
-  </Button>
   {#if manualOpen}
     <Modal title="Adjust EVs manually" onclose={finishManual}>
       {#snippet actions(close)}
@@ -528,39 +424,20 @@
     </Modal>
   {/if}
 </section>
-<SuggestionList
-  id="set-spread-suggestions"
-  label="EV spread suggestions"
-  count={spreadSuggestions.rows.length}
-  class="mt-4 phone-landscape:mt-0"
-  empty="No recorded spreads match this Nature. Try another Nature or adjust EVs manually."
-  hasMore={spreadSuggestions.hasMore}
-  onshowmore={() => (visibleCatalogCount += 5)}
->
-  {#each spreadSuggestions.rows as option (option.spread + option.nature)}
-    <SuggestionRow
-      label={'Use ' +
-        option.nature +
-        ' spread ' +
-        option.spread +
-        (option.inGame
-          ? option.original
-            ? ' (original team and in-game set)'
-            : ' (in-game set)'
-          : option.favorite
-            ? ' (favorite team)'
-            : '')}
-      primary={option.spread}
-      secondary={option.source}
-      selected={spread === option.spread}
-      onclick={() => {
-        if (option.inGame) {
-          if (inGameMember) oningame({ kind: 'spread' }, inGameMember);
-        } else onspreadchange(option.spread, option.nature);
-      }}
-    />
-  {/each}
-</SuggestionList>
+{#key normalize(nature)}
+  <SpreadPicks
+    {member}
+    {currentRegulation}
+    {teams}
+    {teammates}
+    {originalMember}
+    {inGameMember}
+    {favoriteMembers}
+    {onspreadchange}
+    {oningame}
+    onmanual={openManual}
+  />
+{/key}
 
 <style>
   .range {

@@ -46,9 +46,12 @@
   );
   const action = 'gap-1 px-2';
   let recorder = $state<{
-    save: (event?: MouseEvent, quiet?: boolean) => void;
+    save: (event?: MouseEvent, quiet?: boolean, remembered?: boolean) => void;
+    canRecord: () => boolean;
   }>();
-  export const recordSets = () => recorder?.save(undefined, true);
+  export const recordSets = (remembered = false) =>
+    recorder?.save(undefined, true, remembered);
+  export const canRecordSets = () => !!recorder?.canRecord();
   $effect(() => {
     if (!edited && errorMessage === WISHLIST_EDITED_ERROR) errorMessage = '';
   });

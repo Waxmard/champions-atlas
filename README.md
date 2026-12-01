@@ -71,13 +71,12 @@ unknown Poképaste link fetches that paste directly from Poképaste.
 Species movepools are generated the same way: `npm run sync:movepools` writes
 the ignored `src/lib/data/movepools.json`, and the dev, build, typecheck, and
 test hooks generate it when missing.
-[Data sources](docs/data-sources.md#species-movepools) describes which moves it
-includes.
 
 `npm run sync:ladder` refreshes the checked-in `src/lib/data/ladder-partners.json`
 from the latest Smogon M-C doubles ladder stats and
 `src/lib/data/ladder-partners-singles.json` from the `gen9championsbssregmc`
 singles file. Both rank Pokémon suggestions that no close catalog team supports.
+They also supply the ladder EV spreads the set editor suggests.
 
 A full refresh replaces historical records that sources change or remove.
 Offline imports require cached source files and do not disable asset downloads.
@@ -89,9 +88,7 @@ REFRESH=1 npm run import:catalog # Rebuild all history from current sources.
 OFFLINE=1 npm run import:catalog # Replay cached sources.
 ```
 
-See [data sources and ranking limits](docs/data-sources.md) for source admission,
-active and historical records, cache freshness, partial-paste retention, assets,
-and import failure policy.
+See [data sources](docs/data-sources.md) for the sources, refresh flags, and cache policy.
 
 ### YouTube credentials
 
@@ -121,21 +118,19 @@ scan failures.
 
 ## Using the app
 
-- **Browse** teams by Pokémon, regulation, and set filters. **Settings** holds the **Battle format** choice, **Doubles** or **Singles**. See [Discovery and browsing](docs/product-spec.md#discovery-and-browsing).
+- **Browse** teams by Pokémon, regulation, and set filters. **Settings** holds the **Battle format** choice, **Doubles** or **Singles**.
 - **Saved** holds your own teams, including custom Showdown imports, and opens each in a full editor.
 - **Wishlist** bookmarks catalog teams and Poképaste links, and a bookmark can move to Saved.
 - Edit sets, revert them, export team text, and record in-game set snapshots.
 - **Log Game Result** is a Shortcuts action that logs a win or loss from Back Tap, the Action Button, or Siri.
 
-Saved, Wishlist, editing, snapshots, and Log Game Result are specified in [Saved teams, similarity, and editing](docs/product-spec.md#saved-teams-similarity-and-editing).
-
 ## Documentation
 
-| Authority                                               | Covers                                                         |
-| ------------------------------------------------------- | -------------------------------------------------------------- |
-| [Product specification](docs/product-spec.md)           | Agreed product behavior and future scope                       |
-| [Data sources and ranking limits](docs/data-sources.md) | Catalog admission, evidence, ranking, assets, and cache policy |
-| [iOS installation and Firebase sync](docs/firebase.md)  | TestFlight, authentication, sync, release safety, and recovery |
+| Authority                                              | Covers                                                      |
+| ------------------------------------------------------ | ----------------------------------------------------------- |
+| [Product specification](docs/product-spec.md)          | Rules the app must never break, UI conventions, and scope   |
+| [Data sources](docs/data-sources.md)                   | Catalog sources, rosters, refresh flags, cache, and reuse   |
+| [iOS installation and Firebase sync](docs/firebase.md) | iPhone installs, Firebase projects, secrets, and TestFlight |
 
 ## License and contributing
 

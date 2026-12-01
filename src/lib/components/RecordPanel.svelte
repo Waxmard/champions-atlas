@@ -10,7 +10,11 @@
   interface Props {
     record: WinLossRecord;
     disabled: boolean;
-    onstep: (key: keyof WinLossRecord, step: number) => Promise<boolean>;
+    onstep: (
+      key: keyof WinLossRecord,
+      step: number,
+      played?: boolean
+    ) => Promise<boolean>;
     onreset: () => Promise<boolean>;
   }
 
@@ -29,8 +33,8 @@
     open = editing = false;
     logged = undefined;
   }
-  async function step(key: keyof WinLossRecord, by: number) {
-    if (!(await onstep(key, by))) return close();
+  async function step(key: keyof WinLossRecord, by: number, played = false) {
+    if (!(await onstep(key, by, played))) return close();
     logged = by > 0 ? { key, id: (logged?.id ?? 0) + 1 } : undefined;
   }
   async function reset() {
@@ -104,7 +108,7 @@
             type="button"
             class="inline-flex h-12 cursor-pointer items-center justify-center gap-1.5 rounded-field text-body font-bold transition-[filter,scale] hover:brightness-95 focus-visible:brightness-95 not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-base-200 disabled:text-base-content/40 {tone}"
             disabled={disabled || record[key] === 9999}
-            onclick={() => step(key, 1)}
+            onclick={() => step(key, 1, true)}
           >
             <Plus class="size-4" aria-hidden="true" />
             {label}

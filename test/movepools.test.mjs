@@ -37,8 +37,13 @@ test('movepools include pre-evolution egg moves and parent form learnsets', () =
 
 test('abilitiesFor and championsItemsFor return valid species options', () => {
   assert.deepEqual(abilitiesFor('Incineroar'), ['Blaze', 'Intimidate']);
-  assert.ok(abilitiesFor('Mawile').includes('Huge Power'));
-  assert.ok(abilitiesFor('Mawile').includes('Intimidate'));
+  assert.deepEqual(abilitiesFor('Mawile'), [
+    'Hyper Cutter',
+    'Intimidate',
+    'Sheer Force',
+  ]);
+  assert.deepEqual(abilitiesFor('Gengar-Mega'), ['Cursed Body']);
+  assert.deepEqual(abilitiesFor('Charizard-Mega-Y'), ['Blaze', 'Solar Power']);
   assert.deepEqual(abilitiesFor('Pokemon0'), []);
 
   const pikachuItems = championsItemsFor('Pikachu');

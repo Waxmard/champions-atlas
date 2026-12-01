@@ -13,11 +13,8 @@ import {
   type Member,
   type Team,
 } from './catalog.ts';
-import {
-  canonicalMember,
-  isCompleteSpread,
-  parseChampionsSpread,
-} from './paste.ts';
+import { isCompleteSpread, parseChampionsSpread } from './paste.ts';
+import { canonicalMember } from './member-validation.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
 import { isRosterLegal, rosterSpecies } from './rosters.ts';
 
@@ -270,9 +267,7 @@ function synthesize(
     const withItem = canonical.filter(
       (member) => normalize(member.item ?? '') === itemKey
     );
-    const resolved = resolveBattleForm(representative);
     ability =
-      (stone && resolved.ability ? resolved.ability : null) ??
       mostCommon(
         withItem.filter((member) => !empty(member.ability)),
         (member) => normalize(member.ability ?? ''),

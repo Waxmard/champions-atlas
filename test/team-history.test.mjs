@@ -4,12 +4,12 @@ import {
   catalogSuggestions,
   favoriteMembersFor,
   originalMemberFor,
-  originalSpreadSuggestion,
   newSavedTeam,
   newCustomTeam,
   parseSavedTeams,
   saveTeam,
 } from '../src/lib/workbench.ts';
+import { originalSpreadSuggestion } from '../src/lib/spread-suggestions.ts';
 import { createTeamStore } from '../src/lib/team-store.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
 
@@ -475,7 +475,6 @@ test('original EV recommendation keeps the selected Nature without changing the 
   const changed = originalSpreadSuggestion(self, original);
   assert.equal(changed.nature, 'Timid');
   assert.equal(changed.spread, original.spread);
-  assert.equal(changed.source, 'Original team');
   assert.equal(changed.original, true);
   assert.deepEqual(original, unchanged);
   assert.equal(

@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   MAX_TEAM_MEGAS,
   basePokemon,
-  compareTeams,
   isMegaSpecies,
   isPasteUrl,
   normalize,
@@ -16,20 +15,15 @@ import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
 import { abilitiesFor, championsItemsFor, movepoolFor } from './movepools.ts';
 import {
   NATURES,
-  canonicalMember,
-  formatChampionsSpread,
-  isCompleteSpread,
+  canonicalNature,
   normalizeSet,
   normalizeSpread,
-  parseChampionsSpread,
   parseCustomPaste,
-  type ChampionsSpread,
 } from './paste.ts';
+import { canonicalMember } from './member-validation.ts';
 import {
   rankFavoriteTeams,
-  sourceTeamFit,
   type FavoriteTeamSource,
-  type SourceTeamFit,
 } from './swap-suggestions.ts';
 import {
   pasteUrlSchema,
@@ -187,6 +181,10 @@ const storedTeamSchema = z.object({
       losses: z.number().int().min(0).max(9999),
     })
     .optional(),
+  recordedCopies: z
+    .record(textSchema, textSchema)
+    .refine((copies) => Object.keys(copies).length <= 6)
+    .optional(),
 });
 type StoredTeam = z.infer<typeof storedTeamSchema>;
 export type SavedTeam = Omit<StoredTeam, 'collection' | 'favoriteOrder'> & {
@@ -312,9 +310,6 @@ export function originalMemberFor(
     return !originalForm.error && originalForm.pokemon === form.pokemon;
   });
 }
-
-const canonicalNature = (nature: string | null) =>
-  NATURES.find((name) => normalize(name) === normalize(nature ?? ''));
 
 export function catalogSuggestions(
   target: string | Member,
@@ -520,10 +515,7 @@ export function catalogSuggestions(
       ),
     ];
   };
-  const inGameNature =
-    NATURES.find(
-      (name) => normalize(name) === normalize(inGame?.nature ?? '')
-    ) ?? null;
+  const inGameNature = canonicalNature(inGame?.nature ?? null) ?? null;
 
   return {
     items: rank(
@@ -548,202 +540,9 @@ export function catalogSuggestions(
     ),
     natures: rank(
       natures,
-      [
-        NATURES.find(
-          (name) => normalize(name) === normalize(original?.nature ?? '')
-        ) ?? null,
-      ],
+      [canonicalNature(original?.nature ?? null) ?? null],
       [inGameNature],
       favorites.map((m) => canonicalNature(m.nature) ?? null)
     ),
   };
-}
-
-interface CatalogSpreadOption {
-  spread: string;
-  nature: string;
-  values: ChampionsSpread;
-  currentCount: number;
-  currentWeight: number;
-  totalCount: number;
-  itemWeights: Map<string, number>;
-  sources: Team[];
-}
-
-interface CatalogSpreadSuggestion {
-  spread: string;
-  nature: string;
-  currentCount: number;
-  totalCount: number;
-}
-
-export interface SpreadSuggestion {
-  spread: string;
-  nature: string;
-  source: string;
-  original?: true;
-  inGame?: true;
-  favorite?: true;
-}
-
-export function originalSpreadSuggestion(
-  self: Member,
-  original: Member
-): SpreadSuggestion | undefined {
-  const form = resolveBattleForm(self),
-    originalForm = resolveBattleForm(original);
-  if (form.error || originalForm.error || form.pokemon !== originalForm.pokemon)
-    return;
-  const spread = parseChampionsSpread(original.spread);
-  const nature = canonicalNature(self.nature);
-  const originalNature = canonicalNature(original.nature);
-  if (!isCompleteSpread(spread) || !nature || originalNature !== nature) return;
-  return {
-    spread: formatChampionsSpread(spread),
-    nature,
-    source: 'Original team',
-    original: true,
-  };
-}
-
-const spreadCache = new WeakMap<
-  Team[],
-  { regulation: string; bySpecies: Map<string, CatalogSpreadOption[]> }
->();
-
-function catalogSpreadIndex(
-  teams: Team[],
-  regulation: string
-): Map<string, CatalogSpreadOption[]> {
-  const cached = spreadCache.get(teams);
-  if (cached && cached.regulation === regulation) return cached.bySpecies;
-  const bySpecies = new Map<string, Map<string, CatalogSpreadOption>>();
-  const weight = voteWeights(teams, regulation);
-  for (const team of teams) {
-    const isCurrent = team.regulation === regulation;
-    const teamWeight = isCurrent ? weight(team) : 0;
-    for (const member of team.members) {
-      const values = parseChampionsSpread(member.spread);
-      if (!isCompleteSpread(values)) continue;
-      const nature = canonicalNature(member.nature);
-      if (!nature) continue;
-      const form = resolveBattleForm(member);
-      if (form.error) continue;
-      const species = normalize(form.pokemon);
-      let options = bySpecies.get(species);
-      if (!options) {
-        options = new Map();
-        bySpecies.set(species, options);
-      }
-      const spread = formatChampionsSpread(values);
-      const key = `${normalize(nature)}|${normalize(spread)}`;
-      let option = options.get(key);
-      if (!option) {
-        option = {
-          spread,
-          nature,
-          values,
-          currentCount: 0,
-          currentWeight: 0,
-          totalCount: 0,
-          itemWeights: new Map(),
-          sources: [],
-        };
-        options.set(key, option);
-      }
-      option.totalCount++;
-      if (isCurrent) option.currentCount++;
-      option.currentWeight += teamWeight;
-      option.sources.push(team);
-      const item = normalize(member.item ?? '');
-      if (item)
-        option.itemWeights.set(
-          item,
-          (option.itemWeights.get(item) ?? 0) + teamWeight
-        );
-    }
-  }
-  const indexed = new Map<string, CatalogSpreadOption[]>();
-  for (const [species, options] of bySpecies)
-    indexed.set(species, [...options.values()]);
-  spreadCache.set(teams, { regulation, bySpecies: indexed });
-  return indexed;
-}
-
-const NEAR_COPY_SHARED = 4;
-
-export function catalogSpreadSuggestions(
-  self: Member,
-  teams: Team[],
-  currentRegulation: string,
-  limit = 5,
-  teammates: Member[] = []
-): CatalogSpreadSuggestion[] {
-  const nature = canonicalNature(self.nature);
-  if (!nature || limit <= 0) return [];
-  const form = resolveBattleForm(self);
-  if (form.error) return [];
-  const options =
-    catalogSpreadIndex(teams, currentRegulation).get(normalize(form.pokemon)) ??
-    [];
-  const eligible = options.filter(
-    (option) => normalize(option.nature) === normalize(nature)
-  );
-  if (!eligible.length) return [];
-  const fitCache = new Map<Team, SourceTeamFit>();
-  const fitFor = (team: Team) => {
-    const cached = fitCache.get(team);
-    if (cached) return cached;
-    const fit = sourceTeamFit(team, teammates);
-    fitCache.set(team, fit);
-    return fit;
-  };
-  const itemKey = normalize(self.item ?? '');
-  const ranked = eligible.map((option) => {
-    let source = option.sources[0];
-    let fit = fitFor(source);
-    for (let i = 1; i < option.sources.length; i++) {
-      const candidate = option.sources[i];
-      const candidateFit = fitFor(candidate);
-      if (
-        candidateFit.shared > fit.shared ||
-        (candidateFit.shared === fit.shared &&
-          (candidateFit.details > fit.details ||
-            (candidateFit.details === fit.details &&
-              compareTeams(candidate, source, currentRegulation) < 0)))
-      ) {
-        source = candidate;
-        fit = candidateFit;
-      }
-    }
-    return {
-      option,
-      source,
-      fit,
-      near: fit.shared >= NEAR_COPY_SHARED ? fit.shared : 0,
-      itemWeight: option.itemWeights.get(itemKey) ?? 0,
-    };
-  });
-  ranked.sort(
-    (a, b) =>
-      b.near - a.near ||
-      (a.near ? b.fit.details - a.fit.details : 0) ||
-      b.itemWeight - a.itemWeight ||
-      b.option.currentWeight - a.option.currentWeight ||
-      b.fit.shared - a.fit.shared ||
-      b.fit.details - a.fit.details ||
-      compareTeams(
-        a.source,
-        b.source,
-        currentRegulation,
-        b.option.totalCount - a.option.totalCount
-      ) ||
-      a.option.spread.localeCompare(b.option.spread)
-  );
-  return ranked.slice(0, limit).map(({ option }) => ({
-    spread: option.spread,
-    nature: option.nature,
-    currentCount: option.currentCount,
-    totalCount: option.totalCount,
-  }));
 }

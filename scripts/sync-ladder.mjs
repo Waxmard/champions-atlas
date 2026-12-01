@@ -3,6 +3,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { battleSpecies } from '../src/lib/battle-forms.ts';
 import { normalize } from '../src/lib/catalog.ts';
+import {
+  CHAMPIONS_STATS,
+  NATURES,
+  formatChampionsSpread,
+  isCompleteSpread,
+} from '../src/lib/paste.ts';
 
 export const ladderIndex = 'https://www.smogon.com/stats/';
 export const ladderRegulation = 'M-C';
@@ -17,6 +23,8 @@ const ladderFiles = [
   ],
 ];
 const MIN_SHARE = 0.02;
+const MIN_SPREAD_SHARE = 0.01;
+const MAX_SPREADS = 5;
 
 const key = (name) => normalize(battleSpecies(name)?.name ?? name);
 
@@ -36,6 +44,49 @@ export function reducePartners(data) {
     if (Object.keys(row).length) partners[key(name)] = row;
   }
   return partners;
+}
+
+export function reduceSpreads(data) {
+  const spreads = {};
+  for (const [name, entry] of Object.entries(data)) {
+    const total = Object.values(entry.Abilities ?? {}).reduce(
+      (sum, count) => sum + count,
+      0
+    );
+    if (!(total > 0)) continue;
+    const byNature = {};
+    for (const [pair, count] of Object.entries(entry.Spreads ?? {})) {
+      const [nature, points = ''] = pair.split(':');
+      const values = points.split('/').map(Number);
+      const spread = Object.fromEntries(
+        CHAMPIONS_STATS.map((stat, index) => [stat, values[index]])
+      );
+      if (
+        !NATURES.includes(nature) ||
+        values.length !== 6 ||
+        !isCompleteSpread(spread)
+      )
+        continue;
+      (byNature[nature] ??= []).push([
+        formatChampionsSpread(spread),
+        count / total,
+      ]);
+    }
+    const row = {};
+    for (const [nature, pairs] of Object.entries(byNature)) {
+      pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const kept = pairs
+        .filter(
+          ([, share], index) =>
+            index === 0 || (index < MAX_SPREADS && share >= MIN_SPREAD_SHARE)
+        )
+        .map(([spread, share]) => [spread, Math.round(share * 1000) / 1000])
+        .filter(([, share]) => share > 0);
+      if (kept.length) row[nature] = Object.fromEntries(kept);
+    }
+    if (Object.keys(row).length) spreads[key(name)] = row;
+  }
+  return spreads;
 }
 
 async function main() {
@@ -59,7 +110,8 @@ async function main() {
       if (response.status === 404) continue;
       if (!response.ok)
         throw new Error(`${response.status} fetching ${source}`);
-      const partners = reducePartners((await response.json()).data ?? {});
+      const data = (await response.json()).data ?? {};
+      const partners = reducePartners(data);
       const forms = Object.keys(partners).length;
       if (forms < 50) throw new Error(`Only ${forms} forms in ${source}`);
       const output = resolve(outputPath);
@@ -70,6 +122,7 @@ async function main() {
           month,
           regulation: ladderRegulation,
           partners,
+          spreads: reduceSpreads(data),
         }) + '\n'
       );
       console.log(`Wrote ${forms} ladder rows from ${month} to ${output}.`);

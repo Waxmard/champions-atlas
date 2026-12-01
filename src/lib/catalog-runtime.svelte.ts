@@ -11,8 +11,9 @@ import bundledCatalog, {
   type CatalogBundle,
   type CatalogData,
 } from './catalog-data.ts';
-import { admittedTeams } from './catalog.ts';
-import { ladderShares } from './ladder.ts';
+import { admittedTeams, type Team } from './catalog.ts';
+import { ladderShares, ladderSpreads } from './ladder.ts';
+import { withPreMegaAbility } from './movepools.ts';
 import {
   mergeRegulationOverrides,
   readRegulationOverrides,
@@ -26,11 +27,18 @@ const STORE_NAME = 'bundles';
 const ACTIVE_KEY = 'active';
 const VISIBILITY_THROTTLE_MS = 5 * 60 * 1000;
 
+const preMegaTeam = (team: Team): Team => {
+  const members = team.members.map(withPreMegaAbility);
+  return members.some((member, index) => member !== team.members[index])
+    ? { ...team, members }
+    : team;
+};
+
 function admittedCatalog(catalog: CatalogData): CatalogData {
   return {
     ...catalog,
     teams: mergeYoutubeCopies(
-      admittedTeams(catalog.teams, catalog.currentRegulation)
+      admittedTeams(catalog.teams, catalog.currentRegulation).map(preMegaTeam)
     ),
   };
 }
@@ -109,6 +117,8 @@ export function reloadBattleFormat(): void {
 
 export const ladderFor = (regulation: string) =>
   ladderShares(regulation, catalogState.format);
+
+export const ladderSpreadsFor = () => ladderSpreads(catalogState.format);
 
 let activeBundleHash: string | undefined;
 let initPromise: Promise<void> | null = null;
