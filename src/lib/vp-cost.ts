@@ -31,13 +31,11 @@ interface MemberVpCost {
   pokemon: string;
   vp: number;
   parts: VpPart[];
-  note: '' | 'unrecorded' | 'estimated';
+  recorded: boolean;
 }
 
 interface TeamVpCost {
   total: number;
-  unrecorded: number;
-  estimated: number;
   members: MemberVpCost[];
 }
 
@@ -213,28 +211,17 @@ export function teamVpCost(
         pokemon: member.pokemon,
         vp: VP_COSTS.unrecorded,
         parts: [],
-        note: 'unrecorded',
+        recorded: false,
       };
     const parts = setVpParts(copy.member, to);
     return {
       pokemon: member.pokemon,
       vp: sumVp(parts),
       parts,
-      note:
-        to.ability !== member.ability ||
-        to.nature !== member.nature ||
-        to.spread !== member.spread ||
-        to.moves.filter(listed).length !== member.moves.filter(listed).length
-          ? 'estimated'
-          : '',
+      recorded: true,
     };
   });
-  return {
-    total: sumVp(costs),
-    unrecorded: costs.filter(({ note }) => note === 'unrecorded').length,
-    estimated: costs.filter(({ note }) => note === 'estimated').length,
-    members: costs,
-  };
+  return { total: sumVp(costs), members: costs };
 }
 
 export function sortByVpCost<T extends { members: readonly Member[] }>(

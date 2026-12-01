@@ -114,17 +114,15 @@ test('team VP cost looks up in-game sets by Browse identity', () => {
     emptyCatalog
   );
   assert.equal(cost.total, 1750);
-  assert.equal(cost.unrecorded, 1);
-  assert.equal(cost.estimated, 0);
   assert.deepEqual(cost.members, [
     {
       pokemon: 'Weavile',
       vp: 250,
       parts: [{ label: '1 move', vp: 250 }],
-      note: '',
+      recorded: true,
     },
-    { pokemon: 'Garchomp-Mega', vp: 0, parts: [], note: '' },
-    { pokemon: 'Pikachu', vp: 1500, parts: [], note: 'unrecorded' },
+    { pokemon: 'Garchomp-Mega', vp: 0, parts: [], recorded: true },
+    { pokemon: 'Pikachu', vp: 1500, parts: [], recorded: false },
   ]);
   assert.equal(formatVp(9000), '9,000 VP');
   assert.equal(formatVp(0), '0 VP');
@@ -145,7 +143,7 @@ test('team VP cost prices each member from its cheapest recorded copy', () => {
     emptyCatalog
   );
   assert.equal(cost.total, 250);
-  assert.equal(cost.unrecorded, 0);
+  assert.equal(cost.members[0].recorded, true);
   assert.equal(
     teamVpCost([{ id: 'weavile', member: weavile }], [target], emptyCatalog)
       .total,
@@ -246,12 +244,11 @@ test('team VP cost fills a roster-only member from catalog sets', () => {
       spread: '32 HP / 32 Atk / 2 Spe',
     }),
   ]);
-  const { members: filledMembers, ...filledTotals } = teamVpCost(sets, [bare], {
-    teams: [source],
-    currentRegulation: 'M-C',
-  });
-  assert.deepEqual(filledTotals, { total: 1400, unrecorded: 0, estimated: 1 });
-  assert.equal(filledMembers[0].note, 'estimated');
+  assert.equal(
+    teamVpCost(sets, [bare], { teams: [source], currentRegulation: 'M-C' })
+      .total,
+    1400
+  );
   assert.equal(
     teamVpCost(sets, [bare], {
       teams: [],
@@ -260,13 +257,7 @@ test('team VP cost fills a roster-only member from catalog sets', () => {
     }).total,
     1400
   );
-  const { members: emptyMembers, ...emptyTotals } = teamVpCost(
-    sets,
-    [bare],
-    emptyCatalog
-  );
-  assert.deepEqual(emptyTotals, { total: 0, unrecorded: 0, estimated: 0 });
-  assert.equal(emptyMembers[0].note, '');
+  assert.equal(teamVpCost(sets, [bare], emptyCatalog).total, 0);
   assert.equal(
     teamVpCost(sets, [bare], {
       teams: [team('same', [structuredClone(weavile)])],

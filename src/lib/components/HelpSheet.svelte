@@ -51,7 +51,7 @@
     {
       id: 'vp',
       title: 'VP',
-      body: 'The in-game cost of changing a Pokémon. Estimated spend is roughly what this team would cost you.',
+      body: 'The in-game cost of changing a Pokémon. Estimated spend is roughly what this team would cost you. Details a team leaves out are priced from the most common catalog set.',
     },
     {
       id: 'in-game',
@@ -126,9 +126,7 @@
                 <span class="wrap-anywhere">{row.label}</span>
                 <span class="shrink-0">{row.value}</span>
               </p>
-              {#each row.notes as note (note)}
-                <p class="text-sm text-base-content/70">{note}</p>
-              {/each}
+              <p class="text-sm text-base-content/70">{row.note}</p>
             </li>
           {/each}
         </ul>

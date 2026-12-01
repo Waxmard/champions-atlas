@@ -24,21 +24,16 @@
       : null
   );
   const rows: HelpRow[] = $derived(
-    (cost?.members ?? []).map(({ pokemon, vp, parts, note }) => ({
+    (cost?.members ?? []).map(({ pokemon, vp, parts, recorded }) => ({
       label: pokemon,
       value: formatVp(vp),
-      notes: [
-        note === 'unrecorded'
-          ? `No in-game set recorded, estimated at ${formatVp(VP_COSTS.unrecorded)}`
-          : parts.length
-            ? parts
-                .map((part) => `${part.label} ${formatVp(part.vp)}`)
-                .join(' · ')
-            : 'No changes needed',
-        ...(note === 'estimated'
-          ? ['Missing details priced from the most common catalog set']
-          : []),
-      ],
+      note: !recorded
+        ? `No in-game set recorded, estimated at ${formatVp(VP_COSTS.unrecorded)}`
+        : parts.length
+          ? parts
+              .map((part) => `${part.label} ${formatVp(part.vp)}`)
+              .join(' · ')
+          : 'No changes needed',
     }))
   );
 </script>

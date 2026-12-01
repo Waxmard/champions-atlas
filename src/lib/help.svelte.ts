@@ -11,7 +11,7 @@ export type HelpTopic =
 export interface HelpRow {
   label: string;
   value: string;
-  notes: string[];
+  note: string;
 }
 
 export const help = $state<{
