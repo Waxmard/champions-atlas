@@ -515,10 +515,7 @@ export function catalogSuggestions(
       ),
     ];
   };
-  const inGameNature =
-    NATURES.find(
-      (name) => normalize(name) === normalize(inGame?.nature ?? '')
-    ) ?? null;
+  const inGameNature = canonicalNature(inGame?.nature ?? null) ?? null;
 
   return {
     items: rank(
@@ -543,11 +540,7 @@ export function catalogSuggestions(
     ),
     natures: rank(
       natures,
-      [
-        NATURES.find(
-          (name) => normalize(name) === normalize(original?.nature ?? '')
-        ) ?? null,
-      ],
+      [canonicalNature(original?.nature ?? null) ?? null],
       [inGameNature],
       favorites.map((m) => canonicalNature(m.nature) ?? null)
     ),

@@ -13,6 +13,7 @@ import {
   withPreMegaAbility,
 } from './movepools.ts';
 import {
+  canonicalNature,
   championsSpreadTotal,
   formatChampionsSpread,
   normalizeSpread,
@@ -212,12 +213,7 @@ export function canonicalMember(member: Member): Member {
   const spread = parsed
     ? formatChampionsSpread(parsed) || null
     : (member.spread ?? null);
-  const nature =
-    NATURES.find(
-      (name) => normalize(name) === normalize(member.nature ?? '')
-    ) ??
-    member.nature ??
-    null;
+  const nature = canonicalNature(member.nature) ?? member.nature ?? null;
   const item = member.item === null ? null : canonicalName('item', member.item);
   const ability =
     member.ability === null ? null : canonicalName('ability', member.ability);
@@ -230,10 +226,7 @@ export function canonicalMember(member: Member): Member {
             const text = line.trim();
             if (spread && text.startsWith('EVs:')) return `EVs: ${spread}`;
             if (text.endsWith(' Nature')) {
-              const name = NATURES.find(
-                (candidate) =>
-                  normalize(candidate) === normalize(text.slice(0, -7))
-              );
+              const name = canonicalNature(text.slice(0, -7));
               if (name) return `${name} Nature`;
             }
             if (text.startsWith('Ability: '))
