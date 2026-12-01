@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/Waxmard/champions-atlas/compare/v0.20.0...v0.21.0) (2026-12-01)
+
+
+### Features
+
+* show EV spread picks with changes versus your spread ([#138](https://github.com/Waxmard/champions-atlas/issues/138)) ([affad0c](https://github.com/Waxmard/champions-atlas/commit/affad0c3edb1868258e4b3214722d3b1a2029350))
+
 ## [0.20.0](https://github.com/Waxmard/champions-atlas/compare/v0.19.0...v0.20.0) (2026-11-30)
 
 
