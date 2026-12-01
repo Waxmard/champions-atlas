@@ -5,8 +5,6 @@ import {
   catalogSpreadSuggestions,
   originalSpreadSuggestion,
   spreadChanges,
-  spreadFilterMatches,
-  spreadFilters,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
 import {
@@ -701,27 +699,4 @@ test('spread changes compare a row with the current spread', () => {
       expected,
       `${spread} from ${from}`
     );
-});
-
-test('spread filters offer only chips that narrow the list', () => {
-  const rows = [
-    ['Hits harder', 'Less special bulk'],
-    ['About the same'],
-    ['More physical bulk', 'Less special bulk'],
-  ];
-  assert.deepEqual(spreadFilters(rows), ['Hits harder', 'Bulkier']);
-  assert.equal(spreadFilterMatches('Bulkier', rows[2]), true);
-  assert.equal(spreadFilterMatches('Bulkier', rows[0]), false);
-  assert.equal(spreadFilterMatches('Nope', rows[0]), false);
-  assert.deepEqual(spreadFilters([['Hits harder', 'Faster', 'Less bulk']]), []);
-  assert.deepEqual(spreadFilters([['Bulky'], ['Bulky']]), []);
-  assert.deepEqual(
-    spreadFilters([['Hits hard', 'Fast'], ['Bulky'], ['Fast', 'Bulky']]),
-    ['Hits hard', 'Fast', 'Bulky']
-  );
-  assert.deepEqual(spreadFilters([['Slower'], ['Faster']]), [
-    'Faster',
-    'Slower',
-  ]);
-  assert.deepEqual(spreadFilters([]), []);
 });

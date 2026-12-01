@@ -111,27 +111,6 @@ export function spreadChanges(
   return changes.length ? changes : ['About the same'];
 }
 
-const SPREAD_FILTERS: Record<string, string[]> = {
-  'Hits harder': ['Hits harder'],
-  Faster: ['Faster'],
-  Slower: ['Slower'],
-  Bulkier: ['Bulkier', 'More physical bulk', 'More special bulk'],
-  'Hits hard': ['Hits hard'],
-  Fast: ['Fast'],
-  Bulky: ['Bulky'],
-};
-
-export const spreadFilterMatches = (filter: string, changes: string[]) =>
-  !!SPREAD_FILTERS[filter]?.some((word) => changes.includes(word));
-
-export const spreadFilters = (rows: string[][]) =>
-  Object.keys(SPREAD_FILTERS).filter((filter) => {
-    const matched = rows.filter((changes) =>
-      spreadFilterMatches(filter, changes)
-    ).length;
-    return matched > 0 && matched < rows.length;
-  });
-
 const spreadCache = new WeakMap<
   Team[],
   { regulation: string; bySpecies: Map<string, CatalogSpreadOption[]> }

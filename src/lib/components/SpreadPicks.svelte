@@ -22,8 +22,6 @@
     catalogSpreadSuggestions,
     originalSpreadSuggestion,
     spreadChanges,
-    spreadFilterMatches,
-    spreadFilters,
     standardSpreadSuggestion,
     type SpreadSuggestion,
   } from '#lib/spread-suggestions.js';
@@ -56,7 +54,6 @@
   } = $props();
 
   let visibleCatalogCount = $state(10);
-  let filter = $state('');
   let block = $state<HTMLElement>();
   const spread = $derived(member.spread || '');
   const effect = $derived(natureEffect(member.nature));
@@ -121,25 +118,17 @@
       changes: spreadChanges(option.spread, spread),
     }));
     const others = described.filter(({ changes }) => changes.length);
-    const chips = spreadFilters(others.map(({ changes }) => changes));
-    const active = chips.includes(filter) ? filter : '';
-    const matching = active
-      ? others.filter(({ changes }) => spreadFilterMatches(active, changes))
-      : others;
     const limit =
-      matching.filter(({ own: mine }) => mine).length + visibleCatalogCount;
+      others.filter(({ own: mine }) => mine).length + visibleCatalogCount;
     return {
       any: options.length > 0,
       currentRow: described.find(({ changes }) => !changes.length)?.option,
-      chips,
-      active,
-      rows: matching.slice(0, limit),
-      hasMore: matching.length > limit,
+      rows: others.slice(0, limit),
+      hasMore: others.length > limit,
     };
   });
 
   function pick(option: SpreadSuggestion) {
-    filter = '';
     if (option.inGame) {
       if (inGameMember) oningame({ kind: 'spread' }, inGameMember);
     } else void onspreadchange(option.spread, option.nature);
@@ -223,37 +212,15 @@
   </section>
   <div class="min-w-0">
     {#if picks.any}
-      <div class="flex flex-wrap items-center gap-x-1 px-0.5">
+      <div class="flex items-center gap-1 px-0.5">
         <p class="term">Atlas picks</p>
         <HelpButton topic="atlas-picks" label="About Atlas picks" />
-        {#if picks.chips.length}
-          <div
-            role="group"
-            aria-label="Filter spreads by change"
-            class="ms-auto flex flex-wrap justify-end gap-1"
-          >
-            {#each picks.chips as chip (chip)}
-              <button
-                type="button"
-                class="h-7 rounded-full px-2 text-xs font-semibold {picks.active ===
-                chip
-                  ? 'bg-primary text-primary-content'
-                  : 'bg-base-200'}"
-                aria-pressed={picks.active === chip}
-                onpointerdown={(event) => event.preventDefault()}
-                onclick={() => (filter = picks.active === chip ? '' : chip)}
-              >
-                {chip}
-              </button>
-            {/each}
-          </div>
-        {/if}
       </div>
     {/if}
     {#if picks.rows.length}
       {@render header()}
     {/if}
-    {#key spread + '|' + picks.active}
+    {#key spread}
       <div in:fade={{ duration: dur(200) }}>
         <SuggestionList
           id="set-spread-suggestions"

@@ -403,11 +403,9 @@ line under them names the effect: **Hits harder** or **Less damage**
 when Atk plus SpA differ by 3 or more, **Faster** or **Slower** on any Speed
 difference, bulk wording when HP plus Def or HP plus SpD differ by 3 or more,
 otherwise **About the same**. Without a complete current spread the line
-describes the pick itself (**Hits hard**, **Fast**, **Bulky**). Small chips
-beside the heading filter the whole ranked list by one effect at a time; a chip shows
-only when it matches some picks but not all, and picking a spread clears it.
-Icons mark picks and Nature tiles from the original team, the in-game set and
-favorite teams; the Atlas picks and Nature Help topics explain them.
+describes the pick itself (**Hits hard**, **Fast**, **Bulky**). Icons mark
+picks and Nature tiles from the original team, the in-game set and favorite
+teams; the Atlas picks and Nature Help topics explain them.
 
 Original field suggestions use exact Pokémon identity or a successfully
 resolved matching battle form, never unrelated base forms. In-game field values
