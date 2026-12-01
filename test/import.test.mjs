@@ -13,6 +13,7 @@ import {
 import {
   enrich,
   enrichPastes,
+  hasRepeatedItem,
   isLowDataTeam,
 } from '../scripts/catalog-payloads.mjs';
 import { parseCustomPaste, parsePaste } from '../src/lib/paste.ts';
@@ -103,6 +104,25 @@ test('a team is low data unless every member has an item, ability, and four move
   assert.equal(isLowDataTeam(team({ ability: '' })), true);
   assert.equal(isLowDataTeam(team({ moves: ['A', 'B', 'C'] })), true);
   assert.equal(isLowDataTeam(team({ moves: [] })), true);
+});
+
+test('a team repeats an item when two members hold the same one, ignoring case', () => {
+  const team = (items) => ({
+    members: mcPokemon.map((pokemon, index) => ({
+      pokemon,
+      item: items[index],
+    })),
+  });
+  assert.equal(hasRepeatedItem(team(mcItems)), false);
+  assert.equal(hasRepeatedItem(team(mcItems.with(4, mcItems[0]))), true);
+  assert.equal(
+    hasRepeatedItem(team(mcItems.with(4, mcItems[0].toLowerCase()))),
+    true
+  );
+  assert.equal(
+    hasRepeatedItem(team(mcItems.with(4, null).with(5, null))),
+    false
+  );
 });
 
 test('CSV handles quoted commas/newlines/escaped quotes and rejects truncation', () => {

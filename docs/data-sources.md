@@ -8,8 +8,9 @@ complete public upload histories of the configured YouTube VGC/Champions channel
 or index include parsed paste sets, and Poch.ms records include the set details
 that page publishes. Missing natures and spreads remain unknown. A team is left
 out, and counted as `low_data`, when any member lacks an item, an ability, or
-four moves. Singles teams come only from Poch.ms, the Smogon sample teams, and
-the Vio YouTube channel; every other source is doubles-only.
+four moves. A team is also left out, and counted as `repeated_item`, when two
+members hold the same item. Singles teams come only from Poch.ms, the Smogon
+sample teams, and the Vio YouTube channel; every other source is doubles-only.
 
 Sources:
 

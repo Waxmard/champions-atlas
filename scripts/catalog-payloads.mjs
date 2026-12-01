@@ -342,6 +342,13 @@ export const isLowDataTeam = (team) =>
       Array.isArray(member?.moves) &&
       member.moves.filter(listed).length === 4
   );
+export const hasRepeatedItem = (team) => {
+  const items = team.members
+    .map((member) => member?.item)
+    .filter(listed)
+    .map(normalize);
+  return new Set(items).size !== items.length;
+};
 
 export function mergeSources(priorSources, frozenTeams, freshSources) {
   const frozenUrls = new Set(

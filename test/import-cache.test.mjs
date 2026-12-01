@@ -24,7 +24,11 @@ import {
   syncSprites,
   validatePng,
 } from '../scripts/sync-assets.mjs';
-import { pasteText, pokePasteJson } from './fixtures/catalog-import.mjs';
+import {
+  mcItems,
+  pasteText,
+  pokePasteJson,
+} from './fixtures/catalog-import.mjs';
 
 const address = 'https://example.test/source.json';
 const name = 'source.json';
@@ -323,7 +327,7 @@ function sheetCsv(regulation, description) {
   const row = Array(sheetHeader.length).fill('');
   row[0] = regulation === 'M-C' ? 'MC1' : 'MB1';
   species.forEach((pokemon, index) => {
-    row[3 + index] = 'Leftovers';
+    row[3 + index] = mcItems[index];
     row[12 + index] = pokemon;
   });
   row[18] = description;
@@ -395,10 +399,7 @@ async function importerFixture(
       })),
     }),
     'aaaaaaaaaaaaaaaa.json': pokePasteJson(
-      pasteText(
-        species,
-        species.map(() => 'Leftovers')
-      ),
+      pasteText(species, mcItems),
       'Format: gen9vgcregulationmc'
     ),
   };

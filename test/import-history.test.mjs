@@ -138,7 +138,7 @@ test('cold then warm: frozen history retained deeply equal, current add/update/r
     join(cache, 'aaaaaaaaaaaaaaaa.json'),
     pokePasteJson(updatedMc1Paste, 'Format: gen9vgcregulationmc\nUpdated note')
   );
-  const newMc2Items = ['Focus Sash', ...mcItems.slice(1)];
+  const newMc2Items = ['Clear Amulet', ...mcItems.slice(1)];
   const newMc2Paste = pasteText(mcPokemon, newMc2Items);
   await writeFile(
     join(cache, 'cccccccccccccccc.json'),
@@ -208,7 +208,7 @@ test('cold then warm: frozen history retained deeply equal, current add/update/r
 
   const warmMc2 = warm.teams.find((t) => t.sheetIds?.includes('MC2'));
   assert.ok(warmMc2, 'added current team MC2 must be present');
-  assert.equal(warmMc2.members[0].item, 'Focus Sash');
+  assert.equal(warmMc2.members[0].item, 'Clear Amulet');
   assert.equal(warmMc2.members[0].nature, 'Adamant');
   assert.equal(warmMc2.members[0].spread, '2 HP / 32 Atk');
   assert.equal(warmMc2.paste, newMc2Paste);
