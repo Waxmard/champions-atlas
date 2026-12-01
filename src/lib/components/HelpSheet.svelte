@@ -30,6 +30,7 @@
       id: 'evs',
       title: 'EVs',
       body: 'Stat points: 66 per Pokémon, up to 32 in one stat.',
+      legend: true,
     },
     {
       id: 'ev-spreads',
@@ -124,7 +125,7 @@
                 class="flex justify-between gap-3 text-sm leading-tight font-bold"
               >
                 <span class="wrap-anywhere">{row.label}</span>
-                <span class="shrink-0">{row.value}</span>
+                <span class="shrink-0 tabular-nums">{row.value}</span>
               </p>
               <p class="text-sm text-base-content/70">{row.note}</p>
             </li>

@@ -2,6 +2,7 @@
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import { fade, scale } from 'svelte/transition';
   import HelpButton from '#lib/components/HelpButton.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
   import SourceIcons from '#lib/components/SourceIcons.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
@@ -198,16 +199,16 @@
       {/each}
     </div>
     <div class="mt-3 px-3">
-      <button
-        type="button"
-        class="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-field border border-base-300 bg-base-200 px-3 text-sm font-semibold"
+      <Button
+        variant="quiet"
+        class="w-full"
         aria-haspopup="dialog"
         data-ev-toggle
         onclick={onmanual}
       >
         <SlidersHorizontal class="size-4" aria-hidden="true" />
         Adjust EVs manually
-      </button>
+      </Button>
     </div>
   </section>
   <div class="min-w-0">
