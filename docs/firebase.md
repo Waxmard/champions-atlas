@@ -175,11 +175,6 @@ authentication block rather than assuming it works.
 
 ## Secrets and continuous integration
 
-Until updated Firestore rules are deployed, child access fails visibly; successful local saves remain available
-for **Retry sync**. After a build writes a newer manifest shape, builds that
-predate it fail their read validation instead of clearing local storage.
-Install an updated client to use the new format.
-
 The TestFlight workflow uses the GitHub `preview` environment and
 `champions-atlas-test`. It reads `VITE_FIREBASE_API_KEY`,
 `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,

@@ -35,8 +35,7 @@ Sources:
   URL as its source; a singles event post, or a post dated outside the windows,
   stays `Unknown`. Singles teams carry `format: 'singles'` and pass the same
   roster and result gates as doubles teams. Other formats are excluded. Existing
-  X-linked social coverage remains on this free source; the ranking policy adds
-  no paid API, scraper, or subscription.
+  X-linked social coverage remains on this free source.
 - Smogon sample teams come from two forum threads,
   [Battle Stadium Singles sample teams](https://www.smogon.com/forums/threads/battle-stadium-singles-sample-teams-all-gens.3746122/)
   and
