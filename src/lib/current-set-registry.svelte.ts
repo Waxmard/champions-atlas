@@ -41,7 +41,7 @@ export function rememberCopies(
     (changed) => {
       if (changed) void pushNow();
     },
-    () => {}
+    () => notify('Could not remember which in-game set this team replaced.')
   );
 }
 

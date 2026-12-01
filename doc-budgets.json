@@ -1,3 +1,6 @@
 {
-  "AGENTS.md": 4000
+  "AGENTS.md": 4000,
+  "docs/product-spec.md": 6000,
+  "docs/data-sources.md": 14000,
+  "docs/firebase.md": 16000
 }

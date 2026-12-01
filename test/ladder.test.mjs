@@ -134,6 +134,7 @@ test('ladder files reduce to the top spreads of each nature', () => {
     'Relaxed:32/0/32/0/2/0': 0.2,
     'Relaxed:32/0/30/0/4/0': 0.1,
     'Typo:2/32/0/0/0/32': 30,
+    'Sassy:32/2/0/0/32/0': 0.04,
   };
   assert.deepEqual(
     reduceSpreads({

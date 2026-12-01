@@ -75,14 +75,14 @@ export function reduceSpreads(data) {
     const row = {};
     for (const [nature, pairs] of Object.entries(byNature)) {
       pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-      row[nature] = Object.fromEntries(
-        pairs
-          .filter(
-            ([, share], index) =>
-              index === 0 || (index < MAX_SPREADS && share >= MIN_SPREAD_SHARE)
-          )
-          .map(([spread, share]) => [spread, Math.round(share * 1000) / 1000])
-      );
+      const kept = pairs
+        .filter(
+          ([, share], index) =>
+            index === 0 || (index < MAX_SPREADS && share >= MIN_SPREAD_SHARE)
+        )
+        .map(([spread, share]) => [spread, Math.round(share * 1000) / 1000])
+        .filter(([, share]) => share > 0);
+      if (kept.length) row[nature] = Object.fromEntries(kept);
     }
     if (Object.keys(row).length) spreads[key(name)] = row;
   }
