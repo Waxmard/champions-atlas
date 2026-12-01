@@ -81,8 +81,8 @@ as covering both listed sexes. Crosswalks preserve exact forms: Maushold
 Ordinary Floette and Poké Ball Vivillon do not inherit eligibility from Eternal
 Flower Floette or Fancy Vivillon. Snapshot validation fails before catalog
 replacement if data is missing or malformed. Snapshot text contributes to the
-source hash. This gate does not validate movesets or item clauses and does not
-migrate personal or synced teams.
+source hash. This gate does not validate movesets and does not migrate personal
+or synced teams.
 
 When no explicit regulation or unresolved format declaration exists, the video
 date can estimate the regulation only with Champions doubles context:
