@@ -223,31 +223,31 @@
   </section>
   <div class="min-w-0">
     {#if picks.any}
-      <p class="term flex items-center gap-1 px-0.5">
-        Atlas picks
+      <div class="flex flex-wrap items-center gap-x-1 px-0.5">
+        <p class="term">Atlas picks</p>
         <HelpButton topic="atlas-picks" label="About Atlas picks" />
-      </p>
-    {/if}
-    {#if picks.chips.length}
-      <div
-        role="group"
-        aria-label="Filter spreads by change"
-        class="mt-1 flex flex-wrap gap-2"
-      >
-        {#each picks.chips as chip (chip)}
-          <button
-            type="button"
-            class="min-h-11 rounded-full border px-3 text-sm font-semibold {picks.active ===
-            chip
-              ? 'border-primary bg-primary/10'
-              : 'border-base-300 bg-base-200'}"
-            aria-pressed={picks.active === chip}
-            onpointerdown={(event) => event.preventDefault()}
-            onclick={() => (filter = picks.active === chip ? '' : chip)}
+        {#if picks.chips.length}
+          <div
+            role="group"
+            aria-label="Filter spreads by change"
+            class="ms-auto flex flex-wrap justify-end gap-1"
           >
-            {chip}
-          </button>
-        {/each}
+            {#each picks.chips as chip (chip)}
+              <button
+                type="button"
+                class="h-7 rounded-full px-2 text-xs font-semibold {picks.active ===
+                chip
+                  ? 'bg-primary text-primary-content'
+                  : 'bg-base-200'}"
+                aria-pressed={picks.active === chip}
+                onpointerdown={(event) => event.preventDefault()}
+                onclick={() => (filter = picks.active === chip ? '' : chip)}
+              >
+                {chip}
+              </button>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
     {#if picks.rows.length}
@@ -300,27 +300,6 @@
                     </span>
                   {/each}
                 </span>
-                {#if baseline}
-                  <span
-                    class="grid min-h-4 grid-cols-6 text-center text-tiny font-semibold tabular-nums"
-                    aria-hidden="true"
-                  >
-                    {#each CHAMPIONS_STATS as stat (stat)}
-                      {@const change = (evs?.[stat] ?? 0) - baseline[stat]}
-                      <span
-                        class={change > 0
-                          ? 'text-success-content'
-                          : 'text-error-content'}
-                      >
-                        {change > 0
-                          ? `+${change}`
-                          : change < 0
-                            ? `−${-change}`
-                            : ''}
-                      </span>
-                    {/each}
-                  </span>
-                {/if}
                 <span class="provenance mt-0.5 flex items-center gap-1">
                   <SourceIcons
                     original={!!option.original}

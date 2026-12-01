@@ -45,7 +45,7 @@
     {
       id: 'atlas-picks',
       title: 'Atlas picks',
-      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. Under each spread, green and red numbers show the points added and removed compared with your spread, and the line says what that changes. Tap a chip to list only spreads that match it.",
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes. Tap a chip to list only spreads that match it.",
       legend: true,
     },
     {

@@ -397,14 +397,14 @@ icons and do not fill in unpublished original EVs. The list sits under the
 heading **Atlas picks**, whose Help topic explains the order. The set's own
 spread shows above the list as **Your spread**, with **Adjust EVs manually**,
 and is never listed as a pick. Picks form a table with one column per stat; the
-header marks the Nature's raised and lowered stats. Under each pick, signed
-numbers show the points added (green) and removed (red) against a complete
-current spread, and a line names the effect: **Hits harder** or **Less damage**
+header marks the Nature's raised and lowered stats. In each pick, the numbers
+that differ from a complete current spread are bold and the rest grey, and a
+line under them names the effect: **Hits harder** or **Less damage**
 when Atk plus SpA differ by 3 or more, **Faster** or **Slower** on any Speed
 difference, bulk wording when HP plus Def or HP plus SpD differ by 3 or more,
 otherwise **About the same**. Without a complete current spread the line
-describes the pick itself (**Hits hard**, **Fast**, **Bulky**) and no deltas
-show. Chips filter the whole ranked list by one effect at a time; a chip shows
+describes the pick itself (**Hits hard**, **Fast**, **Bulky**). Small chips
+beside the heading filter the whole ranked list by one effect at a time; a chip shows
 only when it matches some picks but not all, and picking a spread clears it.
 Icons mark picks and Nature tiles from the original team, the in-game set and
 favorite teams; the Atlas picks and Nature Help topics explain them.
