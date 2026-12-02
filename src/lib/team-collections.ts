@@ -333,7 +333,7 @@ export function resolveCatalogTeam(
 
 export function wishlistedCatalogEntries(
   saved: readonly SavedTeam[],
-  team: Team
+  team: Pick<Team, 'id' | 'pasteUrl' | 'format'>
 ): SavedTeam[] {
   const pasteUrl = isPasteUrl(team.pasteUrl) ? team.pasteUrl : '';
   return saved.filter(
@@ -451,15 +451,8 @@ export function useWishlistedTeam(
 function rejectWishlistCopy(saved: readonly SavedTeam[], latest: SavedTeam) {
   if (hasSetEdits(latest)) return;
   if (
-    saved.some(
-      (team) =>
-        team.id !== latest.id &&
-        team.collection === 'wishlist' &&
-        savedFormat(team) === savedFormat(latest) &&
-        (team.original.id === latest.original.id ||
-          (latest.original.pasteUrl !== '' &&
-            team.original.pasteUrl === latest.original.pasteUrl)) &&
-        !hasSetEdits(team)
+    wishlistedCatalogEntries(saved, latest.original).some(
+      (team) => team.id !== latest.id
     )
   )
     throw new SavedTeamError(
