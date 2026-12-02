@@ -258,6 +258,57 @@ than `GITHUB_TOKEN` so release and merge events can trigger downstream workflows
   workflow merges that pull request once the required status checks pass, then
   tags the release.
 
+### Daily catalog trigger
+
+A Cloud Scheduler job in `champions-atlas-test` starts Refresh Catalog at 7:00
+New York time through GitHub's API. GitHub's own scheduler ran it hours late.
+
+1. Create a fine-grained personal access token for this repository only with
+   **Actions: Read and write** and the longest expiry allowed. Store it in
+   Keychain:
+
+   ```sh
+   security add-generic-password -s champions-atlas:github-dispatch-token -a "$USER" -T "" -w
+   ```
+
+2. Enable the APIs, then create the job:
+
+   ```sh
+   gcloud services enable cloudscheduler.googleapis.com monitoring.googleapis.com logging.googleapis.com --project champions-atlas-test
+   export GITHUB_DISPATCH_TOKEN="$(security find-generic-password -s champions-atlas:github-dispatch-token -a "$USER" -w)"
+   gcloud scheduler jobs create http refresh-catalog \
+     --project=champions-atlas-test --location=us-central1 \
+     --schedule='0 7 * * *' --time-zone='America/New_York' \
+     --uri='https://api.github.com/repos/Waxmard/champions-atlas/actions/workflows/refresh-catalog.yml/dispatches' \
+     --http-method=POST \
+     --headers="Accept=application/vnd.github+json,Authorization=Bearer $GITHUB_DISPATCH_TOKEN,X-GitHub-Api-Version=2022-11-28,Content-Type=application/json" \
+     --message-body='{"ref":"main"}' \
+     --max-retry-attempts=3 --min-backoff=10m
+   unset GITHUB_DISPATCH_TOKEN
+   ```
+
+3. To renew the token, store the new one with `-U` added to the Keychain
+   command, load it as above, and run:
+
+   ```sh
+   gcloud scheduler jobs update http refresh-catalog \
+     --project=champions-atlas-test --location=us-central1 \
+     --update-headers="Authorization=Bearer $GITHUB_DISPATCH_TOKEN"
+   ```
+
+To start a run now, use
+`gcloud scheduler jobs run refresh-catalog --project=champions-atlas-test --location=us-central1`.
+
+Failures:
+
+- A failed run opens a `Refresh Catalog failed` issue, or comments on the open
+  one.
+- A failed Scheduler call (expired token, GitHub down) emails
+  maxward4@gmail.com through the Cloud Monitoring alert policy **Refresh Catalog
+  trigger failed**, which matches `resource.type="cloud_scheduler_job" AND
+resource.labels.job_id="refresh-catalog" AND severity>=ERROR`.
+- A paused or deleted job, or lapsed billing, produces no alert.
+
 ## Manual console steps
 
 Two steps have no CLI equivalent:

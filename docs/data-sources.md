@@ -109,9 +109,10 @@ see [YouTube credentials in README](../README.md#youtube-credentials).
 ## Freshness and scheduling
 
 `.github/workflows/refresh-catalog.yml` imports and publishes the catalog daily
-at 12:00 UTC and by manual dispatch through **Actions** → **Refresh Catalog** →
-**Run workflow**. The app checks for newer validated bundles on launch,
-reconnection, and foreground.
+at 7:00 New York time, started by a Cloud Scheduler job (see
+[Daily catalog trigger](firebase.md#daily-catalog-trigger)), and by manual
+dispatch through **Actions** → **Refresh Catalog** → **Run workflow**. The app
+checks for newer validated bundles on launch, reconnection, and foreground.
 
 The TestFlight workflow also imports the catalog. Both workflows set
 `YOUTUBE_REFRESH=1` and recrawl YouTube discovery.
