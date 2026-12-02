@@ -1,6 +1,6 @@
 # Catalog snapshot
 
-The catalog holds Pokémon Champions teams, mostly doubles, from the VGCPastes M-C and M-B
+The catalog holds Pokémon Champions teams, mostly doubles, from the VGCPastes M-D, M-C, and M-B
 spreadsheets, Victory Road's Champions replica-team page, DevonCorp's M-A
 collection, the published Poch.ms leaderboard, Smogon's singles sample-team
 threads, and direct paste links from the
@@ -14,6 +14,8 @@ sample teams, and the Vio YouTube channel; every other source is doubles-only.
 
 Sources:
 
+- VGCPastes M-D: the importer finds the current regulation's tab by its
+  `Champions M-D` name, and keeps refreshing M-C while that regulation is open.
 - [VGCPastes M-C](https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw/edit#gid=2001945654)
 - [VGCPastes M-B](https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw/edit#gid=1458357160)
 - [Victory Road replica teams](https://victoryroad.pro/champions-replica/) lists
@@ -26,7 +28,7 @@ Sources:
   robots policy disallows.
 - [Poch.ms](https://poch.ms/en/leaderboard) publishes its leaderboard as inline
   structured JSON. The importer reads only that JSON and imports two record
-  sets: explicitly identified M-A, M-B, and M-C tournament entries, and social
+  sets: explicitly identified M-A to M-D tournament entries, and social
   teams, in doubles or singles. A tournament entry takes its regulation from the
   published format field only, never from a season number, a publication date,
   or a tier claim. A doubles social team stays `Unknown`. A singles social
@@ -64,7 +66,7 @@ Sources:
   (including supplementary `Report / Video` and `Other Links` columns on
   VGCPastes sheets) are retained on each team.
 
-The checked-in `scripts/data/champions-m-{a,b,c}.json` snapshots preserve official
+The checked-in `scripts/data/champions-m-{a,b,c,d}.json` snapshots preserve official
 form IDs and explicit normalized app identities. Their primary sources are:
 
 | Regulation | Official notice                                                       | Eligible roster                                                                                                  |
@@ -72,6 +74,7 @@ form IDs and explicit normalized app identities. Their primary sources are:
 | M-A        | [M-A rules](https://champions-news.pokemon-home.com/en/page/751.html) | [M-A Pokémon](https://web-view.app.pokemonchampions.jp/battle/pages/events/rs177501629259kmzbny/en/pokemon.html) |
 | M-B        | [M-B rules](https://champions-news.pokemon-home.com/en/page/776.html) | [M-B Pokémon](https://web-view.app.pokemonchampions.jp/battle/pages/events/rs178066986988lmoqpm/en/pokemon.html) |
 | M-C        | [M-C rules](https://champions-news.pokemon-home.com/en/page/816.html) | [M-C Pokémon](https://web-view.app.pokemonchampions.jp/battle/pages/events/rs178713870219xeaaio/en/pokemon.html) |
+| M-D        | [M-D rules](https://champions-news.pokemon-home.com/en/page/878.html) | [M-D Pokémon](https://web-view.app.pokemonchampions.jp/battle/pages/events/rs179440087330payxlf/en/pokemon.html) |
 
 Update snapshots deliberately when official rules change; imports never fetch live
 rosters. Keep full independent Mega maps: M-B's and M-C's notices announce additions
@@ -91,7 +94,8 @@ date can estimate the regulation only with Champions doubles context:
 | ---------- | ------------------- | ----------------- |
 | M-A        | 2026-04-08 00:00    | 2026-06-17 02:00  |
 | M-B        | 2026-06-17 02:00    | 2026-09-09 02:00  |
-| M-C        | 2026-09-09 02:00    | 2026-12-02 00:00  |
+| M-C        | 2026-09-09 02:00    | 2026-12-02 02:00  |
+| M-D        | 2026-12-02 02:00    | 2027-03-03 02:00  |
 
 The [Victory Road regulation calendar](https://victoryroad.pro/champions-regulations/)
 provides the outer calendar dates; those boundaries use UTC day precision, not
@@ -120,7 +124,8 @@ A failed import, tagging run, or build stops the upload or publication. Structur
 failures and source fetch failures without an eligible cache fallback throw before
 the atomic catalog write, preserving the previous catalog. See [Assets and source
 cache](#assets-and-source-cache) for fallback conditions. Dev, build, and typecheck
-generate a missing catalog or rebuild one containing an ineligible team. Otherwise
+generate a missing catalog or rebuild one containing an ineligible team or one
+built for a different current regulation. Otherwise
 they reuse the catalog and restore assets; routine builds are not live data refreshes.
 
 With `YOUTUBE_API_KEY` loaded, run `REFRESH=1 npm run import:catalog` locally for

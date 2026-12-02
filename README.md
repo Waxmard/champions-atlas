@@ -73,10 +73,10 @@ the ignored `src/lib/data/movepools.json`, and the dev, build, typecheck, and
 test hooks generate it when missing.
 
 `npm run sync:ladder` refreshes the checked-in `src/lib/data/ladder-partners.json`
-from the latest Smogon M-C doubles ladder stats and
-`src/lib/data/ladder-partners-singles.json` from the `gen9championsbssregmc`
-singles file. Both rank Pokémon suggestions that no close catalog team supports.
-They also supply the ladder EV spreads the set editor suggests.
+(doubles) and `src/lib/data/ladder-partners-singles.json` (singles) from the
+newest Smogon Champions ladder stats, preferring the latest regulation. Both rank
+Pokémon suggestions that no close catalog team supports. They also supply the
+ladder EV spreads the set editor suggests.
 
 A full refresh replaces historical records that sources change or remove.
 Offline imports require cached source files and do not disable asset downloads.
