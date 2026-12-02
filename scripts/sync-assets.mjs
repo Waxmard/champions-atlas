@@ -52,7 +52,8 @@ const exactSprites = {
 };
 
 export const assetSlug = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
-export const basePokemon = (text) => assetSlug(text).replace(/mega[a-z]?$/, '');
+export const basePokemon = (text) =>
+  assetSlug(text).replace(/(?:curly)?mega[a-z]?$/, '');
 const sourceItemAliases = {
   dragonitite: 'dragoninite',
   staraptorite: 'staraptite',

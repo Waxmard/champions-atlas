@@ -117,8 +117,9 @@
 <div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-2">
   {#if ideas.length || searched.length}
     <p class="provenance max-w-[68ch]">
-      Suggestions are built from catalog teams and {ladderRegulation} ladder pairings.
-      Tap one to preview the whole set before applying it.
+      Suggestions are built from catalog teams{#if ladderFor(currentRegulation)}
+        and {ladderRegulation} ladder pairings{/if}. Tap one to preview the
+      whole set before applying it.
     </p>
   {/if}
   {#if disabled}

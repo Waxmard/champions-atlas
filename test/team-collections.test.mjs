@@ -343,6 +343,20 @@ test('moving rejects Wishlist copies by original ID or nonempty source URL witho
   );
   assert.deepEqual(moved, { ...before[0], collection: 'wishlist' });
   assert.deepEqual(s.teams().slice(0, 2), [before[1], before[2]]);
+  const editedCopy = {
+    ...wish('edited-copy'),
+    original: initial.original,
+    members: initial.members.map((m, i) =>
+      i ? m : { ...m, item: 'Edited item' }
+    ),
+  };
+  const withEdited = await storage([initial, editedCopy]);
+  const resolved = await moveSavedTeamToWishlist(
+    withEdited,
+    initial.id,
+    teamBaseline(withEdited.teams()[0])
+  );
+  assert.equal(resolved.collection, 'wishlist');
 });
 
 test('moving at the record limit succeeds', async () => {
@@ -444,7 +458,7 @@ test('Poképaste import from a video keeps the report for its heading', async ()
   });
 });
 
-test('duplicate Poképaste import re-reads and preserves edited Wishlist records', async () => {
+test('duplicate Poképaste import adds a bookmark beside an edited Wishlist copy and keeps its edits', async () => {
   const s = await storage();
   const original = await addPokepasteToWishlist(
     s,
@@ -462,35 +476,13 @@ test('duplicate Poképaste import re-reads and preserves edited Wishlist records
     sources: [{ ...original.sources[0], note: 'Retained source note' }],
   };
   await saveTeam(s, edited);
-  const before = mark(s);
-  const result = await addPokepasteToWishlist(
-    s,
-    { ...payload, title: 'Different title', paste: 'not a team' },
-    'M-A',
-    [],
-    'doubles'
-  );
-  assert.deepEqual(result, s.teams()[0]);
-  assert.equal(result.id, original.id);
-  assert.equal(result.name, 'Edited name');
-  assert.equal(result.members[0].item, 'Edited item');
-  assert.equal(result.sources[0].note, 'Retained source note');
-  assertUnchanged(s, before);
-  const ambiguousCatalog = [
-    { ...catalogTeam('first'), pasteUrl },
-    { ...catalogTeam('second'), pasteUrl },
-  ];
-  assert.deepEqual(
-    await addPokepasteToWishlist(
-      s,
-      payload,
-      'M-C',
-      ambiguousCatalog,
-      'doubles'
-    ),
-    result
-  );
-  assertUnchanged(s, before);
+  const result = await addPokepasteToWishlist(s, payload, 'M-C', [], 'doubles');
+  assert.notEqual(result.id, original.id);
+  assert.equal(result.members[0].item, original.members[0].item);
+  const kept = s.teams().find((team) => team.id === original.id);
+  assert.equal(kept.name, 'Edited name');
+  assert.equal(kept.members[0].item, 'Edited item');
+  assert.equal(kept.sources[0].note, 'Retained source note');
 });
 
 test('Poképaste catalog matches keep the catalog snapshot and My teams copy independent', async () => {

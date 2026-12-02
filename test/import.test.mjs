@@ -299,6 +299,24 @@ test('paste enrichment matches species and item, never array position', () => {
   );
   assert.equal(cosmetic.members[0].pokemon, 'Sinistcha-Masterpiece');
   assert.deepEqual(cosmetic.members[0].moves, ['Protect']);
+  const curly = enrich(
+    {
+      members: [
+        { pokemon: 'Tatsugiri-Curly-Mega', item: 'Tatsugirinite' },
+        ...members.slice(1),
+      ],
+      pasteUrl: '',
+    },
+    {
+      paste: [
+        'Tatsugiri @ Tatsugirinite',
+        ...members.slice(1).map((m) => `${m.pokemon} @ ${m.item}`),
+      ]
+        .map((set) => `${set}\nAbility: Ability\n- Protect`)
+        .join('\n\n'),
+    }
+  );
+  assert.equal(curly.members[0].pokemon, 'Tatsugiri-Curly-Mega');
 });
 
 test('paste notes recover only explicit ladder results without duplicating claims', () => {

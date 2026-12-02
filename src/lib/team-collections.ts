@@ -404,7 +404,8 @@ export function addPokepasteToWishlist(
       (entry) =>
         entry.collection === 'wishlist' &&
         savedFormat(entry) === format &&
-        entry.original.pasteUrl === payload.url
+        entry.original.pasteUrl === payload.url &&
+        !hasSetEdits(entry)
     );
     if (existing) return { id: existing.id, change: null };
     const team = resolveCatalogTeam({ pasteUrl: payload.url }, catalog);

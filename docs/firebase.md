@@ -306,7 +306,9 @@ Failures:
 - A failed Scheduler call (expired token, GitHub down) emails
   maxward4@gmail.com through the Cloud Monitoring alert policy **Refresh Catalog
   trigger failed**, which matches `resource.type="cloud_scheduler_job" AND
-resource.labels.job_id="refresh-catalog" AND severity>=ERROR`.
+resource.labels.job_id="refresh-catalog" AND severity>=ERROR`. Create it in
+  the console under **Monitoring > Alerting > Create policy**, using that log
+  query with an email notification channel.
 - A paused or deleted job, or lapsed billing, produces no alert.
 
 ## Manual console steps
