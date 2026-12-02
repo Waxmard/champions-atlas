@@ -32,6 +32,14 @@ export const savedFormat = (team: SavedTeam): BattleFormat =>
 const hasSetEdits = (team: Pick<SavedTeam, 'members' | 'original'>): boolean =>
   canonicalSnapshot(team.members) !== canonicalSnapshot(team.original.members);
 
+export const isWishlistBookmark = (
+  entry: SavedTeam,
+  format: BattleFormat
+): boolean =>
+  entry.collection === 'wishlist' &&
+  savedFormat(entry) === format &&
+  !hasSetEdits(entry);
+
 export const savedTeamHeading = (entry: SavedTeam) =>
   teamHeading(
     entry.name,
@@ -338,11 +346,9 @@ export function wishlistedCatalogEntries(
   const pasteUrl = isPasteUrl(team.pasteUrl) ? team.pasteUrl : '';
   return saved.filter(
     (entry) =>
-      entry.collection === 'wishlist' &&
-      savedFormat(entry) === teamFormat(team) &&
+      isWishlistBookmark(entry, teamFormat(team)) &&
       (entry.original.id === team.id ||
-        (pasteUrl !== '' && entry.original.pasteUrl === pasteUrl)) &&
-      !hasSetEdits(entry)
+        (pasteUrl !== '' && entry.original.pasteUrl === pasteUrl))
   );
 }
 
@@ -402,10 +408,8 @@ export function addPokepasteToWishlist(
   return apply(store, (teams) => {
     const existing = teams.find(
       (entry) =>
-        entry.collection === 'wishlist' &&
-        savedFormat(entry) === format &&
-        entry.original.pasteUrl === payload.url &&
-        !hasSetEdits(entry)
+        isWishlistBookmark(entry, format) &&
+        entry.original.pasteUrl === payload.url
     );
     if (existing) return { id: existing.id, change: null };
     const team = resolveCatalogTeam({ pasteUrl: payload.url }, catalog);

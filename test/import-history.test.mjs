@@ -914,4 +914,10 @@ test('current regulation tab is discovered by name and tolerated until usable', 
       (team) => team.regulation === 'M-D' && team.sheetIds?.includes('MD1')
     )
   );
+
+  await writeFile(
+    join(cache, 'sheet-tabs.html'),
+    tab('Champions M-C', '2001945654')
+  );
+  assert.throws(run, /Champions M-D tab was not found/);
 });

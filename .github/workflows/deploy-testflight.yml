@@ -60,9 +60,9 @@ jobs:
           path: |
             src/lib/data/ladder-partners.json
             src/lib/data/ladder-partners-singles.json
-          key: ladder-${{ runner.os }}-${{ github.run_id }}
+          key: ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json') }}-${{ github.run_id }}
           restore-keys: |
-            ladder-${{ runner.os }}-
+            ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json') }}-
       - name: Sync ladder data
         run: node scripts/sync-ladder.mjs --if-stale
       - name: Build catalog release

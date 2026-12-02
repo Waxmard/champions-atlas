@@ -397,6 +397,15 @@ async function main() {
     );
     const gid = html && sheetTabGid(html, currentRegulation);
     if (gid) sheetTabs[currentRegulation] = gid;
+    else if (
+      previousTeams.some(
+        (team) =>
+          team?.regulation === currentRegulation && team.sheetIds?.length
+      )
+    )
+      throw new Error(
+        `VGCPastes: Champions ${currentRegulation} tab was not found, but earlier ${currentRegulation} teams came from the sheet.`
+      );
     else console.log(`VGCPastes: no Champions ${currentRegulation} tab yet.`);
   }
   for (const [regulation, gid] of Object.entries(sheetTabs)) {
