@@ -12,7 +12,7 @@ import bundledCatalog, {
   type CatalogData,
 } from './catalog-data.ts';
 import { admittedTeams, type Team } from './catalog.ts';
-import { ladderShares, ladderSpreads } from './ladder.ts';
+import { bundledLadder, ladderShares } from './ladder.ts';
 import { withPreMegaAbility } from './movepools.ts';
 import {
   mergeRegulationOverrides,
@@ -73,6 +73,7 @@ class CatalogRuntimeState {
     doubles: [],
     singles: [],
   });
+  ladder = $state.raw(bundledLadder);
   freshIds = $derived(new Set(this.batchIds[this.format]));
 }
 
@@ -116,9 +117,9 @@ export function reloadBattleFormat(): void {
 }
 
 export const ladderFor = (regulation: string) =>
-  ladderShares(regulation, catalogState.format);
+  ladderShares(regulation, catalogState.ladder[catalogState.format]);
 
-export const ladderSpreadsFor = () => ladderSpreads(catalogState.format);
+export const ladderSpreadsFor = () => catalogState.ladder[catalogState.format];
 
 let activeBundleHash: string | undefined;
 let initPromise: Promise<void> | null = null;
@@ -203,6 +204,7 @@ function applyValidatedBundle(
   bundleHash?: string
 ): void {
   catalogState.base = admittedCatalog(bundle);
+  catalogState.ladder = bundle.ladder ?? bundledLadder;
   activeBundleHash = bundleHash ?? bundle.bundleHash;
   catalogState.batchIds = {
     doubles: bundle.latestBatch?.ids ?? [],

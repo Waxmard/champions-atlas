@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: catalog-publish
@@ -56,6 +57,29 @@ jobs:
           YOUTUBE_REFRESH: '1'
           REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_history && '1' || '0' }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            src/lib/data/ladder-partners.json
+            src/lib/data/ladder-partners-singles.json
+          key: ladder-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            ladder-${{ runner.os }}-
+      - name: Sync ladder data
+        id: ladder
+        run: node scripts/sync-ladder.mjs --if-stale
+      - name: Report overdue ladder data
+        if: steps.ladder.outputs.overdue
+        continue-on-error: true
+        run: |
+          title="Ladder data for $MONTH is missing"
+          if [ -z "$(gh issue list --state all --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$title" --body "Smogon has no Champions ladder file for $MONTH yet (checked daily by Refresh Catalog). The app keeps using the previous month's data. If the file exists under a new name, update ladderRegulations or ladderFiles in scripts/sync-ladder.mjs."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MONTH: ${{ steps.ladder.outputs.overdue }}
       - name: Build catalog release
         run: npm run publish:catalog
         env:

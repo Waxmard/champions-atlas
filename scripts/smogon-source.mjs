@@ -156,7 +156,10 @@ export async function admitSmogon(fetchCached, canonicalNames, options) {
   const skipped = [];
   let unavailable = 0;
   for (const entry of smogonEntries) {
-    if (!options.fullHistory && entry.regulation !== options.currentRegulation)
+    if (
+      !options.fullHistory &&
+      !options.activeRegulations.has(entry.regulation)
+    )
       continue;
     let text;
     try {

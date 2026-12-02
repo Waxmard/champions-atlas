@@ -58,6 +58,10 @@ export async function buildCatalogRelease({
   catalogPath = 'src/lib/data/catalog.json',
   outDir = '.cache/hosting',
   previous = null,
+  ladderPaths = {
+    doubles: 'src/lib/data/ladder-partners.json',
+    singles: 'src/lib/data/ladder-partners-singles.json',
+  },
 } = {}) {
   const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 
@@ -116,6 +120,10 @@ export async function buildCatalogRelease({
     ...(doublesBatch && { latestBatch: doublesBatch }),
     teams: catalog.teams,
     ...(singlesBatch && { singlesBatch }),
+    ladder: {
+      doubles: JSON.parse(await readFile(ladderPaths.doubles, 'utf8')),
+      singles: JSON.parse(await readFile(ladderPaths.singles, 'utf8')),
+    },
   };
   validateCatalogBundle(bundle);
   const json = JSON.stringify(bundle);

@@ -123,6 +123,46 @@ test('buildCatalogRelease writes valid manifest and content-addressed bundle and
   }
 });
 
+test('catalog bundles carry the ladder given to buildCatalogRelease and reject a malformed one', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'catalog-ladder-'));
+  try {
+    const { catalog } = sampleFixture();
+    const catalogPath = join(dir, 'catalog.json');
+    await writeFile(catalogPath, JSON.stringify(catalog), 'utf8');
+    const ladder = (regulation) => ({
+      regulation,
+      partners: { a: { b: 0.1 } },
+      spreads: { a: { Adamant: { '0/0/0/0/0/0': 0.1 } } },
+    });
+    const ladderPaths = {
+      doubles: join(dir, 'doubles.json'),
+      singles: join(dir, 'singles.json'),
+    };
+    await writeFile(ladderPaths.doubles, JSON.stringify(ladder('M-X')));
+    await writeFile(ladderPaths.singles, JSON.stringify(ladder('M-Y')));
+
+    const { bundle } = await buildCatalogRelease({
+      catalogPath,
+      outDir: join(dir, 'out'),
+      ladderPaths,
+    });
+    assert.equal(bundle.ladder.doubles.regulation, 'M-X');
+    assert.equal(bundle.ladder.singles.regulation, 'M-Y');
+
+    const withoutLadder = structuredClone(bundle);
+    delete withoutLadder.ladder;
+    assert.equal(validateCatalogBundle(withoutLadder).ladder, undefined);
+    const malformed = structuredClone(bundle);
+    malformed.ladder.doubles.partners.a.b = 'x';
+    assert.throws(
+      () => validateCatalogBundle(malformed),
+      /Invalid catalog bundle/
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('validateCatalogManifest and validateCatalogBundle enforce schema, uniqueness, battle forms, and byte limits', async () => {
   const { catalog } = sampleFixture();
   const bundle = {

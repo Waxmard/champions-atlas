@@ -66,6 +66,25 @@ test('newTeamsAlert counts the latest batch in the current regulation and names 
   );
 });
 
+test('newTeamsAlert covers open regulations and names the teams own regulation', () => {
+  const batch = (teams) => ({ ...bundle(teams), currentRegulation: 'M-D' });
+  const old = [team('a', [], 'M-C'), team('b', [], 'M-C')];
+  assert.equal(
+    newTeamsAlert(batch(old), true, 'doubles', ['M-C']).title,
+    '2 new Reg M-C teams'
+  );
+  assert.equal(newTeamsAlert(batch(old), true, 'doubles', []), null);
+  assert.equal(
+    newTeamsAlert(
+      batch([team('a', [], 'M-D'), team('b', [], 'M-C')]),
+      true,
+      'doubles',
+      ['M-C']
+    ).title,
+    '2 new teams'
+  );
+});
+
 const members = (names, spread) =>
   Array.from({ length: 6 }, (_, index) => ({
     pokemon: names[index % names.length],

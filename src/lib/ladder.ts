@@ -7,13 +7,23 @@ import singles from './data/ladder-partners-singles.json' with { type: 'json' };
 
 export type LadderShares = Record<string, Record<string, number> | undefined>;
 
+export interface LadderSpreads {
+  regulation: string;
+  spreads: Record<string, Record<string, Record<string, number>> | undefined>;
+}
+
+export type LadderData = LadderSpreads & { partners: LadderShares };
+
+export const bundledLadder: Record<BattleFormat, LadderData> = {
+  doubles,
+  singles,
+};
+
 export const ladderShares = (
   regulation: string,
-  format: BattleFormat
-): LadderShares | undefined => {
-  const data = format === 'singles' ? singles : doubles;
-  return rosterCovers(regulation, data.regulation) ? data.partners : undefined;
-};
+  data: LadderData
+): LadderShares | undefined =>
+  rosterCovers(regulation, data.regulation) ? data.partners : undefined;
 
 const speciesKey = (name: string) =>
   normalize(battleSpecies(name)?.baseSpecies ?? name);
@@ -32,14 +42,6 @@ export function ladderScore(
   }
   return sum / teammates.length;
 }
-
-export interface LadderSpreads {
-  regulation: string;
-  spreads: Record<string, Record<string, Record<string, number>> | undefined>;
-}
-
-export const ladderSpreads = (format: BattleFormat): LadderSpreads =>
-  format === 'singles' ? singles : doubles;
 
 const STAT_IDS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
 

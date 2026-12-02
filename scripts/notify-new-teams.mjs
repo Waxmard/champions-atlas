@@ -11,6 +11,7 @@ import {
   youtubeChannelNames,
 } from '../src/lib/catalog.ts';
 import { battleFormats, teamFormat } from '../src/lib/battle-format.ts';
+import { openRegulations } from './champions-eligibility.mjs';
 import { hasCompleteEvs } from '../src/lib/paste.ts';
 
 const BUNDLE_ID = 'com.maxwellward.championsatlas';
@@ -26,14 +27,14 @@ const FIRESTORE = 'https://firestore.googleapis.com/v1/';
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
-function batchTeams(bundle, withoutEvs, format) {
+function batchTeams(bundle, withoutEvs, format, open) {
   const batch = format === 'singles' ? bundle.singlesBatch : bundle.latestBatch;
   const ids = new Set(batch?.ids);
   return bundle.teams.filter(
     (team) =>
       ids.has(team.id) &&
       teamFormat(team) === format &&
-      team.regulation === bundle.currentRegulation &&
+      [bundle.currentRegulation, ...open].includes(team.regulation) &&
       (withoutEvs || hasCompleteEvs(team))
   );
 }
@@ -55,12 +56,19 @@ function sourcesBody(teams, current) {
   return shown.length ? listFormat.format(shown) : 'Tap to see them';
 }
 
-export function newTeamsAlert(bundle, withoutEvs = true, format = 'doubles') {
-  const teams = batchTeams(bundle, withoutEvs, format);
+export function newTeamsAlert(
+  bundle,
+  withoutEvs = true,
+  format = 'doubles',
+  open = openRegulations
+) {
+  const teams = batchTeams(bundle, withoutEvs, format, open);
   if (!teams.length) return null;
   const current = bundle.currentRegulation;
+  const regulations = new Set(teams.map((team) => team.regulation));
+  const label = regulations.size === 1 ? ` Reg ${[...regulations][0]}` : '';
   return {
-    title: `${teams.length} new Reg ${current}${format === 'singles' ? ' singles' : ''} ${teams.length === 1 ? 'team' : 'teams'}`,
+    title: `${teams.length} new${label}${format === 'singles' ? ' singles' : ''} ${teams.length === 1 ? 'team' : 'teams'}`,
     body: sourcesBody(teams, current),
     path: '?new=1',
   };
@@ -70,11 +78,12 @@ export function pokemonAlert(
   bundle,
   pokemon,
   withoutEvs = true,
-  format = 'doubles'
+  format = 'doubles',
+  open = openRegulations
 ) {
   const watched = new Map(pokemon.map((name) => [pokemonId(name), name]));
   const found = new Set();
-  const teams = batchTeams(bundle, withoutEvs, format).filter((team) => {
+  const teams = batchTeams(bundle, withoutEvs, format, open).filter((team) => {
     const matched = team.members
       .map((member) => pokemonId(member.pokemon))
       .filter((id) => watched.has(id));
