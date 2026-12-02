@@ -223,23 +223,24 @@ test('collection changes preserve the catalog team and its saved original', asyn
   assert.equal(edited.members[0].item, 'Edited item');
   assertOriginal();
 
-  const beforeMove = mark(s);
-  await assert.rejects(
-    moveSavedTeamToWishlist(
-      s,
-      edited.id,
-      canonicalSnapshot({ name: edited.name, members: edited.members })
-    ),
-    (error) =>
-      error instanceof SavedTeamError &&
-      /only holds original teams/.test(error.message)
+  const rebookmarked = await addCatalogToWishlist(s, source);
+  const moved = await moveSavedTeamToWishlist(
+    s,
+    edited.id,
+    canonicalSnapshot({ name: edited.name, members: edited.members })
   );
-  assertUnchanged(s, beforeMove);
-  assertOriginal();
-  assert.equal(wishlistedCatalogEntries(s.teams(), source).length, 0);
+  assert.equal(moved.collection, 'wishlist');
+  assert.equal(moved.members[0].item, 'Edited item');
+  assert.deepEqual(moved.original, baseline);
+  assert.deepEqual(
+    wishlistedCatalogEntries(s.teams(), source).map(({ id }) => id),
+    [rebookmarked.id]
+  );
   const fresh = await useCatalogTeam(s, source);
-  assert.notEqual(fresh.id, edited.id);
+  assert.equal(fresh.id, rebookmarked.id);
   assert.deepEqual(fresh.members, fresh.original.members);
+  const kept = await useWishlistedTeam(s, edited.id);
+  assert.equal(kept.members[0].item, 'Edited item');
   assert.deepEqual(source, baseline);
 });
 
@@ -564,7 +565,7 @@ test('catalog source ID matching preserves an existing bookmark when its URL cha
   assertUnchanged(s, before);
 });
 
-test('catalog Use promotes an imported bookmark by source URL without replacing edits', async () => {
+test('catalog Use ignores an edited imported bookmark and keeps its edits', async () => {
   const s = await storage();
   const imported = await addPokepasteToWishlist(
     s,
@@ -583,14 +584,16 @@ test('catalog Use promotes an imported bookmark by source URL without replacing 
   const team = { ...catalogTeam('catalog'), pasteUrl };
   const before = s.teams()[0];
   assert.notEqual(before.original.id, team.id);
-  assert.equal(wishlistedCatalogEntries([before], team)[0].id, before.id);
-  assert.equal((await addCatalogToWishlist(s, team)).id, before.id);
+  assert.deepEqual(wishlistedCatalogEntries([before], team), []);
+  const bookmark = await addCatalogToWishlist(s, team);
+  assert.notEqual(bookmark.id, before.id);
   const promoted = await useCatalogTeam(s, team);
-  const expected = { ...before };
-  delete expected.collection;
-  delete expected.wishlistOrder;
-  assert.deepEqual(promoted, expected);
-  assert.deepEqual(wishlistedCatalogEntries(s.teams(), team), []);
+  assert.equal(promoted.id, bookmark.id);
+  assert.deepEqual(promoted.members, promoted.original.members);
+  assert.deepEqual(
+    s.teams().find(({ id }) => id === before.id),
+    before
+  );
 });
 
 test('catalog matching ignores empty and noncanonical URLs and rejects multiple Wishlist copies', async () => {

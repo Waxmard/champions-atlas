@@ -29,13 +29,8 @@ export const isSavedTeam = (team: SavedTeam): boolean =>
 export const savedFormat = (team: SavedTeam): BattleFormat =>
   teamFormat(team.original);
 
-export const hasSetEdits = (
-  team: Pick<SavedTeam, 'members' | 'original'>
-): boolean =>
+const hasSetEdits = (team: Pick<SavedTeam, 'members' | 'original'>): boolean =>
   canonicalSnapshot(team.members) !== canonicalSnapshot(team.original.members);
-
-export const WISHLIST_EDITED_ERROR =
-  'Wishlist only holds original teams. This team has set edits, so it stays in Saved.';
 
 export const savedTeamHeading = (entry: SavedTeam) =>
   teamHeading(
@@ -346,7 +341,8 @@ export function wishlistedCatalogEntries(
       entry.collection === 'wishlist' &&
       savedFormat(entry) === teamFormat(team) &&
       (entry.original.id === team.id ||
-        (pasteUrl !== '' && entry.original.pasteUrl === pasteUrl))
+        (pasteUrl !== '' && entry.original.pasteUrl === pasteUrl)) &&
+      !hasSetEdits(entry)
   );
 }
 
@@ -452,6 +448,7 @@ export function useWishlistedTeam(
 }
 
 function rejectWishlistCopy(saved: readonly SavedTeam[], latest: SavedTeam) {
+  if (hasSetEdits(latest)) return;
   if (
     saved.some(
       (team) =>
@@ -460,7 +457,8 @@ function rejectWishlistCopy(saved: readonly SavedTeam[], latest: SavedTeam) {
         savedFormat(team) === savedFormat(latest) &&
         (team.original.id === latest.original.id ||
           (latest.original.pasteUrl !== '' &&
-            team.original.pasteUrl === latest.original.pasteUrl))
+            team.original.pasteUrl === latest.original.pasteUrl)) &&
+        !hasSetEdits(team)
     )
   )
     throw new SavedTeamError(
@@ -484,7 +482,6 @@ export function moveSavedTeamToWishlist(
       throw new SavedTeamError(
         'This team changed elsewhere. Reopen it before moving it.'
       );
-    if (hasSetEdits(latest)) throw new SavedTeamError(WISHLIST_EDITED_ERROR);
     rejectWishlistCopy(saved, latest);
     const moved: SavedTeam = { ...latest, collection: 'wishlist' };
     delete moved.current;

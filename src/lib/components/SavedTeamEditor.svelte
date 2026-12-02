@@ -489,7 +489,6 @@
           name={draft.name}
           {baseline}
           {dirty}
-          edited={collections.hasSetEdits(draft)}
           members={draft.members}
           disabled={changed || editing || busy || stale}
           deleteDisabled={editing || busy}
