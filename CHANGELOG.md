@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/Waxmard/champions-atlas/compare/v0.21.0...v0.22.0) (2026-12-02)
+
+
+### Features
+
+* support Regulation M-D as the current regulation ([#143](https://github.com/Waxmard/champions-atlas/issues/143)) ([99688ab](https://github.com/Waxmard/champions-atlas/commit/99688abbb5b0f701a29cd8b50ffd60d290cb027d))
+
 ## [0.21.0](https://github.com/Waxmard/champions-atlas/compare/v0.20.0...v0.21.0) (2026-12-01)
 
 
