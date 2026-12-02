@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
+  basePokemon,
   browsePokemon,
   getMemberOptions,
   matchesTeam,
@@ -508,7 +509,7 @@ test('Browse identities merge Mega aliases without merging functional forms', ()
 });
 
 test('Browse identities merge official same-row forms and Maushold', () => {
-  for (const stem of ['m-a', 'm-b', 'm-c']) {
+  for (const stem of ['m-a', 'm-b', 'm-c', 'm-d']) {
     const roster = JSON.parse(
       readFileSync(
         new URL(`../scripts/data/champions-${stem}.json`, import.meta.url),
@@ -518,6 +519,9 @@ test('Browse identities merge official same-row forms and Maushold', () => {
     for (const keys of Object.values(roster.pokemon))
       assert.equal(new Set(keys.map(pokemonId)).size, 1, keys.join(', '));
   }
+  assert.equal(browsePokemon('Tatsugiri-Curly-Mega'), 'Tatsugiri');
+  assert.equal(basePokemon('Tatsugiri-Curly-Mega'), 'tatsugiri');
+  assert.equal(basePokemon('Tatsugiri-Droopy-Mega'), 'tatsugiridroopy');
   for (const [form, base] of [
     ['Palafin-Hero', 'Palafin'],
     ['Aegislash-Blade', 'Aegislash'],

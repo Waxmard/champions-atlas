@@ -88,7 +88,7 @@ test('buildCatalogRelease writes valid manifest and content-addressed bundle and
     assert.equal(manifest.bundleHash, expectedHash);
     assert.equal(manifest.bundlePath, `/catalog/bundle-${expectedHash}.json`);
     assert.deepEqual(validateCatalogManifest(writtenManifest), manifest);
-    assert.equal(manifestPath, join(outDir, 'catalog', 'manifest-v2.json'));
+    assert.equal(manifestPath, join(outDir, 'catalog', 'manifest-v3.json'));
     assert.deepEqual(validateCatalogBundle(writtenBundle), bundle);
 
     const emptyCatalogPath = join(dir, 'empty-catalog.json');
@@ -435,11 +435,13 @@ test('publishedBundle prefers the current manifest and falls back to the previou
 
   assert.equal(await publishedBundle(origin), null);
 
-  served['/catalog/manifest.json'] = { bundlePath: '/catalog/bundle-a.json' };
+  served['/catalog/manifest-v2.json'] = {
+    bundlePath: '/catalog/bundle-a.json',
+  };
   served['/catalog/bundle-a.json'] = previous;
   assert.deepEqual(await publishedBundle(origin), previous);
 
-  served['/catalog/manifest-v2.json'] = {
+  served['/catalog/manifest-v3.json'] = {
     bundlePath: '/catalog/bundle-b.json',
   };
   served['/catalog/bundle-b.json'] = current;

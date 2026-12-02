@@ -574,6 +574,25 @@ test('ladder shares join the overall vote and add spreads no team recorded', () 
       ['Modest', modestSpreads[2]],
     ]
   );
+  const current = (teams, ladder) =>
+    catalogSpreadSuggestions(self, teams, 'M-D', 5, [], ladder);
+  const mdTeams = [
+    source('champion', modestSpreads[0], {
+      regulation: 'M-D',
+      reports: championTier,
+    }),
+    source('plain', modestSpreads[1], { regulation: 'M-D' }),
+  ];
+  assert.deepEqual(spreadList(current(mdTeams, ladderOf(shares))), [
+    ['Modest', modestSpreads[0]],
+    ['Modest', modestSpreads[2]],
+    ['Modest', modestSpreads[1]],
+  ]);
+  assert.deepEqual(spreadList(current(mdTeams, ladderOf(shares, 'M-B'))), [
+    ['Modest', modestSpreads[0]],
+    ['Modest', modestSpreads[1]],
+    ['Modest', modestSpreads[2]],
+  ]);
   const held = source('held', modestSpreads[1]);
   held.members[0].item = 'Leftovers';
   assert.deepEqual(

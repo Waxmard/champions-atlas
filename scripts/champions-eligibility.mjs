@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { isExcludedCatalogEvent, normalize } from '../src/lib/catalog.ts';
 import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
 
-const sourceStems = ['m-a', 'm-b', 'm-c'];
+const sourceStems = ['m-a', 'm-b', 'm-c', 'm-d'];
+export const supportedRegulations = Object.freeze(
+  sourceStems.map((stem) => stem.toUpperCase())
+);
 const loadedSnapshots = sourceStems.map((stem) => {
   const sourceText = readFileSync(
     new URL(`./data/champions-${stem}.json`, import.meta.url),
@@ -21,7 +24,7 @@ const rowIdsByRegulation = new Map();
 function validateSnapshot({ sourceText, snapshot }) {
   const { regulation, rulesUrl, rosterUrl, pokemon, megas } = snapshot ?? {};
   if (
-    !['M-A', 'M-B', 'M-C'].includes(regulation) ||
+    !supportedRegulations.includes(regulation) ||
     snapshots.has(regulation) ||
     typeof rulesUrl !== 'string' ||
     typeof rosterUrl !== 'string' ||

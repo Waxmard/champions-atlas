@@ -1,6 +1,7 @@
 import { battleSpecies } from './battle-forms.ts';
 import { normalize } from './catalog.ts';
 import type { BattleFormat } from './battle-format.ts';
+import { rosterCovers } from './rosters.ts';
 import doubles from './data/ladder-partners.json' with { type: 'json' };
 import singles from './data/ladder-partners-singles.json' with { type: 'json' };
 
@@ -11,7 +12,7 @@ export const ladderShares = (
   format: BattleFormat
 ): LadderShares | undefined => {
   const data = format === 'singles' ? singles : doubles;
-  return data.regulation === regulation ? data.partners : undefined;
+  return rosterCovers(regulation, data.regulation) ? data.partners : undefined;
 };
 
 const speciesKey = (name: string) =>

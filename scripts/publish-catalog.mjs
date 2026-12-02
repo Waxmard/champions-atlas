@@ -7,7 +7,7 @@ import { teamFormat } from '../src/lib/battle-format.ts';
 import { admittedTeams, catalogManifestPath } from '../src/lib/catalog.ts';
 import { teamEligibilityError } from './champions-eligibility.mjs';
 
-const previousManifestPath = '/catalog/manifest.json';
+const previousManifestPath = '/catalog/manifest-v2.json';
 
 function isPlainObject(value) {
   return (

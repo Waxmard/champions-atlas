@@ -63,11 +63,23 @@ test('legalRegulations lists rosters the whole team is legal in', () => {
   assert.ok(!legal.includes('M-A'));
   assert.deepEqual(
     legalRegulations([{ pokemon: 'Maushold-Four', item: null, ability: null }]),
-    ['M-C']
+    ['M-C', 'M-D']
   );
   assert.deepEqual(
     legalRegulations([{ pokemon: 'Maushold', item: null, ability: null }]),
     ['M-A', 'M-B']
+  );
+  assert.deepEqual(
+    legalRegulations([
+      { pokemon: 'Tatsugiri', item: 'Tatsugirinite', ability: 'Commander' },
+    ]),
+    ['M-D']
+  );
+  assert.deepEqual(
+    legalRegulations([
+      { pokemon: 'Greninja-Bond', item: null, ability: 'Battle Bond' },
+    ]),
+    ['M-D']
   );
 });
 

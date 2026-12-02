@@ -351,7 +351,7 @@ test('singles ranked-ladder posts infer the regulation from the post date', () =
   assert.equal(team.name, 'エルム — Champions singles team');
   for (const fields of [
     { event: 'Some event' },
-    { date: '2027-01-01T00:00:00.000Z' },
+    { date: '2027-03-03T02:00:00.000Z' },
     { date: '2026-11-04' },
   ]) {
     const unknown = singles(fields);
@@ -468,7 +468,7 @@ test('admission checks ids and rule before excluding unsupported formats', () =>
     {
       id: 'unsupported-event',
       rule: 'double',
-      format: 'M-D',
+      format: 'M-Z',
       team: 42,
       player: {},
     },
@@ -801,7 +801,7 @@ test('all-invalid supported records and malformed unsupported admissions cannot 
       parsePoch(
         page([
           invalidTournament,
-          { id: 'valid-unsupported', rule: 'double', format: 'M-D' },
+          { id: 'valid-unsupported', rule: 'double', format: 'M-Z' },
         ])
       ),
     /Every supported record/
@@ -819,7 +819,7 @@ test('all-invalid supported records and malformed unsupported admissions cannot 
       () =>
         parsePoch(
           page(
-            [{ id: 'valid-unsupported', rule: 'double', format: 'M-D' }],
+            [{ id: 'valid-unsupported', rule: 'double', format: 'M-Z' }],
             [invalid]
           )
         ),

@@ -1,6 +1,4 @@
-import { Generations } from '@smogon/calc/dist/data/index.js';
-import type { ID } from '@smogon/calc/dist/data/interface.js';
-import { browseForms } from './battle-forms.ts';
+import { browseForms, championsItem } from './battle-forms.ts';
 import { hasCompleteEvs } from './paste.ts';
 import { recencyPeriod } from './recency.ts';
 import { splitTeamName, videoHeading, withoutDivision } from './team-name.ts';
@@ -79,14 +77,14 @@ export function normalize(text: string): string {
 }
 
 export const megaStoneTargets = (item: string) =>
-  Generations.get(0).items.get(normalize(item) as ID)?.megaStone;
+  championsItem(normalize(item))?.megaStone;
 
-export const catalogManifestPath = '/catalog/manifest-v2.json';
+export const catalogManifestPath = '/catalog/manifest-v3.json';
 export const MAX_TEAM_MEGAS = 2;
 export const isMegaSpecies = (pokemon: string) =>
   /-Mega(-[XYZ])?$/i.test(pokemon.trim());
 export const basePokemon = (name: string) =>
-  normalize(name).replace(/mega[a-z]?$/, '');
+  normalize(name).replace(/(?:curly)?mega[a-z]?$/, '');
 
 export function browsePokemon(name: string): string {
   return (

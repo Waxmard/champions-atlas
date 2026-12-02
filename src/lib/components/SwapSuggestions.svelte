@@ -6,7 +6,7 @@
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { regulationLabel, type Member, type Team } from '#lib/catalog.js';
-  import { ladderFor } from '#lib/catalog-runtime.svelte.js';
+  import { ladderFor, ladderSpreadsFor } from '#lib/catalog-runtime.svelte.js';
   import {
     swapSuggestions,
     type SwapSuggestion,
@@ -37,6 +37,9 @@
   let list = $state<HTMLDivElement>();
   let listScroll = 0;
   const regulation = $derived(regulationLabel(currentRegulation));
+  const ladderRegulation = $derived(
+    regulationLabel(ladderSpreadsFor().regulation)
+  );
   const ideas = $derived(
     swapIdeas(
       members,
@@ -114,8 +117,8 @@
 <div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-2">
   {#if ideas.length || searched.length}
     <p class="provenance max-w-[68ch]">
-      Suggestions are built from catalog teams and {regulation} ladder pairings. Tap
-      one to preview the whole set before applying it.
+      Suggestions are built from catalog teams and {ladderRegulation} ladder pairings.
+      Tap one to preview the whole set before applying it.
     </p>
   {/if}
   {#if disabled}

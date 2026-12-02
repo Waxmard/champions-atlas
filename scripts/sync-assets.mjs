@@ -7,7 +7,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Generations } from '@smogon/calc/dist/data/index.js';
+import { championsItems } from '../src/lib/battle-forms.ts';
 import { eligiblePokemonKeys } from './champions-eligibility.mjs';
 
 const pokemonIndex = 'https://pokeapi.co/api/v2/pokemon?limit=100000';
@@ -241,7 +241,7 @@ export async function restoreCatalogAssets(
   }
   try {
     items = await syncItems(teams, {
-      extra: [...Generations.get(0).items].map((item) => item.name),
+      extra: championsItems.map((item) => item.name),
     });
   } catch (error) {
     console.warn(`Item icons unavailable: ${error.message}`);

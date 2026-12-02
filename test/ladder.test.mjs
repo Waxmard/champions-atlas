@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reducePartners, reduceSpreads } from '../scripts/sync-ladder.mjs';
 import { ladderScore, ladderSpreadShares } from '../src/lib/ladder.ts';
+import { rosterCovers } from '../src/lib/rosters.ts';
 import { swapIdeas } from '../src/lib/swap-ideas.ts';
 import { pokemonSuggestions } from '../src/lib/swap-suggestions.ts';
 import { set, team } from './fixtures/swap.mjs';
@@ -171,4 +172,11 @@ test('ladder spreads fall back to a base species only when its stats match', () 
   assert.deepEqual(ladderSpreadShares(ladder, 'Palafin-Hero', 'Adamant'), {});
   assert.deepEqual(ladderSpreadShares(ladder, 'Maushold-Four', 'Timid'), {});
   assert.deepEqual(ladderSpreadShares(undefined, 'Maushold', 'Jolly'), {});
+});
+
+test('a roster covers a ladder only when it keeps every row and Mega of that roster', () => {
+  assert.equal(rosterCovers('M-D', 'M-C'), true);
+  assert.equal(rosterCovers('M-C', 'M-D'), false);
+  assert.equal(rosterCovers('M-C', 'M-B'), false);
+  assert.equal(rosterCovers('M-D', 'M-Z'), false);
 });

@@ -1,13 +1,26 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Generations } from '@smogon/calc/dist/data/index.js';
-import { cosmeticForms } from '../src/lib/battle-forms.ts';
+import { championsItems, cosmeticForms } from '../src/lib/battle-forms.ts';
 import { normalize } from '../src/lib/catalog.ts';
 
 const output = resolve('src/lib/data/movepools.json');
-const rosterFiles = ['a', 'b', 'c'].map((suffix) =>
+const rosterFiles = ['a', 'b', 'c', 'd'].map((suffix) =>
   resolve(`scripts/data/champions-m-${suffix}.json`)
 );
+// ponytail: moves Champions v1.3.0 added that @smogon/calc 0.12.0 lacks; delete with the battle-forms fallbacks.
+const addedMoves = new Set([
+  'conversion',
+  'conversion2',
+  'crushgrip',
+  'doodle',
+  'dragonenergy',
+  'lusterpurge',
+  'magmastorm',
+  'mistball',
+  'orderup',
+  'thundercage',
+]);
 const ifMissing = process.argv.includes('--if-missing');
 
 async function rosterIds() {
@@ -21,11 +34,11 @@ async function rosterIds() {
   return [...names];
 }
 
-function megaBases(gen0) {
+function megaBases() {
   const bases = new Map();
   const link = (mega, base) =>
     bases.set(mega, (bases.get(mega) ?? new Set()).add(base));
-  for (const item of gen0.items)
+  for (const item of championsItems)
     for (const [base, mega] of Object.entries(item.megaStone ?? {}))
       link(normalize(mega), normalize(base));
   link('floetteeternalmega', 'floetteeternal');
@@ -42,6 +55,7 @@ async function main() {
       existing.moves.rotomwash.length > 1 &&
       Array.isArray(existing?.abilities?.abomasnow) &&
       existing.moves.clawitzer?.includes('Terrain Pulse') &&
+      existing.moves.heatran?.includes('Magma Storm') &&
       existing.abilities.gengar?.length === 1
     ) {
       console.log('[movepools] using existing file');
@@ -51,7 +65,7 @@ async function main() {
   const { Dex } = await import('@pkmn/dex');
   const dex = Dex.forGen(9);
   const gen0 = Generations.get(0);
-  const megaBase = megaBases(gen0);
+  const megaBase = megaBases();
   const moves = {};
   const abilities = {};
   let skipped = 0;
@@ -85,7 +99,9 @@ async function main() {
     const moveNames = [];
     for (const [id, sources] of Object.entries(entries)) {
       if (!sources?.length) continue;
-      const move = gen0.moves.get(id);
+      const move =
+        gen0.moves.get(id) ??
+        (addedMoves.has(id) ? Generations.get(9).moves.get(id) : undefined);
       if (move) moveNames.push(move.name);
     }
     if (moveNames.length) {

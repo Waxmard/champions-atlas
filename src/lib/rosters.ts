@@ -14,6 +14,7 @@ import {
 import rosterA from '../../scripts/data/champions-m-a.json' with { type: 'json' };
 import rosterB from '../../scripts/data/champions-m-b.json' with { type: 'json' };
 import rosterC from '../../scripts/data/champions-m-c.json' with { type: 'json' };
+import rosterD from '../../scripts/data/champions-m-d.json' with { type: 'json' };
 
 const rosters: Record<
   string,
@@ -22,6 +23,7 @@ const rosters: Record<
   'M-A': rosterA,
   'M-B': rosterB,
   'M-C': rosterC,
+  'M-D': rosterD,
 };
 
 export const rosterRegulations = Object.keys(rosters);
@@ -49,6 +51,24 @@ export function isRosterLegal(form: string, regulation: string): boolean {
     ids.has(isMegaSpecies(form) ? pokemonId(form) : normalize(form)) &&
     (!isMegaSpecies(form) || normalize(form) in rosters[regulation].megas)
   );
+}
+
+const coverage = new Map<string, boolean>();
+
+export function rosterCovers(regulation: string, other: string): boolean {
+  const key = `${regulation}|${other}`;
+  let covers = coverage.get(key);
+  if (covers === undefined) {
+    const current = rosters[regulation];
+    const earlier = rosters[other];
+    covers =
+      !!current &&
+      !!earlier &&
+      Object.keys(earlier.pokemon).every((id) => id in current.pokemon) &&
+      Object.keys(earlier.megas).every((id) => id in current.megas);
+    coverage.set(key, covers);
+  }
+  return covers;
 }
 
 export const legalRegulations = (

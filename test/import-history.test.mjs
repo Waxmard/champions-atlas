@@ -810,3 +810,52 @@ test('routine imports filter Master Ball 3/4 after merging and including frozen 
     );
   }
 });
+
+test('current regulation tab is discovered by name and tolerated until usable', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'atlas-history-tab-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cache = await writeCache(directory, defaultFixtureFiles());
+  const run = () =>
+    runImport(directory, { PASTE_LIMIT: '5', CURRENT_REGULATION: '' });
+  const tab = (name, gid) =>
+    `items.push({name: "${name}", pageUrl: "https:\\/\\/docs.google.com\\/x?gid=${gid}", gid: "${gid}"`;
+
+  assert.match(run(), /VGCPastes: no Champions M-D tab yet\./);
+  const first = await readCatalog(directory);
+  assert.equal(first.currentRegulation, 'M-D');
+  assert.ok(first.teams.length > 0);
+
+  await writeFile(
+    join(cache, 'sheet-tabs.html'),
+    [tab('Champions M-C', '2001945654'), tab('Champions M-D', '111')].join('\n')
+  );
+  await writeFile(join(cache, 'M-D.csv'), 'Coming soon');
+  await rm(catalogPath(directory));
+  assert.match(run(), /Champions M-D tab is not ready/);
+
+  await writeFile(
+    join(cache, 'M-D.csv'),
+    sheetCsv([
+      sheetRow('MD1', {
+        pokemon: mcPokemon,
+        items: mcItems,
+        paste: 'https://pokepast.es/dddddddddddddddd',
+      }),
+    ])
+  );
+  await writeFile(
+    join(cache, 'dddddddddddddddd.json'),
+    pokePasteJson(
+      pasteText(mcPokemon, mcItems),
+      'Format: gen9championsvgc2026regmd'
+    )
+  );
+  await rm(catalogPath(directory));
+  run();
+  const last = await readCatalog(directory);
+  assert.ok(
+    last.teams.some(
+      (team) => team.regulation === 'M-D' && team.sheetIds?.includes('MD1')
+    )
+  );
+});

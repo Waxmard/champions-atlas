@@ -63,6 +63,7 @@ test('checked-in snapshots retain every official roster row and Mega entry', () 
       [213, 60],
       [235, 76],
       [262, 82],
+      [288, 88],
     ]
   );
   assert.equal(
@@ -275,7 +276,7 @@ test('Unknown retains its label and requires one complete supported roster', () 
 
 test('malformed, unsupported, and unknown identities fail without mutation', () => {
   assert.match(teamEligibilityError(team('M-A', baseline.slice(0, 5))), /six/);
-  assert.match(teamEligibilityError(team('M-D')), /M-D/);
+  assert.match(teamEligibilityError(team('M-Z')), /M-Z/);
   assert.match(
     teamEligibilityError({ members: team('M-A').members }),
     /Regulation missing/
@@ -293,6 +294,17 @@ test('malformed, unsupported, and unknown identities fail without mutation', () 
   const before = structuredClone(unknown);
   assert.match(teamEligibilityError(unknown), /Missingno/);
   assert.deepEqual(unknown, before);
+});
+
+test('M-D admits its new Pokémon and Megas, and earlier rosters do not', () => {
+  const members = [
+    { pokemon: 'Heatran', item: 'Heatranite', ability: null },
+    'Tatsugiri-Stretchy',
+    ...baseline.slice(2),
+  ];
+  assert.equal(teamEligibilityError(team('M-D', members)), null);
+  assert.match(teamEligibilityError(team('M-C', members)), /not an eligible/);
+  assert.equal(teamEligibilityError(team('Unknown', members)), null);
 });
 
 test('Mega stones resolve exact forms without rewriting saved pre-Mega abilities', () => {
@@ -325,4 +337,24 @@ test('Palafin preserves its saved form by default', () => {
   };
   assert.equal(resolveBattleForm(saved).pokemon, 'Palafin');
   assert.equal(saved.pokemon, 'Palafin');
+});
+
+test('M-D Megas resolve with Showdown abilities and unreleased species stay unknown', () => {
+  assert.deepEqual(
+    resolveBattleForm({
+      pokemon: 'Tatsugiri-Droopy',
+      item: 'Tatsugirinite',
+      ability: 'Commander',
+    }),
+    { pokemon: 'Tatsugiri-Droopy-Mega', ability: 'Special Order', error: null }
+  );
+  assert.equal(
+    resolveBattleForm({
+      pokemon: 'Heatran',
+      item: 'Heatranite',
+      ability: 'Flash Fire',
+    }).ability,
+    'Water Compaction'
+  );
+  assert.equal(battleSpecies('Koraidon'), undefined);
 });

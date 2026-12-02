@@ -1,5 +1,5 @@
 import { Generations } from '@smogon/calc/dist/data/index.js';
-import type { ID } from '@smogon/calc/dist/data/interface.js';
+import type { AbilityName, ID } from '@smogon/calc/dist/data/interface.js';
 import {
   browsePokemon,
   megaStoneTargets,
@@ -7,8 +7,35 @@ import {
   type Member,
   type Team,
 } from './catalog.ts';
+import rosterD from '../../scripts/data/champions-m-d.json' with { type: 'json' };
 
 const generation = Generations.get(0);
+// ponytail: @smogon/calc 0.12.0 Champions data stops at M-C; delete these M-D fallbacks when a release includes them.
+const latest = Generations.get(9);
+const addedSpecies = new Set([
+  ...Object.values(rosterD.pokemon).flat(),
+  ...Object.keys(rosterD.megas),
+]);
+const addedMegaAbilities: Record<string, string> = {
+  heatranmega: 'Water Compaction',
+  tatsugiricurlymega: 'Special Order',
+  tatsugiridroopymega: 'Special Order',
+  tatsugiristretchymega: 'Special Order',
+};
+const addedItems = [
+  'choiceband',
+  'choicespecs',
+  'assaultvest',
+  'toxicorb',
+  'flameorb',
+  'weaknesspolicy',
+  'adrenalineorb',
+  'mirrorherb',
+  'latiasite',
+  'latiosite',
+  'heatranite',
+  'tatsugirinite',
+];
 const aliases: Record<string, string> = {
   aegislash: 'Aegislash-Shield',
   floetteeternalmega: 'Floette-Mega',
@@ -16,6 +43,8 @@ const aliases: Record<string, string> = {
 };
 
 export const cosmeticForms: Record<string, string> = {
+  tatsugiridroopy: 'tatsugiri',
+  tatsugiristretchy: 'tatsugiri',
   sinistchamasterpiece: 'sinistcha',
   sinisteaantique: 'sinistea',
   polteageistantique: 'polteageist',
@@ -31,6 +60,7 @@ export const browseForms = new Map([
   ['castformrainy', 'Castform'],
   ['castformsnowy', 'Castform'],
   ['castformsunny', 'Castform'],
+  ['greninjabond', 'Greninja'],
   ['floetteeternal', 'Floette-Eternal'],
   ['floetteeternalmega', 'Floette-Eternal'],
   ['floettemega', 'Floette-Eternal'],
@@ -39,11 +69,33 @@ export const browseForms = new Map([
   ['palafinhero', 'Palafin'],
   ['polteageistantique', 'Polteageist'],
   ['sinistchamasterpiece', 'Sinistcha'],
+  ['tatsugiricurlymega', 'Tatsugiri'],
+  ['tatsugiridroopy', 'Tatsugiri'],
+  ['tatsugiridroopymega', 'Tatsugiri'],
+  ['tatsugiristretchy', 'Tatsugiri'],
+  ['tatsugiristretchymega', 'Tatsugiri'],
   ['vivillonfancy', 'Vivillon'],
 ]);
 
-export const battleSpecies = (name: string) =>
-  generation.species.get(normalize(aliases[normalize(name)] ?? name) as ID);
+export function battleSpecies(name: string) {
+  const id = normalize(aliases[normalize(name)] ?? name) as ID;
+  const species =
+    generation.species.get(id) ??
+    (addedSpecies.has(id) ? latest.species.get(id) : undefined);
+  const ability = addedMegaAbilities[id];
+  return species && ability
+    ? { ...species, abilities: { 0: ability as AbilityName } }
+    : species;
+}
+
+export const championsItem = (id: string) =>
+  generation.items.get(id as ID) ??
+  (addedItems.includes(id) ? latest.items.get(id as ID) : undefined);
+
+export const championsItems = [
+  ...generation.items,
+  ...addedItems.flatMap((id) => latest.items.get(id as ID) ?? []),
+];
 
 type BattleForm = {
   pokemon: string;

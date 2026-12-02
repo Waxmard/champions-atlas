@@ -206,6 +206,7 @@ export function runImport(directory, env = {}, args = []) {
     env: {
       ...process.env,
       OFFLINE: '1',
+      CURRENT_REGULATION: 'M-C',
       CHECK_SHEET: '',
       REFRESH: '',
       YOUTUBE_REFRESH: '',

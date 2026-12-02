@@ -54,7 +54,18 @@ import {
 export const sheet =
   'https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw';
 const tabs = { 'M-C': '2001945654', 'M-B': '1458357160' };
-const currentRegulation = 'M-C';
+const currentRegulation = process.env.CURRENT_REGULATION || 'M-D';
+
+export function sheetTabGid(html, regulation) {
+  if (!html.includes('name: "Champions M-C"'))
+    throw new Error('Sheet tab list not recognised');
+  return (
+    new RegExp(
+      `name: "Champions ${regulation}", pageUrl: "[^"]*", gid: "(\\d+)"`
+    ).exec(html)?.[1] ?? null
+  );
+}
+
 export function parseCsv(text) {
   return parseCsvRecords(text, {
     relax_column_count: true,
@@ -313,7 +324,10 @@ async function main() {
     try {
       const catalog = JSON.parse(await readFile(output, 'utf8'));
       const catalogTeams = catalog.teams || [];
-      if (catalogTeams.every((team) => !teamEligibilityError(team))) {
+      if (
+        catalog.currentRegulation === currentRegulation &&
+        catalogTeams.every((team) => !teamEligibilityError(team))
+      ) {
         await restoreCatalogAssets(catalogTeams, {
           fetchCached,
           refresh: process.env.REFRESH === '1',
@@ -370,7 +384,20 @@ async function main() {
     payloads.set(candidate.pasteUrl, pending);
     return pending;
   };
-  for (const [regulation, gid] of Object.entries(tabs)) {
+  const sheetTabs = { ...tabs };
+  if (!sheetTabs[currentRegulation]) {
+    const html = await fetchCached(
+      'sheet-tabs.html',
+      `${sheet}/htmlview`,
+      (text) => sheetTabGid(text, currentRegulation),
+      indexRefresh,
+      { fetchOptions: { redirect: 'follow' }, optional: true }
+    );
+    const gid = html && sheetTabGid(html, currentRegulation);
+    if (gid) sheetTabs[currentRegulation] = gid;
+    else console.log(`VGCPastes: no Champions ${currentRegulation} tab yet.`);
+  }
+  for (const [regulation, gid] of Object.entries(sheetTabs)) {
     if (!fullHistory && regulation !== currentRegulation) continue;
     const address = `${sheet}/export?format=csv&gid=${gid}`;
     let csv = null;
@@ -381,20 +408,33 @@ async function main() {
         if (error.code !== 'ENOENT') throw error;
       }
     }
-    if (csv === null) {
-      csv = await fetchCached(
-        `${regulation}.csv`,
-        address,
-        (text) => parseSheet(text, regulation),
-        true,
-        {
-          fetchOptions: { redirect: 'follow' },
-          missingMessage: `Missing cached sheet: ${regulation}`,
-        }
+    try {
+      if (csv === null) {
+        csv = await fetchCached(
+          `${regulation}.csv`,
+          address,
+          (text) => parseSheet(text, regulation),
+          true,
+          {
+            fetchOptions: { redirect: 'follow' },
+            missingMessage: `Missing cached sheet: ${regulation}`,
+          }
+        );
+      }
+      teams.push(...parseSheet(csv, regulation));
+      csvs.push(csv);
+    } catch (error) {
+      if (
+        tabs[regulation] ||
+        previousTeams.some(
+          (team) => team?.regulation === regulation && team.sheetIds?.length
+        )
+      )
+        throw error;
+      console.log(
+        `VGCPastes: Champions ${regulation} tab is not ready (${error.message}).`
       );
     }
-    csvs.push(csv);
-    teams.push(...parseSheet(csv, regulation));
   }
   const victoryRoadHtml = await fetchCached(
     'victory-road.html',

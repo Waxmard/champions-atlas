@@ -11,16 +11,10 @@ import {
 } from '../src/lib/paste.ts';
 
 export const ladderIndex = 'https://www.smogon.com/stats/';
-export const ladderRegulation = 'M-C';
+const ladderRegulations = ['M-D', 'M-C'];
 const ladderFiles = [
-  [
-    'chaos/gen9championsvgc2026regmc-1760.json',
-    'src/lib/data/ladder-partners.json',
-  ],
-  [
-    'chaos/gen9championsbssregmc-1760.json',
-    'src/lib/data/ladder-partners-singles.json',
-  ],
+  ['vgc2026reg', 'src/lib/data/ladder-partners.json'],
+  ['bssreg', 'src/lib/data/ladder-partners-singles.json'],
 ];
 const MIN_SHARE = 0.02;
 const MIN_SPREAD_SHARE = 0.01;
@@ -99,38 +93,43 @@ async function main() {
     .map((match) => match[1])
     .sort()
     .reverse();
-  for (const [ladderFile, outputPath] of ladderFiles) {
+  for (const [prefix, outputPath] of ladderFiles) {
     let written = false;
-    for (const month of months.slice(0, 3)) {
-      const source = `${ladderIndex}${month}/${ladderFile}`;
-      const response = await fetch(source, {
-        signal: AbortSignal.timeout(120000),
-        redirect: 'error',
-      });
-      if (response.status === 404) continue;
-      if (!response.ok)
-        throw new Error(`${response.status} fetching ${source}`);
-      const data = (await response.json()).data ?? {};
-      const partners = reducePartners(data);
-      const forms = Object.keys(partners).length;
-      if (forms < 50) throw new Error(`Only ${forms} forms in ${source}`);
-      const output = resolve(outputPath);
-      await writeFile(
-        output,
-        JSON.stringify({
-          source,
-          month,
-          regulation: ladderRegulation,
-          partners,
-          spreads: reduceSpreads(data),
-        }) + '\n'
-      );
-      console.log(`Wrote ${forms} ladder rows from ${month} to ${output}.`);
-      written = true;
-      break;
+    for (const regulation of ladderRegulations) {
+      for (const month of months.slice(0, 3)) {
+        const source = `${ladderIndex}${month}/chaos/gen9champions${prefix}${normalize(regulation)}-1760.json`;
+        const response = await fetch(source, {
+          signal: AbortSignal.timeout(120000),
+          redirect: 'error',
+        });
+        if (response.status === 404) continue;
+        if (!response.ok)
+          throw new Error(`${response.status} fetching ${source}`);
+        const data = (await response.json()).data ?? {};
+        const partners = reducePartners(data);
+        const forms = Object.keys(partners).length;
+        if (forms < 50) throw new Error(`Only ${forms} forms in ${source}`);
+        const output = resolve(outputPath);
+        await writeFile(
+          output,
+          JSON.stringify({
+            source,
+            month,
+            regulation,
+            partners,
+            spreads: reduceSpreads(data),
+          }) + '\n'
+        );
+        console.log(`Wrote ${forms} ladder rows from ${month} to ${output}.`);
+        written = true;
+        break;
+      }
+      if (written) break;
     }
     if (!written)
-      throw new Error(`No ${ladderFile} in the latest three months`);
+      throw new Error(
+        `No Champions ladder file for ${outputPath} in the latest three months`
+      );
   }
 }
 

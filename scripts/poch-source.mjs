@@ -5,6 +5,7 @@ import { canonicalName } from '../src/lib/canonical-names.ts';
 import { normalize } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 import { isObject as object, reasonError } from './catalog-sources.mjs';
+import { supportedRegulations } from './champions-eligibility.mjs';
 import { regulationFromVideoDate } from './youtube-admission.mjs';
 
 export const pochUrl = 'https://poch.ms/en/leaderboard';
@@ -370,7 +371,7 @@ export function parsePoch(html, canonicalNames = new Map()) {
           fail('invalid_rule', 'Record rule must be single or double');
         if (tournament) {
           const format = text(row.format, 'format', true);
-          if (!['M-A', 'M-B', 'M-C'].includes(format)) {
+          if (!supportedRegulations.includes(format)) {
             skipped.push({ id: row.id, source, reason: 'unsupported_format' });
             continue;
           }
