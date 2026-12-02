@@ -7,7 +7,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Generations } from '@smogon/calc/dist/data/index.js';
+import { championsItems } from '../src/lib/battle-forms.ts';
 import { eligiblePokemonKeys } from './champions-eligibility.mjs';
 
 const pokemonIndex = 'https://pokeapi.co/api/v2/pokemon?limit=100000';
@@ -52,7 +52,8 @@ const exactSprites = {
 };
 
 export const assetSlug = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
-export const basePokemon = (text) => assetSlug(text).replace(/mega[a-z]?$/, '');
+export const basePokemon = (text) =>
+  assetSlug(text).replace(/(?:curly)?mega[a-z]?$/, '');
 const sourceItemAliases = {
   dragonitite: 'dragoninite',
   staraptorite: 'staraptite',
@@ -241,7 +242,7 @@ export async function restoreCatalogAssets(
   }
   try {
     items = await syncItems(teams, {
-      extra: [...Generations.get(0).items].map((item) => item.name),
+      extra: championsItems.map((item) => item.name),
     });
   } catch (error) {
     console.warn(`Item icons unavailable: ${error.message}`);

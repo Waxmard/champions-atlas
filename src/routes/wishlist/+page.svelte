@@ -29,11 +29,11 @@
   import {
     addCatalogToWishlist,
     addPokepasteToWishlist,
+    isWishlistBookmark,
     orderedWishlist,
     reorderWishlist,
     removeWishlistedTeam,
     resolveCatalogTeam,
-    savedFormat,
     useWishlistedTeam,
     wishlistedCatalogEntries,
   } from '#lib/team-collections.js';
@@ -142,8 +142,7 @@
       }
       const existing = saved.find(
         (entry) =>
-          entry.collection === 'wishlist' &&
-          savedFormat(entry) === catalogState.format &&
+          isWishlistBookmark(entry, catalogState.format) &&
           entry.original.pasteUrl === url
       );
       if (existing) {

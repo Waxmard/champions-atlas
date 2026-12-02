@@ -18,6 +18,7 @@ import {
   type ChampionsStat,
 } from './paste.ts';
 import { ladderSpreadShares, type LadderSpreads } from './ladder.ts';
+import { rosterCovers } from './rosters.ts';
 import { sourceTeamFit, type SourceTeamFit } from './swap-suggestions.ts';
 
 interface CatalogSpreadOption {
@@ -208,7 +209,8 @@ export function catalogSpreadSuggestions(
     (option) => normalize(option.nature) === normalize(nature)
   );
   const shares = ladderSpreadShares(ladder, form.pokemon, nature);
-  const ladderWeight = ladder?.regulation === currentRegulation ? 1 : 0;
+  const ladderWeight =
+    ladder && rosterCovers(currentRegulation, ladder.regulation) ? 1 : 0;
   const fitCache = new Map<Team, SourceTeamFit>();
   const fitFor = (team: Team) => {
     const cached = fitCache.get(team);

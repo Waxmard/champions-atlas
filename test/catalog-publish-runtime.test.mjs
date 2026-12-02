@@ -88,7 +88,7 @@ test('buildCatalogRelease writes valid manifest and content-addressed bundle and
     assert.equal(manifest.bundleHash, expectedHash);
     assert.equal(manifest.bundlePath, `/catalog/bundle-${expectedHash}.json`);
     assert.deepEqual(validateCatalogManifest(writtenManifest), manifest);
-    assert.equal(manifestPath, join(outDir, 'catalog', 'manifest-v2.json'));
+    assert.equal(manifestPath, join(outDir, 'catalog', 'manifest-v3.json'));
     assert.deepEqual(validateCatalogBundle(writtenBundle), bundle);
 
     const emptyCatalogPath = join(dir, 'empty-catalog.json');
@@ -117,6 +117,46 @@ test('buildCatalogRelease writes valid manifest and content-addressed bundle and
           outDir: join(dir, 'out-ineligible'),
         }),
       /Ineligible catalog team/
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('catalog bundles carry the ladder given to buildCatalogRelease and reject a malformed one', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'catalog-ladder-'));
+  try {
+    const { catalog } = sampleFixture();
+    const catalogPath = join(dir, 'catalog.json');
+    await writeFile(catalogPath, JSON.stringify(catalog), 'utf8');
+    const ladder = (regulation) => ({
+      regulation,
+      partners: { a: { b: 0.1 } },
+      spreads: { a: { Adamant: { '0/0/0/0/0/0': 0.1 } } },
+    });
+    const ladderPaths = {
+      doubles: join(dir, 'doubles.json'),
+      singles: join(dir, 'singles.json'),
+    };
+    await writeFile(ladderPaths.doubles, JSON.stringify(ladder('M-X')));
+    await writeFile(ladderPaths.singles, JSON.stringify(ladder('M-Y')));
+
+    const { bundle } = await buildCatalogRelease({
+      catalogPath,
+      outDir: join(dir, 'out'),
+      ladderPaths,
+    });
+    assert.equal(bundle.ladder.doubles.regulation, 'M-X');
+    assert.equal(bundle.ladder.singles.regulation, 'M-Y');
+
+    const withoutLadder = structuredClone(bundle);
+    delete withoutLadder.ladder;
+    assert.equal(validateCatalogBundle(withoutLadder).ladder, undefined);
+    const malformed = structuredClone(bundle);
+    malformed.ladder.doubles.partners.a.b = 'x';
+    assert.throws(
+      () => validateCatalogBundle(malformed),
+      /Invalid catalog bundle/
     );
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -435,11 +475,13 @@ test('publishedBundle prefers the current manifest and falls back to the previou
 
   assert.equal(await publishedBundle(origin), null);
 
-  served['/catalog/manifest.json'] = { bundlePath: '/catalog/bundle-a.json' };
+  served['/catalog/manifest-v2.json'] = {
+    bundlePath: '/catalog/bundle-a.json',
+  };
   served['/catalog/bundle-a.json'] = previous;
   assert.deepEqual(await publishedBundle(origin), previous);
 
-  served['/catalog/manifest-v2.json'] = {
+  served['/catalog/manifest-v3.json'] = {
     bundlePath: '/catalog/bundle-b.json',
   };
   served['/catalog/bundle-b.json'] = current;

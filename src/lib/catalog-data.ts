@@ -11,6 +11,7 @@ import {
 } from './catalog.ts';
 import { reportSchema, textSchema } from './spread-provenance.ts';
 import { originalSchema } from './workbench.ts';
+import type { LadderData } from './ladder.ts';
 import { later } from './timers.ts';
 
 interface CatalogSource {
@@ -40,6 +41,7 @@ export interface CatalogBundle extends CatalogData {
   bundleHash?: string;
   latestBatch?: { addedAt: string; ids: string[] };
   singlesBatch?: { addedAt: string; ids: string[] };
+  ladder?: { doubles: LadderData; singles: LadderData };
 }
 
 const bundledCatalog = rawCatalog as CatalogData;
@@ -93,6 +95,15 @@ const catalogTeamSchema = originalSchema
     team.members.every((member) => resolveBattleForm(member).error === null)
   );
 
+const shareSchema = z.record(z.string(), z.number());
+const ladderSchema = z
+  .object({
+    regulation: nonEmptyTextSchema,
+    partners: z.record(z.string(), shareSchema),
+    spreads: z.record(z.string(), z.record(z.string(), shareSchema)),
+  })
+  .loose();
+
 const bundleSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -105,6 +116,9 @@ const bundleSchema = z
       .optional(),
     singlesBatch: z
       .object({ addedAt: isoTimestampSchema, ids: z.array(textSchema) })
+      .optional(),
+    ladder: z
+      .object({ doubles: ladderSchema, singles: ladderSchema })
       .optional(),
     sources: z.array(catalogSourceSchema).min(1),
     teams: z.array(catalogTeamSchema).min(1),

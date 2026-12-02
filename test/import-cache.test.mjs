@@ -449,6 +449,8 @@ async function importerFixture(
       timeout: 20000,
       env: {
         ...process.env,
+        CURRENT_REGULATION: 'M-C',
+        OPEN_REGULATIONS: '',
         CHECK_SHEET: '1',
         OFFLINE: '',
         REFRESH: '',

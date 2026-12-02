@@ -2,6 +2,7 @@ import { resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { isPasteUrl, normalize } from '../src/lib/catalog.ts';
 import { parsePaste } from '../src/lib/paste.ts';
 import { championRegulation } from './catalog-payloads.mjs';
+import { supportedRegulations } from './champions-eligibility.mjs';
 import { youtubeChannels } from './youtube-source.mjs';
 
 const object = (value) =>
@@ -21,8 +22,13 @@ const regulationWindows = [
   },
   {
     start: Date.parse('2026-09-09T02:00:00Z'),
-    end: Date.parse('2026-12-02T00:00:00Z'),
+    end: Date.parse('2026-12-02T02:00:00Z'),
     regulation: 'M-C',
+  },
+  {
+    start: Date.parse('2026-12-02T02:00:00Z'),
+    end: Date.parse('2027-03-03T02:00:00Z'),
+    regulation: 'M-D',
   },
 ];
 const timestampPattern =
@@ -290,16 +296,18 @@ export function youtubeCandidate(discoveryCandidate, payload) {
     if (unsupportedFormat(format, singles))
       throw admissionError('unsupported_format', formatLabel(format));
   const formatRegulations = formats.map((format) => {
-    const regulation = championRegulation(format);
-    if (!regulation || !['ma', 'mb', 'mc'].includes(regulation))
+    const regulation = supportedRegulations.find(
+      (name) => normalize(name) === championRegulation(format)
+    );
+    if (!regulation)
       throw admissionError('unsupported_format', formatLabel(format));
-    return `M-${regulation.slice(-1).toUpperCase()}`;
+    return regulation;
   });
   const textRegulations = [video.title, video.description].flatMap(
     regulationTokens
   );
   for (const regulation of textRegulations)
-    if (!['M-A', 'M-B', 'M-C'].includes(regulation))
+    if (!supportedRegulations.includes(regulation))
       throw admissionError('unsupported_format', regulation);
   const regulations = [...formatRegulations, ...textRegulations];
   if (new Set(regulations).size > 1)

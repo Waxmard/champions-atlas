@@ -55,6 +55,16 @@ jobs:
           ALLOW_STALE_SOURCE_CACHE: '1'
           REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_history && '1' || '0' }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            src/lib/data/ladder-partners.json
+            src/lib/data/ladder-partners-singles.json
+          key: ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json') }}-${{ github.run_id }}
+          restore-keys: |
+            ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json') }}-
+      - name: Sync ladder data
+        run: node scripts/sync-ladder.mjs --if-stale
       - name: Build catalog release
         run: npm run publish:catalog
         env:

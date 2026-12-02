@@ -29,13 +29,16 @@ export const isSavedTeam = (team: SavedTeam): boolean =>
 export const savedFormat = (team: SavedTeam): BattleFormat =>
   teamFormat(team.original);
 
-export const hasSetEdits = (
-  team: Pick<SavedTeam, 'members' | 'original'>
-): boolean =>
+const hasSetEdits = (team: Pick<SavedTeam, 'members' | 'original'>): boolean =>
   canonicalSnapshot(team.members) !== canonicalSnapshot(team.original.members);
 
-export const WISHLIST_EDITED_ERROR =
-  'Wishlist only holds original teams. This team has set edits, so it stays in Saved.';
+export const isWishlistBookmark = (
+  entry: SavedTeam,
+  format: BattleFormat
+): boolean =>
+  entry.collection === 'wishlist' &&
+  savedFormat(entry) === format &&
+  !hasSetEdits(entry);
 
 export const savedTeamHeading = (entry: SavedTeam) =>
   teamHeading(
@@ -338,13 +341,12 @@ export function resolveCatalogTeam(
 
 export function wishlistedCatalogEntries(
   saved: readonly SavedTeam[],
-  team: Team
+  team: Pick<Team, 'id' | 'pasteUrl' | 'format'>
 ): SavedTeam[] {
   const pasteUrl = isPasteUrl(team.pasteUrl) ? team.pasteUrl : '';
   return saved.filter(
     (entry) =>
-      entry.collection === 'wishlist' &&
-      savedFormat(entry) === teamFormat(team) &&
+      isWishlistBookmark(entry, teamFormat(team)) &&
       (entry.original.id === team.id ||
         (pasteUrl !== '' && entry.original.pasteUrl === pasteUrl))
   );
@@ -406,8 +408,7 @@ export function addPokepasteToWishlist(
   return apply(store, (teams) => {
     const existing = teams.find(
       (entry) =>
-        entry.collection === 'wishlist' &&
-        savedFormat(entry) === format &&
+        isWishlistBookmark(entry, format) &&
         entry.original.pasteUrl === payload.url
     );
     if (existing) return { id: existing.id, change: null };
@@ -452,15 +453,10 @@ export function useWishlistedTeam(
 }
 
 function rejectWishlistCopy(saved: readonly SavedTeam[], latest: SavedTeam) {
+  if (hasSetEdits(latest)) return;
   if (
-    saved.some(
-      (team) =>
-        team.id !== latest.id &&
-        team.collection === 'wishlist' &&
-        savedFormat(team) === savedFormat(latest) &&
-        (team.original.id === latest.original.id ||
-          (latest.original.pasteUrl !== '' &&
-            team.original.pasteUrl === latest.original.pasteUrl))
+    wishlistedCatalogEntries(saved, latest.original).some(
+      (team) => team.id !== latest.id
     )
   )
     throw new SavedTeamError(
@@ -484,7 +480,6 @@ export function moveSavedTeamToWishlist(
       throw new SavedTeamError(
         'This team changed elsewhere. Reopen it before moving it.'
       );
-    if (hasSetEdits(latest)) throw new SavedTeamError(WISHLIST_EDITED_ERROR);
     rejectWishlistCopy(saved, latest);
     const moved: SavedTeam = { ...latest, collection: 'wishlist' };
     delete moved.current;

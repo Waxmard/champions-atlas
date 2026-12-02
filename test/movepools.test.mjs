@@ -61,6 +61,16 @@ test('abilitiesFor and championsItemsFor return valid species options', () => {
   assert.ok(!megaXItems.includes('Charizardite Y'));
 });
 
+test('M-D additions get their items and moves', () => {
+  const heatran = championsItemsFor('Heatran');
+  assert.ok(heatran.includes('Heatranite'));
+  assert.ok(heatran.includes('Choice Specs'));
+  const garchomp = championsItemsFor('Garchomp');
+  assert.ok(garchomp.includes('Choice Band'));
+  assert.ok(!garchomp.includes('Heatranite'));
+  assert.ok(movepoolFor('Heatran').includes('Magma Storm'));
+});
+
 test('movepools feed move suggestions without catalog teams', () => {
   const suggestions = catalogSuggestions(salamence, [], 'M-C');
   const moves = suggestions.moves.map((option) => option.value);

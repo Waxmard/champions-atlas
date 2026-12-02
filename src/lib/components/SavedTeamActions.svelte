@@ -8,10 +8,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { notify } from '#lib/notifications.js';
   import { pushNow } from '#lib/sync.svelte.js';
-  import {
-    moveSavedTeamToWishlist,
-    WISHLIST_EDITED_ERROR,
-  } from '#lib/team-collections.js';
+  import { moveSavedTeamToWishlist } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { SavedTeamError } from '#lib/team-store.js';
 
@@ -22,7 +19,6 @@
     members: Member[];
     disabled: boolean;
     dirty: boolean;
-    edited: boolean;
     deleteDisabled: boolean;
     ondelete: () => void;
   }
@@ -34,7 +30,6 @@
     members,
     disabled,
     dirty,
-    edited,
     deleteDisabled,
     ondelete,
   }: Props = $props();
@@ -52,16 +47,9 @@
   export const recordSets = (remembered = false) =>
     recorder?.save(undefined, true, remembered);
   export const canRecordSets = () => !!recorder?.canRecord();
-  $effect(() => {
-    if (!edited && errorMessage === WISHLIST_EDITED_ERROR) errorMessage = '';
-  });
 
   async function move() {
     if (moveDisabled) return;
-    if (edited) {
-      errorMessage = WISHLIST_EDITED_ERROR;
-      return;
-    }
     const id = teamId;
     if (!confirm(`Move “${name}” to Wishlist?`)) return;
     pending = true;

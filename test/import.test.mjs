@@ -9,6 +9,7 @@ import {
   parseSheet,
   deduplicate,
   writeCatalog,
+  sheetTabGid,
 } from '../scripts/import-catalog.mjs';
 import {
   enrich,
@@ -32,6 +33,7 @@ test('bootstrap fails without sources, reuses an existing catalog, and keeps ref
     assert.throws(() => run('--if-missing'), /Missing cached sheet/);
     const path = join(directory, 'src/lib/data/catalog.json');
     await writeCatalog(path, {
+      currentRegulation: 'M-C',
       teams: [
         {
           id: 'original',
@@ -48,6 +50,19 @@ test('bootstrap fails without sources, reuses an existing catalog, and keeps ref
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('sheetTabGid finds the exact tab name and rejects unknown pages', () => {
+  const tab = (name, gid) =>
+    `items.push({name: "${name}", pageUrl: "https:\\/\\/docs.google.com\\/x?gid=${gid}", gid: "${gid}"`;
+  const html = [
+    tab('Champions M-C', '2001945654'),
+    tab('Champions M-D', '111'),
+    tab('Champions M-D Featured Teams', '222'),
+  ].join('\n');
+  assert.equal(sheetTabGid(html, 'M-D'), '111');
+  assert.equal(sheetTabGid(html, 'M-E'), null);
+  assert.throws(() => sheetTabGid('<html></html>', 'M-D'), /not recognised/);
 });
 
 test('fetchWithRetry retries transient failures only and gives up eventually', async () => {
@@ -284,6 +299,24 @@ test('paste enrichment matches species and item, never array position', () => {
   );
   assert.equal(cosmetic.members[0].pokemon, 'Sinistcha-Masterpiece');
   assert.deepEqual(cosmetic.members[0].moves, ['Protect']);
+  const curly = enrich(
+    {
+      members: [
+        { pokemon: 'Tatsugiri-Curly-Mega', item: 'Tatsugirinite' },
+        ...members.slice(1),
+      ],
+      pasteUrl: '',
+    },
+    {
+      paste: [
+        'Tatsugiri @ Tatsugirinite',
+        ...members.slice(1).map((m) => `${m.pokemon} @ ${m.item}`),
+      ]
+        .map((set) => `${set}\nAbility: Ability\n- Protect`)
+        .join('\n\n'),
+    }
+  );
+  assert.equal(curly.members[0].pokemon, 'Tatsugiri-Curly-Mega');
 });
 
 test('paste notes recover only explicit ladder results without duplicating claims', () => {

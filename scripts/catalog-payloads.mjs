@@ -9,6 +9,8 @@ import { parseVrPaste } from './catalog-sources.mjs';
 import { parsePaste } from '../src/lib/paste.ts';
 import { assetSlug as slug, basePokemon as base } from './sync-assets.mjs';
 import { reportsWithLadderNotes } from './catalog-results.mjs';
+import { supportedRegulations } from './champions-eligibility.mjs';
+
 function errorWithReason(reason, message) {
   const error = new Error(message);
   error.reason = reason;
@@ -103,7 +105,7 @@ export function loadIndexPaste(candidate, fetchCached) {
 
 export function validateIndexFormat(candidate, payload) {
   const regulation = normalize(candidate.regulation);
-  if (!['ma', 'mb', 'mc'].includes(regulation))
+  if (!supportedRegulations.some((name) => normalize(name) === regulation))
     throw errorWithReason('invalid_payload', 'Invalid candidate regulation');
   if (payload.provider === 'victory-road') {
     const format = payload.format;

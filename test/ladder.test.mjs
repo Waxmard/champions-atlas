@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reducePartners, reduceSpreads } from '../scripts/sync-ladder.mjs';
+import {
+  ladderOverdue,
+  previousMonth,
+  reducePartners,
+  reduceSpreads,
+} from '../scripts/sync-ladder.mjs';
 import { ladderScore, ladderSpreadShares } from '../src/lib/ladder.ts';
+import { rosterCovers } from '../src/lib/rosters.ts';
 import { swapIdeas } from '../src/lib/swap-ideas.ts';
 import { pokemonSuggestions } from '../src/lib/swap-suggestions.ts';
 import { set, team } from './fixtures/swap.mjs';
@@ -171,4 +177,27 @@ test('ladder spreads fall back to a base species only when its stats match', () 
   assert.deepEqual(ladderSpreadShares(ladder, 'Palafin-Hero', 'Adamant'), {});
   assert.deepEqual(ladderSpreadShares(ladder, 'Maushold-Four', 'Timid'), {});
   assert.deepEqual(ladderSpreadShares(undefined, 'Maushold', 'Jolly'), {});
+});
+
+test('a roster covers a ladder only when it keeps every row and Mega of that roster', () => {
+  assert.equal(rosterCovers('M-D', 'M-C'), true);
+  assert.equal(rosterCovers('M-C', 'M-D'), false);
+  assert.equal(rosterCovers('M-C', 'M-B'), false);
+  assert.equal(rosterCovers('M-D', 'M-Z'), false);
+});
+
+test('ladder data is overdue only after the 3rd of the month following its month', () => {
+  assert.equal(previousMonth(new Date('2027-01-01T14:17:00Z')), '2026-12');
+  assert.equal(
+    ladderOverdue('2026-11', new Date('2027-01-03T23:59:00Z')),
+    false
+  );
+  assert.equal(
+    ladderOverdue('2026-11', new Date('2027-01-04T00:00:00Z')),
+    true
+  );
+  assert.equal(
+    ladderOverdue('2026-12', new Date('2027-01-20T00:00:00Z')),
+    false
+  );
 });

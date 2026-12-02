@@ -15,6 +15,7 @@ import {
   memberSetSignature,
   spreadSourceSchema,
 } from '../src/lib/spread-provenance.ts';
+import { supportedRegulations } from './champions-eligibility.mjs';
 import { pasteLinks } from './youtube-source.mjs';
 
 const videoIdPattern = /^[A-Za-z0-9_-]{11}$/;
@@ -91,7 +92,6 @@ export function linkedSpreadPairs(candidates) {
   );
 }
 
-const supportedRegulations = new Set(['M-A', 'M-B', 'M-C']);
 const watchUrlPattern =
   /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/;
 const textValue = (value) =>
@@ -163,7 +163,7 @@ function matchesKnownFields(original, donor) {
 
 function compatibleTeams(original, donor, cache) {
   if (
-    !supportedRegulations.has(original.regulation) ||
+    !supportedRegulations.includes(original.regulation) ||
     original.regulation !== donor.regulation ||
     donor.pasteError
   )
@@ -394,7 +394,7 @@ export function enrichLinkedSpreads(
   for (const team of originals) {
     if (
       !isPasteUrl(team.pasteUrl) ||
-      !supportedRegulations.has(team.regulation)
+      !supportedRegulations.includes(team.regulation)
     )
       continue;
     const bucket = byPasteUrl.get(team.pasteUrl) ?? [];

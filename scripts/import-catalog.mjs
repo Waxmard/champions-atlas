@@ -9,6 +9,7 @@ import { admittedTeams, normalize } from '../src/lib/catalog.ts';
 import {
   admitSourceTeams,
   eligibilitySourceTexts,
+  openRegulations,
   rejectIneligibleTeam,
   teamEligibilityError,
 } from './champions-eligibility.mjs';
@@ -54,7 +55,19 @@ import {
 export const sheet =
   'https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw';
 const tabs = { 'M-C': '2001945654', 'M-B': '1458357160' };
-const currentRegulation = 'M-C';
+const currentRegulation = process.env.CURRENT_REGULATION || 'M-D';
+const activeRegulations = new Set([currentRegulation, ...openRegulations]);
+
+export function sheetTabGid(html, regulation) {
+  if (!html.includes('name: "Champions M-C"'))
+    throw new Error('Sheet tab list not recognised');
+  return (
+    new RegExp(
+      `name: "Champions ${regulation}", pageUrl: "[^"]*", gid: "(\\d+)"`
+    ).exec(html)?.[1] ?? null
+  );
+}
+
 export function parseCsv(text) {
   return parseCsvRecords(text, {
     relax_column_count: true,
@@ -313,7 +326,10 @@ async function main() {
     try {
       const catalog = JSON.parse(await readFile(output, 'utf8'));
       const catalogTeams = catalog.teams || [];
-      if (catalogTeams.every((team) => !teamEligibilityError(team))) {
+      if (
+        catalog.currentRegulation === currentRegulation &&
+        catalogTeams.every((team) => !teamEligibilityError(team))
+      ) {
         await restoreCatalogAssets(catalogTeams, {
           fetchCached,
           refresh: process.env.REFRESH === '1',
@@ -336,14 +352,14 @@ async function main() {
   const fullHistory = process.env.REFRESH === '1' || previousTeams.length === 0;
   const activePreviousTeams = fullHistory
     ? previousTeams
-    : previousTeams.filter((team) => team?.regulation === currentRegulation);
+    : previousTeams.filter((team) => activeRegulations.has(team?.regulation));
   const reasons = new Map();
   const noteReason = (reason) =>
     reasons.set(reason, (reasons.get(reason) || 0) + 1);
   const frozenTeams = fullHistory
     ? []
     : previousTeams
-        .filter((team) => team?.regulation !== currentRegulation)
+        .filter((team) => !activeRegulations.has(team?.regulation))
         .filter(
           (team) => !rejectIneligibleTeam('Frozen history', team, noteReason)
         );
@@ -370,8 +386,30 @@ async function main() {
     payloads.set(candidate.pasteUrl, pending);
     return pending;
   };
-  for (const [regulation, gid] of Object.entries(tabs)) {
-    if (!fullHistory && regulation !== currentRegulation) continue;
+  const sheetTabs = { ...tabs };
+  if (!sheetTabs[currentRegulation]) {
+    const html = await fetchCached(
+      'sheet-tabs.html',
+      `${sheet}/htmlview`,
+      (text) => sheetTabGid(text, currentRegulation),
+      indexRefresh,
+      { fetchOptions: { redirect: 'follow' }, optional: true }
+    );
+    const gid = html && sheetTabGid(html, currentRegulation);
+    if (gid) sheetTabs[currentRegulation] = gid;
+    else if (
+      previousTeams.some(
+        (team) =>
+          team?.regulation === currentRegulation && team.sheetIds?.length
+      )
+    )
+      throw new Error(
+        `VGCPastes: Champions ${currentRegulation} tab was not found, but earlier ${currentRegulation} teams came from the sheet.`
+      );
+    else console.log(`VGCPastes: no Champions ${currentRegulation} tab yet.`);
+  }
+  for (const [regulation, gid] of Object.entries(sheetTabs)) {
+    if (!fullHistory && !activeRegulations.has(regulation)) continue;
     const address = `${sheet}/export?format=csv&gid=${gid}`;
     let csv = null;
     if (!indexRefresh) {
@@ -381,20 +419,33 @@ async function main() {
         if (error.code !== 'ENOENT') throw error;
       }
     }
-    if (csv === null) {
-      csv = await fetchCached(
-        `${regulation}.csv`,
-        address,
-        (text) => parseSheet(text, regulation),
-        true,
-        {
-          fetchOptions: { redirect: 'follow' },
-          missingMessage: `Missing cached sheet: ${regulation}`,
-        }
+    try {
+      if (csv === null) {
+        csv = await fetchCached(
+          `${regulation}.csv`,
+          address,
+          (text) => parseSheet(text, regulation),
+          true,
+          {
+            fetchOptions: { redirect: 'follow' },
+            missingMessage: `Missing cached sheet: ${regulation}`,
+          }
+        );
+      }
+      teams.push(...parseSheet(csv, regulation));
+      csvs.push(csv);
+    } catch (error) {
+      if (
+        tabs[regulation] ||
+        previousTeams.some(
+          (team) => team?.regulation === regulation && team.sheetIds?.length
+        )
+      )
+        throw error;
+      console.log(
+        `VGCPastes: Champions ${regulation} tab is not ready (${error.message}).`
       );
     }
-    csvs.push(csv);
-    teams.push(...parseSheet(csv, regulation));
   }
   const victoryRoadHtml = await fetchCached(
     'victory-road.html',
@@ -434,7 +485,7 @@ async function main() {
     devonCorpHtml,
     pochHtml,
     youtubeHash,
-    currentRegulation,
+    [...activeRegulations].join(','),
     JSON.stringify(frozenTeams),
     ...eligibilitySourceTexts,
   ]);
@@ -521,7 +572,7 @@ async function main() {
       console.warn(`${name}: skipped ${total} rows (${reason})`);
     sourceStats.push({ name, counts, skipReasons });
     const keep = (team, field, discoveryCandidate = null) => {
-      if (!fullHistory && team?.regulation !== currentRegulation) {
+      if (!fullHistory && !activeRegulations.has(team?.regulation)) {
         counts.skipped += 1;
         addReason('outside_current_regulation');
         return;
@@ -568,7 +619,7 @@ async function main() {
         (youtube && youtubePrior(candidate, frozenTeams)) ||
         (!fullHistory &&
           candidate.regulation &&
-          candidate.regulation !== currentRegulation)
+          !activeRegulations.has(candidate.regulation))
       ) {
         counts.skipped += 1;
         addReason('outside_current_regulation');
@@ -628,7 +679,7 @@ async function main() {
   await writeYoutubeDecisions(cache, decisions);
   const direct = {
     fullHistory,
-    currentRegulation,
+    activeRegulations,
     frozenIds,
     noteReason,
     sourceStats,
@@ -644,8 +695,21 @@ async function main() {
     linkedSpreadPairs(admittedYoutubeCandidates),
     { active: youtubeSource.active, previousTeams: activePreviousTeams }
   );
+  const listed = new Set(
+    linked.teams.flatMap((team) => [team.id, team.pasteUrl || team.id])
+  );
+  const retainedOpen = fullHistory
+    ? []
+    : previousTeams.filter(
+        (team) =>
+          team?.regulation !== currentRegulation &&
+          activeRegulations.has(team?.regulation) &&
+          !listed.has(team.id) &&
+          !listed.has(team.pasteUrl || team.id) &&
+          !rejectIneligibleTeam('Retained history', team, noteReason)
+      );
   const admitted = admittedTeams(
-    deduplicate([...linked.teams, ...frozenTeams]),
+    deduplicate([...linked.teams, ...retainedOpen, ...frozenTeams]),
     currentRegulation
   );
   const complete = admitted.filter((team) => !isLowDataTeam(team));
@@ -695,7 +759,11 @@ async function main() {
     );
   if (!fullHistory)
     console.log(
-      `Frozen history: ${frozenTeams.length} teams considered; refreshing ${currentRegulation}.`
+      `Frozen history: ${frozenTeams.length} teams considered; refreshing ${[...activeRegulations].join(', ')}.`
+    );
+  if (retainedOpen.length)
+    console.log(
+      `Retained ${retainedOpen.length} open-regulation teams no longer listed by a source.`
     );
   console.log(`Linked creator spreads: ${linked.enriched} members enriched.`);
   console.log(

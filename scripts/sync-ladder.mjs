@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { battleSpecies } from '../src/lib/battle-forms.ts';
@@ -11,16 +11,10 @@ import {
 } from '../src/lib/paste.ts';
 
 export const ladderIndex = 'https://www.smogon.com/stats/';
-export const ladderRegulation = 'M-C';
+const ladderRegulations = ['M-D', 'M-C'];
 const ladderFiles = [
-  [
-    'chaos/gen9championsvgc2026regmc-1760.json',
-    'src/lib/data/ladder-partners.json',
-  ],
-  [
-    'chaos/gen9championsbssregmc-1760.json',
-    'src/lib/data/ladder-partners-singles.json',
-  ],
+  ['vgc2026reg', 'src/lib/data/ladder-partners.json'],
+  ['bssreg', 'src/lib/data/ladder-partners-singles.json'],
 ];
 const MIN_SHARE = 0.02;
 const MIN_SPREAD_SHARE = 0.01;
@@ -89,7 +83,25 @@ export function reduceSpreads(data) {
   return spreads;
 }
 
-async function main() {
+export const previousMonth = (now) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+    .toISOString()
+    .slice(0, 7);
+
+export const ladderOverdue = (month, now) =>
+  month < previousMonth(now) && now.getUTCDate() > 3;
+
+const readLadder = async (outputPath) =>
+  JSON.parse(await readFile(resolve(outputPath), 'utf8'));
+
+const readMonths = () =>
+  Promise.all(
+    ladderFiles.map(
+      async ([, outputPath]) => (await readLadder(outputPath)).month
+    )
+  );
+
+async function sync(ifStale, wanted) {
   const index = await fetch(ladderIndex, {
     signal: AbortSignal.timeout(60000),
     redirect: 'error',
@@ -99,38 +111,76 @@ async function main() {
     .map((match) => match[1])
     .sort()
     .reverse();
-  for (const [ladderFile, outputPath] of ladderFiles) {
-    let written = false;
-    for (const month of months.slice(0, 3)) {
-      const source = `${ladderIndex}${month}/${ladderFile}`;
-      const response = await fetch(source, {
-        signal: AbortSignal.timeout(120000),
-        redirect: 'error',
-      });
-      if (response.status === 404) continue;
-      if (!response.ok)
-        throw new Error(`${response.status} fetching ${source}`);
-      const data = (await response.json()).data ?? {};
-      const partners = reducePartners(data);
-      const forms = Object.keys(partners).length;
-      if (forms < 50) throw new Error(`Only ${forms} forms in ${source}`);
-      const output = resolve(outputPath);
-      await writeFile(
-        output,
-        JSON.stringify({
-          source,
-          month,
-          regulation: ladderRegulation,
-          partners,
-          spreads: reduceSpreads(data),
-        }) + '\n'
-      );
-      console.log(`Wrote ${forms} ladder rows from ${month} to ${output}.`);
-      written = true;
-      break;
+  for (const [prefix, outputPath] of ladderFiles) {
+    const existing = await readLadder(outputPath);
+    if (ifStale && existing.month >= wanted) continue;
+    let found = false;
+    for (const regulation of ladderRegulations) {
+      for (const month of months.slice(0, 3)) {
+        const source = `${ladderIndex}${month}/chaos/gen9champions${prefix}${normalize(regulation)}-1760.json`;
+        const response = await fetch(source, {
+          signal: AbortSignal.timeout(120000),
+          redirect: 'error',
+        });
+        if (response.status === 404) continue;
+        if (!response.ok)
+          throw new Error(`${response.status} fetching ${source}`);
+        if (source === existing.source) {
+          console.log(`Ladder ${outputPath} unchanged (${month}).`);
+          found = true;
+          break;
+        }
+        const data = (await response.json()).data ?? {};
+        const partners = reducePartners(data);
+        const forms = Object.keys(partners).length;
+        if (forms < 50) {
+          console.warn(`Only ${forms} forms in ${source}; skipped.`);
+          continue;
+        }
+        const output = resolve(outputPath);
+        await writeFile(
+          output,
+          JSON.stringify({
+            source,
+            month,
+            regulation,
+            partners,
+            spreads: reduceSpreads(data),
+          }) + '\n'
+        );
+        console.log(`Wrote ${forms} ladder rows from ${month} to ${output}.`);
+        found = true;
+        break;
+      }
+      if (found) break;
     }
-    if (!written)
-      throw new Error(`No ${ladderFile} in the latest three months`);
+    if (!found && !ifStale)
+      throw new Error(
+        `No Champions ladder file for ${outputPath} in the latest three months`
+      );
+  }
+}
+
+async function main(
+  ifStale = process.argv.includes('--if-stale'),
+  now = new Date()
+) {
+  const wanted = previousMonth(now);
+  const before = await readMonths();
+  if (ifStale && before.every((month) => month >= wanted)) {
+    console.log(`Ladder data is current (${before.join(', ')}).`);
+    return;
+  }
+  if (!ifStale) return sync(false, wanted);
+  try {
+    await sync(true, wanted);
+  } catch (error) {
+    console.log(`::warning::Ladder sync failed: ${error.message}`);
+  }
+  if ((await readMonths()).some((month) => ladderOverdue(month, now))) {
+    console.log(`::warning::Ladder data for ${wanted} is not available yet.`);
+    if (process.env.GITHUB_OUTPUT)
+      await appendFile(process.env.GITHUB_OUTPUT, `overdue=${wanted}\n`);
   }
 }
 

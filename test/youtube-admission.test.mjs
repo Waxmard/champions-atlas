@@ -34,11 +34,13 @@ test('maps only the bounded UTC video-date windows', () => {
     ['2026-06-17T02:00:00Z', 'M-B'],
     ['2026-09-09T01:59:59.999Z', 'M-B'],
     ['2026-09-09T02:00:00Z', 'M-C'],
-    ['2026-12-01T23:59:59.999Z', 'M-C'],
+    ['2026-12-02T01:59:59.999Z', 'M-C'],
+    ['2026-12-02T02:00:00Z', 'M-D'],
+    ['2027-03-03T01:59:59.999Z', 'M-D'],
     ['2026-06-17T04:00:00+02:00', 'M-B'],
   ])
     assert.equal(regulationFromVideoDate(date), regulation, date);
-  for (const date of ['2026-04-07T23:59:59.999Z', '2026-12-02T00:00:00Z'])
+  for (const date of ['2026-04-07T23:59:59.999Z', '2027-03-03T02:00:00Z'])
     assert.equal(regulationFromVideoDate(date), null, date);
   for (const date of [
     undefined,
@@ -64,6 +66,7 @@ test('uses calendar fallback only for contextual Champions doubles candidates', 
     ['2026-05-01T12:00:00Z', 'M-A'],
     ['2026-07-01T12:00:00Z', 'M-B'],
     ['2026-10-01T12:00:00Z', 'M-C'],
+    ['2026-12-02T03:00:00Z', 'M-D'],
   ]) {
     const row = championsDouble(url, 'aaaaaaaaaaa', {
       publishedAt: date,
@@ -311,6 +314,15 @@ test('keeps every supplied regulation authoritative and conflict-safe', () => {
   );
   assert.equal(titleRegulation.regulation, 'M-B');
   assert.equal(titleRegulation.regulationInference, undefined);
+  const mdTitle = youtubeCandidate(
+    championsDouble(url, 'ccccccccccc', {
+      title: 'Pokémon Champions VGC Reg M-D',
+      publishedAt: '2026-12-02T03:00:00Z',
+    }),
+    pastePayload('')
+  );
+  assert.equal(mdTitle.regulation, 'M-D');
+  assert.equal(mdTitle.regulationInference, undefined);
   const formatRegulation = youtubeCandidate(
     championsDouble(url, 'bbbbbbbbbbb', { publishedAt: duringMc }),
     pastePayload('Format: gen9championsvgc2026regmb')
@@ -350,7 +362,7 @@ test('keeps every supplied regulation authoritative and conflict-safe', () => {
     pastePayload('Format: gen9championsvgc2026regmb')
   );
   for (const [index, token] of [
-    'Reg M-D',
+    'Reg M-Z',
     'Regulation M-F',
     'Regulation Set M-Q',
   ].entries()) {
@@ -384,7 +396,7 @@ test('rejects unsupported declarations before calendar fallback', () => {
     'Sword and Shield VGC Regulation M-C',
     'SV VGC Regulation M-C',
     'gen9ou',
-    'gen9championsvgc2026regmd',
+    'gen9championsvgc2026regmz',
     'gen9prechampionsvgc',
   ])
     rejectReason('unsupported_format', row, pastePayload(`Format: ${format}`));

@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import { isExcludedCatalogEvent, normalize } from '../src/lib/catalog.ts';
 import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
 
-const sourceStems = ['m-a', 'm-b', 'm-c'];
+const sourceStems = ['m-a', 'm-b', 'm-c', 'm-d'];
+export const supportedRegulations = Object.freeze(
+  sourceStems.map((stem) => stem.toUpperCase())
+);
+const open = ['M-C'];
+export const openRegulations = Object.freeze(
+  process.env.OPEN_REGULATIONS === undefined
+    ? open
+    : process.env.OPEN_REGULATIONS.split(',').filter(Boolean)
+);
 const loadedSnapshots = sourceStems.map((stem) => {
   const sourceText = readFileSync(
     new URL(`./data/champions-${stem}.json`, import.meta.url),
@@ -21,7 +30,7 @@ const rowIdsByRegulation = new Map();
 function validateSnapshot({ sourceText, snapshot }) {
   const { regulation, rulesUrl, rosterUrl, pokemon, megas } = snapshot ?? {};
   if (
-    !['M-A', 'M-B', 'M-C'].includes(regulation) ||
+    !supportedRegulations.includes(regulation) ||
     snapshots.has(regulation) ||
     typeof rulesUrl !== 'string' ||
     typeof rosterUrl !== 'string' ||
@@ -182,13 +191,13 @@ export function rejectIneligibleTeam(source, team, noteReason) {
 export function admitSourceTeams(
   name,
   parsed,
-  { fullHistory, currentRegulation, frozenIds, noteReason, sourceStats }
+  { fullHistory, activeRegulations, frozenIds, noteReason, sourceStats }
 ) {
   for (const team of parsed.teams)
-    if (!fullHistory && team.regulation !== currentRegulation)
+    if (!fullHistory && !activeRegulations.has(team.regulation))
       noteReason('outside_current_regulation');
   const accepted = parsed.teams.filter((team) => {
-    if (!fullHistory && team.regulation !== currentRegulation) return false;
+    if (!fullHistory && !activeRegulations.has(team.regulation)) return false;
     if (!fullHistory && frozenIds.has(team.id)) {
       noteReason('frozen_history_conflict');
       console.warn(`${name}: skipped ID ${team.id} (frozen history conflict)`);

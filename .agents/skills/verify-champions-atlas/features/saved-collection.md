@@ -14,7 +14,7 @@ The Saved list at `/saved`: its empty state, rows, Favorites, sort, filters, reo
 - Current team: the swords toggle pins one team to the top, shows as pressed, and records that team's in-game sets.
 - Record button: `Record <N> in-game sets` (`Record 1 in-game set` for one) records every unrecorded set at once; the in-game sets page is covered in `in-game-sets.md`.
 - Delete: the trash button in a row, or `Delete` in the editor, asks "Delete “<name>” and its record?" and shows "Team deleted.".
-- Move to Wishlist: `Move to Wishlist` in the editor asks "Move “<name>” to Wishlist?", opens `/wishlist`, and shows "Team moved to Wishlist.".
+- Move to Wishlist: `Move to Wishlist` in the editor asks "Move “<name>” to Wishlist?", opens `/wishlist`, and shows "Team moved to Wishlist.". Edited teams keep their edits; Browse does not treat an edited copy as a bookmark.
 - Swipe row actions (left for delete): iPhone touch gesture, not driven here.
 
 ## How to get to it (user POV)
@@ -47,6 +47,7 @@ Storage is empty after the baseline. Open the Saved tab.
 - Delete from the editor: open a row, `aria/Delete team` (one on the editor screen) with `tab.setDialogs('accept')` → the notice "Team deleted.", URL `/saved`, and that row is gone from the list; still gone after `tab.reload()`.
 - Move to Wishlist: open the remaining row, `aria/Move to Wishlist` → URL `/wishlist`, the notice "Team moved to Wishlist.", and the team listed there; `aria/Saved` → "No saved teams yet".
 - Delete from a row: on `/wishlist` tap the row's `aria/Save` (the team is back in Saved with the notice "Team moved to Saved."), tap the `Back to Saved` link, then the trash button in the row (name `Delete team`, observe) → the notice "Team deleted." and "No saved teams yet"; after `tab.reload()` the empty state is still there.
+- Move an edited team: on Browse open a team page, `aria/Save`, then `aria/Team text` → change one item to another known item → `aria/Save team text` → "Team text saved.". `aria/Move to Wishlist` → URL `/wishlist`, "Team moved to Wishlist.", the team listed; open it → the changed item shows in "Pokémon sets". Open that team's Browse page (`/teams/<id>`) → `button[aria-label="Wishlist"]` has `aria-pressed="false"`; `aria/Save` → the editor shows the original item, and `/wishlist` still lists the edited team. On `/wishlist` the edited row's `aria/Save` → "Team moved to Saved." and the editor shows the changed item.
 
 ## Gotchas
 

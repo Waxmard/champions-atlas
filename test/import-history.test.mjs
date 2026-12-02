@@ -226,6 +226,58 @@ test('cold then warm: frozen history retained deeply equal, current add/update/r
   );
 });
 
+test('open regulation keeps unlisted teams and takes new ones; closing it freezes it', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'atlas-history-open-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const rows = (...ids) =>
+    sheetCsv(
+      ids.map(([id, hash]) =>
+        sheetRow(id, {
+          pokemon: mcPokemon,
+          items: mcItems,
+          paste: `https://pokepast.es/${hash}`,
+        })
+      )
+    );
+  const paste = pokePasteJson(
+    pasteText(mcPokemon, mcItems),
+    'Format: gen9vgcregulationmc'
+  );
+  const cache = await writeCache(directory, {
+    ...defaultFixtureFiles(),
+    'M-C.csv': rows(['MC0', '0000000000000000'], ['MC1', 'aaaaaaaaaaaaaaaa']),
+    '0000000000000000.json': paste,
+    'aaaaaaaaaaaaaaaa.json': paste,
+  });
+  const env = { PASTE_LIMIT: '5', CURRENT_REGULATION: '' };
+
+  runImport(directory, { ...env, OPEN_REGULATIONS: 'M-C' });
+  const cold = await readFile(catalogPath(directory), 'utf8');
+  await writeFile(join(cache, 'cccccccccccccccc.json'), paste);
+  await writeFile(
+    join(cache, 'M-C.csv'),
+    rows(['MC1', 'aaaaaaaaaaaaaaaa'], ['MC2', 'cccccccccccccccc'])
+  );
+
+  const open = runImport(directory, { ...env, OPEN_REGULATIONS: 'M-C' });
+  const kept = await readCatalog(directory);
+  assert.equal(kept.currentRegulation, 'M-D');
+  assert.match(open, /refreshing M-D, M-C\./);
+  assert.match(open, /Retained 1 open-regulation teams/);
+  for (const id of ['MC0', 'MC1', 'MC2'])
+    assert.ok(
+      kept.teams.some((team) => team.sheetIds?.includes(id)),
+      id
+    );
+
+  await writeFile(catalogPath(directory), cold);
+  const closed = runImport(directory, { ...env, OPEN_REGULATIONS: '' });
+  const frozen = await readCatalog(directory);
+  assert.match(closed, /refreshing M-D\./);
+  assert.ok(frozen.teams.some((team) => team.sheetIds?.includes('MC0')));
+  assert.ok(!frozen.teams.some((team) => team.sheetIds?.includes('MC2')));
+});
+
 test('fetch and budget: no historical URL or paste fetches, offline replay without M-B/Devon cache, and exact YouTube provenance with shared paste', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'atlas-history-budget-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -809,4 +861,63 @@ test('routine imports filter Master Ball 3/4 after merging and including frozen 
       phase
     );
   }
+});
+
+test('current regulation tab is discovered by name and tolerated until usable', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'atlas-history-tab-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cache = await writeCache(directory, defaultFixtureFiles());
+  const run = () =>
+    runImport(directory, {
+      PASTE_LIMIT: '5',
+      CURRENT_REGULATION: '',
+      OPEN_REGULATIONS: '',
+    });
+  const tab = (name, gid) =>
+    `items.push({name: "${name}", pageUrl: "https:\\/\\/docs.google.com\\/x?gid=${gid}", gid: "${gid}"`;
+
+  assert.match(run(), /VGCPastes: no Champions M-D tab yet\./);
+  const first = await readCatalog(directory);
+  assert.equal(first.currentRegulation, 'M-D');
+  assert.ok(first.teams.length > 0);
+
+  await writeFile(
+    join(cache, 'sheet-tabs.html'),
+    [tab('Champions M-C', '2001945654'), tab('Champions M-D', '111')].join('\n')
+  );
+  await writeFile(join(cache, 'M-D.csv'), 'Coming soon');
+  await rm(catalogPath(directory));
+  assert.match(run(), /Champions M-D tab is not ready/);
+
+  await writeFile(
+    join(cache, 'M-D.csv'),
+    sheetCsv([
+      sheetRow('MD1', {
+        pokemon: mcPokemon,
+        items: mcItems,
+        paste: 'https://pokepast.es/dddddddddddddddd',
+      }),
+    ])
+  );
+  await writeFile(
+    join(cache, 'dddddddddddddddd.json'),
+    pokePasteJson(
+      pasteText(mcPokemon, mcItems),
+      'Format: gen9championsvgc2026regmd'
+    )
+  );
+  await rm(catalogPath(directory));
+  run();
+  const last = await readCatalog(directory);
+  assert.ok(
+    last.teams.some(
+      (team) => team.regulation === 'M-D' && team.sheetIds?.includes('MD1')
+    )
+  );
+
+  await writeFile(
+    join(cache, 'sheet-tabs.html'),
+    tab('Champions M-C', '2001945654')
+  );
+  assert.throws(run, /Champions M-D tab was not found/);
 });

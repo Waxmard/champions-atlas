@@ -1,5 +1,4 @@
-import { Generations } from '@smogon/calc/dist/data/index.js';
-import { battleSpecies } from './battle-forms.ts';
+import { battleSpecies, championsItems } from './battle-forms.ts';
 import { normalize, pokemonId, type Member } from './catalog.ts';
 import movepools from './data/movepools.json' with { type: 'json' };
 import { memberSetSignature } from './spread-provenance.ts';
@@ -8,7 +7,6 @@ const table = movepools as {
   moves: Record<string, string[]>;
   abilities: Record<string, string[]>;
 };
-const generation = Generations.get(0);
 
 function lookup(record: Record<string, string[]>, pokemon: string): string[] {
   return (
@@ -25,7 +23,7 @@ export const abilitiesFor = (pokemon: string) =>
   lookup(table.abilities, pokemon);
 
 const megaAbilities = new Map<string, Set<string>>();
-for (const item of generation.items)
+for (const item of championsItems)
   for (const [base, mega] of Object.entries(item.megaStone ?? {})) {
     const ability = battleSpecies(mega)?.abilities?.[0];
     if (!ability) continue;
@@ -81,7 +79,7 @@ export function championsItemsFor(pokemon: string): string[] {
   if (!saved) return [];
   const savedKey = normalize(saved.name);
   const items: string[] = [];
-  for (const item of generation.items) {
+  for (const item of championsItems) {
     if (
       !item.megaStone ||
       Object.entries(item.megaStone).some(
