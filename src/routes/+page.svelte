@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
   import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SortMenu from '#lib/components/SortMenu.svelte';
@@ -320,16 +321,43 @@
         aria-label="Team result pages"
         class="bleed sticky top-[var(--app-header-height,0px)] z-30 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-base-300 bg-base-200 py-0.5 phone-landscape:py-0"
       >
-        <Button
-          variant="quiet"
-          size="dense"
-          class="justify-self-start text-detail max-md:min-h-11"
-          disabled={pageNumber === 1}
-          onclick={() => changeOption('page', String(pageNumber - 1))}
+        <div class="flex items-center gap-1 justify-self-start">
+          <Button
+            variant="quiet"
+            size="dense"
+            class="text-detail max-md:min-h-11"
+            disabled={pageNumber === 1}
+            onclick={() => changeOption('page', '1')}
+          >
+            First
+          </Button>
+          <Button
+            variant="quiet"
+            size="dense"
+            class="text-detail max-md:min-h-11"
+            disabled={pageNumber === 1}
+            onclick={() => changeOption('page', String(pageNumber - 1))}
+          >
+            Previous
+          </Button>
+        </div>
+        <span
+          class="provenance relative flex items-center gap-1 rounded-md px-2 has-[select:focus-visible]:bg-base-300 max-md:min-h-11"
         >
-          Previous
-        </Button>
-        <span class="provenance">Page {pageNumber} of {pageCount}</span>
+          Page {pageNumber} of {pageCount}
+          <ChevronDown class="size-3.5" aria-hidden="true" />
+          <select
+            aria-label="Go to page"
+            class="absolute inset-0 size-full cursor-pointer text-base opacity-0"
+            value={pageNumber}
+            onchange={(event) =>
+              changeOption('page', event.currentTarget.value)}
+          >
+            {#each Array.from({ length: pageCount }, (_, index) => index + 1) as number (number)}
+              <option value={number}>Page {number}</option>
+            {/each}
+          </select>
+        </span>
         <Button
           variant="quiet"
           size="dense"
