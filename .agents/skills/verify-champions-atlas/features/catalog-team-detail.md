@@ -23,8 +23,8 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 
 ## Driving it in the browser
 
-- Start on Browse (baseline). `aria/Filters` → tick "With EVs only" → `aria/Done` → URL `/?evs=1`; `aria/Next` → the page field (`aria/Go to page`) holds 2 and the URL is `/?page=2&evs=1`. Tap the first card (its name is the accessible name; read it from `tab.observe()`) → URL `/teams/<id>?page=2&evs=1`, heading is the team name, "Back to teams" is visible. Wait for `button[aria-label="Wishlist"]:not([disabled])` before acting.
-- `aria/Back to teams` → Browse with URL `/?page=2&evs=1`, the "With EVs only" chip, and the page field holding 2 (same page and filter, not page 1).
+- Start on Browse (baseline). `aria/Filters` → tick "With EVs only" → `aria/Done` → URL `/?evs=1`; `aria/Next` → "Page 2 of N" and URL `/?page=2&evs=1`. Tap the first card (its name is the accessible name; read it from `tab.observe()`) → URL `/teams/<id>?page=2&evs=1`, heading is the team name, "Back to teams" is visible. Wait for `button[aria-label="Wishlist"]:not([disabled])` before acting.
+- `aria/Back to teams` → Browse with URL `/?page=2&evs=1`, the "With EVs only" chip, and "Page 2 of N" (same page and filter, not page 1).
 - Wishlist on: `button[aria-label="Wishlist"]` (`aria/Wishlist` also matches the bottom navigation link, so use the CSS form) → notice "Added to Wishlist.", `aria-pressed="true"`, title "Remove from Wishlist". `tab.reload()` → the button is still pressed.
 - Wishlist off: the same button → notice "Removed from Wishlist.", `aria-pressed="false"`, title "Add to Wishlist".
 - Published paste text: `aria/Published paste text` → a pop-up titled "Published paste text" with the paste notes and the sets in paste format (lines like "Ability: ..." and "EVs: ..."); `aria/Close` → the pop-up is gone and the page is as before.

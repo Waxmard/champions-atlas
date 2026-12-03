@@ -3,7 +3,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { SvelteSet } from 'svelte/reactivity';
-  import { onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
@@ -52,6 +52,8 @@
   let savedError = $state('');
   let actionError = $state('');
   let pager = $state<HTMLElement>();
+  let jumping = $state(false);
+  let pageInput = $state<HTMLInputElement>();
   const pending = new SvelteSet<string>();
   const currentSets = createCurrentSetRegistry();
   const catalog = $derived(catalogState.catalog);
@@ -219,12 +221,17 @@
     if (key !== 'page') params.delete('page');
     navigate(params, key !== 'page');
   }
-  function jumpToPage(input: HTMLInputElement) {
-    const typed = Number.parseInt(input.value, 10);
-    const target = Number.isNaN(typed)
-      ? pageNumber
-      : Math.min(Math.max(typed, 1), pageCount);
-    input.value = String(target);
+  function startJump() {
+    jumping = true;
+    flushSync();
+    pageInput?.focus();
+    pageInput?.select();
+  }
+  function jumpToPage(value: string) {
+    jumping = false;
+    const typed = Number.parseInt(value, 10);
+    if (Number.isNaN(typed)) return;
+    const target = Math.min(Math.max(typed, 1), pageCount);
     if (target !== pageNumber) changeOption('page', String(target));
   }
 
@@ -348,22 +355,35 @@
             Previous
           </Button>
         </div>
-        <label
-          class="provenance flex flex-wrap items-center justify-center gap-1 max-md:min-h-11"
-        >
-          Page
-          <input
-            aria-label="Go to page"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            class="input w-14 px-1 text-center input-sm"
-            value={pageNumber}
-            onclick={(event) => event.currentTarget.select()}
-            onchange={(event) => jumpToPage(event.currentTarget)}
-          />
-          of {pageCount}
-        </label>
+        {#if jumping}
+          <span
+            class="provenance flex flex-wrap items-center justify-center gap-1 max-md:min-h-11"
+          >
+            Page
+            <input
+              bind:this={pageInput}
+              aria-label="Go to page"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              class="input w-14 px-1 text-center input-sm"
+              value={pageNumber}
+              onblur={(event) => jumpToPage(event.currentTarget.value)}
+              onkeydown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
+            />
+            of {pageCount}
+          </span>
+        {:else}
+          <button
+            type="button"
+            class="provenance px-2 max-md:min-h-11"
+            onclick={startJump}
+          >
+            Page {pageNumber} of {pageCount}
+          </button>
+        {/if}
         <Button
           variant="quiet"
           size="dense"
