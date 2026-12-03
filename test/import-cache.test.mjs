@@ -593,6 +593,9 @@ test('sprite resolution uses numeric PokéAPI sprites and exact aliases', () => 
     ['tauros-paldea-blaze-breed', 10251],
     ['tauros-paldea-combat-breed', 10250],
     ['vivillon', 666],
+    ['greninja-battle-bond', 10116],
+    ['tatsugiri-curly', 978],
+    ['tatsugiri-droopy', 10258],
   ]);
   const index = {
     results: [...ids].map(([name, id]) => ({
@@ -621,6 +624,9 @@ test('sprite resolution uses numeric PokéAPI sprites and exact aliases', () => 
     ['Tauros-Paldea-Blaze', 'tauros-paldea-blaze-breed'],
     ['Tauros-Paldea-Combat', 'tauros-paldea-combat-breed'],
     ['Polteageist-Antique', 'polteageist'],
+    ['Greninja-Bond', 'greninja-battle-bond'],
+    ['Tatsugiri', 'tatsugiri-curly'],
+    ['Tatsugiri-Droopy', 'tatsugiri-droopy'],
   ])
     assert.equal(resolveSprite(name, index), `${root}/${ids.get(target)}.png`);
   const pokeball = `${root}/666-poke-ball.png`;
