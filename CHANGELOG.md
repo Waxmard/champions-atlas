@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/Waxmard/champions-atlas/compare/v0.22.0...v0.23.0) (2026-12-03)
+
+
+### Features
+
+* filter Browse and Wishlist teams by regulation ([#146](https://github.com/Waxmard/champions-atlas/issues/146)) ([8e9df15](https://github.com/Waxmard/champions-atlas/commit/8e9df15e9ca0b805fbdd49bad20a3431dcd92153))
+
 ## [0.22.0](https://github.com/Waxmard/champions-atlas/compare/v0.21.0...v0.22.0) (2026-12-02)
 
 
