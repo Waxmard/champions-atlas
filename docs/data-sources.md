@@ -3,14 +3,16 @@
 The catalog holds Pokémon Champions teams, mostly doubles, from the VGCPastes M-D, M-C, and M-B
 spreadsheets, Victory Road's Champions replica-team page, DevonCorp's M-A
 collection, the published Poch.ms leaderboard, Smogon's singles sample-team
-threads, and direct paste links from the
-complete public upload histories of the configured YouTube VGC/Champions channels. Teams from a sheet
+threads, hand-added teams from videos and posts without paste links, and direct
+paste links from the complete public upload histories of the configured YouTube
+VGC/Champions channels. Teams from a sheet
 or index include parsed paste sets, and Poch.ms records include the set details
 that page publishes. Missing natures and spreads remain unknown. A team is left
 out, and counted as `low_data`, when any member lacks an item, an ability, or
 four moves. A team is also left out, and counted as `repeated_item`, when two
 members hold the same item. Singles teams come only from Poch.ms, the Smogon
-sample teams, and the Vio YouTube channel; every other source is doubles-only.
+sample teams, hand-added teams, and the Vio YouTube channel; every other source
+is doubles-only.
 
 Sources:
 
@@ -49,6 +51,11 @@ Sources:
   `format: 'singles'`. A link that cannot be fetched is skipped and logged,
   and a Showdown team whose format does not match its listed regulation is
   skipped. Add a row to that file to add a team.
+- Hand-added teams cover videos and posts that show a team without a paste
+  link. `scripts/data/manual-teams.json` lists each team's id, name, creator,
+  regulation, format, date, source, link, and optional rental code, and
+  `scripts/data/manual-teams/<id>.txt` holds its full sets. Add one with the
+  `add-manual-team` skill.
 - [pokeaimMD](https://www.youtube.com/@pokeaimMD),
   [Pokeaim+](https://www.youtube.com/@pokeaimplus),
   [CybertronVGC](https://www.youtube.com/@CybertronVGC),
