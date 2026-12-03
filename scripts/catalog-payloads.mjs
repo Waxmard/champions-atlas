@@ -117,7 +117,8 @@ export function validateIndexFormat(candidate, payload) {
     return;
   }
   const notes = payload.notes;
-  if (notes === undefined || notes === null) return;
+  if (notes === undefined || notes === null || candidate.regulationSettled)
+    return;
   if (typeof notes !== 'string')
     throw errorWithReason('invalid_payload', 'Paste notes must be a string');
   for (const line of notes.split(/\r?\n/)) {

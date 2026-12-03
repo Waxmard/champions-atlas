@@ -55,8 +55,9 @@ Sources:
   [PokeRoy](https://www.youtube.com/@PokeRoyVGC),
   [CloverBells](https://www.youtube.com/@CloverBells),
   [PokemaineEvent](https://www.youtube.com/@PokemaineEvent),
-  [James Baek](https://www.youtube.com/@jameswbaekpkmn), and
-  [Vio](https://www.youtube.com/@viosworld) are scanned through
+  [James Baek](https://www.youtube.com/@jameswbaekpkmn),
+  [Vio](https://www.youtube.com/@viosworld), and
+  [Justin Tang](https://www.youtube.com/@unironicpanda-vgc) are scanned through
   their complete public upload histories using YouTube Data API v3. Vio's teams
   are imported as singles. The importer
   follows each channel's uploads playlist and reads direct supported paste links
@@ -88,7 +89,7 @@ source hash. This gate does not validate movesets and does not migrate personal
 or synced teams.
 
 When no explicit regulation or unresolved format declaration exists, the video
-date can estimate the regulation only with Champions doubles context:
+date can estimate the regulation for a doubles candidate:
 
 | Regulation | Inclusive UTC start | Exclusive UTC end |
 | ---------- | ------------------- | ----------------- |
@@ -106,6 +107,11 @@ rules after a new regulation starts. Detail and saved-original views disclose
 date inference with the source video link. It estimates rules active when shared,
 not the tournament's actual rules or current legality. Singles teams dated from a
 post disclose the post date with the X post link instead.
+
+When a YouTube team declares more than one regulation (for example, a paste's
+`Format:` note says M-C while the video title says M-D), the regulation rosters
+decide: the one declared regulation whose roster admits all six Pokémon wins. If
+several do, the one matching the video date wins. Otherwise the team is skipped.
 
 For YouTube API key setup, GitHub Actions configuration, and import commands,
 see [YouTube credentials in README](../README.md#youtube-credentials).

@@ -2,7 +2,10 @@ import { resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { isPasteUrl, normalize } from '../src/lib/catalog.ts';
 import { parsePaste } from '../src/lib/paste.ts';
 import { championRegulation } from './catalog-payloads.mjs';
-import { supportedRegulations } from './champions-eligibility.mjs';
+import {
+  supportedRegulations,
+  teamEligibilityError,
+} from './champions-eligibility.mjs';
 import { youtubeChannels } from './youtube-source.mjs';
 
 const object = (value) =>
@@ -167,13 +170,6 @@ function unsupportedDescriptionFormat(description, singles) {
   return null;
 }
 
-function championsEvidence(value) {
-  return (
-    /\b(?:pok[eé]mon)?champions\b/i.test(value) ||
-    /champions(?:\d{4})?(?:vgc|doubles?)/.test(normalize(value))
-  );
-}
-
 function singlesEvidence(value) {
   return /\bsingles\b|\bsingle\s+battles?\b|\bbss\b/i.test(value);
 }
@@ -310,11 +306,6 @@ export function youtubeCandidate(discoveryCandidate, payload) {
     if (!supportedRegulations.includes(regulation))
       throw admissionError('unsupported_format', regulation);
   const regulations = [...formatRegulations, ...textRegulations];
-  if (new Set(regulations).size > 1)
-    throw admissionError(
-      'format_conflict',
-      [...new Set(regulations)].join(', ')
-    );
   const unsupportedTitle = unsupportedTitleFormat(video.title, singles);
   if (unsupportedTitle)
     throw admissionError('unsupported_format', unsupportedTitle);
@@ -330,7 +321,6 @@ export function youtubeCandidate(discoveryCandidate, payload) {
     video.description,
   ];
   if (
-    !context.some(championsEvidence) ||
     !(singles
       ? context.some(singlesEvidence)
       : context.some(doublesEvidence) ||
@@ -339,10 +329,33 @@ export function youtubeCandidate(discoveryCandidate, payload) {
   )
     throw admissionError(
       'unsupported_format',
-      `missing Champions ${singles ? 'singles' : 'doubles'} evidence`
+      `missing ${singles ? 'singles' : 'doubles'} evidence`
     );
   const videoUrl = `https://www.youtube.com/watch?v=${video.id}`;
-  let regulation = regulations[0];
+  const declared = [...new Set(regulations)];
+  let regulation = declared[0];
+  if (declared.length > 1) {
+    let members = null;
+    try {
+      members = parsePaste(payload.paste);
+    } catch {
+      members = null;
+    }
+    const admitted = members
+      ? declared.filter(
+          (name) => !teamEligibilityError({ regulation: name, members })
+        )
+      : [];
+    const dated = regulationFromVideoDate(video.publishedAt);
+    regulation =
+      admitted.length === 1
+        ? admitted[0]
+        : admitted.includes(dated)
+          ? dated
+          : undefined;
+    if (!regulation)
+      throw admissionError('format_conflict', declared.join(', '));
+  }
   let regulationInference;
   if (!regulation) {
     regulation = regulationFromVideoDate(video.publishedAt);
@@ -371,6 +384,7 @@ export function youtubeCandidate(discoveryCandidate, payload) {
     replicaCode: null,
     regulation,
     ...(regulationInference ? { regulationInference } : {}),
+    ...(declared.length > 1 ? { regulationSettled: true } : {}),
     ...(singles ? { format: 'singles' } : {}),
     name:
       (typeof payload.title === 'string' ? payload.title.trim() : '') ||
