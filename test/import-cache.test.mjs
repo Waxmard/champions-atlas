@@ -450,6 +450,7 @@ async function importerFixture(
       env: {
         ...process.env,
         CURRENT_REGULATION: 'M-C',
+        MANUAL_TEAMS: '',
         OPEN_REGULATIONS: '',
         CHECK_SHEET: '1',
         OFFLINE: '',
