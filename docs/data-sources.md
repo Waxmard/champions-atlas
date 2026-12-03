@@ -3,14 +3,16 @@
 The catalog holds Pokémon Champions teams, mostly doubles, from the VGCPastes M-D, M-C, and M-B
 spreadsheets, Victory Road's Champions replica-team page, DevonCorp's M-A
 collection, the published Poch.ms leaderboard, Smogon's singles sample-team
-threads, and direct paste links from the
-complete public upload histories of the configured YouTube VGC/Champions channels. Teams from a sheet
+threads, hand-added teams from videos and posts without paste links, and direct
+paste links from the complete public upload histories of the configured YouTube
+VGC/Champions channels. Teams from a sheet
 or index include parsed paste sets, and Poch.ms records include the set details
 that page publishes. Missing natures and spreads remain unknown. A team is left
 out, and counted as `low_data`, when any member lacks an item, an ability, or
 four moves. A team is also left out, and counted as `repeated_item`, when two
 members hold the same item. Singles teams come only from Poch.ms, the Smogon
-sample teams, and the Vio YouTube channel; every other source is doubles-only.
+sample teams, hand-added teams, and the Vio YouTube channel; every other source
+is doubles-only.
 
 Sources:
 
@@ -49,14 +51,20 @@ Sources:
   `format: 'singles'`. A link that cannot be fetched is skipped and logged,
   and a Showdown team whose format does not match its listed regulation is
   skipped. Add a row to that file to add a team.
+- Hand-added teams cover videos and posts that show a team without a paste
+  link. `scripts/data/manual-teams.json` lists each team's id, name, creator,
+  regulation, format, date, source, link, and optional rental code, and
+  `scripts/data/manual-teams/<id>.txt` holds its full sets. Add one with the
+  `add-manual-team` skill.
 - [pokeaimMD](https://www.youtube.com/@pokeaimMD),
   [Pokeaim+](https://www.youtube.com/@pokeaimplus),
   [CybertronVGC](https://www.youtube.com/@CybertronVGC),
   [PokeRoy](https://www.youtube.com/@PokeRoyVGC),
   [CloverBells](https://www.youtube.com/@CloverBells),
   [PokemaineEvent](https://www.youtube.com/@PokemaineEvent),
-  [James Baek](https://www.youtube.com/@jameswbaekpkmn), and
-  [Vio](https://www.youtube.com/@viosworld) are scanned through
+  [James Baek](https://www.youtube.com/@jameswbaekpkmn),
+  [Vio](https://www.youtube.com/@viosworld), and
+  [Justin Tang](https://www.youtube.com/@unironicpanda-vgc) are scanned through
   their complete public upload histories using YouTube Data API v3. Vio's teams
   are imported as singles. The importer
   follows each channel's uploads playlist and reads direct supported paste links
@@ -88,7 +96,7 @@ source hash. This gate does not validate movesets and does not migrate personal
 or synced teams.
 
 When no explicit regulation or unresolved format declaration exists, the video
-date can estimate the regulation only with Champions doubles context:
+date can estimate the regulation for a doubles candidate:
 
 | Regulation | Inclusive UTC start | Exclusive UTC end |
 | ---------- | ------------------- | ----------------- |
@@ -106,6 +114,11 @@ rules after a new regulation starts. Detail and saved-original views disclose
 date inference with the source video link. It estimates rules active when shared,
 not the tournament's actual rules or current legality. Singles teams dated from a
 post disclose the post date with the X post link instead.
+
+When a YouTube team declares more than one regulation (for example, a paste's
+`Format:` note says M-C while the video title says M-D), the regulation rosters
+decide: the one declared regulation whose roster admits all six Pokémon wins. If
+several do, the one matching the video date wins. Otherwise the team is skipped.
 
 For YouTube API key setup, GitHub Actions configuration, and import commands,
 see [YouTube credentials in README](../README.md#youtube-credentials).

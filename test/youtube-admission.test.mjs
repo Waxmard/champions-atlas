@@ -60,7 +60,7 @@ test('maps only the bounded UTC video-date windows', () => {
     assert.equal(regulationFromVideoDate(date), null, String(date));
 });
 
-test('uses calendar fallback only for contextual Champions doubles candidates', () => {
+test('uses calendar fallback only for contextual doubles candidates', () => {
   const url = pasteUrl('aaaaaaaaaaaaaaaa');
   for (const [date, regulation] of [
     ['2026-05-01T12:00:00Z', 'M-A'],
@@ -113,14 +113,16 @@ test('uses calendar fallback only for contextual Champions doubles candidates', 
     }),
     pastePayload('')
   );
-  rejectReason(
-    'unsupported_format',
-    youtubeRow(url, 'eeeeeeeeeee', {
-      title: 'VGC team showcase',
-      description: url,
-      publishedAt: '2026-07-01T12:00:00Z',
-    }),
-    pastePayload('')
+  assert.equal(
+    youtubeCandidate(
+      youtubeRow(url, 'eeeeeeeeeee', {
+        title: 'VGC team showcase',
+        description: url,
+        publishedAt: '2026-07-01T12:00:00Z',
+      }),
+      pastePayload('')
+    ).regulation,
+    'M-B'
   );
   rejectReason(
     'unsupported_format',
@@ -302,7 +304,7 @@ test('uses calendar fallback only for contextual Champions doubles candidates', 
   assert.equal(doubleBattles.regulation, 'M-A');
 });
 
-test('keeps every supplied regulation authoritative and conflict-safe', () => {
+test('settles conflicting regulations with the roster, then the video date', () => {
   const url = pasteUrl('bbbbbbbbbbbbbbbb');
   const duringMc = '2026-09-10T12:00:00Z';
   const titleRegulation = youtubeCandidate(
@@ -344,22 +346,45 @@ test('keeps every supplied regulation authoritative and conflict-safe', () => {
       ).regulation,
       'M-B'
     );
+  const rosterPick = asTeam(
+    championsDouble(url, 'ddddddddddd', {
+      title: 'Pokémon Champions VGC Regulation M-D',
+      publishedAt: duringMc,
+    }),
+    pastePayload('Format: gen9championsvgc2026regmc', {
+      paste: rawPaste.replace('Golurk', 'Heatran'),
+    })
+  );
+  assert.equal(rosterPick.regulation, 'M-D');
+  assert.equal(rosterPick.regulationInference, undefined);
+  assert.equal(rosterPick.pasteNotes, 'Format: gen9championsvgc2026regmc');
+  const datePick = youtubeCandidate(
+    championsDouble(url, 'eeeeeeeeeee', {
+      title: 'Pokémon Champions VGC Regulation M-D',
+      publishedAt: '2026-12-02T03:00:00Z',
+    }),
+    pastePayload('Format: gen9championsvgc2026regmc')
+  );
+  assert.equal(datePick.regulation, 'M-D');
+  assert.equal(datePick.regulationInference, undefined);
   rejectReason(
     'format_conflict',
-    championsDouble(url, 'ddddddddddd', {
-      title: 'Pokémon Champions VGC Reg M-A',
-      description: `${url}\nRegulation Set M-B`,
+    championsDouble(url, 'fffffffffff', {
+      title: 'Pokémon Champions VGC Reg M-C',
+      description: `${url}\nRegulation Set M-D`,
       publishedAt: '2026-05-01T12:00:00Z',
     }),
     pastePayload('')
   );
   rejectReason(
     'format_conflict',
-    championsDouble(url, 'eeeeeeeeeee', {
-      title: 'Pokémon Champions VGC Regulation M-C',
+    championsDouble(url, 'ggggggggggg', {
+      title: 'Pokémon Champions VGC Regulation M-D',
       publishedAt: duringMc,
     }),
-    pastePayload('Format: gen9championsvgc2026regmb')
+    pastePayload('Format: gen9championsvgc2026regmc', {
+      paste: rawPaste.replace('Golurk', 'Terapagos'),
+    })
   );
   for (const [index, token] of [
     'Reg M-Z',
@@ -505,7 +530,7 @@ test('keeps rejected cached pre-Champions and unrelated uploads outside fallback
       description: `${pasteUrl('79855b330509fae1')}\nUltra Sun/Moon OU team`,
       publishedAt: '2019-10-22T20:30:01Z',
       notes: '',
-      reason: 'unsupported_format',
+      reason: 'missing_regulation',
     },
     {
       paste: pasteUrl('902f0870e6b65711'),

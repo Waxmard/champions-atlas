@@ -42,5 +42,5 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 - Notices disappear after a few seconds; wait for the text right after the click.
 - The saved id in `/saved?team=<id>` is a new UUID, not the catalog id in `/teams/<id>`.
 - The rental (replica) code is not rendered on this page. It appears only after saving, under the saved team's Details pop-up, and in the Wishlist team view (see `wishlist.md`).
-- The Regulation select shows only for a team whose regulation is "Unknown" or already set by the user. The current catalog has no such team: Browse with "Unknown regulation only" shows "0 doubles teams" and "No matching teams". It is not driven; with a catalog that has an unknown-regulation team, open it, choose a regulation, and expect "Set by you".
+- The Regulation select shows only for a team whose regulation is "Unknown" or already set by the user. The current catalog has no such team: the "Regulation" group in Browse's Filters pop-up has no "Unknown" checkbox. It is not driven; with a catalog that has an unknown-regulation team, open it, choose a regulation, and expect "Set by you".
 - A team without a paste shows no More actions menu and no "Published paste text" button; no such team was driven.

@@ -40,6 +40,7 @@ export const savedSortKey = 'champions-atlas:saved-sort:v1';
 export const wishlistSortKey = 'champions-atlas:wishlist-sort:v1';
 export const wishlistEvsKey = 'champions-atlas:wishlist-evs:v1';
 export const browseStorageKey = 'champions-atlas:browse:v1';
+export const browseKeys = ['member', 'page', 'new', 'reg', 'evs', 'sort'];
 
 export function setText(member: Member) {
   return (

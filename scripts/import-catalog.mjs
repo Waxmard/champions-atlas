@@ -36,6 +36,7 @@ import {
 } from './catalog-enrichment.mjs';
 import { parsePoch, pochUrl } from './poch-source.mjs';
 import { admitSmogon, smogonSources } from './smogon-source.mjs';
+import { admitManual, manualSources } from './manual-source.mjs';
 import {
   loadYoutubeSource,
   youtubeImportRows,
@@ -690,8 +691,15 @@ async function main() {
     direct
   );
   const smogonTeams = await admitSmogon(fetchCached, canonicalNames, direct);
+  const manualTeams = admitManual(canonicalNames, direct);
   const linked = enrichLinkedSpreads(
-    deduplicate([...unique, ...publicTeams, ...pochTeams, ...smogonTeams]),
+    deduplicate([
+      ...unique,
+      ...publicTeams,
+      ...pochTeams,
+      ...smogonTeams,
+      ...manualTeams,
+    ]),
     linkedSpreadPairs(admittedYoutubeCandidates),
     { active: youtubeSource.active, previousTeams: activePreviousTeams }
   );
@@ -732,6 +740,7 @@ async function main() {
       { name: 'DevonCorp', url: devonCorpUrl },
       { name: 'Poch.ms', url: pochUrl },
       ...smogonSources,
+      ...manualSources,
       ...youtubeRows
         .filter(
           ({ retainedTeams }) => youtubeSource.active || retainedTeams.length

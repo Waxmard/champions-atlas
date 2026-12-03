@@ -1,0 +1,41 @@
+Terrakion @ Focus Sash
+Ability: Justified
+- Stone Edge
+- Close Combat
+- Iron Head
+- Earthquake
+
+Heatran @ Heatranite
+Ability: Flash Fire
+- Lava Plume
+- Flash Cannon
+- Earth Power
+- Substitute
+
+Zangoose @ Toxic Orb
+Ability: Toxic Boost
+- Taunt
+- Quick Attack
+- Ice Punch
+- Close Combat
+
+Latios @ Latiosite
+Ability: Levitate
+- Calm Mind
+- Luster Purge
+- Draco Meteor
+- Thunderbolt
+
+Primarina @ Assault Vest
+Ability: Torrent
+- Surf
+- Moonblast
+- Psychic Noise
+- Energy Ball
+
+Pawmot @ Choice Scarf
+Ability: Iron Fist
+- Double Shock
+- Close Combat
+- Ice Punch
+- Revival Blessing

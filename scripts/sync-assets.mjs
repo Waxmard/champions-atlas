@@ -22,6 +22,7 @@ const spriteAliases = {
   basculegionf: 'basculegion-female',
   floetteeternalmega: 'floette-mega',
   gourgeist: 'gourgeist-average',
+  greninjabond: 'greninja-battle-bond',
   indeedee: 'indeedee-male',
   indeedeef: 'indeedee-female',
   lycanroc: 'lycanroc-midday',
@@ -43,6 +44,7 @@ const spriteAliases = {
   taurospaldeacombat: 'tauros-paldea-combat-breed',
   toxtricity: 'toxtricity-amped',
   squawkabilly: 'squawkabilly-green-plumage',
+  tatsugiri: 'tatsugiri-curly',
 };
 const exactSprites = {
   floette: `${spriteRoot}/670.png`,

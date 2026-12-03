@@ -13,6 +13,7 @@
   import { afterFrame } from '#lib/timers.js';
   import WithEvsToggle from '#lib/components/WithEvsToggle.svelte';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
+  import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SavedTeamEditor from '#lib/components/SavedTeamEditor.svelte';
   import WishlistList from '#lib/components/WishlistList.svelte';
   import WishlistTeamView from '#lib/components/WishlistTeamView.svelte';
@@ -52,6 +53,12 @@
     type SavedTeam,
   } from '#lib/workbench.js';
   import { sortByVpCost } from '#lib/vp-cost.js';
+  import {
+    matchesRegulation,
+    readWishlistRegulations,
+    regulationChips,
+    writeWishlistRegulations,
+  } from '#lib/regulation-filter.js';
 
   let {
     collection,
@@ -114,6 +121,7 @@
   let filters = $state<MemberFilter[]>([]);
   let favoritesOnly = $state(false);
   let withEvsOnly = $state(false);
+  let regulations = $state.raw<string[]>([]);
   type Sort = 'manual' | 'record' | 'vp';
   let sort = $state<Sort>('manual');
   const sortKey = $derived(
@@ -133,17 +141,21 @@
       ? value
       : 'manual';
   const currentSets = createCurrentSetRegistry();
-  const filtered = $derived(filters.length > 0 || favoritesOnly || withEvsOnly);
-  const toggles = $derived(
-    withEvsOnly
-      ? [{ label: 'With EVs only', onremove: () => setWithEvsOnly(false) }]
-      : []
+  const filtered = $derived(
+    filters.length > 0 || favoritesOnly || withEvsOnly || regulations.length > 0
   );
+  const toggles = $derived([
+    ...regulationChips(regulations, setRegulations),
+    ...(withEvsOnly
+      ? [{ label: 'With EVs only', onremove: () => setWithEvsOnly(false) }]
+      : []),
+  ]);
   const pickerTeams = $derived(entries.map(displaySavedTeam));
   const visibleEntries = $derived.by(() => {
     const matching = entries.filter(
       (entry) =>
         matchesTeam(entry, filters) &&
+        matchesRegulation(entry.original.regulation, regulations) &&
         (!favoritesOnly || entry.favorite || entry.current) &&
         (!withEvsOnly || hasCompleteEvs(entry))
     );
@@ -280,11 +292,19 @@
     }
   }
 
+  function setRegulations(next: string[]) {
+    regulations = next;
+    writeWishlistRegulations(localStorage, next);
+  }
+
   onMount(() => {
     ready = true;
     sort = readSort();
     if (setFavorite) favoritesOnly = readFavoritesOnly();
-    if (collection === 'wishlist') withEvsOnly = readWithEvsOnly();
+    if (collection === 'wishlist') {
+      withEvsOnly = readWithEvsOnly();
+      regulations = readWishlistRegulations(localStorage);
+    }
     refresh();
   });
 
@@ -481,6 +501,11 @@
 </svelte:head>
 
 {#snippet evControls()}
+  <RegulationFilter
+    teams={pickerTeams}
+    selected={regulations}
+    onchange={setRegulations}
+  />
   <WithEvsToggle pressed={withEvsOnly} onchange={setWithEvsOnly} />
 {/snippet}
 
@@ -591,7 +616,9 @@
                 ? 'Turn off Favorites to reorder Saved.'
                 : withEvsOnly
                   ? 'Turn off With EVs only to reorder Wishlist.'
-                  : `Clear filters to reorder ${label}.`}
+                  : regulations.length
+                    ? 'Remove the regulation filter to reorder Wishlist.'
+                    : `Clear filters to reorder ${label}.`}
           </p>
         {/if}
         {#if visibleEntries.length}
@@ -624,7 +651,7 @@
               Show all
             </Button>
           </div>
-        {:else if withEvsOnly && !filters.length}
+        {:else if withEvsOnly && !filters.length && !regulations.length}
           <div class="plate mt-2 max-w-xl px-4 py-3">
             <h2 class="text-lg leading-tight font-extrabold">
               No teams with EV spreads
@@ -647,7 +674,11 @@
               No matching teams
             </h2>
             <p class="mt-2 text-body leading-relaxed">
-              Remove a Pokémon or clear filters to see more teams.
+              {filters.length
+                ? 'Remove a Pokémon or clear filters to see more teams.'
+                : withEvsOnly
+                  ? 'Remove a regulation or turn off With EVs only to see more teams.'
+                  : 'Remove a regulation to see more teams.'}
             </p>
           </div>
         {/if}

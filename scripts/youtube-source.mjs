@@ -52,6 +52,11 @@ export const youtubeChannels = Object.freeze([
     url: 'https://www.youtube.com/@viosworld',
     format: 'singles',
   }),
+  Object.freeze({
+    handle: 'unironicpanda-vgc',
+    name: 'Justin Tang',
+    url: 'https://www.youtube.com/@unironicpanda-vgc',
+  }),
 ]);
 
 const object = (value) =>

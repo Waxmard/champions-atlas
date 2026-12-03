@@ -213,6 +213,7 @@ export function runImport(directory, env = {}, args = []) {
       YOUTUBE_REFRESH: '',
       PASTE_LIMIT: '',
       YOUTUBE_API_KEY: '',
+      MANUAL_TEAMS: '',
       ...env,
     },
     encoding: 'utf8',

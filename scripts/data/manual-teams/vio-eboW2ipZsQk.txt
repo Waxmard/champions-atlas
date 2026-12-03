@@ -1,0 +1,43 @@
+Latias @ Rocky Helmet
+Ability: Levitate
+- Calm Mind
+- Mist Ball
+- Grass Knot
+- Recover
+
+Regice @ Choice Specs
+Ability: Clear Body
+EVs: 32 HP / 32 SpA / 2 SpD
+Modest Nature
+- Ice Beam
+- Thunderbolt
+- Focus Blast
+- Ancient Power
+
+Staraptor @ Staraptite
+Ability: Intimidate
+- Close Combat
+- Brave Bird
+- Quick Attack
+- Roost
+
+Dondozo @ Sitrus Berry
+Ability: Unaware
+- Wave Crash
+- Avalanche
+- Earthquake
+- Curse
+
+Seviper @ Shuca Berry
+Ability: Infiltrator
+- Taunt
+- Coil
+- Gunk Shot
+- Knock Off
+
+Heatran @ Heatranite
+Ability: Flash Fire
+- Lava Plume
+- Flash Cannon
+- Earth Power
+- Will-O-Wisp
