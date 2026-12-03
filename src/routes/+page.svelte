@@ -367,7 +367,7 @@
         {:else}
           <button
             type="button"
-            class="provenance px-2 max-md:min-h-11"
+            class="provenance px-2 underline decoration-dotted underline-offset-4 max-md:min-h-11"
             onclick={startJump}
           >
             Page {pageNumber} of {pageCount}

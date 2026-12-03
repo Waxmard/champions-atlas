@@ -651,7 +651,7 @@
               Show all
             </Button>
           </div>
-        {:else if withEvsOnly && !filters.length}
+        {:else if withEvsOnly && !filters.length && !regulations.length}
           <div class="plate mt-2 max-w-xl px-4 py-3">
             <h2 class="text-lg leading-tight font-extrabold">
               No teams with EV spreads
@@ -676,7 +676,9 @@
             <p class="mt-2 text-body leading-relaxed">
               {filters.length
                 ? 'Remove a Pokémon or clear filters to see more teams.'
-                : 'Remove a regulation to see more teams.'}
+                : withEvsOnly
+                  ? 'Remove a regulation or turn off With EVs only to see more teams.'
+                  : 'Remove a regulation to see more teams.'}
             </p>
           </div>
         {/if}
