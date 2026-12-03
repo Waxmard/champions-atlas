@@ -6,7 +6,6 @@
   import { onMount } from 'svelte';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
-  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
   import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SortMenu from '#lib/components/SortMenu.svelte';
@@ -220,6 +219,14 @@
     if (key !== 'page') params.delete('page');
     navigate(params, key !== 'page');
   }
+  function jumpToPage(input: HTMLInputElement) {
+    const typed = Number.parseInt(input.value, 10);
+    const target = Number.isNaN(typed)
+      ? pageNumber
+      : Math.min(Math.max(typed, 1), pageCount);
+    input.value = String(target);
+    if (target !== pageNumber) changeOption('page', String(target));
+  }
 
   function clearFilters() {
     navigate(new URLSearchParams());
@@ -341,23 +348,22 @@
             Previous
           </Button>
         </div>
-        <span
-          class="provenance relative flex items-center gap-1 rounded-md px-2 has-[select:focus-visible]:bg-base-300 max-md:min-h-11"
+        <label
+          class="provenance flex flex-wrap items-center justify-center gap-1 max-md:min-h-11"
         >
-          Page {pageNumber} of {pageCount}
-          <ChevronDown class="size-3.5" aria-hidden="true" />
-          <select
+          Page
+          <input
             aria-label="Go to page"
-            class="absolute inset-0 size-full cursor-pointer text-base opacity-0"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="input w-14 px-1 text-center input-sm"
             value={pageNumber}
-            onchange={(event) =>
-              changeOption('page', event.currentTarget.value)}
-          >
-            {#each Array.from({ length: pageCount }, (_, index) => index + 1) as number (number)}
-              <option value={number}>Page {number}</option>
-            {/each}
-          </select>
-        </span>
+            onclick={(event) => event.currentTarget.select()}
+            onchange={(event) => jumpToPage(event.currentTarget)}
+          />
+          of {pageCount}
+        </label>
         <Button
           variant="quiet"
           size="dense"
