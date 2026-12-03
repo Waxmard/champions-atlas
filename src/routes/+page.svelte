@@ -7,11 +7,22 @@
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
+  import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SortMenu from '#lib/components/SortMenu.svelte';
   import TeamCard from '#lib/components/TeamCard.svelte';
   import WithEvsToggle from '#lib/components/WithEvsToggle.svelte';
   import { hasCompleteEvs } from '#lib/paste.js';
-  import { browseStorageKey, type SavedTeam } from '#lib/workbench.js';
+  import {
+    browseKeys,
+    browseStorageKey,
+    type SavedTeam,
+  } from '#lib/workbench.js';
+  import {
+    matchesRegulation,
+    readRegulations,
+    regulationChips,
+    writeRegulations,
+  } from '#lib/regulation-filter.js';
   import { notify } from '#lib/notifications.js';
   import {
     readSavedTeamsState,
@@ -31,7 +42,6 @@
     type Team,
   } from '#lib/catalog.js';
   import { sortByVpCost } from '#lib/vp-cost.js';
-  const browseKeys = ['member', 'page', 'new', 'unknown', 'evs', 'sort'];
   const browseSortOptions = [
     ['default', 'Best results'],
     ['vp', 'VP spend'],
@@ -61,21 +71,14 @@
     }
   });
   const filters = $derived(filterState.filters);
-  const unknownOnly = $derived(page.url.searchParams.get('unknown') === '1');
+  const regulations = $derived(readRegulations(page.url.searchParams));
   const newOnly = $derived(page.url.searchParams.get('new') === '1');
   const withEvsOnly = $derived(page.url.searchParams.get('evs') === '1');
   const toggles = $derived([
     ...(newOnly
       ? [{ label: 'New teams only', onremove: () => changeOption('new', '') }]
       : []),
-    ...(unknownOnly
-      ? [
-          {
-            label: 'Unknown regulation only',
-            onremove: () => changeOption('unknown', ''),
-          },
-        ]
-      : []),
+    ...regulationChips(regulations, changeRegulations),
     ...(withEvsOnly
       ? [{ label: 'With EVs only', onremove: () => changeOption('evs', '') }]
       : []),
@@ -86,7 +89,7 @@
     const ranked = teams
       .filter(
         (team) =>
-          (!unknownOnly || team.regulation === 'Unknown') &&
+          matchesRegulation(team.regulation, regulations) &&
           (!newOnly || catalogState.freshIds.has(team.id)) &&
           (!withEvsOnly || hasCompleteEvs(team)) &&
           matchesTeam(team, filters)
@@ -113,14 +116,16 @@
   const visibleKey = $derived(visible.map((team) => team.id).join());
 
   function browseParams(params: URLSearchParams) {
-    const result = writeFilters(new URLSearchParams(), readFilters(params));
+    const result = writeRegulations(
+      writeFilters(new URLSearchParams(), readFilters(params)),
+      readRegulations(params)
+    );
     const pageValue = params.get('page');
 
     if (pageValue && /^\d+$/.test(pageValue) && Number(pageValue) > 1)
       result.set('page', pageValue);
 
     if (params.get('new') === '1') result.set('new', '1');
-    if (params.get('unknown') === '1') result.set('unknown', '1');
     if (params.get('evs') === '1') result.set('evs', '1');
     if (params.get('sort') === 'vp') result.set('sort', 'vp');
 
@@ -205,6 +210,9 @@
   function changeFilters(next: MemberFilter[]) {
     navigate(writeFilters(new URL(page.url.href).searchParams, next));
   }
+  function changeRegulations(next: string[]) {
+    navigate(writeRegulations(new URL(page.url.href).searchParams, next));
+  }
   function changeOption(key: string, value: string) {
     const params = new URL(page.url.href).searchParams;
     params.set(key, value);
@@ -260,16 +268,11 @@
           <span class="font-semibold">New teams only</span>
         </label>
       {/if}
-      <label class="flex min-h-11 cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          class="size-5 accent-primary"
-          checked={unknownOnly}
-          onchange={(event) =>
-            changeOption('unknown', event.currentTarget.checked ? '1' : '')}
-        />
-        <span class="font-semibold">Unknown regulation only</span>
-      </label>
+      <RegulationFilter
+        {teams}
+        selected={regulations}
+        onchange={changeRegulations}
+      />
       <WithEvsToggle
         pressed={withEvsOnly}
         onchange={(value) => changeOption('evs', value ? '1' : '')}
@@ -301,7 +304,7 @@
           onchange={(value) => changeOption('sort', value === 'vp' ? 'vp' : '')}
           disabled={currentSets.sets?.length ? undefined : 'vp'}
         />
-        {#if filters.length || unknownOnly || newOnly || withEvsOnly || filterState.error}<Button
+        {#if filters.length || regulations.length || newOnly || withEvsOnly || filterState.error}<Button
             type="button"
             variant="quiet"
             disabled={!ready}
@@ -355,7 +358,7 @@
               {team}
               query={page.url.search}
               isNew={!newOnly && catalogState.freshIds.has(team.id)}
-              showRegulation={!unknownOnly}
+              showRegulation={regulations.length !== 1}
               currentSets={currentSets.sets}
             >
               {#snippet trailingActions()}
@@ -405,8 +408,8 @@
           {filterState.error ||
             (newOnly
               ? 'No new teams match. Turn off New teams only or remove a filter.'
-              : unknownOnly
-                ? 'No teams with an unknown regulation match. Turn off Unknown regulation only or remove a filter.'
+              : regulations.length
+                ? 'No teams match the regulation filter. Remove a regulation or another filter.'
                 : withEvsOnly
                   ? 'No teams with EV spreads match. Turn off With EVs only or remove a filter.'
                   : 'Try removing a Pokémon or one of its item, ability, or move filters.')}

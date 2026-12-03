@@ -10,6 +10,7 @@ The Wishlist page (`/wishlist`): bookmarked teams, the empty state, adding a tea
 - Poképaste import: "Add a Poképaste" opens a form (URL gains `#import-pokepaste`) with the field "Poképaste link or ID", "Import to Wishlist", and "Close import". Wishlist feedback: "Added to Wishlist.", "Already in Wishlist.", or an error. An edited copy moved to Wishlist from Saved does not count: importing its link adds the original ("Added to Wishlist."), and only a further import says "Already in Wishlist.".
 - Wishlist team view (`/wishlist?team=<id>`): "Back to Wishlist", the team title, Save, a remove button, "Pokémon sets" with "Copy team text", a full-set pop-up per Pokémon, and an "Original evidence" section with "Open original paste".
 - Remove: from a card or from the team view, after a confirm pop-up, "Removed from Wishlist.".
+- Regulation filter: the Filters pop-up has the same "Regulation" checkboxes as Browse, listing the regulations of the teams in the Wishlist (hidden when they all share one). The choice is saved on the device and comes back after a reload.
 - Save moves a team to Saved (covered in `saved-collection.md`). Filters, Sort and "With EVs only" on this page are the same controls as on Browse and Saved and are not covered here.
 - Shared video picker, shared-link recovery and Poképaste/YouTube share intake ("Share → Champion's Atlas") (iPhone app only).
 - Hint "To see your … teams, set Battle format to … in Settings" (the Battle format switch in Settings is iPhone app only).
@@ -41,6 +42,7 @@ Start from the baseline in `README.md`. Every pop-up `confirm()` is accepted by 
 - Link "Back to Wishlist" (by `tab.observe()`) → URL `${url}/wishlist` and both cards are listed.
 - Open the imported team again, then the remove button in the team view (by `tab.observe()`, see Gotchas) → notice "Removed from Wishlist.", URL is `${url}/wishlist`, only the first card is left; `tab.reload()` → still only that card.
 - The remaining card's remove button (the only button named "Remove from Wishlist" on the page) → "No teams in Wishlist yet" shows again; `tab.reload()` → still empty.
+- Regulation filter: in Browse open Filters, check `M-C` in the "Regulation" group (from `tab.observe()`), `aria/Done`, and click the first card's Wishlist button; then switch the checkboxes to `M-D` only and click the first card's Wishlist button. Open Wishlist → "2 matching doubles teams". Open Filters, check `M-C`, `aria/Done` → "1 matching doubles team", a chip `Remove Regulation M-C`, no move buttons, and the line "Remove the regulation filter to reorder Wishlist." `tab.reload()` → the chip and count hold, and `localStorage['champions-atlas:wishlist-regulations:v1']` reads `reg=M-C`. Remove the chip from `tab.observe()` → both teams show and the stored value is an empty string.
 
 ## Gotchas
 
@@ -50,7 +52,7 @@ Start from the baseline in `README.md`. Every pop-up `confirm()` is accepted by 
 - The field keeps its text after an import finishes.
 - In the team view the hidden list is still in the page, so the label "Remove from Wishlist" can match a hidden card button first: a click by `aria/` selector failed with "could not confirm the click reached the element". Drive the team-view button from `tab.observe()`.
 - After removing from the team view the page may flash "This team is no longer in Wishlist." with a "Back to Wishlist" button for a moment before the list shows.
-- The move buttons show only with two or more teams, Manual order, and no filters. A Pokémon filter or "With EVs only" turns them off (read from source).
+- The move buttons show only with two or more teams, Manual order, and no filters. A Pokémon filter, a regulation filter or "With EVs only" turns them off (read from source).
 - The remove button asks for a `confirm()` first, so the drive hangs without `tab.setDialogs('accept')`.
 - Imported teams and Browse bookmarks sit in the list for the current Battle format (doubles in the browser); the Battle format switch is iPhone app only.
 - Not driven: the shared video picker and share intake (iPhone app only), and the Poképaste timeout message (needs a request that takes over 10 seconds).

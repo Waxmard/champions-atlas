@@ -66,7 +66,7 @@ Which feature file to drive for a changed `.svelte` file. Names are relative to 
 - `routes/+page.svelte`, `WithEvsToggle.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
 - `PokemonFilters.svelte`, `SortMenu.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
 - `PokemonPicker.svelte`, `RemovableChip.svelte`, `SpeciesLabel.svelte` → [browse-and-filters](browse-and-filters.md), [in-game-sets](in-game-sets.md)
-- `TeamCard.svelte`, `TeamSummary.svelte` → [browse-and-filters](browse-and-filters.md), [wishlist](wishlist.md)
+- `TeamCard.svelte`, `TeamSummary.svelte`, `RegulationFilter.svelte` → [browse-and-filters](browse-and-filters.md), [wishlist](wishlist.md)
 - `routes/teams/[id]/+page.svelte` → [catalog-team-detail](catalog-team-detail.md)
 - `FullSetDialog.svelte` → [catalog-team-detail](catalog-team-detail.md), [wishlist](wishlist.md)
 - `TeamSetGrid.svelte`, `SetDetails.svelte` → [catalog-team-detail](catalog-team-detail.md), [saved-team-editor](saved-team-editor.md)

@@ -39,6 +39,7 @@
     shortcutTeam,
   } from '#lib/team-collections.js';
   import { initTeamStore, teamStore } from '#lib/team-db.js';
+  import { browseKeys } from '#lib/workbench.js';
   import { applyPlayedResults } from '#lib/current-set-registry.svelte.js';
   import { normalizeInitialUrl } from '#lib/initial-url.js';
   import { AtlasNative, isNativeApp } from '#lib/native.js';
@@ -285,9 +286,7 @@
   function canonicalizing(from: URL, to: URL): boolean {
     if (from.pathname !== to.pathname) return false;
     if (from.pathname === resolve('/'))
-      return !['member', 'page', 'new', 'unknown', 'evs', 'sort'].some((key) =>
-        from.searchParams.has(key)
-      );
+      return !browseKeys.some((key) => from.searchParams.has(key));
     return false;
   }
 
