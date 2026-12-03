@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
   hasRepeatedItem,
@@ -75,4 +79,21 @@ test('every listed manual team is complete and legal', () => {
     );
     assert.equal(hasRepeatedItem(team), false, `${item.id} repeats an item`);
   }
+});
+
+test('rejects invalid and duplicate manual rows at load', () => {
+  const load = (teams) => {
+    const path = join(mkdtempSync(join(tmpdir(), 'manual-')), 'teams.json');
+    writeFileSync(path, JSON.stringify({ teams }));
+    return spawnSync(
+      process.execPath,
+      ['--input-type=module', '-e', "import './scripts/manual-source.mjs';"],
+      { env: { ...process.env, MANUAL_TEAMS: path }, encoding: 'utf8' }
+    ).stderr;
+  };
+  assert.match(
+    load([{ ...entry, link: 'http://x.com/a' }]),
+    /vio-abc: invalid link/
+  );
+  assert.match(load([entry, entry]), /duplicate team id/);
 });
