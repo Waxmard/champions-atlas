@@ -19,7 +19,7 @@
     memberRosterError,
     memberValidationError,
   } from '#lib/member-validation.js';
-  import { ladderFor } from '#lib/catalog-runtime.svelte.js';
+  import { ladderFor, usageFor } from '#lib/catalog-runtime.svelte.js';
   import { memberSetSignature } from '#lib/spread-provenance.js';
   import {
     pokemonSuggestions,
@@ -131,7 +131,8 @@
       teammates,
       originalMember,
       inGameMember,
-      favoriteTeams
+      favoriteTeams,
+      usageFor(currentRegulation, draftMember.pokemon)
     )
   );
   const moveTypes = $derived(

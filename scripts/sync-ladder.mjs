@@ -2,7 +2,8 @@ import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { battleSpecies } from '../src/lib/battle-forms.ts';
-import { normalize } from '../src/lib/catalog.ts';
+import { isMegaSpecies, normalize } from '../src/lib/catalog.ts';
+import { usageKey } from '../src/lib/ladder.ts';
 import {
   CHAMPIONS_STATS,
   NATURES,
@@ -11,7 +12,7 @@ import {
 } from '../src/lib/paste.ts';
 
 export const ladderIndex = 'https://www.smogon.com/stats/';
-const ladderRegulations = ['M-D', 'M-C'];
+export const ladderRegulations = ['M-D', 'M-C'];
 const ladderFiles = [
   ['vgc2026reg', 'src/lib/data/ladder-partners.json'],
   ['bssreg', 'src/lib/data/ladder-partners-singles.json'],
@@ -83,6 +84,56 @@ export function reduceSpreads(data) {
   return spreads;
 }
 
+const share = (count, total) => Math.round((count / total) * 1000) / 1000;
+
+export function reduceUsage(data) {
+  const sums = {};
+  for (const [name, entry] of Object.entries(data)) {
+    const total = Object.values(entry.Abilities ?? {}).reduce(
+      (sum, count) => sum + count,
+      0
+    );
+    if (!(total > 0)) continue;
+    const mega = isMegaSpecies(battleSpecies(name)?.name ?? name);
+    const row = (sums[usageKey(name)] ??= {
+      total: 0,
+      baseTotal: 0,
+      items: {},
+      abilities: {},
+      moves: {},
+    });
+    row.total += total;
+    if (!mega) row.baseTotal += total;
+    for (const [field, counts] of [
+      ['items', entry.Items],
+      ['moves', entry.Moves],
+      ['abilities', mega ? {} : entry.Abilities],
+    ])
+      for (const [id, count] of Object.entries(counts ?? {})) {
+        const key = normalize(id);
+        if (key && key !== 'nothing')
+          row[field][key] = (row[field][key] ?? 0) + count;
+      }
+  }
+  const usage = {};
+  for (const [key, row] of Object.entries(sums)) {
+    const kept = (counts, total) =>
+      Object.fromEntries(
+        Object.entries(counts)
+          .map(([id, count]) => [id, total ? share(count, total) : 0])
+          .filter(([, value]) => value >= MIN_SHARE)
+      );
+    const out = {
+      items: kept(row.items, row.total),
+      abilities: kept(row.abilities, row.baseTotal),
+      moves: kept(row.moves, row.total),
+    };
+    if (Object.values(out).some((shares) => Object.keys(shares).length))
+      usage[key] = out;
+  }
+  return usage;
+}
+
 export const previousMonth = (now) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
     .toISOString()
@@ -125,7 +176,7 @@ async function sync(ifStale, wanted) {
         if (response.status === 404) continue;
         if (!response.ok)
           throw new Error(`${response.status} fetching ${source}`);
-        if (source === existing.source) {
+        if (source === existing.source && existing.usage) {
           console.log(`Ladder ${outputPath} unchanged (${month}).`);
           found = true;
           break;
@@ -146,6 +197,7 @@ async function sync(ifStale, wanted) {
             regulation,
             partners,
             spreads: reduceSpreads(data),
+            usage: reduceUsage(data),
           }) + '\n'
         );
         console.log(`Wrote ${forms} ladder rows from ${month} to ${output}.`);

@@ -62,6 +62,7 @@ export async function buildCatalogRelease({
     doubles: 'src/lib/data/ladder-partners.json',
     singles: 'src/lib/data/ladder-partners-singles.json',
   },
+  usagePath = 'src/lib/data/usage-pikalytics.json',
 } = {}) {
   const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 
@@ -124,6 +125,7 @@ export async function buildCatalogRelease({
       doubles: JSON.parse(await readFile(ladderPaths.doubles, 'utf8')),
       singles: JSON.parse(await readFile(ladderPaths.singles, 'utf8')),
     },
+    tournamentUsage: JSON.parse(await readFile(usagePath, 'utf8')),
   };
   validateCatalogBundle(bundle);
   const json = JSON.stringify(bundle);

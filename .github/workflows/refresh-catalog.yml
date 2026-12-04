@@ -60,9 +60,10 @@ jobs:
           path: |
             src/lib/data/ladder-partners.json
             src/lib/data/ladder-partners-singles.json
-          key: ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json') }}-${{ github.run_id }}
+            src/lib/data/usage-pikalytics.json
+          key: ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json', 'src/lib/data/usage-pikalytics.json') }}-${{ github.run_id }}
           restore-keys: |
-            ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json') }}-
+            ladder-${{ runner.os }}-${{ hashFiles('src/lib/data/ladder-partners*.json', 'src/lib/data/usage-pikalytics.json') }}-
       - name: Sync ladder data
         id: ladder
         run: node scripts/sync-ladder.mjs --if-stale
@@ -78,6 +79,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MONTH: ${{ steps.ladder.outputs.overdue }}
+      - name: Sync tournament usage
+        run: node scripts/sync-pikalytics.mjs --if-stale
       - name: Build catalog release
         run: npm run publish:catalog
         env:

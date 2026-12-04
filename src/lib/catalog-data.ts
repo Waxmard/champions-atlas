@@ -11,7 +11,7 @@ import {
 } from './catalog.ts';
 import { reportSchema, textSchema } from './spread-provenance.ts';
 import { originalSchema } from './workbench.ts';
-import type { LadderData } from './ladder.ts';
+import type { LadderData, UsageSource } from './ladder.ts';
 import { later } from './timers.ts';
 
 interface CatalogSource {
@@ -42,6 +42,7 @@ export interface CatalogBundle extends CatalogData {
   latestBatch?: { addedAt: string; ids: string[] };
   singlesBatch?: { addedAt: string; ids: string[] };
   ladder?: { doubles: LadderData; singles: LadderData };
+  tournamentUsage?: UsageSource;
 }
 
 const bundledCatalog = rawCatalog as CatalogData;
@@ -96,11 +97,16 @@ const catalogTeamSchema = originalSchema
   );
 
 const shareSchema = z.record(z.string(), z.number());
+const usageTableSchema = z.record(
+  z.string(),
+  z.object({ items: shareSchema, abilities: shareSchema, moves: shareSchema })
+);
 const ladderSchema = z
   .object({
     regulation: nonEmptyTextSchema,
     partners: z.record(z.string(), shareSchema),
     spreads: z.record(z.string(), z.record(z.string(), shareSchema)),
+    usage: usageTableSchema.optional(),
   })
   .loose();
 
@@ -119,6 +125,10 @@ const bundleSchema = z
       .optional(),
     ladder: z
       .object({ doubles: ladderSchema, singles: ladderSchema })
+      .optional(),
+    tournamentUsage: z
+      .object({ regulation: textSchema, usage: usageTableSchema.optional() })
+      .loose()
       .optional(),
     sources: z.array(catalogSourceSchema).min(1),
     teams: z.array(catalogTeamSchema).min(1),

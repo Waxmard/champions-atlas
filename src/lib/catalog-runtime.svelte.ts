@@ -12,7 +12,13 @@ import bundledCatalog, {
   type CatalogData,
 } from './catalog-data.ts';
 import { admittedTeams, type Team } from './catalog.ts';
-import { bundledLadder, ladderShares } from './ladder.ts';
+import {
+  bundledLadder,
+  bundledTournamentUsage,
+  ladderShares,
+  usageRows,
+  type UsageSource,
+} from './ladder.ts';
 import { withPreMegaAbility } from './movepools.ts';
 import {
   mergeRegulationOverrides,
@@ -74,6 +80,7 @@ class CatalogRuntimeState {
     singles: [],
   });
   ladder = $state.raw(bundledLadder);
+  tournamentUsage = $state.raw<UsageSource>(bundledTournamentUsage);
   freshIds = $derived(new Set(this.batchIds[this.format]));
 }
 
@@ -120,6 +127,14 @@ export const ladderFor = (regulation: string) =>
   ladderShares(regulation, catalogState.ladder[catalogState.format]);
 
 export const ladderSpreadsFor = () => catalogState.ladder[catalogState.format];
+
+export const usageFor = (regulation: string, pokemon: string) =>
+  usageRows(regulation, pokemon, [
+    catalogState.ladder[catalogState.format],
+    catalogState.format === 'doubles'
+      ? catalogState.tournamentUsage
+      : undefined,
+  ]);
 
 let activeBundleHash: string | undefined;
 let initPromise: Promise<void> | null = null;
@@ -205,6 +220,8 @@ function applyValidatedBundle(
 ): void {
   catalogState.base = admittedCatalog(bundle);
   catalogState.ladder = bundle.ladder ?? bundledLadder;
+  catalogState.tournamentUsage =
+    bundle.tournamentUsage ?? bundledTournamentUsage;
   activeBundleHash = bundleHash ?? bundle.bundleHash;
   catalogState.batchIds = {
     doubles: bundle.latestBatch?.ids ?? [],
