@@ -68,3 +68,4 @@ Start from the baseline in `README.md`. The steps share one saved team and run i
 - The manual EV pop-up opens above the set editor; while it is open the editor underneath is inert, so `aria/Done` and `aria/Cancel` act on the top pop-up.
 - Team text lists a Mega Pokémon under its base species ("Gengar @ Gengarite" for the card "Gengar-Mega"). Saving keeps the card's name unless that set's Mega Stone changed.
 - Leaving the page or closing Team text with unsaved edits asks "Discard unsaved input?"; it needs `tab.setDialogs('accept')`.
+- Sideways (landscape, at most 32rem tall), a type-to-find dropdown inside a pop-up opens across the whole pop-up in up to three columns and covers the section buttons while open: press Escape before switching sections. The Swaps lists sit in two columns there.

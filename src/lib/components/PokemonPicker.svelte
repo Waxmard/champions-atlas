@@ -82,7 +82,10 @@
       customAnchor={fieldEl}
       collisionBoundary={fieldEl?.closest('dialog') ?? undefined}
       sideOffset={6}
-      class="surface popover-motion z-50 max-h-[min(18rem,var(--bits-combobox-content-available-height))] w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg"
+      collisionPadding={8}
+      class="surface popover-motion z-50 max-h-[min(18rem,var(--bits-combobox-content-available-height))] w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg {portal
+        ? ''
+        : 'phone-landscape:w-[var(--bits-combobox-content-available-width)]'}"
     >
       <Combobox.Viewport
         class="phone-landscape:grid phone-landscape:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
