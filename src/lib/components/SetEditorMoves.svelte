@@ -105,20 +105,14 @@
       {/if}
     </div>
     <PokemonPicker
+      kind="move"
       options={moveNames}
       onselect={onpick}
       label={`Find a move for slot ${slot + 1}`}
       placeholder="Find a move…"
       empty="No matching moves."
       portal={false}
-    >
-      {#snippet row(move)}
-        <span class="flex min-w-0 items-center gap-2">
-          <TypeMark type={getMoveType(move)} size="md" />
-          <span class="truncate">{move}</span>
-        </span>
-      {/snippet}
-    </PokemonPicker>
+    />
     {#if moveTypes.length > 1}
       <div
         role="group"

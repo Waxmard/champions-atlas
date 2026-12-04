@@ -4,6 +4,7 @@ import {
   basePokemon,
   isMegaSpecies,
   isPasteUrl,
+  megaStoneTargets,
   normalize,
   pokemonId,
   voteWeights,
@@ -437,8 +438,10 @@ export function catalogSuggestions(
     }
   }
 
+  const ownStones = new Set<string>();
   for (const item of championsItemsFor(targetMember.pokemon)) {
     const key = normalize(item);
+    if (megaStoneTargets(item)) ownStones.add(key);
     if (!teammateItems.has(key) && !items.has(key))
       items.set(key, { value: item, currentCount: 0, totalCount: 0 });
   }
@@ -512,6 +515,8 @@ export function catalogSuggestions(
           (b.score || 0) - (a.score || 0) ||
           b.currentCount - a.currentCount ||
           b.totalCount - a.totalCount ||
+          Number(ownStones.has(normalize(b.value))) -
+            Number(ownStones.has(normalize(a.value))) ||
           a.value.localeCompare(b.value)
       ),
     ];

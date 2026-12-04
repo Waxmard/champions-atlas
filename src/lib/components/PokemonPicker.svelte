@@ -4,6 +4,9 @@
   import Search from '@lucide/svelte/icons/search';
   import { normalize } from '#lib/catalog.js';
   import SpeciesLabel from './SpeciesLabel.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import TypeMark from './TypeMark.svelte';
+  import { getMoveType } from '#lib/types.js';
 
   let {
     options,
@@ -14,6 +17,7 @@
     disabledPlaceholder = 'Six Pokémon selected',
     portal = true,
     row,
+    kind = 'pokemon',
     empty = 'No matching Pokémon.',
   }: {
     options: string[];
@@ -24,6 +28,7 @@
     disabledPlaceholder?: string;
     portal?: boolean;
     row?: Snippet<[string]>;
+    kind?: 'pokemon' | 'item' | 'move' | 'text';
     empty?: string;
   } = $props();
   let search = $state('');
@@ -75,6 +80,7 @@
   <Combobox.Portal disabled={!portal}>
     <Combobox.Content
       customAnchor={fieldEl}
+      collisionBoundary={fieldEl?.closest('dialog') ?? undefined}
       sideOffset={6}
       class="surface popover-motion z-50 max-h-[min(18rem,var(--bits-combobox-content-available-height))] w-[var(--bits-combobox-anchor-width)] overflow-y-auto p-1 shadow-lg"
     >
@@ -87,10 +93,20 @@
             label={pokemon}
             class="option-row border-b border-base-300 last:border-b-0"
           >
-            {#if row}{@render row(pokemon)}{:else}<SpeciesLabel
-                {pokemon}
-                spriteSize={32}
-              />{/if}
+            {#if row}
+              {@render row(pokemon)}
+            {:else if kind === 'pokemon'}
+              <SpeciesLabel {pokemon} spriteSize={32} />
+            {:else}
+              <span class="flex min-w-0 items-center gap-2">
+                {#if kind === 'item'}
+                  <ItemIcon item={pokemon} size={20} />
+                {:else if kind === 'move'}
+                  <TypeMark type={getMoveType(pokemon)} size="md" />
+                {/if}
+                <span class="truncate">{pokemon}</span>
+              </span>
+            {/if}
           </Combobox.Item>
         {:else}
           <p class="p-3 text-sm text-base-content/70">{empty}</p>

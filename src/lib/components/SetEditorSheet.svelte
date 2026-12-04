@@ -83,7 +83,6 @@
   let findingSlot = $state<number | null>(null);
   let replacement = $state<Member | null>(null);
   let pokemonQuery = $state(''),
-    itemQuery = $state(''),
     abilityQuery = $state('');
   let visibleItemCount = $state(10);
   let visibleAbilityCount = $state(10);
@@ -98,7 +97,6 @@
   let editorElement = $state<HTMLElement>();
   let contentElement = $state<HTMLElement>();
   let editorHeading = $state<HTMLElement>();
-  let evEditor = $state<{ flush: () => void }>();
   const draftMember = $derived<Member>({
     ...accepted,
     pokemon: replacement?.pokemon ?? accepted.pokemon,
@@ -166,12 +164,7 @@
     )
   );
   const pokemonPage = $derived(pageList(pokemonMatches, visiblePokemonCount));
-  const itemPage = $derived(
-    pageList(
-      suggestions.items.filter((opt) => norm(opt.value, itemQuery)),
-      visibleItemCount
-    )
-  );
+  const itemPage = $derived(pageList(suggestions.items, visibleItemCount));
   const abilityPage = $derived(
     pageList(
       suggestions.abilities.filter((opt) => norm(opt.value, abilityQuery)),
@@ -217,21 +210,13 @@
     error = message;
   }
   function resetQueries() {
-    pokemonQuery = itemQuery = abilityQuery = '';
+    pokemonQuery = abilityQuery = '';
     moveType = null;
     visibleItemCount = visibleAbilityCount = visiblePokemonCount = 10;
     extraMoveCount = 0;
   }
-  function resetQuery(field: string) {
-    if (
-      field === 'item' &&
-      normalize(form.item) === normalize(acceptedFields.item)
-    )
-      itemQuery = '';
-    else if (
-      field === 'ability' &&
-      normalize(form.ability) === normalize(acceptedFields.ability)
-    )
+  function resetAbilityQuery() {
+    if (normalize(form.ability) === normalize(acceptedFields.ability))
       abilityQuery = '';
   }
   async function accept(next: Member, preserveMoves = false) {
@@ -362,7 +347,6 @@
     return !err;
   }
   export function flush(): Promise<boolean> {
-    evEditor?.flush();
     return commit();
   }
   export const view = () => currentView;
@@ -519,8 +503,7 @@
     const focusTarget = () => {
       if (closing) return;
       const sel =
-        errorField &&
-        ['pokemon', 'item', 'ability', 'nature'].includes(errorField)
+        errorField && ['pokemon', 'ability'].includes(errorField)
           ? `#set-${errorField}-input`
           : '';
       const el =
@@ -577,10 +560,7 @@
     afterFrame(() => {
       const field = initialField === 'set' ? 'pokemon' : initialField;
       const inputId =
-        field === 'item' ||
-        field === 'ability' ||
-        field === 'nature' ||
-        field === 'pokemon'
+        field === 'ability' || field === 'pokemon'
           ? '#set-' + field + '-input'
           : field === 'moves'
             ? '#set-move-1'
@@ -664,6 +644,7 @@
       <SetEditorDetails
         item={form.item}
         ability={form.ability}
+        items={suggestions.items}
         filteredItems={itemPage.visible}
         filteredAbilities={abilityPage.visible}
         hasMoreItems={itemPage.hasMore}
@@ -675,7 +656,7 @@
         {error}
         {errorField}
         onitemchange={(val) => {
-          itemQuery = form.item = val;
+          form.item = val;
           visibleItemCount = 10;
           clearError();
         }}
@@ -684,7 +665,7 @@
           visibleAbilityCount = 10;
           clearError();
         }}
-        onresetquery={resetQuery}
+        onresetquery={resetAbilityQuery}
         oncommit={finishInput}
       />
     {:else if currentView === 'spread'}
@@ -693,7 +674,6 @@
         class="grid gap-4 phone-landscape:grid-cols-[16.5rem_minmax(0,1fr)] phone-landscape:items-start phone-landscape:gap-x-3 phone-landscape:gap-y-1"
       >
         <EvEditor
-          bind:this={evEditor}
           member={draftMember}
           {teams}
           {teammates}

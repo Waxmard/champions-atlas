@@ -77,3 +77,23 @@ test('movepools feed move suggestions without catalog teams', () => {
   assert.ok(moves.length >= 20);
   assert.ok(moves.includes('Hyper Voice'));
 });
+
+test('a Pokémon’s own Mega Stone leads the items no catalog team uses', () => {
+  const latios = {
+    pokemon: 'Latios',
+    item: 'Life Orb',
+    ability: 'Levitate',
+    nature: null,
+    spread: null,
+    moves: [],
+  };
+  const values = (options) => options.map((option) => option.value);
+  assert.equal(
+    values(catalogSuggestions(latios, [], 'M-D').items)[0],
+    'Latiosite'
+  );
+  assert.deepEqual(
+    values(catalogSuggestions(latios, [], 'M-D', [], latios).items).slice(0, 2),
+    ['Life Orb', 'Latiosite']
+  );
+});

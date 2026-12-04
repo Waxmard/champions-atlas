@@ -30,7 +30,6 @@
     toggles?: { label: string; onremove: () => void }[];
   } = $props();
 
-  const id = $props.id();
   const allPokemon = $derived(browsePokemonNames(teams));
   const selectedPokemon = $derived(
     new Set(filters.map((filter) => pokemonId(filter.pokemon)))
@@ -68,6 +67,41 @@
     );
   }
 </script>
+
+{#snippet constraint(
+  index: number,
+  filter: MemberFilter,
+  field: 'item' | 'ability' | 'move',
+  title: string,
+  kind: 'item' | 'text' | 'move',
+  options: string[]
+)}
+  <div class={['min-w-0', field === 'move' && 'col-span-2 sm:col-span-1']}>
+    <p class="term">{title}</p>
+    <div class="mt-1 flex min-h-11 items-center">
+      {#if filter[field]}
+        <RemovableChip
+          label={filter[field]}
+          onremove={() => updateMember(index, field, '')}
+        >
+          <span class="truncate">{filter[field]}</span>
+        </RemovableChip>
+      {:else}
+        <div class="min-w-0 flex-1">
+          <PokemonPicker
+            {kind}
+            {options}
+            portal={false}
+            label={`${title} for ${filter.pokemon}`}
+            placeholder={`Any ${field}`}
+            empty="No matches."
+            onselect={(value) => updateMember(index, field, value)}
+          />
+        </div>
+      {/if}
+    </div>
+  </div>
+{/snippet}
 
 <div class="mt-4 flex items-center gap-2">
   <div class="min-w-0 flex-1">
@@ -159,71 +193,23 @@
             </Button>
           </div>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <label for={`${id}-item-${index}`} class="term min-w-0">
-              Held item
-              <select
-                id={`${id}-item-${index}`}
-                class="select mt-1 min-h-11 w-full text-base sm:text-sm"
-                value={filter.item}
-                onchange={(event) =>
-                  updateMember(index, 'item', event.currentTarget.value)}
-              >
-                <option value="">Any item</option>
-                {#each items as item (item)}<option value={item}>
-                    {item}
-                  </option>{/each}
-                {#if filter.item && !items.includes(filter.item)}<option
-                    value={filter.item}
-                  >
-                    {filter.item}
-                  </option>{/if}
-              </select>
-            </label>
-
-            <label for={`${id}-ability-${index}`} class="term min-w-0">
-              Ability
-              <select
-                id={`${id}-ability-${index}`}
-                class="select mt-1 min-h-11 w-full text-base sm:text-sm"
-                value={filter.ability}
-                onchange={(event) =>
-                  updateMember(index, 'ability', event.currentTarget.value)}
-              >
-                <option value="">Any ability</option>
-                {#if filter.ability && !abilities.includes(filter.ability)}<option
-                    value={filter.ability}
-                  >
-                    {filter.ability}
-                  </option>{/if}
-                {#each abilities as ability (ability)}<option value={ability}>
-                    {ability}
-                  </option>{/each}
-              </select>
-            </label>
-
-            <label
-              for={`${id}-move-${index}`}
-              class="term col-span-2 min-w-0 sm:col-span-1"
-            >
-              Move
-              <select
-                id={`${id}-move-${index}`}
-                class="select mt-1 min-h-11 w-full text-base sm:text-sm"
-                value={filter.move}
-                onchange={(event) =>
-                  updateMember(index, 'move', event.currentTarget.value)}
-              >
-                <option value="">Any move</option>
-                {#if filter.move && !moves.includes(filter.move)}<option
-                    value={filter.move}
-                  >
-                    {filter.move}
-                  </option>{/if}
-                {#each moves as move (move)}<option value={move}>
-                    {move}
-                  </option>{/each}
-              </select>
-            </label>
+            {@render constraint(
+              index,
+              filter,
+              'item',
+              'Held item',
+              'item',
+              items
+            )}
+            {@render constraint(
+              index,
+              filter,
+              'ability',
+              'Ability',
+              'text',
+              abilities
+            )}
+            {@render constraint(index, filter, 'move', 'Move', 'move', moves)}
           </div>
         </div>
       {:else}

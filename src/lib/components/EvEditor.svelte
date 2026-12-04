@@ -6,14 +6,13 @@
     CHAMPIONS_STATS,
     championsSpreadTotal,
     formatChampionsSpread,
-    NATURES,
     natureEffect,
     parseChampionsSpread,
     type ChampionsSpread,
     type ChampionsStat,
   } from '#lib/paste.js';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
-  import { afterFrame } from '#lib/timers.js';
+  import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import SourceIcons from '#lib/components/SourceIcons.svelte';
   import SpreadPicks from '#lib/components/SpreadPicks.svelte';
@@ -53,53 +52,29 @@
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
   } = $props();
   let visibleNatureCount = $state(3);
-  let natureDraft = $state<string | null>(null);
-  let natureQuery = $state('');
   let manualOpen = $state(false);
-  const natureValue = $derived(natureDraft ?? member.nature ?? '');
-  const natureMatches = $derived(
-    natureSuggestions.filter((option) =>
-      normalize(option.value).includes(normalize(natureQuery))
-    )
-  );
   const extraFavoriteNatures = $derived(
-    natureMatches.filter((opt) => opt.favorite && !opt.original && !opt.inGame)
-      .length
+    natureSuggestions.filter(
+      (opt) => opt.favorite && !opt.original && !opt.inGame
+    ).length
   );
   const visibleNatures = $derived(
-    natureMatches.slice(0, visibleNatureCount + extraFavoriteNatures)
+    natureSuggestions.slice(0, visibleNatureCount + extraFavoriteNatures)
   );
   const hasMoreNatures = $derived(
-    natureMatches.length > visibleNatureCount + extraFavoriteNatures
+    natureSuggestions.length > visibleNatureCount + extraFavoriteNatures
   );
-  function commitNature(blurOnSuccess = false): boolean {
-    if (natureDraft === null) {
-      if (blurOnSuccess) (document.activeElement as HTMLElement | null)?.blur();
-      return true;
-    }
-    const raw = natureDraft.trim();
-    const matched = !raw
-      ? ''
-      : normalize(raw) === normalize(member.nature ?? '')
-        ? (member.nature ?? '')
-        : (natureSuggestions.find(
-            (opt) => normalize(opt.value) === normalize(raw)
-          )?.value ?? NATURES.find((n) => normalize(n) === normalize(raw)));
-    if (matched !== undefined) {
-      natureDraft = null;
-      natureQuery = '';
+  const effectLabel = (name: string) => {
+    const modifier = natureEffect(name);
+    return modifier ? `+${modifier.raised} −${modifier.lowered}` : 'Neutral';
+  };
+  function chooseNature(option: CatalogSuggestion) {
+    if (normalize(option.value) !== normalize(member.nature ?? ''))
       visibleNatureCount = 3;
-      onnaturechange(matched);
-      if (blurOnSuccess) (document.activeElement as HTMLElement | null)?.blur();
-      return true;
-    }
-    onnaturechange(raw);
-    const input = document.getElementById(
-      'set-nature-input'
-    ) as HTMLElement | null;
-    queueMicrotask(() => input?.focus({ preventScroll: true }));
-    afterFrame(() => input?.focus({ preventScroll: true }));
-    return false;
+    if (option.inGame) {
+      if (inGameMember) oningame({ kind: 'nature' }, inGameMember);
+    } else onnaturechange(option.value);
+    (document.activeElement as HTMLElement | null)?.blur();
   }
   const spread = $derived(member.spread || '');
   const nature = $derived(member.nature || '');
@@ -144,9 +119,6 @@
     }
     draft = null;
     manualOpen = false;
-  }
-  export function flush(): void {
-    if (natureDraft !== null) commitNature(false);
   }
   function setFromPointer(
     event: PointerEvent,
@@ -197,36 +169,15 @@
   <fieldset class="grid min-w-0 gap-2">
     <legend class="sr-only">Nature</legend>
     <div class="flex items-center gap-1">
-      <label for="set-nature-input" class="term">Nature</label>
+      <span class="term">Nature</span>
       <HelpButton topic="nature" label="About natures" />
     </div>
-    <div class="field">
-      <input
-        id="set-nature-input"
-        class="grow bg-transparent text-sm focus:outline-none"
-        value={natureValue}
-        onfocus={() => {
-          if (natureDraft === null) natureQuery = '';
-          visibleNatureCount = 3;
-        }}
-        onclick={() => {
-          if (natureDraft === null) natureQuery = '';
-          visibleNatureCount = 3;
-        }}
-        oninput={(event) => {
-          natureQuery = event.currentTarget.value;
-          natureDraft = event.currentTarget.value;
-          visibleNatureCount = 3;
-        }}
-        onblur={() => commitNature(false)}
-        onkeydown={(event) => {
-          if (event.key === 'Enter' && !event.isComposing) {
-            event.preventDefault();
-            commitNature(true);
-          }
-        }}
-      />
-      {#if natureValue}
+    <div class="flex min-h-11 items-center gap-2">
+      <span class="min-w-0 flex-1 truncate text-sm font-semibold">
+        {nature || 'No nature'}
+      </span>
+      {#if nature}
+        <span class="provenance shrink-0">{effectLabel(nature)}</span>
         <Button
           variant="quiet"
           size="icon-compact"
@@ -234,8 +185,6 @@
           aria-label="Clear nature"
           onpointerdown={(event) => event.preventDefault()}
           onclick={() => {
-            natureDraft = null;
-            natureQuery = '';
             onnaturechange('');
             (document.activeElement as HTMLElement | null)?.blur();
           }}
@@ -244,6 +193,24 @@
         </Button>
       {/if}
     </div>
+    <PokemonPicker
+      options={natureSuggestions.map(({ value }) => value)}
+      onselect={(name) => {
+        const option = natureSuggestions.find(({ value }) => value === name);
+        if (option) chooseNature(option);
+      }}
+      label="Find a nature"
+      placeholder="Find a nature…"
+      empty="No matching natures."
+      portal={false}
+    >
+      {#snippet row(name)}
+        <span class="flex min-w-0 flex-1 items-baseline justify-between gap-2">
+          <span class="truncate">{name}</span>
+          <span class="provenance shrink-0">{effectLabel(name)}</span>
+        </span>
+      {/snippet}
+    </PokemonPicker>
     <SuggestionList
       id="set-nature-suggestions"
       label="Nature suggestions"
@@ -255,7 +222,6 @@
       onshowmore={() => (visibleNatureCount += 6)}
     >
       {#each visibleNatures as option (option.value)}
-        {@const modifier = natureEffect(option.value)}
         {@const active = normalize(option.value) === normalize(nature)}
         <li class="grid min-w-0 gap-0.5">
           <button
@@ -276,23 +242,11 @@
                     : ''
             }`}
             onpointerdown={(event) => event.preventDefault()}
-            onclick={() => {
-              if (normalize(option.value) !== normalize(member.nature ?? '')) {
-                visibleNatureCount = 3;
-              }
-              natureDraft = null;
-              natureQuery = '';
-              if (option.inGame) {
-                if (inGameMember) oningame({ kind: 'nature' }, inGameMember);
-              } else onnaturechange(option.value);
-              (document.activeElement as HTMLElement | null)?.blur();
-            }}
+            onclick={() => chooseNature(option)}
           >
             <span class="truncate text-sm font-semibold">{option.value}</span>
             <span class="provenance truncate">
-              {modifier
-                ? `+${modifier.raised} −${modifier.lowered}`
-                : 'Neutral'}
+              {effectLabel(option.value)}
             </span>
           </button>
           {#if option.original || option.inGame || option.favorite}
