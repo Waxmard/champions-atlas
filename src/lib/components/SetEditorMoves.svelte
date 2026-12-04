@@ -7,6 +7,7 @@
   import TypeMark from '#lib/components/TypeMark.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
+  import { moveSummary } from '#lib/battle-forms.js';
   import type { Team } from '#lib/catalog.js';
   import { moveSwapSlots } from '#lib/move-swaps.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
@@ -105,20 +106,14 @@
       {/if}
     </div>
     <PokemonPicker
+      kind="move"
       options={moveNames}
       onselect={onpick}
       label={`Find a move for slot ${slot + 1}`}
       placeholder="Find a move…"
       empty="No matching moves."
       portal={false}
-    >
-      {#snippet row(move)}
-        <span class="flex min-w-0 items-center gap-2">
-          <TypeMark type={getMoveType(move)} size="md" />
-          <span class="truncate">{move}</span>
-        </span>
-      {/snippet}
-    </PokemonPicker>
+    />
     {#if moveTypes.length > 1}
       <div
         role="group"
@@ -145,6 +140,7 @@
     <div class="grid grid-cols-2 gap-2.5">
       {#each moves as move, index (index)}
         {@const type = getMoveType(move)}
+        {@const summary = move ? moveSummary(move) : ''}
         <button
           type="button"
           id={`set-move-${index + 1}`}
@@ -156,12 +152,21 @@
           onclick={() => onfind(index)}
         >
           <TypeMark {type} size="lg" />
-          <span
-            class="line-clamp-2 min-w-0 text-body leading-tight font-semibold wrap-break-word {move
-              ? ''
-              : 'text-base-content/60'}"
-          >
-            {move || `Move ${index + 1}`}
+          <span class="grid min-w-0 gap-0.5">
+            <span
+              class="line-clamp-2 min-w-0 text-body leading-tight font-semibold wrap-break-word {move
+                ? ''
+                : 'text-base-content/60'}"
+            >
+              {move || `Move ${index + 1}`}
+            </span>
+            {#if summary}
+              <span
+                class="truncate text-tiny leading-tight text-base-content/70"
+              >
+                {summary}
+              </span>
+            {/if}
           </span>
         </button>
       {/each}
@@ -201,7 +206,9 @@
           {@const old = moves[slot]}
           {@const oldType = getMoveType(old)}
           {@const newType = getMoveType(option.value)}
-          {@const tags = sources(option).join(' · ')}
+          {@const tags = [moveSummary(option.value), ...sources(option)]
+            .filter(Boolean)
+            .join(' · ')}
           <li>
             <button
               type="button"
@@ -255,7 +262,9 @@
             label={`Use ${option.value}${option.inGame ? ' in-game' : option.favorite ? ' favorite' : ''}`}
             glyph={{ kind: 'move', value: option.value }}
             primary={option.value}
-            secondary={sources(option).join(' · ')}
+            secondary={[moveSummary(option.value), ...sources(option)]
+              .filter(Boolean)
+              .join(' · ')}
             onclick={() => onchoose(slot, option)}
           />
         {/if}

@@ -117,9 +117,9 @@
 <div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-2">
   {#if ideas.length || searched.length}
     <p class="provenance max-w-[68ch]">
-      Suggestions are built from catalog teams{#if ladderFor(currentRegulation)}
-        and {ladderRegulation} ladder pairings{/if}. Tap one to preview the
-      whole set before applying it.
+      Suggestions are built from catalog teams{ladderFor(currentRegulation)
+        ? ` and ${ladderRegulation} ladder pairings`
+        : ''}. Tap one to preview the whole set before applying it.
     </p>
   {/if}
   {#if disabled}
@@ -132,6 +132,7 @@
     empty="No catalog team or ladder pairing fits this team yet. Pick a specific Pokémon below."
     hasMore={ideas.length > visibleCount}
     onshowmore={() => (visibleCount += 5)}
+    class="phone-landscape:grid phone-landscape:grid-cols-2 phone-landscape:gap-x-3 phone-landscape:divide-y-0"
   >
     {#each ideas.slice(0, visibleCount) as idea (swapRowKey(idea))}
       {@render swapRow(idea)}
@@ -160,6 +161,7 @@
         label={`Swap suggestions for ${query}`}
         count={searched.length}
         empty={`No usable current ${regulation} set with ${query} for this team.`}
+        class="phone-landscape:grid phone-landscape:grid-cols-2 phone-landscape:gap-x-3 phone-landscape:divide-y-0"
       >
         {#each searched as row (swapRowKey(row))}
           {@render swapRow(row)}

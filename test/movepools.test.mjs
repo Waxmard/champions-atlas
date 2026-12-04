@@ -6,6 +6,7 @@ import {
   movepoolFor,
 } from '../src/lib/movepools.ts';
 import { catalogSuggestions } from '../src/lib/workbench.ts';
+import { set, team } from './fixtures/swap.mjs';
 
 const salamence = {
   pokemon: 'Salamence',
@@ -76,4 +77,74 @@ test('movepools feed move suggestions without catalog teams', () => {
   const moves = suggestions.moves.map((option) => option.value);
   assert.ok(moves.length >= 20);
   assert.ok(moves.includes('Hyper Voice'));
+});
+
+test('a Pokémon’s own Mega Stone leads the items no catalog team uses', () => {
+  const latios = {
+    pokemon: 'Latios',
+    item: 'Life Orb',
+    ability: 'Levitate',
+    nature: null,
+    spread: null,
+    moves: [],
+  };
+  const values = (options) => options.map((option) => option.value);
+  assert.equal(
+    values(catalogSuggestions(latios, [], 'M-D').items)[0],
+    'Latiosite'
+  );
+  assert.deepEqual(
+    values(catalogSuggestions(latios, [], 'M-D', [], latios).items).slice(0, 2),
+    ['Life Orb', 'Latiosite']
+  );
+});
+
+test('current-regulation usage leads the items the catalog has no team for', () => {
+  const garchomp = set('Garchomp', {
+    item: null,
+    ability: 'Rough Skin',
+    moves: [],
+  });
+  const usage = [
+    { items: { lifeorb: 0.5, garchompitez: 0.4 }, abilities: {}, moves: {} },
+  ];
+  const items = (rows) =>
+    catalogSuggestions(garchomp, [], 'M-D', [], undefined, undefined, [], rows)
+      .items.slice(0, 2)
+      .map((option) => option.value);
+  assert.deepEqual(items(usage), ['Life Orb', 'Garchompite Z']);
+  assert.deepEqual(items([]), ['Garchompite', 'Garchompite Z']);
+});
+
+test('catalog share and usage share count equally', () => {
+  const garchomp = set('Garchomp', {
+    item: null,
+    ability: 'Rough Skin',
+    moves: [],
+  });
+  const teams = [
+    team(
+      'a',
+      [set('Garchomp', { item: 'Choice Scarf', ability: 'Rough Skin' })],
+      { regulation: 'M-D' }
+    ),
+  ];
+  const usage = [
+    { items: { choicescarf: 0.4, lifeorb: 0.6 }, abilities: {}, moves: {} },
+  ];
+  assert.deepEqual(
+    catalogSuggestions(
+      garchomp,
+      teams,
+      'M-D',
+      [],
+      undefined,
+      undefined,
+      [],
+      usage
+    )
+      .items.slice(0, 2)
+      .map((option) => option.value),
+    ['Choice Scarf', 'Life Orb']
+  );
 });

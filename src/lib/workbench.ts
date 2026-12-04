@@ -4,6 +4,7 @@ import {
   basePokemon,
   isMegaSpecies,
   isPasteUrl,
+  megaStoneTargets,
   normalize,
   pokemonId,
   voteWeights,
@@ -11,6 +12,7 @@ import {
   type Team,
 } from './catalog.ts';
 import type { BattleFormat } from './battle-format.ts';
+import type { UsageRow } from './ladder.ts';
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
 import { abilitiesFor, championsItemsFor, movepoolFor } from './movepools.ts';
 import {
@@ -319,7 +321,8 @@ export function catalogSuggestions(
   teammates: Member[] = [],
   originalMember?: Member,
   inGameMember?: Member,
-  favoriteTeams: readonly FavoriteTeamSource[] = []
+  favoriteTeams: readonly FavoriteTeamSource[] = [],
+  usage: readonly UsageRow[] = []
 ) {
   const isSimple = typeof target === 'string';
   const targetMember: Member = isSimple
@@ -437,8 +440,10 @@ export function catalogSuggestions(
     }
   }
 
+  const ownStones = new Set<string>();
   for (const item of championsItemsFor(targetMember.pokemon)) {
     const key = normalize(item);
+    if (megaStoneTargets(item)) ownStones.add(key);
     if (!teammateItems.has(key) && !items.has(key))
       items.set(key, { value: item, currentCount: 0, totalCount: 0 });
   }
@@ -476,8 +481,35 @@ export function catalogSuggestions(
     values: Map<string, CatalogSuggestion>,
     originalValues: (string | null)[] = [],
     inGameValues: (string | null)[] = [],
-    favoriteValues: (string | null)[] = []
+    favoriteValues: (string | null)[] = [],
+    field?: keyof UsageRow
   ) => {
+    const blend = new Map<string, number>();
+    if (field && usage.length) {
+      const keys = [...values.keys()];
+      const scoreTotal = keys.reduce(
+        (sum, key) => sum + (values.get(key)?.score || 0),
+        0
+      );
+      const tables = usage
+        .map((row) => ({
+          shares: row[field],
+          total: keys.reduce((sum, key) => sum + (row[field][key] ?? 0), 0),
+        }))
+        .filter(({ total }) => total > 0);
+      if (tables.length)
+        for (const key of keys)
+          blend.set(
+            key,
+            ((scoreTotal ? (values.get(key)?.score || 0) / scoreTotal : 0) +
+              tables.reduce(
+                (sum, { shares, total }) => sum + (shares[key] ?? 0) / total,
+                0
+              ) /
+                tables.length) /
+              2
+          );
+    }
     const promoted: CatalogSuggestion[] = [];
     const promote = (
       value: string | null,
@@ -509,9 +541,13 @@ export function catalogSuggestions(
       ...promoted,
       ...[...values.values()].sort(
         (a, b) =>
+          (blend.get(normalize(b.value)) ?? 0) -
+            (blend.get(normalize(a.value)) ?? 0) ||
           (b.score || 0) - (a.score || 0) ||
           b.currentCount - a.currentCount ||
           b.totalCount - a.totalCount ||
+          Number(ownStones.has(normalize(b.value))) -
+            Number(ownStones.has(normalize(a.value))) ||
           a.value.localeCompare(b.value)
       ),
     ];
@@ -525,19 +561,22 @@ export function catalogSuggestions(
       [inGame?.item ?? null],
       favorites
         .map((m) => m.item)
-        .filter((item) => !teammateItems.has(normalize(item ?? '')))
+        .filter((item) => !teammateItems.has(normalize(item ?? ''))),
+      'items'
     ),
     abilities: rank(
       abilities,
       [original?.ability ?? null],
       [inGame?.ability ?? null],
-      favorites.map((m) => m.ability)
+      favorites.map((m) => m.ability),
+      'abilities'
     ),
     moves: rank(
       moves,
       original?.moves,
       inGame?.moves,
-      favorites.flatMap((m) => m.moves)
+      favorites.flatMap((m) => m.moves),
+      'moves'
     ),
     natures: rank(
       natures,

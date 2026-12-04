@@ -5,8 +5,17 @@ import {
   previousMonth,
   reducePartners,
   reduceSpreads,
+  reduceUsage,
 } from '../scripts/sync-ladder.mjs';
-import { ladderScore, ladderSpreadShares } from '../src/lib/ladder.ts';
+import {
+  parsePikalyticsIndex,
+  parsePikalyticsPage,
+} from '../scripts/sync-pikalytics.mjs';
+import {
+  ladderScore,
+  ladderSpreadShares,
+  usageRows,
+} from '../src/lib/ladder.ts';
 import { rosterCovers } from '../src/lib/rosters.ts';
 import { swapIdeas } from '../src/lib/swap-ideas.ts';
 import { pokemonSuggestions } from '../src/lib/swap-suggestions.ts';
@@ -32,6 +41,86 @@ test('ladder files reduce to per-form teammate shares', () => {
     }),
     { aegislashshield: { rillaboom: 0.5, raichumegay: 0.1 } }
   );
+});
+
+test('ladder files reduce to item, ability and move shares with Megas folded into the base species', () => {
+  assert.deepEqual(
+    reduceUsage({
+      Garchomp: {
+        Abilities: { roughskin: 60 },
+        Items: { choicescarf: 30, lifeorb: 29, nothing: 1 },
+        Moves: { earthquake: 60, protect: 30, '': 5 },
+      },
+      'Garchomp-Mega-Z': {
+        Abilities: { levitate: 40 },
+        Items: { garchompitez: 40 },
+        Moves: { earthquake: 40, dragonclaw: 1 },
+      },
+      Unused: { Abilities: {}, Items: { lifeorb: 1 } },
+    }),
+    {
+      garchomp: {
+        items: { choicescarf: 0.3, lifeorb: 0.29, garchompitez: 0.4 },
+        abilities: { roughskin: 1 },
+        moves: { earthquake: 1, protect: 0.3 },
+      },
+    }
+  );
+});
+
+test('Pikalytics pages reduce to shares of 2% or more and skip unreadable numbers', () => {
+  const page = [
+    '## Common Moves',
+    '- **Draco Meteor**: 41.373%',
+    '- **Icy Wind**: 1.9%',
+    '',
+    '## Common Abilities',
+    '- **Levitate**: 86.047%',
+    '',
+    '## Common Items',
+    '- **Latiosite**: 87.248%',
+    '- **Life Orb**: 8.054%',
+    '',
+    '## Common Teammates',
+    '- **Heatran**: 44.192%',
+  ].join('\n');
+  assert.deepEqual(parsePikalyticsPage(page), {
+    items: { latiosite: 0.872, lifeorb: 0.081 },
+    abilities: { levitate: 0.86 },
+    moves: { dracometeor: 0.414 },
+  });
+  assert.equal(
+    parsePikalyticsPage('## Common Items\n- **Latiosite**: undefined%\n'),
+    undefined
+  );
+  const format = 'gen9championsvgc2026regmd';
+  const link = (path) => `[AI](https://www.pikalytics.com/ai/pokedex/${path})`;
+  assert.deepEqual(
+    parsePikalyticsIndex(
+      [
+        link(`${format}/Indeedee-F`),
+        link(`${format}/Indeedee-F`),
+        link('gen9championsou/Garchomp'),
+      ].join(' '),
+      format
+    ),
+    ['Indeedee-F']
+  );
+});
+
+test('usage rows come only from sources for the same regulation, a Mega reading its base species', () => {
+  const row = { items: { latiosite: 0.9 }, abilities: {}, moves: {} };
+  const source = (regulation) => ({ regulation, usage: { latios: row } });
+  assert.deepEqual(
+    usageRows('M-D', 'Latios-Mega', [
+      source('M-D'),
+      source('M-C'),
+      undefined,
+      { regulation: 'M-D' },
+    ]),
+    [row]
+  );
+  assert.deepEqual(usageRows('M-D', 'Latias', [source('M-D')]), []);
 });
 
 test('ladder score averages teammate shares across form spellings', () => {

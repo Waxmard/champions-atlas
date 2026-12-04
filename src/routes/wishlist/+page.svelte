@@ -507,24 +507,26 @@
     </div>
   {/if}
 {/snippet}
-{#snippet addPaste(className: string)}
-  <Button
-    id="wishlist-actions"
-    variant="quiet"
-    class={className}
-    onclick={() =>
-      void goto(resolve('wishlist#import-pokepaste'), { reset: false })}
-  >
-    <Plus class="size-4" aria-hidden="true" />
-    Add a Poképaste
-  </Button>
+{#snippet addAction(className: string)}
+  {#if page.url.hash !== '#import-pokepaste'}
+    <Button
+      id="wishlist-actions"
+      variant="quiet"
+      class="gap-1 {className}"
+      onclick={() =>
+        void goto(resolve('wishlist#import-pokepaste'), { reset: false })}
+    >
+      <Plus class="size-4" aria-hidden="true" />
+      Add a Poképaste
+    </Button>
+  {/if}
 {/snippet}
-{#snippet importForm(empty: boolean)}
+{#snippet importForm()}
   {#if page.url.hash === '#import-pokepaste'}
     <section
       id="import-pokepaste"
       aria-label="Add a Poképaste"
-      class="max-w-3xl"
+      class="mt-3 max-w-3xl"
     >
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold">Add a Poképaste</h2>
@@ -603,12 +605,7 @@
         </div>
       </form>
     </section>
-  {:else if !empty}
-    <div>{@render addPaste('-ms-2 gap-1 px-2')}</div>
   {/if}
-{/snippet}
-{#snippet emptyAction()}
-  {#if page.url.hash !== '#import-pokepaste'}{@render addPaste('gap-1')}{/if}
 {/snippet}
 <CollectionPage
   bind:this={collectionPage}
@@ -626,6 +623,7 @@
   emptyTitle="No teams in Wishlist yet"
   empty="Choose Wishlist on a team in Browse, or add a Poképaste."
   {importForm}
-  {emptyAction}
+  {addAction}
+  tagline="Bookmark teams to try."
   {shareRecovery}
 />

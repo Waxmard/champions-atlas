@@ -29,6 +29,14 @@
     >
       Smogon sprites
     </a>. Item image rights belong to Nintendo, Game Freak, and The Pokémon
-    Company.
+    Company. Tournament usage data from
+    <a
+      class="underline underline-offset-2"
+      href="https://www.pikalytics.com/"
+      target="_blank"
+      rel="external noreferrer"
+    >
+      Pikalytics
+    </a>.
   </p>
 </footer>

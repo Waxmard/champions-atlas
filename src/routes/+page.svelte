@@ -6,6 +6,7 @@
   import { flushSync, onMount } from 'svelte';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
+  import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
   import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SortMenu from '#lib/components/SortMenu.svelte';
@@ -244,19 +245,11 @@
   <title>Champion's Atlas — Find your next team</title>
 </svelte:head>
 
-<main id="main" class="app-container py-6 sm:py-8 phone-landscape:py-2">
-  <header class="phone-landscape:sr-only">
-    <h1
-      class="font-display text-title leading-tight font-bold tracking-tight wrap-break-word sm:text-4xl"
-    >
-      Explore teams
-    </h1>
-    <p
-      class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
-    >
-      Find a team for the Pokémon you want to use.
-    </p>
-  </header>
+<main id="main" class="app-container pt-2 pb-6 sm:pb-8 phone-landscape:pb-2">
+  <PageHeader
+    title="Explore teams"
+    tagline="Find a team for the Pokémon you want to use."
+  />
 
   {#if storageError}<p role="status" aria-live="polite" class="provenance mt-2">
       Filters can't be remembered on this device.
@@ -269,7 +262,22 @@
       {savedError || actionError}
     </p>{/if}
 
-  <PokemonFilters {teams} {filters} {toggles} onchange={changeFilters}>
+  <PokemonFilters
+    {teams}
+    {filters}
+    {toggles}
+    onchange={changeFilters}
+    onclear={clearFilters}
+  >
+    {#snippet actions()}
+      <SortMenu
+        label="Sort teams"
+        value={sortByVp ? 'vp' : 'default'}
+        options={browseSortOptions}
+        onchange={(value) => changeOption('sort', value === 'vp' ? 'vp' : '')}
+        disabled={currentSets.sets?.length ? undefined : 'vp'}
+      />
+    {/snippet}
     {#snippet controls()}
       {#if catalogState.freshIds.size || newOnly}
         <label class="flex min-h-11 cursor-pointer items-center gap-3">
@@ -295,40 +303,19 @@
     {/snippet}
   </PokemonFilters>
 
-  <section aria-label="Matching teams" class="mt-5 min-w-0">
-    <div
+  <section aria-label="Matching teams" class="mt-3 min-w-0">
+    <p
+      aria-live="polite"
+      aria-atomic="true"
       class={[
-        'flex items-baseline justify-between gap-3 pb-1.5',
+        'value pb-1.5 font-semibold tracking-wide',
         pageCount > 1 || 'border-b',
       ]}
     >
-      <p
-        aria-live="polite"
-        aria-atomic="true"
-        class="value font-semibold tracking-wide"
-      >
-        {results.length}
-        {catalogState.format}
-        {results.length === 1 ? 'team' : 'teams'}
-      </p>
-      <div class="flex flex-wrap items-center gap-1">
-        <SortMenu
-          label="Sort teams"
-          value={sortByVp ? 'vp' : 'default'}
-          options={browseSortOptions}
-          onchange={(value) => changeOption('sort', value === 'vp' ? 'vp' : '')}
-          disabled={currentSets.sets?.length ? undefined : 'vp'}
-        />
-        {#if filters.length || regulations.length || newOnly || withEvsOnly || filterState.error}<Button
-            type="button"
-            variant="quiet"
-            disabled={!ready}
-            onclick={clearFilters}
-          >
-            Clear filters
-          </Button>{/if}
-      </div>
-    </div>
+      {results.length}
+      {catalogState.format}
+      {results.length === 1 ? 'team' : 'teams'}
+    </p>
     {#if pageCount > 1}
       <nav
         bind:this={pager}

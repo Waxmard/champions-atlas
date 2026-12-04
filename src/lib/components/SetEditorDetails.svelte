@@ -1,9 +1,10 @@
 <script lang="ts">
   import X from '@lucide/svelte/icons/x';
-  import type { Member } from '#lib/catalog.js';
+  import { normalize, type Member } from '#lib/catalog.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
+  import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
@@ -12,6 +13,7 @@
   interface Props {
     item: string;
     ability: string;
+    items: CatalogSuggestion[];
     filteredItems: CatalogSuggestion[];
     filteredAbilities: CatalogSuggestion[];
     hasMoreItems: boolean;
@@ -24,13 +26,13 @@
     onitemchange: (val: string) => void;
     onabilitychange: (val: string) => void;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
-    onresetquery: (field: string) => void;
     oncommit: (blurOnSuccess?: boolean) => void;
   }
 
   let {
     item,
     ability,
+    items,
     filteredItems,
     filteredAbilities,
     hasMoreItems,
@@ -43,61 +45,47 @@
     onitemchange,
     onabilitychange,
     oningame,
-    onresetquery,
     oncommit,
   }: Props = $props();
+
+  function choose(field: 'item' | 'ability', opt: CatalogSuggestion) {
+    if (opt.inGame) {
+      if (inGameMember) oningame({ kind: field }, inGameMember);
+      return;
+    }
+    (field === 'item' ? onitemchange : onabilitychange)(opt.value);
+    oncommit(true);
+  }
 </script>
 
-{#snippet detailField(
+{#snippet clear(
+  field: 'item' | 'ability',
+  onvaluechange: (value: string) => void
+)}
+  <Button
+    variant="quiet"
+    size="icon-compact"
+    class="-me-2"
+    aria-label={`Clear ${field}`}
+    onpointerdown={(event) => event.preventDefault()}
+    onclick={(event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      onvaluechange('');
+      oncommit(true);
+    }}
+  >
+    <X class="size-4" />
+  </Button>
+{/snippet}
+
+{#snippet suggestions(
   field: 'item' | 'ability',
   label: string,
-  value: string,
-  onvaluechange: (value: string) => void,
   options: CatalogSuggestion[],
   hasMore: boolean,
   onshowmore: () => void
 )}
-  <label for={`set-${field}-input`} class="term">{label}</label>
-  <div class="field mt-1.5">
-    <span class="grid size-7 shrink-0 place-items-center" aria-hidden="true">
-      {#if field === 'item'}
-        <ItemIcon item={value} size={20} />
-      {/if}
-    </span>
-    <input
-      id={`set-${field}-input`}
-      class="grow bg-transparent text-sm focus:outline-none"
-      {value}
-      onfocus={() => onresetquery(field)}
-      onclick={() => onresetquery(field)}
-      oninput={(event) => onvaluechange(event.currentTarget.value)}
-      onblur={() => oncommit(false)}
-      onkeydown={(event) => {
-        if (event.key === 'Enter' && !event.isComposing) {
-          event.preventDefault();
-          oncommit(true);
-        }
-      }}
-    />
-    {#if value}
-      <Button
-        variant="quiet"
-        size="icon-compact"
-        class="-me-2"
-        aria-label={`Clear ${field}`}
-        onpointerdown={(event) => event.preventDefault()}
-        onclick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          onvaluechange('');
-          oncommit(true);
-        }}
-      >
-        <X class="size-4" />
-      </Button>
-    {/if}
-  </div>
-
   <SuggestionList
     id={`set-${field}-suggestions`}
     label={`${label} suggestions`}
@@ -119,14 +107,9 @@
         ]
           .filter(Boolean)
           .join(' · ')}
-        onclick={() => {
-          if (opt.inGame) {
-            if (inGameMember) oningame({ kind: field }, inGameMember);
-            return;
-          }
-          onvaluechange(opt.value);
-          oncommit(true);
-        }}
+        selected={field === 'ability' &&
+          normalize(opt.value) === normalize(ability)}
+        onclick={() => choose(field, opt)}
       />
     {/each}
   </SuggestionList>
@@ -135,11 +118,36 @@
 <section class="enter-fade grid gap-5">
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="min-w-0">
-      {@render detailField(
+      <p class="term">Item</p>
+      <div class="mt-1.5 flex min-h-11 items-center gap-2">
+        <span
+          class="grid size-7 shrink-0 place-items-center"
+          aria-hidden="true"
+        >
+          <ItemIcon {item} size={20} />
+        </span>
+        <span class="min-w-0 flex-1 truncate text-sm font-semibold">
+          {item || 'No item'}
+        </span>
+        {#if item}{@render clear('item', onitemchange)}{/if}
+      </div>
+      <div class="mt-1.5">
+        <PokemonPicker
+          kind="item"
+          options={items.map(({ value }) => value)}
+          onselect={(name) => {
+            const opt = items.find(({ value }) => value === name);
+            if (opt) choose('item', opt);
+          }}
+          label="Find an item"
+          placeholder="Find an item…"
+          empty="No matching items."
+          portal={false}
+        />
+      </div>
+      {@render suggestions(
         'item',
         'Item',
-        item,
-        onitemchange,
         filteredItems,
         hasMoreItems,
         onshowmoreitems
@@ -147,11 +155,13 @@
     </div>
 
     <div class="min-w-0">
-      {@render detailField(
+      <div class="flex min-h-11 items-center gap-2">
+        <p class="term min-w-0 flex-1">Ability</p>
+        {#if ability}{@render clear('ability', onabilitychange)}{/if}
+      </div>
+      {@render suggestions(
         'ability',
         'Ability',
-        ability,
-        onabilitychange,
         filteredAbilities,
         hasMoreAbilities,
         onshowmoreabilities

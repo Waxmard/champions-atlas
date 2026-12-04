@@ -1,9 +1,11 @@
 <script lang="ts">
-  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
-  import { fade, scale } from 'svelte/transition';
+  import ChevronsDown from '@lucide/svelte/icons/chevrons-down';
+  import ChevronsUp from '@lucide/svelte/icons/chevrons-up';
+  import type { Snippet } from 'svelte';
+  import { fade } from 'svelte/transition';
   import HelpButton from '#lib/components/HelpButton.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
   import SourceIcons from '#lib/components/SourceIcons.svelte';
+  import StatRows from '#lib/components/StatRows.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
@@ -37,7 +39,8 @@
     favoriteMembers = [],
     onspreadchange,
     oningame,
-    onmanual,
+    onspreadinput,
+    natureRow,
   }: {
     member: Member;
     currentRegulation: string;
@@ -51,9 +54,11 @@
       nature?: string | null
     ) => Promise<boolean>;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
-    onmanual: () => void;
+    onspreadinput: (next: ChampionsSpread) => void;
+    natureRow: Snippet;
   } = $props();
 
+  let draft = $state<ChampionsSpread | null>(null);
   let visibleCatalogCount = $state(10);
   let block = $state<HTMLElement>();
   const spread = $derived(member.spread || '');
@@ -71,6 +76,7 @@
         Spe: 0,
       } satisfies ChampionsSpread)
   );
+  const shown = $derived(draft ?? values);
   const spreadKey = (option: { nature: string; spread: string }) =>
     `${normalize(option.nature)}|${normalize(option.spread)}`;
 
@@ -140,31 +146,15 @@
   }
 </script>
 
-{#snippet header()}
-  <div
-    class="mt-1 grid grid-cols-6 px-3 text-center text-tiny font-bold"
-    aria-hidden="true"
+<div
+  class="grid min-w-0 gap-4 phone-landscape:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] phone-landscape:items-start phone-landscape:gap-x-3"
+>
+  <section
+    bind:this={block}
+    class="plate py-3"
+    aria-label="Your spread"
+    data-ev-toggle
   >
-    {#each CHAMPIONS_STATS as stat (stat)}
-      <span
-        class={effect?.raised === stat
-          ? 'text-error-content'
-          : effect?.lowered === stat
-            ? 'text-info-content'
-            : 'text-muted'}
-      >
-        {stat}{effect?.raised === stat
-          ? ' ↑'
-          : effect?.lowered === stat
-            ? ' ↓'
-            : ''}
-      </span>
-    {/each}
-  </div>
-{/snippet}
-
-<div class="grid min-w-0 gap-4">
-  <section bind:this={block} class="plate py-3" aria-label="Your spread">
     <div class="flex items-center gap-1 px-3">
       <p class="term">Your spread</p>
       <span class="flex items-center gap-1 text-muted">
@@ -175,112 +165,124 @@
         />
       </span>
       <HelpButton topic="evs" label="About EVs" />
-      <span class="provenance ms-auto">
-        {championsSpreadTotal(values)} / 66
+      <span
+        class="provenance ms-auto {championsSpreadTotal(shown) === 66
+          ? ''
+          : 'font-semibold text-warning-content'}"
+      >
+        {championsSpreadTotal(shown)} / 66
       </span>
     </div>
     <p class="sr-only">
-      {formatChampionsSpread(values) || 'No EVs allocated'}
+      {formatChampionsSpread(shown) || 'No EVs allocated'}
     </p>
-    {@render header()}
-    <div
-      class="grid grid-cols-6 px-3 text-center text-lg font-bold tabular-nums"
-      aria-hidden="true"
-    >
-      {#each CHAMPIONS_STATS as stat (stat)}
-        {#key values[stat]}
-          <span
-            class={values[stat] ? '' : 'font-normal text-muted'}
-            in:scale={{ start: 1.4, delay: dur(150), duration: dur(300) }}
-          >
-            {values[stat]}
-          </span>
-        {/key}
-      {/each}
-    </div>
-    <div class="mt-3 px-3">
-      <Button
-        variant="quiet"
-        class="w-full"
-        aria-haspopup="dialog"
-        data-ev-toggle
-        onclick={onmanual}
-      >
-        <SlidersHorizontal class="size-4" aria-hidden="true" />
-        Adjust EVs manually
-      </Button>
+    <div class="mt-2 px-3">
+      <StatRows
+        pokemon={member.pokemon}
+        nature={member.nature ?? ''}
+        values={shown}
+        ondrag={(next) => (draft = next)}
+        oninput={(next) => {
+          draft = null;
+          if (formatChampionsSpread(next) !== formatChampionsSpread(values))
+            onspreadinput(next);
+        }}
+      />
     </div>
   </section>
-  <div class="min-w-0">
-    {#if picks.any}
-      <div class="flex items-center gap-1 px-0.5">
-        <p class="term">Atlas picks</p>
-        <HelpButton topic="atlas-picks" label="About Atlas picks" />
-      </div>
-    {/if}
-    {#if picks.rows.length}
-      {@render header()}
-    {/if}
-    {#key spread}
-      <div in:fade={{ duration: dur(200) }}>
-        <SuggestionList
-          id="set-spread-suggestions"
-          label="EV spread suggestions"
-          count={picks.rows.length}
-          empty={picks.any
-            ? 'No other spreads on record.'
-            : 'Choose a Nature to see EV spread suggestions, or adjust EVs manually.'}
-          hasMore={picks.hasMore}
-          onshowmore={() => (visibleCatalogCount += 5)}
+  <div class="grid min-w-0 content-start gap-4 phone-landscape:gap-2">
+    {@render natureRow()}
+    <div class="min-w-0">
+      {#if picks.any}
+        <div class="flex items-center gap-1 px-0.5">
+          <p class="term">Atlas picks</p>
+          <HelpButton topic="atlas-picks" label="About Atlas picks" />
+        </div>
+      {/if}
+      {#if picks.rows.length}
+        <div
+          class="mt-1 grid grid-cols-6 px-3 text-center text-tiny font-bold"
+          aria-hidden="true"
         >
-          {#each picks.rows as { option, changes } (spreadKey(option))}
-            {@const evs = parseChampionsSpread(option.spread)}
-            <SuggestionRow
-              label={'Use ' +
-                option.nature +
-                ' spread ' +
-                option.spread +
-                (option.inGame
-                  ? option.original
-                    ? ' (original team and in-game set)'
-                    : ' (in-game set)'
-                  : option.original
-                    ? ' (original team)'
-                    : option.favorite
-                      ? ' (favorite team)'
-                      : '') +
-                ', ' +
-                changes.join(', ').toLowerCase()}
-              onclick={() => pick(option)}
+          {#each CHAMPIONS_STATS as stat (stat)}
+            <span
+              class="flex items-center justify-center gap-0.5 {effect?.raised ===
+              stat
+                ? 'text-error-content'
+                : effect?.lowered === stat
+                  ? 'text-info-content'
+                  : 'text-muted'}"
             >
-              <span class="min-w-0 flex-1 py-1.5">
-                <span
-                  class="grid grid-cols-6 text-center font-semibold tabular-nums"
-                >
-                  {#each CHAMPIONS_STATS as stat (stat)}
-                    {@const value = evs?.[stat] ?? 0}
-                    <span
-                      class={(baseline ? value !== baseline[stat] : value)
-                        ? ''
-                        : 'font-normal text-muted'}
-                    >
-                      {value}
-                    </span>
-                  {/each}
-                </span>
-                <span class="provenance mt-0.5 flex items-center gap-1">
-                  <SourceIcons
-                    original={!!option.original}
-                    inGame={!!option.inGame}
-                    favorite={!!option.favorite}
-                  />
-                  <span class="min-w-0">{changes.join(' · ')}</span>
-                </span>
-              </span>
-            </SuggestionRow>
+              {stat}{#if effect?.raised === stat}<ChevronsUp
+                  class="size-3"
+                />{:else if effect?.lowered === stat}<ChevronsDown
+                  class="size-3"
+                />{/if}
+            </span>
           {/each}
-        </SuggestionList>
-      </div>
-    {/key}
+        </div>
+      {/if}
+      {#key spread}
+        <div in:fade={{ duration: dur(200) }}>
+          <SuggestionList
+            id="set-spread-suggestions"
+            label="EV spread suggestions"
+            count={picks.rows.length}
+            empty={picks.any
+              ? 'No other spreads on record.'
+              : 'Choose a Nature to see EV spread suggestions.'}
+            hasMore={picks.hasMore}
+            onshowmore={() => (visibleCatalogCount += 5)}
+          >
+            {#each picks.rows as { option, changes } (spreadKey(option))}
+              {@const evs = parseChampionsSpread(option.spread)}
+              <SuggestionRow
+                label={'Use ' +
+                  option.nature +
+                  ' spread ' +
+                  option.spread +
+                  (option.inGame
+                    ? option.original
+                      ? ' (original team and in-game set)'
+                      : ' (in-game set)'
+                    : option.original
+                      ? ' (original team)'
+                      : option.favorite
+                        ? ' (favorite team)'
+                        : '') +
+                  ', ' +
+                  changes.join(', ').toLowerCase()}
+                onclick={() => pick(option)}
+              >
+                <span class="min-w-0 flex-1 py-1.5">
+                  <span
+                    class="grid grid-cols-6 text-center font-semibold tabular-nums"
+                  >
+                    {#each CHAMPIONS_STATS as stat (stat)}
+                      {@const value = evs?.[stat] ?? 0}
+                      <span
+                        class={(baseline ? value !== baseline[stat] : value)
+                          ? ''
+                          : 'font-normal text-muted'}
+                      >
+                        {value}
+                      </span>
+                    {/each}
+                  </span>
+                  <span class="provenance mt-0.5 flex items-center gap-1">
+                    <SourceIcons
+                      original={!!option.original}
+                      inGame={!!option.inGame}
+                      favorite={!!option.favorite}
+                    />
+                    <span class="min-w-0">{changes.join(' · ')}</span>
+                  </span>
+                </span>
+              </SuggestionRow>
+            {/each}
+          </SuggestionList>
+        </div>
+      {/key}
+    </div>
   </div>
 </div>

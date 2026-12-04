@@ -140,14 +140,30 @@ test('catalog bundles carry the ladder given to buildCatalogRelease and reject a
     };
     await writeFile(ladderPaths.doubles, JSON.stringify(ladder('M-X')));
     await writeFile(ladderPaths.singles, JSON.stringify(ladder('M-Y')));
+    const usagePath = join(dir, 'usage.json');
+    await writeFile(
+      usagePath,
+      JSON.stringify({
+        regulation: 'M-Z',
+        usage: { a: { items: { b: 0.5 }, abilities: {}, moves: {} } },
+      })
+    );
 
     const { bundle } = await buildCatalogRelease({
       catalogPath,
       outDir: join(dir, 'out'),
       ladderPaths,
+      usagePath,
     });
     assert.equal(bundle.ladder.doubles.regulation, 'M-X');
     assert.equal(bundle.ladder.singles.regulation, 'M-Y');
+    assert.equal(bundle.tournamentUsage.regulation, 'M-Z');
+    const badUsage = structuredClone(bundle);
+    badUsage.tournamentUsage.usage.a.items.b = 'x';
+    assert.throws(
+      () => validateCatalogBundle(badUsage),
+      /Invalid catalog bundle/
+    );
 
     const withoutLadder = structuredClone(bundle);
     delete withoutLadder.ladder;

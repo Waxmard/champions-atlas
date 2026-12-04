@@ -1,9 +1,10 @@
 import { battleSpecies } from './battle-forms.ts';
-import { normalize } from './catalog.ts';
+import { basePokemon, isMegaSpecies, normalize } from './catalog.ts';
 import type { BattleFormat } from './battle-format.ts';
 import { rosterCovers } from './rosters.ts';
 import doubles from './data/ladder-partners.json' with { type: 'json' };
 import singles from './data/ladder-partners-singles.json' with { type: 'json' };
+import tournamentUsage from './data/usage-pikalytics.json' with { type: 'json' };
 
 export type LadderShares = Record<string, Record<string, number> | undefined>;
 
@@ -12,12 +13,54 @@ export interface LadderSpreads {
   spreads: Record<string, Record<string, Record<string, number>> | undefined>;
 }
 
-export type LadderData = LadderSpreads & { partners: LadderShares };
+type Shares = Record<string, number>;
+
+export interface UsageRow {
+  items: Shares;
+  abilities: Shares;
+  moves: Shares;
+}
+
+type UsageTable = Record<string, UsageRow | undefined>;
+
+export interface UsageSource {
+  regulation: string;
+  usage?: UsageTable;
+}
+
+export function usageKey(name: string): string {
+  const species = battleSpecies(name);
+  return basePokemon(
+    species && isMegaSpecies(species.name) && species.baseSpecies
+      ? species.baseSpecies
+      : (species?.name ?? name)
+  );
+}
+
+export type LadderData = LadderSpreads & {
+  partners: LadderShares;
+  usage?: UsageTable;
+};
 
 export const bundledLadder: Record<BattleFormat, LadderData> = {
   doubles,
   singles,
 };
+
+export const bundledTournamentUsage: UsageSource = tournamentUsage;
+
+export function usageRows(
+  regulation: string,
+  pokemon: string,
+  sources: readonly (UsageSource | undefined)[]
+): UsageRow[] {
+  const key = usageKey(pokemon);
+  return sources.flatMap((source) => {
+    const row =
+      source?.regulation === regulation ? source.usage?.[key] : undefined;
+    return row ? [row] : [];
+  });
+}
 
 export const ladderShares = (
   regulation: string,

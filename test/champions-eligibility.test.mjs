@@ -5,7 +5,12 @@ import {
   rejectIneligibleTeam,
   teamEligibilityError,
 } from '../scripts/champions-eligibility.mjs';
-import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
+import {
+  battleSpecies,
+  championsStat,
+  moveSummary,
+  resolveBattleForm,
+} from '../src/lib/battle-forms.ts';
 
 const baseline = [
   'Venusaur',
@@ -357,4 +362,31 @@ test('M-D Megas resolve with Showdown abilities and unreleased species stay unkn
     'Water Compaction'
   );
   assert.equal(battleSpecies('Koraidon'), undefined);
+});
+
+test('Champions stats use level 50 points and nature', () => {
+  const points = { HP: 25, Atk: 32, Def: 1, SpA: 0, SpD: 1, Spe: 7 };
+  const expected = {
+    HP: 191,
+    Atk: 204,
+    Def: 116,
+    SpA: 108,
+    SpD: 121,
+    Spe: 107,
+  };
+  for (const [stat, value] of Object.entries(points))
+    assert.equal(
+      championsStat('Dragonite', stat, value, 'Adamant'),
+      expected[stat]
+    );
+  assert.equal(championsStat('Notamon', 'HP', 0, null), null);
+});
+
+test('move summaries show category and power, falling back to latest data', () => {
+  assert.equal(moveSummary('Draco Meteor'), 'Special · 130');
+  assert.equal(moveSummary('Protect'), 'Status');
+  assert.equal(moveSummary('Mist Ball'), 'Special · 95');
+  assert.equal(moveSummary('Low Kick'), 'Physical');
+  assert.equal(moveSummary('Tailwind'), 'Status');
+  assert.equal(moveSummary('Banana'), '');
 });

@@ -58,8 +58,8 @@ an X in its header; the X icon only clears a field or removes a chip or row.
   commits valid pending input; if input is invalid the pop-up stays open and
   says why.
 - **Cancel** (quiet) appears only where the pop-up can put everything back, and
-  closes it with nothing changed: the set editor, **Adjust EVs manually**, and
-  any pop-up whose primary button is a named action.
+  closes it with nothing changed: the set editor and any pop-up whose primary
+  button is a named action.
 - A named action (primary) replaces Done when nothing happens until it is
   pressed: **Apply swap**, **Save team text**, **Record set**.
 - **Close** (quiet) is the only button on a pop-up with nothing to change:

@@ -123,6 +123,21 @@ several do, the one matching the video date wins. Otherwise the team is skipped.
 For YouTube API key setup, GitHub Actions configuration, and import commands,
 see [YouTube credentials in README](../README.md#youtube-credentials).
 
+## Usage statistics
+
+The set editor orders item, ability, and move suggestions by an equal blend of
+catalog use and current-regulation usage. Two sources supply usage:
+
+- Smogon ladder stats, refreshed monthly by `npm run sync:ladder`, for doubles
+  and singles.
+- [Pikalytics](https://www.pikalytics.com/) tournament stats, refreshed at most
+  once a day by `npm run sync:usage`, for doubles only. It covers the top 50
+  Pokémon listed on its Markdown pages under `/ai/pokedex/`.
+
+A source counts only when its data is for the catalog's current regulation.
+Pikalytics asks for attribution and has given no reuse permission, so
+[Reuse conditions](#reuse-conditions) covers it like the other sources.
+
 ## Freshness and scheduling
 
 `.github/workflows/refresh-catalog.yml` imports and publishes the catalog daily

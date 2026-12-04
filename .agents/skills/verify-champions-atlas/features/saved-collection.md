@@ -5,7 +5,7 @@ The Saved list at `/saved`: its empty state, rows, Favorites, sort, filters, reo
 ## Sub-features
 
 - Empty state: "No saved teams yet" / "Choose Save on a team in Browse or Wishlist, or add a custom team." with `Browse teams` (opens `/?browse=all`) and `Add custom team`. When the other battle format holds teams, a hint says "To see your <format> teams, set Battle format to <Singles|Doubles> in Settings." (switching format is iPhone app only).
-- List header: `Add custom team` link (opens `/saved/new`, covered in `saved-team-editor.md`), the Pokémon filter box ("Find a Pokémon…"), the live count "<N> matching doubles team(s)", the Sort button, the `Favorites` toggle, and `Clear filters` once a Pokémon filter is set.
+- List header: the heading "Saved" with the tagline "Edit your teams and track wins.", the `Add custom team` link beside the heading (opens `/saved/new`, covered in `saved-team-editor.md`), the Pokémon filter box ("Find a Pokémon…") with the Sort button and the `Favorites` toggle beside it (a star icon; the word is screen-reader-only at iPhone width), the live count "<N> matching doubles team(s)", and `Clear filters` at the end of the chip row once a filter is set.
 - Row: team name, event line, six Pokémon, and a footer with a Current team toggle, the regulation and date, a Favorite star, and a delete (trash) button. The newest saved team is listed first.
 - Open a team: a row opens its editor at `/saved?team=<id>` (see `saved-team-editor.md`); the editor has `Back to Saved`.
 - Sort: the button is labelled `Sort Saved: <option>` and offers "Manual order" (default), "Win rate" and "VP spend". "VP spend" is disabled until an in-game set is recorded. The choice is kept in `champions-atlas:saved-sort:v1`.

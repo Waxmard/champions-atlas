@@ -19,7 +19,7 @@
     memberRosterError,
     memberValidationError,
   } from '#lib/member-validation.js';
-  import { ladderFor } from '#lib/catalog-runtime.svelte.js';
+  import { ladderFor, usageFor } from '#lib/catalog-runtime.svelte.js';
   import { memberSetSignature } from '#lib/spread-provenance.js';
   import {
     pokemonSuggestions,
@@ -82,9 +82,7 @@
   let currentView = $state<EditorView>(initialView);
   let findingSlot = $state<number | null>(null);
   let replacement = $state<Member | null>(null);
-  let pokemonQuery = $state(''),
-    itemQuery = $state(''),
-    abilityQuery = $state('');
+  let pokemonQuery = $state('');
   let visibleItemCount = $state(10);
   let visibleAbilityCount = $state(10);
   let extraMoveCount = $state(0);
@@ -98,7 +96,6 @@
   let editorElement = $state<HTMLElement>();
   let contentElement = $state<HTMLElement>();
   let editorHeading = $state<HTMLElement>();
-  let evEditor = $state<{ flush: () => void }>();
   const draftMember = $derived<Member>({
     ...accepted,
     pokemon: replacement?.pokemon ?? accepted.pokemon,
@@ -133,7 +130,8 @@
       teammates,
       originalMember,
       inGameMember,
-      favoriteTeams
+      favoriteTeams,
+      usageFor(currentRegulation, draftMember.pokemon)
     )
   );
   const moveTypes = $derived(
@@ -168,15 +166,14 @@
   const pokemonPage = $derived(pageList(pokemonMatches, visiblePokemonCount));
   const itemPage = $derived(
     pageList(
-      suggestions.items.filter((opt) => norm(opt.value, itemQuery)),
+      suggestions.items.filter(
+        (opt) => normalize(opt.value) !== normalize(form.item ?? '')
+      ),
       visibleItemCount
     )
   );
   const abilityPage = $derived(
-    pageList(
-      suggestions.abilities.filter((opt) => norm(opt.value, abilityQuery)),
-      visibleAbilityCount
-    )
+    pageList(suggestions.abilities, visibleAbilityCount)
   );
   const movePage = $derived(
     pageList(
@@ -217,22 +214,10 @@
     error = message;
   }
   function resetQueries() {
-    pokemonQuery = itemQuery = abilityQuery = '';
+    pokemonQuery = '';
     moveType = null;
     visibleItemCount = visibleAbilityCount = visiblePokemonCount = 10;
     extraMoveCount = 0;
-  }
-  function resetQuery(field: string) {
-    if (
-      field === 'item' &&
-      normalize(form.item) === normalize(acceptedFields.item)
-    )
-      itemQuery = '';
-    else if (
-      field === 'ability' &&
-      normalize(form.ability) === normalize(acceptedFields.ability)
-    )
-      abilityQuery = '';
   }
   async function accept(next: Member, preserveMoves = false) {
     const moves = form.moves.map((move) => move.trim());
@@ -362,7 +347,6 @@
     return !err;
   }
   export function flush(): Promise<boolean> {
-    evEditor?.flush();
     return commit();
   }
   export const view = () => currentView;
@@ -518,11 +502,7 @@
   function focusError() {
     const focusTarget = () => {
       if (closing) return;
-      const sel =
-        errorField &&
-        ['pokemon', 'item', 'ability', 'nature'].includes(errorField)
-          ? `#set-${errorField}-input`
-          : '';
+      const sel = errorField === 'pokemon' ? '#set-pokemon-input' : '';
       const el =
         (sel ? editorElement?.querySelector<HTMLElement>(sel) : null) ??
         editorElement?.querySelector<HTMLElement>(
@@ -577,11 +557,8 @@
     afterFrame(() => {
       const field = initialField === 'set' ? 'pokemon' : initialField;
       const inputId =
-        field === 'item' ||
-        field === 'ability' ||
-        field === 'nature' ||
         field === 'pokemon'
-          ? '#set-' + field + '-input'
+          ? '#set-pokemon-input'
           : field === 'moves'
             ? '#set-move-1'
             : field === 'spread'
@@ -664,6 +641,7 @@
       <SetEditorDetails
         item={form.item}
         ability={form.ability}
+        items={suggestions.items}
         filteredItems={itemPage.visible}
         filteredAbilities={abilityPage.visible}
         hasMoreItems={itemPage.hasMore}
@@ -675,25 +653,20 @@
         {error}
         {errorField}
         onitemchange={(val) => {
-          itemQuery = form.item = val;
+          form.item = val;
           visibleItemCount = 10;
           clearError();
         }}
         onabilitychange={(val) => {
-          abilityQuery = form.ability = val;
+          form.ability = val;
           visibleAbilityCount = 10;
           clearError();
         }}
-        onresetquery={resetQuery}
         oncommit={finishInput}
       />
     {:else if currentView === 'spread'}
-      <section
-        aria-label="EV spread"
-        class="grid gap-4 phone-landscape:grid-cols-[16.5rem_minmax(0,1fr)] phone-landscape:items-start phone-landscape:gap-x-3 phone-landscape:gap-y-1"
-      >
+      <section aria-label="EV spread" class="grid gap-4 phone-landscape:gap-2">
         <EvEditor
-          bind:this={evEditor}
           member={draftMember}
           {teams}
           {teammates}
@@ -702,7 +675,10 @@
           favoriteMembers={favoriteEntries.map(({ member: fav }) => fav)}
           natureSuggestions={suggestions.natures}
           {inGameMember}
-          {error}
+          onspreaddraft={(spread) => {
+            form.spread = spread;
+            clearError();
+          }}
           oningame={chooseInGame}
           onspreadchange={(spread, nature) => {
             form.spread = spread;
@@ -719,7 +695,7 @@
           <p
             role="alert"
             tabindex="-1"
-            class="text-body leading-relaxed phone-landscape:col-span-2"
+            class="text-body leading-relaxed"
             style="color: var(--color-error-content)"
           >
             {error}

@@ -105,6 +105,19 @@
   background-color: var(--color-muted);
 }
 
+@utility hit-area {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    translate: -50% -50%;
+  }
+}
+
 @layer base {
   * {
     @apply border-base-300 outline-primary;
@@ -370,6 +383,13 @@
   .option-row[data-highlighted] {
     background-color: var(--color-info);
     color: var(--color-info-content);
+  }
+  .option-row[data-selected='true'] {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 10%,
+      transparent
+    );
   }
   .option-row[data-disabled] {
     opacity: 0.5;

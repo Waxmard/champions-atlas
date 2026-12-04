@@ -76,7 +76,10 @@ test hooks generate it when missing.
 (doubles) and `src/lib/data/ladder-partners-singles.json` (singles) from the
 newest Smogon Champions ladder stats, preferring the latest regulation. Both rank
 Pokémon suggestions that no close catalog team supports. They also supply the
-ladder EV spreads the set editor suggests.
+ladder EV spreads the set editor suggests, and the item, ability, and move shares
+that help order its suggestions. `npm run sync:usage` refreshes
+`src/lib/data/usage-pikalytics.json` with Pikalytics tournament usage for the
+current doubles regulation.
 
 A full refresh replaces historical records that sources change or remove.
 Offline imports require cached source files and do not disable asset downloads.
