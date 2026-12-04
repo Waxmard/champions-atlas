@@ -35,6 +35,8 @@
     ...values,
     [stat]: Math.max(0, Math.min(cap(stat), Math.round(value) || 0)),
   });
+  const quick =
+    'h-auto min-h-11 min-w-11 px-2 font-mono text-sm phone-landscape:min-h-9 phone-landscape:min-w-9 phone-landscape:px-1';
   function drag(event: PointerEvent, stat: ChampionsStat) {
     const input = event.currentTarget as HTMLInputElement;
     const rect = input.getBoundingClientRect();
@@ -132,6 +134,28 @@
         {/if}
       </button>
       {#if open}
+        {@const target = balanceChampionsStat(values, stat)}
+        {@const delta = target[stat] - values[stat]}
+        <span class="flex shrink-0 items-center gap-1">
+          <Button
+            variant="quiet"
+            class={quick}
+            aria-label={`Set ${stat} EVs to 0`}
+            disabled={values[stat] === 0}
+            onclick={() => oninput(withStat(stat, 0))}
+          >
+            0
+          </Button>
+          <Button
+            variant="quiet"
+            class={quick}
+            aria-label={`Fill remaining EVs into ${stat}`}
+            disabled={delta === 0}
+            onclick={() => oninput(target)}
+          >
+            {delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'Fill'}
+          </Button>
+        </span>
         <div
           class="order-last flex basis-full items-center gap-1 pb-1.5 phone-landscape:order-none phone-landscape:flex-1 phone-landscape:basis-0 phone-landscape:pb-0"
         >
@@ -150,7 +174,7 @@
               style:width="{(values[stat] / 32) * 100}%"
             ></span>
             <span
-              class="absolute inset-0"
+              class="absolute inset-0 phone-landscape:hidden"
               aria-hidden="true"
               style="background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 32 - 1px), var(--color-base-100) calc(100% / 32 - 1px) calc(100% / 32))"
             ></span>

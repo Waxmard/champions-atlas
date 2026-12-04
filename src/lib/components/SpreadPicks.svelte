@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ChevronsDown from '@lucide/svelte/icons/chevrons-down';
+  import ChevronsUp from '@lucide/svelte/icons/chevrons-up';
   import type { Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
   import HelpButton from '#lib/components/HelpButton.svelte';
@@ -151,17 +153,17 @@
   >
     {#each CHAMPIONS_STATS as stat (stat)}
       <span
-        class={effect?.raised === stat
+        class="flex items-center justify-center gap-0.5 {effect?.raised === stat
           ? 'text-error-content'
           : effect?.lowered === stat
             ? 'text-info-content'
-            : 'text-muted'}
+            : 'text-muted'}"
       >
-        {stat}{effect?.raised === stat
-          ? ' ↑'
-          : effect?.lowered === stat
-            ? ' ↓'
-            : ''}
+        {stat}{#if effect?.raised === stat}<ChevronsUp
+            class="size-3"
+          />{:else if effect?.lowered === stat}<ChevronsDown
+            class="size-3"
+          />{/if}
       </span>
     {/each}
   </div>
@@ -231,7 +233,7 @@
             count={picks.rows.length}
             empty={picks.any
               ? 'No other spreads on record.'
-              : 'Choose a Nature to see EV spread suggestions, or adjust EVs manually.'}
+              : 'Choose a Nature to see EV spread suggestions.'}
             hasMore={picks.hasMore}
             onshowmore={() => (visibleCatalogCount += 5)}
           >
