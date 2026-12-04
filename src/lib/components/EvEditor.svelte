@@ -123,9 +123,9 @@
             {@const active = normalize(name) === normalize(nature)}
             <button
               type="button"
-              class="grid min-h-11 min-w-0 content-center justify-items-center gap-0.5 overflow-hidden rounded-field border text-tiny font-semibold phone-landscape:min-h-9 phone-landscape:text-detail {active
-                ? 'border-primary bg-primary/10'
-                : 'border-base-300 bg-base-200'}"
+              class="grid min-h-11 min-w-0 content-center justify-items-center gap-0.5 overflow-hidden rounded-field border text-tiny phone-landscape:min-h-9 phone-landscape:text-detail {active
+                ? 'border-primary bg-primary/10 font-bold'
+                : 'border-base-300 bg-base-200 font-semibold'}"
               aria-pressed={active}
               aria-label={`Use ${name} nature${
                 option?.original
