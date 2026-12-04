@@ -1,0 +1,189 @@
+<script lang="ts">
+  import ChevronsDown from '@lucide/svelte/icons/chevrons-down';
+  import ChevronsUp from '@lucide/svelte/icons/chevrons-up';
+  import Minus from '@lucide/svelte/icons/minus';
+  import Plus from '@lucide/svelte/icons/plus';
+  import { championsStat } from '#lib/battle-forms.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import {
+    balanceChampionsStat,
+    CHAMPIONS_STATS,
+    natureEffect,
+    type ChampionsSpread,
+    type ChampionsStat,
+  } from '#lib/paste.js';
+
+  let {
+    pokemon,
+    nature,
+    values,
+    ondrag,
+    oninput,
+  }: {
+    pokemon: string;
+    nature: string;
+    values: ChampionsSpread;
+    ondrag: (next: ChampionsSpread) => void;
+    oninput: (next: ChampionsSpread) => void;
+  } = $props();
+
+  let selected = $state<ChampionsStat | null>(null);
+  const effect = $derived(natureEffect(nature));
+  const cap = (stat: ChampionsStat) =>
+    Math.max(values[stat], balanceChampionsStat(values, stat)[stat]);
+  const withStat = (stat: ChampionsStat, value: number): ChampionsSpread => ({
+    ...values,
+    [stat]: Math.max(0, Math.min(cap(stat), Math.round(value) || 0)),
+  });
+  function drag(event: PointerEvent, stat: ChampionsStat) {
+    const input = event.currentTarget as HTMLInputElement;
+    const rect = input.getBoundingClientRect();
+    if (!rect.width) return;
+    const fraction = Math.max(
+      0,
+      Math.min(1, (event.clientX - rect.left) / rect.width)
+    );
+    ondrag(
+      withStat(
+        stat,
+        32 *
+          (getComputedStyle(input).direction === 'rtl'
+            ? 1 - fraction
+            : fraction)
+      )
+    );
+  }
+  function startPointer(event: PointerEvent, stat: ChampionsStat) {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLInputElement).setPointerCapture(
+      event.pointerId
+    );
+    drag(event, stat);
+  }
+  function movePointer(event: PointerEvent, stat: ChampionsStat) {
+    if (
+      (event.currentTarget as HTMLInputElement).hasPointerCapture(
+        event.pointerId
+      )
+    )
+      drag(event, stat);
+  }
+  function finishPointer(event: PointerEvent) {
+    const input = event.currentTarget as HTMLInputElement;
+    if (!input.hasPointerCapture(event.pointerId)) return;
+    input.releasePointerCapture(event.pointerId);
+    oninput(values);
+  }
+</script>
+
+<ul class="grid gap-1.5 phone-landscape:gap-1">
+  {#each CHAMPIONS_STATS as stat (stat)}
+    {@const open = selected === stat}
+    {@const tone =
+      effect?.raised === stat
+        ? 'raised'
+        : effect?.lowered === stat
+          ? 'lowered'
+          : ''}
+    {@const real = championsStat(pokemon, stat, values[stat], nature)}
+    {@const fill =
+      tone === 'raised'
+        ? 'bg-error-content'
+        : tone === 'lowered'
+          ? 'bg-info-content'
+          : 'bg-primary'}
+    <li
+      class="flex flex-wrap items-center gap-x-2 rounded-field border px-2 {open
+        ? 'border-primary bg-primary/10'
+        : 'border-base-300 bg-base-200'}"
+    >
+      <button
+        type="button"
+        class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start phone-landscape:min-h-9 {open
+          ? 'phone-landscape:flex-none'
+          : ''}"
+        aria-expanded={open}
+        aria-label={`Adjust ${stat} EVs`}
+        onclick={() => (selected = open ? null : stat)}
+      >
+        <span class="term w-8 shrink-0 text-base-content">{stat}</span>
+        <span class="grid size-4 shrink-0 place-items-center">
+          {#if tone === 'raised'}
+            <ChevronsUp class="size-4 text-error-content" aria-hidden="true" />
+          {:else if tone === 'lowered'}
+            <ChevronsDown class="size-4 text-info-content" aria-hidden="true" />
+          {/if}
+        </span>
+        {#if tone}<span class="sr-only">, {tone} by nature</span>{/if}
+        {#if real !== null}
+          <span class="value w-9 shrink-0 text-end font-semibold">{real}</span>
+        {/if}
+        {#if !open}
+          <span
+            class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-base-300"
+            aria-hidden="true"
+          >
+            <span
+              class="block h-full {fill}"
+              style:width="{(values[stat] / 32) * 100}%"
+            ></span>
+          </span>
+        {/if}
+      </button>
+      {#if open}
+        <div
+          class="order-last flex basis-full items-center gap-1 pb-1.5 phone-landscape:order-none phone-landscape:flex-1 phone-landscape:basis-0 phone-landscape:pb-0"
+        >
+          <Button
+            variant="quiet"
+            size="icon-compact"
+            aria-label={`Decrease ${stat} EV`}
+            disabled={values[stat] === 0}
+            onclick={() => oninput(withStat(stat, values[stat] - 1))}
+          >
+            <Minus />
+          </Button>
+          <span class="relative h-3 min-w-0 flex-1 rounded-sm bg-base-300">
+            <span
+              class="block h-full rounded-sm {fill}"
+              style:width="{(values[stat] / 32) * 100}%"
+            ></span>
+            <span
+              class="absolute inset-0"
+              aria-hidden="true"
+              style="background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 32 - 1px), var(--color-base-100) calc(100% / 32 - 1px) calc(100% / 32))"
+            ></span>
+            <input
+              type="range"
+              min="0"
+              max="32"
+              step="1"
+              value={values[stat]}
+              aria-label={`${stat} EV slider`}
+              class="absolute inset-x-0 -inset-y-4 m-0 h-auto w-full cursor-pointer touch-pan-y opacity-0"
+              oninput={(event) => {
+                oninput(withStat(stat, event.currentTarget.valueAsNumber));
+                event.currentTarget.value = String(values[stat]);
+              }}
+              onpointerdown={(event) => startPointer(event, stat)}
+              onpointermove={(event) => movePointer(event, stat)}
+              onpointerup={finishPointer}
+              onpointercancel={finishPointer}
+            />
+          </span>
+          <Button
+            variant="quiet"
+            size="icon-compact"
+            aria-label={`Increase ${stat} EV`}
+            disabled={values[stat] >= cap(stat)}
+            onclick={() => oninput(withStat(stat, values[stat] + 1))}
+          >
+            <Plus />
+          </Button>
+        </div>
+      {/if}
+      <span class="value w-6 shrink-0 text-end font-bold">{values[stat]}</span>
+    </li>
+  {/each}
+</ul>

@@ -1,5 +1,10 @@
 import { Generations } from '@smogon/calc/dist/data/index.js';
-import type { AbilityName, ID } from '@smogon/calc/dist/data/interface.js';
+import type {
+  AbilityName,
+  ID,
+  StatID,
+} from '@smogon/calc/dist/data/interface.js';
+import { Stats } from '@smogon/calc/dist/stats.js';
 import {
   browsePokemon,
   megaStoneTargets,
@@ -7,6 +12,7 @@ import {
   type Member,
   type Team,
 } from './catalog.ts';
+import type { ChampionsStat } from './paste.ts';
 import rosterD from '../../scripts/data/champions-m-d.json' with { type: 'json' };
 
 const generation = Generations.get(0);
@@ -91,6 +97,35 @@ export function battleSpecies(name: string) {
 export const championsItem = (id: string) =>
   generation.items.get(id as ID) ??
   (addedItems.includes(id) ? latest.items.get(id as ID) : undefined);
+
+export function championsStat(
+  pokemon: string,
+  stat: ChampionsStat,
+  points: number,
+  nature: string | null
+): number | null {
+  const id = stat.toLowerCase() as StatID;
+  const base = battleSpecies(pokemon)?.baseStats[id];
+  return base === undefined
+    ? null
+    : Stats.calcStatChampions(
+        generation.natures,
+        id,
+        base,
+        points,
+        nature ?? undefined
+      );
+}
+
+export function moveSummary(move: string): string {
+  const id = normalize(move) as ID;
+  const own = generation.moves.get(id);
+  const fallback = latest.moves.get(id);
+  const category = own?.category ?? fallback?.category;
+  if (!category) return '';
+  const power = (own ?? fallback)?.basePower;
+  return category === 'Status' || !power ? category : `${category} · ${power}`;
+}
 
 export const championsItems = [
   ...generation.items,

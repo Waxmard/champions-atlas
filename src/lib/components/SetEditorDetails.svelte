@@ -1,6 +1,6 @@
 <script lang="ts">
   import X from '@lucide/svelte/icons/x';
-  import type { Member } from '#lib/catalog.js';
+  import { normalize, type Member } from '#lib/catalog.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
@@ -26,7 +26,6 @@
     onitemchange: (val: string) => void;
     onabilitychange: (val: string) => void;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
-    onresetquery: () => void;
     oncommit: (blurOnSuccess?: boolean) => void;
   }
 
@@ -46,7 +45,6 @@
     onitemchange,
     onabilitychange,
     oningame,
-    onresetquery,
     oncommit,
   }: Props = $props();
 
@@ -109,6 +107,8 @@
         ]
           .filter(Boolean)
           .join(' · ')}
+        selected={field === 'ability' &&
+          normalize(opt.value) === normalize(ability)}
         onclick={() => choose(field, opt)}
       />
     {/each}
@@ -155,25 +155,8 @@
     </div>
 
     <div class="min-w-0">
-      <label for="set-ability-input" class="term">Ability</label>
-      <div class="field mt-1.5">
-        <span class="grid size-7 shrink-0 place-items-center" aria-hidden="true"
-        ></span>
-        <input
-          id="set-ability-input"
-          class="grow bg-transparent text-sm focus:outline-none"
-          value={ability}
-          onfocus={() => onresetquery()}
-          onclick={() => onresetquery()}
-          oninput={(event) => onabilitychange(event.currentTarget.value)}
-          onblur={() => oncommit(false)}
-          onkeydown={(event) => {
-            if (event.key === 'Enter' && !event.isComposing) {
-              event.preventDefault();
-              oncommit(true);
-            }
-          }}
-        />
+      <div class="flex min-h-11 items-center gap-2">
+        <p class="term min-w-0 flex-1">Ability</p>
         {#if ability}{@render clear('ability', onabilitychange)}{/if}
       </div>
       {@render suggestions(

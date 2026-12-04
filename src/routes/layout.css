@@ -384,6 +384,13 @@
     background-color: var(--color-info);
     color: var(--color-info-content);
   }
+  .option-row[data-selected='true'] {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 10%,
+      transparent
+    );
+  }
   .option-row[data-disabled] {
     opacity: 0.5;
   }
