@@ -146,29 +146,6 @@
   }
 </script>
 
-{#snippet header()}
-  <div
-    class="mt-1 grid grid-cols-6 px-3 text-center text-tiny font-bold"
-    aria-hidden="true"
-  >
-    {#each CHAMPIONS_STATS as stat (stat)}
-      <span
-        class="flex items-center justify-center gap-0.5 {effect?.raised === stat
-          ? 'text-error-content'
-          : effect?.lowered === stat
-            ? 'text-info-content'
-            : 'text-muted'}"
-      >
-        {stat}{#if effect?.raised === stat}<ChevronsUp
-            class="size-3"
-          />{:else if effect?.lowered === stat}<ChevronsDown
-            class="size-3"
-          />{/if}
-      </span>
-    {/each}
-  </div>
-{/snippet}
-
 <div
   class="grid min-w-0 gap-4 phone-landscape:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] phone-landscape:items-start phone-landscape:gap-x-3"
 >
@@ -223,7 +200,27 @@
         </div>
       {/if}
       {#if picks.rows.length}
-        {@render header()}
+        <div
+          class="mt-1 grid grid-cols-6 px-3 text-center text-tiny font-bold"
+          aria-hidden="true"
+        >
+          {#each CHAMPIONS_STATS as stat (stat)}
+            <span
+              class="flex items-center justify-center gap-0.5 {effect?.raised ===
+              stat
+                ? 'text-error-content'
+                : effect?.lowered === stat
+                  ? 'text-info-content'
+                  : 'text-muted'}"
+            >
+              {stat}{#if effect?.raised === stat}<ChevronsUp
+                  class="size-3"
+                />{:else if effect?.lowered === stat}<ChevronsDown
+                  class="size-3"
+                />{/if}
+            </span>
+          {/each}
+        </div>
       {/if}
       {#key spread}
         <div in:fade={{ duration: dur(200) }}>
