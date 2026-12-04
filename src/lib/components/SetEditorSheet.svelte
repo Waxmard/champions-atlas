@@ -165,7 +165,14 @@
     )
   );
   const pokemonPage = $derived(pageList(pokemonMatches, visiblePokemonCount));
-  const itemPage = $derived(pageList(suggestions.items, visibleItemCount));
+  const itemPage = $derived(
+    pageList(
+      suggestions.items.filter(
+        (opt) => normalize(opt.value) !== normalize(form.item ?? '')
+      ),
+      visibleItemCount
+    )
+  );
   const abilityPage = $derived(
     pageList(
       suggestions.abilities.filter((opt) => norm(opt.value, abilityQuery)),
