@@ -12,6 +12,8 @@
     type ChampionsSpread,
     type ChampionsStat,
   } from '#lib/paste.js';
+  import { swipeKind } from '#lib/swipe.js';
+  import { later } from '#lib/timers.js';
 
   let {
     pokemon,
@@ -77,6 +79,76 @@
     input.releasePointerCapture(event.pointerId);
     oninput(values);
   }
+  const step = 5;
+  let gesture: {
+    id: number;
+    x: number;
+    y: number;
+    from: number;
+    active: boolean;
+  } | null = null;
+
+  function toggle(stat: ChampionsStat) {
+    if (gesture?.active) return;
+    selected = selected === stat ? null : stat;
+  }
+  function startRow(event: PointerEvent, stat: ChampionsStat) {
+    gesture =
+      event.isPrimary && event.button === 0
+        ? {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            from: values[stat],
+            active: false,
+          }
+        : null;
+  }
+  function moveRow(event: PointerEvent, stat: ChampionsStat) {
+    const current = gesture;
+    if (!current || current.id !== event.pointerId) return;
+    const row = event.currentTarget as HTMLButtonElement;
+    if (!current.active) {
+      const dx = event.clientX - current.x;
+      const dy = event.clientY - current.y;
+      const kind = swipeKind(dx, dy);
+      if (!kind) return;
+      if (
+        (kind !== 'left' && kind !== 'right') ||
+        Math.abs(dx) < 2 * Math.abs(dy)
+      ) {
+        gesture = null;
+        return;
+      }
+      row.setPointerCapture(event.pointerId);
+      current.x = event.clientX;
+      current.active = true;
+      selected = stat;
+    }
+    const dx = event.clientX - current.x;
+    ondrag(
+      withStat(
+        stat,
+        current.from +
+          (getComputedStyle(row).direction === 'rtl' ? -dx : dx) / step
+      )
+    );
+  }
+  function finishRow(event: PointerEvent) {
+    const current = gesture;
+    if (!current || current.id !== event.pointerId) return;
+    if (!current.active) {
+      gesture = null;
+      return;
+    }
+    const row = event.currentTarget as HTMLButtonElement;
+    if (row.hasPointerCapture(event.pointerId))
+      row.releasePointerCapture(event.pointerId);
+    oninput(values);
+    later(() => {
+      if (gesture === current) gesture = null;
+    }, 0);
+  }
 </script>
 
 <ul class="grid gap-1.5 phone-landscape:gap-1">
@@ -102,12 +174,16 @@
     >
       <button
         type="button"
-        class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start phone-landscape:min-h-9 {open
+        class="flex min-h-11 min-w-0 flex-1 touch-pan-y items-center gap-2 text-start *:pointer-events-none phone-landscape:min-h-9 {open
           ? 'phone-landscape:flex-none'
           : ''}"
         aria-expanded={open}
         aria-label={`Adjust ${stat} EVs`}
-        onclick={() => (selected = open ? null : stat)}
+        onclick={() => toggle(stat)}
+        onpointerdown={(event) => startRow(event, stat)}
+        onpointermove={(event) => moveRow(event, stat)}
+        onpointerup={finishRow}
+        onpointercancel={finishRow}
       >
         <span class="term w-8 shrink-0 text-base-content">{stat}</span>
         <span class="grid size-4 shrink-0 place-items-center">
