@@ -64,6 +64,7 @@ async function sync(regulation, today) {
   const format = `gen9championsvgc2026reg${normalize(regulation)}`;
   const source = `${pikalyticsIndex}${format}`;
   const usage = {};
+  const skipped = [];
   for (const name of parsePikalyticsIndex(await page(source), format)) {
     await new Promise((done) => setTimeout(done, DELAY_MS));
     try {
@@ -72,9 +73,11 @@ async function sync(regulation, today) {
       );
       if (row) usage[usageKey(name)] = row;
     } catch (error) {
-      console.warn(`Skipped ${name}: ${error.message}`);
+      skipped.push(`${name}: ${error.message}`);
     }
   }
+  if (skipped.length)
+    throw new Error(`Skipped ${skipped.length} pages: ${skipped.join('; ')}`);
   const rows = Object.keys(usage).length;
   if (rows < MIN_ROWS)
     throw new Error(`Only ${rows} Pokémon parsed from ${source}`);
