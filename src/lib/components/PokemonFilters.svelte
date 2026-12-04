@@ -21,12 +21,16 @@
     filters,
     onchange,
     controls,
+    actions,
+    onclear,
     toggles = [],
   }: {
     teams: Team[];
     filters: MemberFilter[];
     onchange: (filters: MemberFilter[]) => void;
     controls?: Snippet;
+    actions?: Snippet;
+    onclear?: () => void;
     toggles?: { label: string; onremove: () => void }[];
   } = $props();
 
@@ -103,7 +107,7 @@
   </div>
 {/snippet}
 
-<div class="mt-4 flex items-center gap-2">
+<div class="mt-3 flex items-center gap-1">
   <div class="min-w-0 flex-1">
     <span class="sr-only" aria-live="polite">
       {filters.length} of 6 Pokémon selected
@@ -114,6 +118,7 @@
       disabled={filters.length >= 6}
     />
   </div>
+  {@render actions?.()}
   {#if controls}
     <Button
       type="button"
@@ -124,13 +129,15 @@
     >
       <Filter class="size-4" aria-hidden="true" />
       <span class="max-sm:sr-only">Filters</span>
-      {#if count}<span class="badge badge-primary">{count}</span>{/if}
+      {#if count}<span class="badge badge-soft badge-sm badge-primary">
+          {count}
+        </span>{/if}
     </Button>
   {/if}
 </div>
 
 {#if filters.length || toggles.length}
-  <ul class="mt-2 flex flex-wrap items-center gap-2">
+  <ul class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-3">
     {#each filters as filter, index (filter.pokemon)}
       {@const count = [filter.item, filter.ability, filter.move].filter(
         Boolean
@@ -161,6 +168,19 @@
         </RemovableChip>
       </li>
     {/each}
+    {#if onclear}
+      <li>
+        <Button
+          type="button"
+          variant="quiet"
+          size="dense"
+          class="hit-area text-detail"
+          onclick={onclear}
+        >
+          Clear filters
+        </Button>
+      </li>
+    {/if}
   </ul>
 {/if}
 

@@ -12,6 +12,7 @@
   import { battleFormats, type BattleFormat } from '#lib/battle-format.js';
   import { afterFrame } from '#lib/timers.js';
   import WithEvsToggle from '#lib/components/WithEvsToggle.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
   import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SavedTeamEditor from '#lib/components/SavedTeamEditor.svelte';
@@ -68,7 +69,8 @@
     removeTeam,
     empty,
     emptyTitle,
-    emptyAction,
+    tagline,
+    addAction,
     setFavorite,
     setCurrent,
     busy = false,
@@ -95,7 +97,8 @@
     removeTeam: (store: TeamStore, id: string) => Promise<readonly SavedTeam[]>;
     empty: string;
     emptyTitle: string;
-    emptyAction?: Snippet;
+    tagline: string;
+    addAction?: Snippet<[string]>;
     busy?: boolean;
     setFavorite?: (
       store: TeamStore,
@@ -112,7 +115,7 @@
     storageError?: string;
     errorMessage?: string;
     inlineError?: boolean;
-    importForm?: Snippet<[boolean]>;
+    importForm?: Snippet;
     shareRecovery?: Snippet;
   } = $props();
 
@@ -295,6 +298,12 @@
   function setRegulations(next: string[]) {
     regulations = next;
     writeWishlistRegulations(localStorage, next);
+  }
+
+  function clearFilters() {
+    filters = [];
+    if (regulations.length) setRegulations([]);
+    if (withEvsOnly) setWithEvsOnly(false);
   }
 
   onMount(() => {
@@ -509,6 +518,34 @@
   <WithEvsToggle pressed={withEvsOnly} onchange={setWithEvsOnly} />
 {/snippet}
 
+{#snippet listActions()}
+  <SortMenu
+    label={`Sort ${label}`}
+    value={sort}
+    options={sortOptions}
+    onchange={setSort}
+    disabled={currentSets.sets?.length ? undefined : 'vp'}
+  />
+  {#if setFavorite}
+    <Button
+      type="button"
+      variant="quiet"
+      class={[
+        'shrink-0 max-sm:h-11 max-sm:min-w-11 max-sm:px-1',
+        favoritesOnly && 'text-primary',
+      ]}
+      aria-pressed={favoritesOnly}
+      onclick={() => setFavoritesOnly(!favoritesOnly)}
+    >
+      <Star
+        class="size-4 {favoritesOnly ? 'fill-current' : ''}"
+        aria-hidden="true"
+      />
+      <span class="max-sm:sr-only">Favorites</span>
+    </Button>
+  {/if}
+{/snippet}
+
 {#snippet alert(message: string)}
   <p
     role="alert"
@@ -528,8 +565,12 @@
   class="app-container pt-2 pb-8 sm:pb-12 {showEmpty ? 'flex flex-col' : ''}"
 >
   <div bind:this={listRegion} data-page-under hidden={selectedId !== null}>
-    <h1 class="sr-only">{label}</h1>
-    {@render importForm?.(showEmpty)}
+    <PageHeader title={label} {tagline}>
+      {#snippet action()}
+        {#if !showEmpty}{@render addAction?.('-me-2 shrink-0 px-2')}{/if}
+      {/snippet}
+    </PageHeader>
+    {@render importForm?.()}
     {#if unrecorded.length}
       <Button
         type="button"
@@ -562,52 +603,18 @@
           {filters}
           {toggles}
           onchange={(next) => (filters = next)}
+          onclear={clearFilters}
+          actions={listActions}
           controls={collection === 'wishlist' ? evControls : undefined}
         />
-        <div
-          class="mt-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b pb-1.5"
+        <p
+          aria-live="polite"
+          aria-atomic="true"
+          class="value mt-3 border-b pb-1.5 font-semibold tracking-wide"
         >
-          <p
-            aria-live="polite"
-            aria-atomic="true"
-            class="value font-semibold tracking-wide"
-          >
-            {visibleEntries.length} matching {catalogState.format}
-            {visibleEntries.length === 1 ? 'team' : 'teams'}
-          </p>
-          <div class="flex flex-wrap items-center gap-1">
-            <SortMenu
-              label={`Sort ${label}`}
-              value={sort}
-              options={sortOptions}
-              onchange={setSort}
-              disabled={currentSets.sets?.length ? undefined : 'vp'}
-            />
-            {#if setFavorite}
-              <Button
-                type="button"
-                variant="quiet"
-                aria-pressed={favoritesOnly}
-                onclick={() => setFavoritesOnly(!favoritesOnly)}
-              >
-                <Star
-                  class="size-4 {favoritesOnly ? 'fill-current' : ''}"
-                  aria-hidden="true"
-                />
-                Favorites
-              </Button>
-            {/if}
-            {#if filters.length}
-              <Button
-                type="button"
-                variant="quiet"
-                onclick={() => (filters = [])}
-              >
-                Clear filters
-              </Button>
-            {/if}
-          </div>
-        </div>
+          {visibleEntries.length} matching {catalogState.format}
+          {visibleEntries.length === 1 ? 'team' : 'teams'}
+        </p>
         {#if (filtered || sort !== 'manual') && entries.length > 1}
           <p class="provenance mt-2">
             {sort !== 'manual'
@@ -707,7 +714,7 @@
         <Button href={resolve('?browse=all')} variant="primary">
           Browse teams
         </Button>
-        {@render emptyAction?.()}
+        {@render addAction?.('')}
       </div>
       {#if otherFormat}
         <p class="provenance mt-4 max-w-[34ch]">

@@ -12,19 +12,11 @@
   } from '#lib/team-collections.js';
 </script>
 
-{#snippet addTeam(className: string)}
+{#snippet addAction(className: string)}
   <Button href={resolve('saved/new')} variant="quiet" class={className}>
     <Plus class="size-4" aria-hidden="true" />
     <span>Add custom team</span>
   </Button>
-{/snippet}
-
-{#snippet importForm(empty: boolean)}
-  {#if !empty}{@render addTeam('-ms-2 min-h-11')}{/if}
-{/snippet}
-
-{#snippet emptyAction()}
-  {@render addTeam('')}
 {/snippet}
 
 <CollectionPage
@@ -34,8 +26,8 @@
   removeTeam={removeSavedTeam}
   setFavorite={setTeamFavorite}
   setCurrent={setCurrentTeam}
-  {importForm}
-  {emptyAction}
+  {addAction}
+  tagline="Edit your teams and track wins."
   emptyTitle="No saved teams yet"
   empty="Choose Save on a team in Browse or Wishlist, or add a custom team."
 />
