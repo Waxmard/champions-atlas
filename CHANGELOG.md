@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/Waxmard/champions-atlas/compare/v0.23.0...v0.24.0) (2026-12-04)
+
+
+### Features
+
+* edit EVs inline with real level 50 stats in set editor ([#150](https://github.com/Waxmard/champions-atlas/issues/150)) ([c5f9138](https://github.com/Waxmard/champions-atlas/commit/c5f9138c934c87ea93f2110e3aa155bcb3213030))
+
 ## [0.23.0](https://github.com/Waxmard/champions-atlas/compare/v0.22.0...v0.23.0) (2026-12-03)
 
 
