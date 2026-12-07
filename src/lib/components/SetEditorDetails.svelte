@@ -98,7 +98,7 @@
         label={`Use ${opt.value}${opt.inGame ? ' in-game' : opt.favorite ? ' favorite' : ''} ${field}`}
         glyph={field === 'item'
           ? { kind: 'item', value: opt.value }
-          : { kind: 'none' }}
+          : undefined}
         primary={opt.value}
         secondary={[
           opt.original ? 'Original' : '',

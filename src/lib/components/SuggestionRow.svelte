@@ -6,7 +6,7 @@
   import TypeMark from '#lib/components/TypeMark.svelte';
   import { getMoveType, typeRowWash } from '#lib/types.js';
 
-  type Glyph = { kind: 'pokemon' | 'item' | 'move' | 'none'; value?: string };
+  type Glyph = { kind: 'pokemon' | 'item' | 'move'; value?: string };
 
   interface Props {
     label: string;
