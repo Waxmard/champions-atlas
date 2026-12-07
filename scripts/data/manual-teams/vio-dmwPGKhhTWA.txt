@@ -1,0 +1,49 @@
+Golisopod @ Golisopite
+Ability: Emergency Exit
+- Leech Life
+- Iron Head
+- Close Combat
+- Sucker Punch
+
+Virizion @ Focus Sash
+Ability: Justified
+- Swords Dance
+- Taunt
+- Leaf Blade
+- Sacred Sword
+
+Skeledirge @ Sitrus Berry
+Ability: Unaware
+EVs: 28 HP / 25 Def / 13 SpD
+Bold Nature
+- Torch Song
+- Shadow Ball
+- Slack Off
+- Will-O-Wisp
+
+Latias @ Latiasite
+Ability: Levitate
+EVs: 19 HP / 15 SpA / 32 Spe
+Timid Nature
+- Recover
+- Mist Ball
+- Dragon Pulse
+- Mystical Fire
+
+Flygon @ Choice Band
+Ability: Levitate
+EVs: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- First Impression
+- Earthquake
+- Outrage
+- U-turn
+
+Milotic @ Leftovers
+Ability: Competitive
+EVs: 32 HP / 22 Def / 12 SpA
+Bold Nature
+- Recover
+- Scald
+- Ice Beam
+- Mirror Coat

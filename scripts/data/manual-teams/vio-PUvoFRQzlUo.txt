@@ -1,0 +1,41 @@
+Golisopod @ Golisopite
+Ability: Emergency Exit
+- Leech Life
+- Iron Head
+- Close Combat
+- Sucker Punch
+
+Virizion @ Focus Sash
+Ability: Justified
+- Swords Dance
+- Taunt
+- Leaf Blade
+- Sacred Sword
+
+Skeledirge @ Sitrus Berry
+Ability: Unaware
+- Torch Song
+- Shadow Ball
+- Slack Off
+- Will-O-Wisp
+
+Latias @ Latiasite
+Ability: Levitate
+- Recover
+- Mist Ball
+- Dragon Pulse
+- Mystical Fire
+
+Milotic @ Leftovers
+Ability: Competitive
+- Recover
+- Scald
+- Ice Beam
+- Mirror Coat
+
+Regieleki @ Life Orb
+Ability: Transistor
+- Extreme Speed
+- Supercell Slam
+- Rapid Spin
+- Explosion

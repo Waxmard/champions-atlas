@@ -1,0 +1,53 @@
+Garchomp @ Sitrus Berry
+Ability: Rough Skin
+EVs: 32 HP / 4 Atk / 25 Def / 3 SpD / 2 Spe
+Impish Nature
+- Earthquake
+- Dragon Tail
+- Spikes
+- Stealth Rock
+
+Latios @ Choice Specs
+Ability: Levitate
+EVs: 2 HP / 32 SpA / 32 Spe
+Timid Nature
+- Luster Purge
+- Ice Beam
+- Draco Meteor
+- Aura Sphere
+
+Cinderace @ Focus Sash
+Ability: Libero
+EVs: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- Pyro Ball
+- High Jump Kick
+- Gunk Shot
+- Sucker Punch
+
+Heatran @ Heatranite
+Ability: Flame Body
+EVs: 32 HP / 2 SpA / 27 SpD / 5 Spe
+Calm Nature
+- Flash Cannon
+- Earth Power
+- Lava Plume
+- Stealth Rock
+
+Primarina @ Assault Vest
+Ability: Torrent
+EVs: 32 HP / 2 Def / 32 SpA
+Modest Nature
+- Sparkling Aria
+- Moonblast
+- Aqua Jet
+- Flip Turn
+
+Golisopod @ Golisopite
+Ability: Emergency Exit
+EVs: 32 HP / 32 Atk / 2 Def
+Adamant Nature
+- U-turn
+- Drill Run
+- First Impression
+- Sucker Punch

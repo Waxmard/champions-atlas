@@ -1,0 +1,53 @@
+Salamence @ Salamencite
+Ability: Intimidate
+EVs: 32 Atk / 2 SpD / 32 Spe
+Adamant Nature
+- Double-Edge
+- Earthquake
+- Temper Flare
+- Dragon Dance
+
+Heatran @ Leftovers
+Ability: Flash Fire
+EVs: 32 HP / 32 Def / 2 SpD
+Bold Nature
+- Magma Storm
+- Earth Power
+- Taunt
+- Stealth Rock
+
+Rillaboom @ Choice Band
+Ability: Grassy Surge
+EVs: 30 HP / 32 Atk / 4 Spe
+Adamant Nature
+- Grassy Glide
+- Wood Hammer
+- High Horsepower
+- U-turn
+
+Greninja @ Greninjite
+Ability: Battle Bond
+EVs: 2 Def / 32 SpA / 32 Spe
+Timid Nature
+- Water Shuriken
+- Dark Pulse
+- Ice Beam
+- Sludge Wave
+
+Primarina @ Assault Vest
+Ability: Torrent
+EVs: 30 HP / 32 SpA / 4 Spe
+Modest Nature
+- Sparkling Aria
+- Moonblast
+- Flip Turn
+- Aqua Jet
+
+Gholdengo @ Air Balloon
+Ability: Good as Gold
+EVs: 32 HP / 24 SpA / 8 SpD / 2 Spe
+Modest Nature
+- Make It Rain
+- Shadow Ball
+- Nasty Plot
+- Recover

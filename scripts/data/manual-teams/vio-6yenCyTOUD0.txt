@@ -1,0 +1,53 @@
+Latias @ Rocky Helmet
+Ability: Levitate
+EVs: 32 HP / 2 SpD / 32 Spe
+Timid Nature
+- Calm Mind
+- Mist Ball
+- Grass Knot
+- Recover
+
+Chandelure @ Choice Scarf
+Ability: Flash Fire
+EVs: 2 Def / 32 SpA / 32 Spe
+Timid Nature
+- Flamethrower
+- Shadow Ball
+- Energy Ball
+- Trick
+
+Staraptor @ Staraptite
+Ability: Intimidate
+EVs: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- Close Combat
+- Brave Bird
+- Quick Attack
+- Roost
+
+Dondozo @ Sitrus Berry
+Ability: Unaware
+EVs: 32 HP / 32 Atk / 2 Spe
+Adamant Nature
+- Wave Crash
+- Avalanche
+- Earthquake
+- Curse
+
+Latios @ Latiosite
+Ability: Levitate
+EVs: 2 HP / 32 SpA / 32 Spe
+Timid Nature
+- Luster Purge
+- Draco Meteor
+- Thunderbolt
+- Calm Mind
+
+Virizion @ Focus Sash
+Ability: Justified
+EVs: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- Swords Dance
+- Taunt
+- Leaf Blade
+- Sacred Sword
