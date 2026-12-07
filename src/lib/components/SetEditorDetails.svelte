@@ -118,6 +118,20 @@
 <section class="enter-fade grid gap-5">
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="min-w-0">
+      <div class="flex min-h-11 items-center gap-2">
+        <p class="term min-w-0 flex-1">Ability</p>
+        {#if ability}{@render clear('ability', onabilitychange)}{/if}
+      </div>
+      {@render suggestions(
+        'ability',
+        'Ability',
+        filteredAbilities,
+        hasMoreAbilities,
+        onshowmoreabilities
+      )}
+    </div>
+
+    <div class="min-w-0">
       <p class="term">Item</p>
       <div class="mt-1.5 flex min-h-11 items-center gap-2">
         <span
@@ -151,20 +165,6 @@
         filteredItems,
         hasMoreItems,
         onshowmoreitems
-      )}
-    </div>
-
-    <div class="min-w-0">
-      <div class="flex min-h-11 items-center gap-2">
-        <p class="term min-w-0 flex-1">Ability</p>
-        {#if ability}{@render clear('ability', onabilitychange)}{/if}
-      </div>
-      {@render suggestions(
-        'ability',
-        'Ability',
-        filteredAbilities,
-        hasMoreAbilities,
-        onshowmoreabilities
       )}
     </div>
   </div>
