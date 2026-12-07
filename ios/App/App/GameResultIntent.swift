@@ -16,7 +16,7 @@ enum GameResultStore {
             return
         }
         UserDefaults.standard.set(
-            ["id": id, "name": name, "wins": team["wins"] as? Int ?? 0, "losses": team["losses"] as? Int ?? 0],
+            ["id": id, "name": name, "format": team["format"] as? String ?? "", "wins": team["wins"] as? Int ?? 0, "losses": team["losses"] as? Int ?? 0],
             forKey: teamKey
         )
     }
@@ -43,6 +43,12 @@ enum GameResultStore {
 
     static func activeTeamName() -> String? {
         UserDefaults.standard.dictionary(forKey: teamKey)?["name"] as? String
+    }
+
+    static func activeTeamLabel() -> String? {
+        guard let team = UserDefaults.standard.dictionary(forKey: teamKey), let name = team["name"] as? String else { return nil }
+        let format = (team["format"] as? String ?? "").capitalized
+        return format.isEmpty ? name : "\(name) · \(format)"
     }
 
     static func prepareBanner() {
@@ -124,6 +130,18 @@ struct LogGameResultIntent: AppIntent {
             UNNotificationRequest(identifier: GameResultStore.bannerId, content: content, trigger: nil)
         )
         return .result()
+    }
+}
+
+@available(iOS 16.0, *)
+struct GetCurrentTeamIntent: AppIntent {
+    static var title: LocalizedStringResource = "Get Current Team"
+    static var description = IntentDescription("Returns your current team's name and format, such as \"Rain · Doubles\".")
+    static var openAppWhenRun = false
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        guard let label = GameResultStore.activeTeamLabel() else { throw NoTeamError() }
+        return .result(value: label)
     }
 }
 

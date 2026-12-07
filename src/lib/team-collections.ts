@@ -88,6 +88,7 @@ export interface GameTally {
 export interface ShortcutTeam {
   id: string;
   name: string;
+  format: BattleFormat;
   wins: number;
   losses: number;
 }
@@ -158,6 +159,7 @@ export function shortcutTeam(
     ? {
         id: team.id,
         name: savedTeamHeading(team).title,
+        format,
         ...(team.record ?? { wins: 0, losses: 0 }),
       }
     : null;
