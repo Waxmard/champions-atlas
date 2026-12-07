@@ -20,7 +20,6 @@
     swipeLeft,
     swipeRight,
     isNew = false,
-    showRegulation = true,
     currentSets,
   }: {
     team: Team;
@@ -34,7 +33,6 @@
     swipeLeft?: Snippet;
     swipeRight?: Snippet;
     isNew?: boolean;
-    showRegulation?: boolean;
     currentSets?: readonly CurrentSet[] | null;
   } = $props();
   const resolvedHeading = $derived(heading ?? teamHeading(team.name, team));
@@ -102,9 +100,9 @@
           ? 'col-start-2 justify-center text-center'
           : 'col-span-2 col-start-1'}"
       >
-        {#if showRegulation}<span class="term">
-            {regulationLabel(team.regulation)}
-          </span>{/if}
+        <span class="term">
+          {regulationLabel(team.regulation)}
+        </span>
         {#if team.publishedAt}<span class="provenance">
             {team.publishedAt}
           </span>{/if}

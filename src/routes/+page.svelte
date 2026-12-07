@@ -388,7 +388,6 @@
               {team}
               query={page.url.search}
               isNew={!newOnly && catalogState.freshIds.has(team.id)}
-              showRegulation={regulations.length !== 1}
               currentSets={currentSets.sets}
             >
               {#snippet trailingActions()}
