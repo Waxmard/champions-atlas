@@ -91,11 +91,7 @@
         class="phone-landscape:grid phone-landscape:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
       >
         {#each filtered as pokemon (pokemon)}
-          <Combobox.Item
-            value={pokemon}
-            label={pokemon}
-            class="option-row border-b border-base-300 last:border-b-0"
-          >
+          <Combobox.Item value={pokemon} label={pokemon} class="option-row">
             {#if row}
               {@render row(pokemon)}
             {:else if kind === 'pokemon'}

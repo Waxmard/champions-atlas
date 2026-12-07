@@ -196,7 +196,7 @@
         ? 'Suggested move swaps'
         : `Move ${finding + 1} suggestions`}
       count={moveOptions.length}
-      class={finding === null ? 'grid gap-2 divide-y-0' : ''}
+      class={finding === null ? 'gap-2' : ''}
       {hasMore}
       {onshowmore}
     >
