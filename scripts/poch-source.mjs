@@ -5,8 +5,14 @@ import { canonicalName } from '../src/lib/canonical-names.ts';
 import { normalize } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 import { isObject as object, reasonError } from './catalog-sources.mjs';
-import { supportedRegulations } from './champions-eligibility.mjs';
-import { regulationFromVideoDate } from './youtube-admission.mjs';
+import {
+  supportedRegulations,
+  teamEligibilityError,
+} from './champions-eligibility.mjs';
+import {
+  regulationFromVideoDate,
+  regulationTokens,
+} from './youtube-admission.mjs';
 
 export const pochUrl = 'https://poch.ms/en/leaderboard';
 
@@ -24,6 +30,8 @@ const publishedAliases = Object.fromEntries(
     ['Wash Rotom', 'Rotom-Wash'],
     ['Heat Rotom', 'Rotom-Heat'],
     ['Paldean Tauros Aqua Breed', 'Tauros-Paldea-Aqua'],
+    ['Tatsugiri Droopy Form', 'Tatsugiri-Droopy'],
+    ['Tatsugiri Stretchy Form', 'Tatsugiri-Stretchy'],
   ].map(([published, resolved]) => [normalize(published), resolved])
 );
 
@@ -339,6 +347,20 @@ function catalogTeam(row, tournament, canonicalNames) {
   };
 }
 
+function eventRegulation(entries) {
+  const named = [
+    ...new Set(regulationTokens(entries[0].reports[0].event)),
+  ].filter((name) => supportedRegulations.includes(name));
+  if (named.length === 1) return named[0];
+  const admitted = (regulation) =>
+    entries.filter((team) => !teamEligibilityError({ ...team, regulation }))
+      .length;
+  let best = entries[0].regulation;
+  for (const regulation of supportedRegulations)
+    if (admitted(regulation) > admitted(best)) best = regulation;
+  return best;
+}
+
 export function parsePoch(html, canonicalNames = new Map()) {
   const data = sourceData(html);
   const teams = [];
@@ -390,6 +412,14 @@ export function parsePoch(html, canonicalNames = new Map()) {
         });
       }
     }
+  }
+  const events = Map.groupBy(
+    teams.filter((team) => team.id.startsWith('poch-tournament-')),
+    (team) => team.id.replace(/-\d+$/, '')
+  );
+  for (const entries of events.values()) {
+    const regulation = eventRegulation(entries);
+    for (const team of entries) team.regulation = regulation;
   }
   if (supported && !teams.length)
     fail('invalid_source', 'Every supported record was rejected');

@@ -468,7 +468,7 @@ test('public teams built from a real sheet record keep the sheet identity and me
   assert.notEqual(other.id, sheetTeam.id);
   const changed = teamFromIndex(
     candidate,
-    { ...payload, paste: blocks.replace('Choice Specs', 'Choice Band') },
+    { ...payload, paste: blocks.replace('Choice Scarf', 'Leftovers') },
     canonicalNames
   );
   assert.notEqual(changed.id, sheetTeam.id);

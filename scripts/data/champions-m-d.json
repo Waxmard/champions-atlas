@@ -2,6 +2,20 @@
   "regulation": "M-D",
   "rulesUrl": "https://champions-news.pokemon-home.com/en/page/878.html",
   "rosterUrl": "https://web-view.app.pokemonchampions.jp/battle/pages/events/rs179440087330payxlf/en/pokemon.html",
+  "addedItems": [
+    "choiceband",
+    "choicespecs",
+    "assaultvest",
+    "toxicorb",
+    "flameorb",
+    "weaknesspolicy",
+    "adrenalineorb",
+    "mirrorherb",
+    "latiasite",
+    "latiosite",
+    "heatranite",
+    "tatsugirinite"
+  ],
   "pokemon": {
     "0003-000": ["venusaur"],
     "0006-000": ["charizard"],

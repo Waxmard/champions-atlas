@@ -27,7 +27,7 @@ export const mcPokemon = list(
   'Gengar/Snorlax/Dragonite/Pelipper/Incineroar/Basculegion'
 );
 export const mcItems = list(
-  'Choice Specs/Rocky Helmet/Assault Vest/Safety Goggles/Focus Sash/Mystic Water'
+  'Choice Scarf/Rocky Helmet/Expert Belt/Safety Goggles/Focus Sash/Mystic Water'
 );
 export const mbPokemon = list(
   'Kingambit/Sinistcha/Farigiraf/Incineroar/Dragonite/Snorlax'
@@ -39,7 +39,7 @@ export const devonPokemon = list(
   'Charizard/Garchomp/Ampharos/Incineroar/Dragonite/Snorlax'
 );
 export const devonItems = list(
-  'Charizardite Y/Clear Amulet/Sitrus Berry/Safety Goggles/Miracle Seed/Choice Specs'
+  'Charizardite Y/Clear Amulet/Sitrus Berry/Safety Goggles/Miracle Seed/Choice Scarf'
 );
 
 const csvField = (value) => {

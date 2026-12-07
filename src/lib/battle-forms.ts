@@ -28,20 +28,7 @@ const addedMegaAbilities: Record<string, string> = {
   tatsugiridroopymega: 'Special Order',
   tatsugiristretchymega: 'Special Order',
 };
-const addedItems = [
-  'choiceband',
-  'choicespecs',
-  'assaultvest',
-  'toxicorb',
-  'flameorb',
-  'weaknesspolicy',
-  'adrenalineorb',
-  'mirrorherb',
-  'latiasite',
-  'latiosite',
-  'heatranite',
-  'tatsugirinite',
-];
+const addedItems: string[] = rosterD.addedItems;
 const aliases: Record<string, string> = {
   aegislash: 'Aegislash-Shield',
   floetteeternalmega: 'Floette-Mega',

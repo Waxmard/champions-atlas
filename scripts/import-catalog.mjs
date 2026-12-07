@@ -11,6 +11,7 @@ import {
   eligibilitySourceTexts,
   openRegulations,
   rejectIneligibleTeam,
+  settleRegulation,
   teamEligibilityError,
 } from './champions-eligibility.mjs';
 import {
@@ -573,6 +574,7 @@ async function main() {
       console.warn(`${name}: skipped ${total} rows (${reason})`);
     sourceStats.push({ name, counts, skipReasons });
     const keep = (team, field, discoveryCandidate = null) => {
+      settleRegulation(name, team);
       if (!fullHistory && !activeRegulations.has(team?.regulation)) {
         counts.skipped += 1;
         addReason('outside_current_regulation');

@@ -502,11 +502,50 @@ test('admission checks ids and rule before excluding unsupported formats', () =>
         .reason,
       'invalid_field'
     );
-  for (const format of ['M-A', 'M-B', 'M-C'])
-    assert.equal(
-      parsePoch(page([{ ...clone(tournament), format }])).teams[0].regulation,
-      format
-    );
+  assert.equal(parsePoch(page([clone(tournament)])).teams[0].regulation, 'M-C');
+});
+
+test('tournament regulation is settled per event', () => {
+  const regulations = (...rows) =>
+    parsePoch(page(rows)).teams.map((team) => team.regulation);
+  const vest = tournament.team.map((one) =>
+    one.item === 'Leftovers' ? { ...one, item: 'Assault Vest' } : one
+  );
+  const row = (id, fields = {}) =>
+    tournamentRow({ id, event: 'Weekly #1', format: 'M-C', ...fields });
+
+  assert.deepEqual(regulations(row('ev0-1', { event: 'Weekly (Reg M-D)' })), [
+    'M-D',
+  ]);
+  assert.deepEqual(regulations(row('ev1-1'), row('ev1-2', { team: vest })), [
+    'M-D',
+    'M-D',
+  ]);
+  const date = '2026-12-04T01:00:00.000Z';
+  assert.deepEqual(
+    regulations(row('ev1-1', { date }), row('ev1-2', { date })),
+    ['M-C', 'M-C']
+  );
+  const preVegas = { event: 'Pre-Vegas Reg MC #2' };
+  assert.deepEqual(
+    regulations(
+      row('ev1-1', preVegas),
+      row('ev1-2', { ...preVegas, team: vest })
+    ),
+    ['M-C', 'M-C']
+  );
+
+  const droopy = { ...member('Tatsugiri Droopy Form'), item: 'Leftovers' };
+  const { teams, skipped } = parsePoch(
+    page([
+      row('ev2-1', {
+        format: 'M-D',
+        team: [droopy, ...tournament.team.slice(1)],
+      }),
+    ])
+  );
+  assert.deepEqual(skipped, []);
+  assert.equal(teams[0].members[0].pokemon, 'Tatsugiri-Droopy');
 });
 
 test('six unique resolved canonical species are required', () => {
