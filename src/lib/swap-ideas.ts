@@ -15,6 +15,7 @@ import {
   SLOT_SUGGESTION_LIMIT,
   fitKey,
   isKnownMember,
+  onePerPokemon,
   pokemonSuggestions,
   type FavoriteTeamSource,
   type SwapSuggestion,
@@ -123,13 +124,5 @@ export function swapIdeas(
       return true;
     })
     .slice(0, limit);
-  if (!all) return head;
-  const taken = new Set(head.map(form));
-  const rest = pool.filter((idea) => {
-    const key = form(idea);
-    if (taken.has(key)) return false;
-    taken.add(key);
-    return true;
-  });
-  return [...head, ...rest];
+  return all ? onePerPokemon([...head, ...pool]) : head;
 }

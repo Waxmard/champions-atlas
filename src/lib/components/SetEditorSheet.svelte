@@ -22,6 +22,7 @@
   import { ladderFor, usageFor } from '#lib/catalog-runtime.svelte.js';
   import { memberSetSignature } from '#lib/spread-provenance.js';
   import {
+    onePerPokemon,
     pokemonSuggestions,
     SLOT_SUGGESTION_LIMIT,
   } from '#lib/swap-suggestions.js';
@@ -153,14 +154,16 @@
     return { visible: options.slice(0, end), hasMore: options.length > end };
   };
   const pokemonMatches = $derived(
-    pokemonSuggestions(
-      teammates,
-      teams,
-      currentRegulation,
-      accepted.pokemon,
-      pokemonQuery,
-      { limit: SLOT_SUGGESTION_LIMIT, ladder: ladderFor(currentRegulation) },
-      favoriteTeams
+    onePerPokemon(
+      pokemonSuggestions(
+        teammates,
+        teams,
+        currentRegulation,
+        accepted.pokemon,
+        pokemonQuery,
+        { limit: SLOT_SUGGESTION_LIMIT, ladder: ladderFor(currentRegulation) },
+        favoriteTeams
+      )
     )
   );
   const pokemonPage = $derived(pageList(pokemonMatches, visiblePokemonCount));
