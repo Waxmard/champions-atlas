@@ -193,7 +193,7 @@ export function benchmarks(
   ];
 }
 
-interface MatchupRow {
+export interface MatchupRow {
   member: Member;
   takes?: Hit;
   deals?: Hit;
@@ -202,76 +202,80 @@ interface MatchupRow {
   order: 'faster' | 'slower' | 'tie' | null;
 }
 
-const hitLines = (hit: Hit) =>
-  hit.priority > 0
-    ? [hit.move, range(hit), 'priority']
-    : [hit.move, range(hit)];
+const hitsToKo = (hit: Hit) => {
+  const found = hit.ko.match(/(\d+|O)HKO/);
+  return found ? (found[1] === 'O' ? 1 : Number(found[1])) : Infinity;
+};
+
+function damageCell(
+  kind: 'bulk' | 'power',
+  hit: Hit | undefined,
+  labels: [string, string, string],
+  none: string
+): BenchmarkCell {
+  if (!hit) return { kind, label: labels[2], lines: [none], tone: '' };
+  const hits = hitsToKo(hit);
+  if (hits > 2)
+    return {
+      kind,
+      label: labels[2],
+      lines: [`at most ${hit.max}%`],
+      tone: '',
+    };
+  return {
+    kind,
+    label: labels[hits - 1],
+    lines: [
+      hit.move,
+      range(hit),
+      ...(hit.priority > 0 ? ['priority'] : []),
+      ...(hit.ko.startsWith('guaranteed') ? [] : [hit.ko]),
+    ],
+    tone: toneOf(hit),
+  };
+}
+
+function speedLabel(row: MatchupRow, trickRoom: boolean): string {
+  const { order, speed = 0, opposing = 0 } = row;
+  if (order === null) return 'Speed';
+  if (order === 'tie') return 'Speed tie';
+  if (trickRoom) return order === 'faster' ? 'Moves first' : 'Moves second';
+  if (order === 'faster') return speed > opposing * 2 ? '2× faster' : 'Faster';
+  return opposing > speed * 2 ? '2× slower' : 'Slower';
+}
 
 export function matchupCells(
   row: MatchupRow,
   trickRoom: boolean
 ): BenchmarkCell[] {
-  const { order, takes, deals } = row;
-  const speedLabel =
-    order === 'tie'
-      ? 'Speed tie'
-      : order === 'slower'
-        ? trickRoom
-          ? 'Outslowed by'
-          : 'Outsped by'
-        : order === 'faster' && trickRoom
-          ? 'Outslows'
-          : 'Outspeeds';
-  const hko = deals?.ko.match(/(\d+|O)HKO/);
   return [
     {
       kind: 'speed',
-      label: speedLabel,
-      lines: order ? [`${row.speed} vs ${row.opposing}`] : ['—'],
+      label: speedLabel(row, trickRoom),
+      lines: row.order ? [`${row.speed} vs ${row.opposing}`] : ['—'],
       tone: '',
     },
-    takes
-      ? {
-          kind: 'bulk',
-          label: takes.koRolls === ROLLS ? 'Falls to' : 'Survives',
-          lines: [
-            ...hitLines(takes),
-            ...(takes.ko && takes.koRolls < ROLLS ? [takes.ko] : []),
-          ],
-          tone: toneOf(takes),
-        }
-      : { kind: 'bulk', label: 'Survives', lines: ['No damage'], tone: '' },
-    deals
-      ? {
-          kind: 'power',
-          label: hko ? `${hko[1]}HKOs` : 'Hits',
-          lines: [
-            ...hitLines(deals),
-            ...(deals.ko && !deals.ko.startsWith('guaranteed')
-              ? [deals.ko]
-              : []),
-          ],
-          tone: toneOf(deals),
-        }
-      : {
-          kind: 'power',
-          label: 'OHKOs',
-          lines: ['No damaging move'],
-          tone: '',
-        },
+    damageCell(
+      'bulk',
+      row.takes,
+      ["OHKO'd by", "2HKO'd by", 'Walls'],
+      'No damage'
+    ),
+    damageCell(
+      'power',
+      row.deals,
+      ['OHKOs', '2HKOs', 'No 2HKO'],
+      'No damaging move'
+    ),
   ];
 }
 
 export interface MatchupConditions {
-  tailwind: boolean;
-  theirTailwind: boolean;
   trickRoom: boolean;
   weather: BattleWeather | null;
 }
 
 interface ConditionOptions {
-  tailwind: string | null;
-  theirTailwind: boolean;
   trickRoom: boolean;
   weathers: { weather: BattleWeather; by: string }[];
 }
@@ -280,7 +284,6 @@ export function conditionOptions(
   members: readonly Member[],
   opponent: Member
 ): ConditionOptions {
-  const setter = members.find((member) => member.moves.includes('Tailwind'));
   const weathers: ConditionOptions['weathers'] = [];
   for (const set of [...members, opponent]) {
     const weather = weatherSetBy(set);
@@ -288,8 +291,6 @@ export function conditionOptions(
       weathers.push({ weather, by: resolveBattleForm(set).pokemon });
   }
   return {
-    tailwind: setter ? resolveBattleForm(setter).pokemon : null,
-    theirTailwind: opponent.moves.includes('Tailwind'),
     trickRoom: [...members, opponent].some((set) =>
       set.moves.includes('Trick Room')
     ),
@@ -301,26 +302,15 @@ export function matchupRows(
   members: readonly Member[],
   opponent: Member,
   format: BattleFormat,
-  conditions: MatchupConditions = {
-    tailwind: false,
-    theirTailwind: false,
-    trickRoom: false,
-    weather: null,
-  }
+  conditions: MatchupConditions = { trickRoom: false, weather: null }
 ): MatchupRow[] {
   const weather = conditions.weather ?? undefined;
-  const opposing = battleSpeed(opponent, {
-    weather,
-    tailwind: conditions.theirTailwind,
-  });
+  const opposing = battleSpeed(opponent, { weather });
   const [first, second] = conditions.trickRoom
     ? (['slower', 'faster'] as const)
     : (['faster', 'slower'] as const);
   return members.map((member) => {
-    const speed = battleSpeed(member, {
-      weather,
-      tailwind: conditions.tailwind,
-    });
+    const speed = battleSpeed(member, { weather });
     return {
       member,
       takes: strongestHit(opponent, member, format, weather),
@@ -337,4 +327,19 @@ export function matchupRows(
               : 'tie',
     };
   });
+}
+
+export function setMatchups(
+  set: Member,
+  threats: readonly Member[],
+  format: BattleFormat
+): { pokemon: string; row: MatchupRow }[] {
+  if (resolveBattleForm(set).error) return [];
+  const id = pokemonId(set.pokemon);
+  return threats
+    .filter((threat) => pokemonId(threat.pokemon) !== id)
+    .map((threat) => ({
+      pokemon: resolveBattleForm(threat).pokemon,
+      row: matchupRows([set], threat, format)[0],
+    }));
 }

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import type { BenchmarkCell } from '#lib/matchups.js';
 
   let { cells, label }: { cells: BenchmarkCell[]; label: string } = $props();
@@ -19,15 +18,6 @@
     >
       <dt class="term">{cell.label}</dt>
       <dd class="provenance min-w-0 wrap-anywhere">
-        {#if cell.pokemon}
-          <span class="flex flex-wrap items-center gap-x-1 font-bold">
-            <PokemonSprite pokemon={cell.pokemon} size={24} /><span
-              class="min-w-0 wrap-break-word"
-            >
-              {cell.pokemon}
-            </span>
-          </span>
-        {/if}
         {#each cell.lines as line, index (index)}<span class="block">
             {line}
           </span>{/each}

@@ -52,7 +52,7 @@
     {
       id: 'benchmarks',
       title: 'Benchmarks',
-      body: 'What a spread does against the 20 most used Pokémon in the current regulation, each on its most common set: the fastest one it outspeeds, the hardest hit it survives, and the bulkiest one it knocks out. Open Matchups on a saved team to see the numbers.',
+      body: 'What a spread does against the 20 most used Pokémon in the current regulation, each on its most common set: the fastest one it outspeeds, the hardest hit it survives, and the bulkiest one it knocks out. Tap them to see every matchup.',
     },
     {
       id: 'vp',

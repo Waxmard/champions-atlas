@@ -14,6 +14,7 @@ import {
   likelySet,
   matchupCells,
   matchupRows,
+  setMatchups,
   threatSets,
 } from '../src/lib/matchups.ts';
 import { isCompleteSpread, parseChampionsSpread } from '../src/lib/paste.ts';
@@ -198,30 +199,60 @@ test('matchupRows order and damage lines', () => {
 
 test('matchupCells label speed by move order and damage by result', () => {
   const row = { member: garchomp, speed: 100, opposing: 90, order: 'faster' };
-  assert.equal(matchupCells(row, false)[0].label, 'Outspeeds');
+  const speed = (extra, trickRoom = false) =>
+    matchupCells({ ...row, ...extra }, trickRoom)[0].label;
+  assert.equal(speed({}), 'Faster');
   assert.deepEqual(matchupCells(row, false)[0].lines, ['100 vs 90']);
-  assert.equal(
-    matchupCells({ ...row, order: 'slower' }, true)[0].label,
-    'Outslowed by'
-  );
-  const ko = {
-    move: 'Flare Blitz',
-    min: 110,
-    max: 130,
-    ko: 'guaranteed OHKO',
-    koRolls: ROLLS,
+  assert.equal(speed({ speed: 200 }), '2× faster');
+  assert.equal(speed({ speed: 180 }), 'Faster');
+  assert.equal(speed({ speed: 40, order: 'slower' }), '2× slower');
+  assert.equal(speed({ speed: 80, order: 'slower' }), 'Slower');
+  assert.equal(speed({ order: 'slower' }, true), 'Moves second');
+  const damage = (move, min, max, ko) => ({
+    move,
+    min,
+    max,
+    ko,
+    koRolls: 0,
     priority: 0,
+  });
+  const bulk = (takes) => matchupCells({ ...row, takes }, false)[1];
+  const power = (deals) => matchupCells({ ...row, deals }, false)[2];
+  const ohko = bulk(damage('Flare Blitz', 110, 130, 'guaranteed OHKO'));
+  assert.equal(ohko.label, "OHKO'd by");
+  assert.deepEqual(ohko.lines, ['Flare Blitz', '110–130%']);
+  assert.equal(ohko.tone, 'error');
+  const twoHko = bulk(damage('Flare Blitz', 45, 55, '81.3% chance to 2HKO'));
+  assert.equal(twoHko.label, "2HKO'd by");
+  assert.equal(twoHko.lines.at(-1), '81.3% chance to 2HKO');
+  const walls = bulk(damage('Flare Blitz', 16.4, 19.6, 'possible 5HKO'));
+  assert.equal(walls.label, 'Walls');
+  assert.deepEqual(walls.lines, ['at most 19.6%']);
+  assert.equal(power(damage('Earthquake', 10, 12, '')).label, 'No 2HKO');
+  assert.deepEqual(power(undefined), {
+    kind: 'power',
+    label: 'No 2HKO',
+    lines: ['No damaging move'],
+    tone: '',
+  });
+  const fakeOut = {
+    ...hit(incineroar(), rillaboom(), 'Fake Out', 'doubles'),
+    ko: 'guaranteed 2HKO',
   };
-  const bulk = matchupCells({ ...row, takes: ko }, false)[1];
-  assert.equal(bulk.label, 'Falls to');
-  assert.deepEqual(bulk.lines, ['Flare Blitz', '110–130%']);
-  assert.equal(bulk.tone, 'error');
-  const fakeOut = hit(incineroar(), rillaboom(), 'Fake Out', 'doubles');
-  assert.ok(
-    matchupCells({ ...row, takes: fakeOut }, false)[1].lines.includes(
-      'priority'
-    )
+  assert.ok(bulk(fakeOut).lines.includes('priority'));
+});
+
+test('setMatchups lists every other threat in order', () => {
+  const list = setMatchups(
+    garchomp,
+    [incineroar(), rillaboom(), garchomp],
+    'doubles'
   );
+  assert.deepEqual(
+    list.map(({ pokemon }) => pokemon),
+    ['Incineroar', 'Rillaboom']
+  );
+  assert.equal(list[0].row.deals.move, 'Earthquake');
 });
 
 test('likelySet borrows a recorded spread, else infers one', () => {
@@ -252,9 +283,7 @@ test('likelySet borrows a recorded spread, else infers one', () => {
   assert.ok(isCompleteSpread(parseChampionsSpread(inferred.member.spread)));
 });
 
-test('Tailwind and speed abilities in weather double Speed', () => {
-  const plain = battleSpeed(garchomp);
-  assert.equal(battleSpeed(garchomp, { tailwind: true }), plain * 2);
+test('speed abilities in weather double Speed', () => {
   const venusaur = set('Venusaur', {
     ability: 'Chlorophyll',
     spread: '32 Spe',
@@ -292,12 +321,7 @@ test('hits carry move priority, Grassy Glide only in Grassy Terrain', () => {
 });
 
 test('Trick Room flips who moves first', () => {
-  const off = {
-    tailwind: false,
-    theirTailwind: false,
-    trickRoom: false,
-    weather: null,
-  };
+  const off = { trickRoom: false, weather: null };
   const [normal] = matchupRows([garchomp], incineroar(), 'doubles', off);
   const [room] = matchupRows([garchomp], incineroar(), 'doubles', {
     ...off,
@@ -308,16 +332,11 @@ test('Trick Room flips who moves first', () => {
   assert.equal(room.speed, normal.speed);
 });
 
-test('conditionOptions names the Tailwind and weather setters', () => {
+test('conditionOptions names the weather setters', () => {
   const options = conditionOptions(
-    [
-      set('Whimsicott', { ability: 'Prankster', moves: ['Tailwind'] }),
-      set('Charizard', { item: 'Charizardite Y', moves: ['Heat Wave'] }),
-    ],
+    [set('Charizard', { item: 'Charizardite Y', moves: ['Heat Wave'] })],
     incineroar()
   );
-  assert.equal(options.tailwind, 'Whimsicott');
-  assert.equal(options.theirTailwind, false);
   assert.equal(options.trickRoom, false);
   assert.deepEqual(options.weathers, [
     { weather: 'Sun', by: 'Charizard-Mega-Y' },

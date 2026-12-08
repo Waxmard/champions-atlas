@@ -170,13 +170,10 @@ export function strongestHit(
 
 export function battleSpeed(
   set: BattleSet,
-  conditions: { weather?: BattleWeather; tailwind?: boolean } = {}
+  conditions: { weather?: BattleWeather } = {}
 ): number | undefined {
   const pokemon = build(set);
   if (!pokemon) return undefined;
-  const field = new Field({
-    weather: conditions.weather,
-    attackerSide: { isTailwind: !!conditions.tailwind },
-  });
+  const field = new Field({ weather: conditions.weather });
   return getFinalSpeed(generation, pokemon, field, field.attackerSide);
 }

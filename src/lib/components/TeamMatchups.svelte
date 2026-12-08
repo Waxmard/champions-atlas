@@ -1,7 +1,10 @@
 <script lang="ts">
   import Search from '@lucide/svelte/icons/search';
-  import BenchmarkColumns from '#lib/components/BenchmarkColumns.svelte';
+  import ItemIcon from '#lib/components/ItemIcon.svelte';
+  import MatchupCard from '#lib/components/MatchupCard.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
+  import SpreadNumbers from '#lib/components/SpreadNumbers.svelte';
+  import SpreadStrip from '#lib/components/SpreadStrip.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -21,11 +24,11 @@
   import {
     conditionOptions,
     likelySet,
-    matchupCells,
     matchupRows,
     opposingNames,
     type MatchupConditions,
   } from '#lib/matchups.js';
+  import { CHAMPIONS_STATS } from '#lib/paste.js';
   import { catalogSpreadSuggestions } from '#lib/spread-suggestions.js';
   import { catalogSuggestions } from '#lib/workbench.js';
 
@@ -34,17 +37,13 @@
     teams,
     currentRegulation,
   }: { members: Member[]; teams: Team[]; currentRegulation: string } = $props();
-  const off: MatchupConditions = {
-    tailwind: false,
-    theirTailwind: false,
-    trickRoom: false,
-    weather: null,
-  };
+  const off: MatchupConditions = { trickRoom: false, weather: null };
   let name = $state(''),
     search = $state(''),
     visible = $state(20),
     itemChoice = $state<string | null>(null),
     spreadIndex = $state(0),
+    picker = $state<'item' | 'spread' | null>(null),
     conditions = $state<MatchupConditions>({ ...off });
   const names = $derived(opposingNames(teams, currentRegulation));
   const filtered = $derived(
@@ -114,11 +113,8 @@
     itemChoice = null;
     spreadIndex = 0;
     conditions = { ...off };
+    picker = null;
   }
-  const spreadLabel = (option: {
-    nature: string | null;
-    spread: string | null;
-  }) => `${option.nature ?? 'Neutral nature'} · ${option.spread ?? 'No EVs'}`;
 </script>
 
 {#snippet toggle(label: string, on: boolean, onclick: () => void)}
@@ -182,58 +178,119 @@
     <div class="flex items-center gap-2">
       <PokemonSprite pokemon={form.pokemon} />
       <p class="term">{form.pokemon}</p>
+      <span class="provenance min-w-0 truncate">
+        {form.ability ?? 'No ability'}
+      </span>
+      {#if opponent.item && megaStoneTargets(opponent.item)}
+        <span
+          class="ms-auto grid size-11 shrink-0 place-items-center"
+          title={opponent.item}
+        >
+          <ItemIcon item={opponent.item} size={24} />
+        </span>
+      {:else}
+        <button
+          type="button"
+          class="ms-auto grid size-11 shrink-0 place-items-center rounded-field hover:bg-base-200/70"
+          aria-label="Change opposing item"
+          aria-expanded={picker === 'item'}
+          title={opponent.item ?? 'No item'}
+          onclick={() => (picker = picker === 'item' ? null : 'item')}
+        >
+          <ItemIcon item={opponent.item ?? ''} size={24} />
+        </button>
+      {/if}
       <Button
         variant="quiet"
-        class="ms-auto min-h-11"
-        onclick={() => (name = '')}
+        class="min-h-11"
+        onclick={() => {
+          name = '';
+          picker = null;
+        }}
       >
         Change
       </Button>
     </div>
-    {#if !(opponent.item && megaStoneTargets(opponent.item))}
-      <div class="min-w-0">
-        <span class="term" aria-hidden="true">Item</span>
-        <select
-          aria-label="Item"
-          class="select mt-1.5 min-h-11 w-full text-base sm:text-sm"
-          value={itemChoice ?? base.item ?? ''}
-          onchange={(event) => (itemChoice = event.currentTarget.value || null)}
+    <div class="space-y-1">
+      <button
+        type="button"
+        class="w-full rounded-field px-1 py-1 text-start hover:bg-base-200/70"
+        aria-label="Change opposing EV spread"
+        aria-expanded={picker === 'spread'}
+        onclick={() => (picker = picker === 'spread' ? null : 'spread')}
+      >
+        <SpreadStrip spread={opponent.spread} nature={opponent.nature} />
+      </button>
+      <p class="provenance">
+        {opponent.nature ?? 'Neutral nature'}{likely?.spreadNote &&
+        spreadIndex === 0
+          ? ` · ${likely.spreadNote}`
+          : ''}
+      </p>
+      <p class="provenance wrap-anywhere">{opponent.moves.join(' · ')}</p>
+    </div>
+    {#if picker === 'item'}
+      <SuggestionList
+        id="matchup-item"
+        label="Opposing item suggestions"
+        count={itemOptions.length}
+      >
+        {#each itemOptions as option (option)}
+          <SuggestionRow
+            label={'Use ' + (option || 'no') + ' item'}
+            primary={option || 'No item'}
+            glyph={{ kind: 'item', value: option }}
+            selected={option === (itemChoice ?? base.item ?? '')}
+            onclick={() => {
+              itemChoice = option || null;
+              picker = null;
+            }}
+          />
+        {/each}
+      </SuggestionList>
+    {:else if picker === 'spread'}
+      <div>
+        <div
+          class="mt-1 grid grid-cols-6 px-3 text-center text-tiny font-bold"
+          aria-hidden="true"
         >
-          {#each itemOptions as option (option)}
-            <option value={option}>{option || 'No item'}</option>
+          {#each CHAMPIONS_STATS as stat (stat)}
+            <span class="text-muted">{stat}</span>
           {/each}
-        </select>
+        </div>
+        <SuggestionList
+          id="matchup-spread"
+          label="Opposing EV spread suggestions"
+          count={spreadOptions.length}
+        >
+          {#each spreadOptions as option, index (index)}
+            <SuggestionRow
+              label={'Use ' +
+                (option.nature ?? 'neutral') +
+                ' spread ' +
+                (option.spread ?? 'no EVs')}
+              selected={index === spreadIndex}
+              onclick={() => {
+                spreadIndex = index;
+                picker = null;
+              }}
+            >
+              <span class="min-w-0 flex-1 py-1.5">
+                <SpreadNumbers
+                  spread={option.spread ?? ''}
+                  nature={option.nature}
+                />
+                <span class="provenance mt-0.5 block">
+                  {option.nature ?? 'Neutral nature'}
+                </span>
+              </span>
+            </SuggestionRow>
+          {/each}
+        </SuggestionList>
       </div>
     {/if}
-    <div class="min-w-0">
-      <span class="term" aria-hidden="true">EV spread</span>
-      <select
-        aria-label="EV spread"
-        class="select mt-1.5 min-h-11 w-full text-base sm:text-sm"
-        value={spreadIndex}
-        onchange={(event) => (spreadIndex = Number(event.currentTarget.value))}
-      >
-        {#each spreadOptions as option, index (index)}
-          <option value={index}>{spreadLabel(option)}</option>
-        {/each}
-      </select>
-    </div>
-    {#if options && (options.tailwind || options.theirTailwind || options.trickRoom || options.weathers.length)}
+    {#if options && (options.trickRoom || options.weathers.length)}
       <div role="group" aria-label="Conditions" class="flex flex-wrap gap-2">
-        {#if options.tailwind}
-          {@render toggle(
-            `Tailwind (${options.tailwind})`,
-            conditions.tailwind,
-            () => (conditions.tailwind = !conditions.tailwind)
-          )}
-        {/if}
-        {#if options.theirTailwind}
-          {@render toggle(
-            'Their Tailwind',
-            conditions.theirTailwind,
-            () => (conditions.theirTailwind = !conditions.theirTailwind)
-          )}
-        {/if}
         {#if options.trickRoom}
           {@render toggle(
             'Trick Room',
@@ -252,33 +309,13 @@
         {/each}
       </div>
     {/if}
-    <p class="provenance max-w-[68ch]">
-      Assumes {opponent.item ?? 'no item'} · {form.ability ?? 'no ability'} · {opponent.nature ??
-        'neutral nature'} · {opponent.spread ?? 'no EVs'}{likely?.spreadNote &&
-      spreadIndex === 0
-        ? ` (${likely.spreadNote})`
-        : ''}
-    </p>
     <ul aria-label="Matchups" class="min-w-0 space-y-2">
       {#each rows as row, index (index)}
-        {@const error = resolveBattleForm(row.member).error}
-        <li class="surface min-w-0 space-y-1.5 p-2 text-sm">
-          <p class="flex items-center gap-2 font-bold wrap-anywhere">
-            <PokemonSprite pokemon={row.member.pokemon} />
-            {row.member.pokemon}
-          </p>
-          {#if error}
-            <p class="provenance">Can't calculate this set.</p>
-          {:else}
-            <BenchmarkColumns
-              cells={matchupCells(row, conditions.trickRoom)}
-              label="Benchmarks for {row.member.pokemon}"
-            />
-            {#if !row.member.spread}
-              <p class="provenance">No EVs set</p>
-            {/if}
-          {/if}
-        </li>
+        <MatchupCard
+          pokemon={row.member.pokemon}
+          {row}
+          trickRoom={conditions.trickRoom}
+        />
       {/each}
     </ul>
   {/if}
