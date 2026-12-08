@@ -1,6 +1,7 @@
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
 import { normalize } from '#lib/catalog.js';
+import { speciesId } from '#lib/pokemon-names.js';
 import rawData from '#lib/data/pokemon-types.json';
 
 export type PokemonType =
@@ -85,6 +86,9 @@ export function getPokemonTypes(pokemon: string): PokemonType[] {
     .replace(/mega[a-z]?$/, '')
     .replace(/galar|alola|paldea|hisui/, '');
   if (typeData.pokemon[baseKey]) return typeData.pokemon[baseKey];
+
+  const species = typeData.pokemon[speciesId(pokemon)];
+  if (species) return species;
 
   return ['normal'];
 }

@@ -11,9 +11,13 @@ import {
 import {
   benchmarks,
   conditionOptions,
+  likelySet,
+  matchupCells,
   matchupRows,
   threatSets,
 } from '../src/lib/matchups.ts';
+import { isCompleteSpread, parseChampionsSpread } from '../src/lib/paste.ts';
+import { SPREAD, set as catalogSet, team } from './fixtures/swap.mjs';
 
 const set = (pokemon, extra = {}) => ({
   pokemon,
@@ -147,27 +151,16 @@ test('benchmarks name one threat per kind and skip the own species', () => {
     .filter(({ hit }) => hit && hit.koRolls >= NEAR_ALL)
     .sort((a, b) => a.hit.min - b.hit.min);
 
-  const result = benchmarks(mine, threats, 'doubles');
-  assert.equal(
-    result.find((row) => row.kind === 'speed')?.text,
-    `Outspeeds ${slower[0].pokemon}`
-  );
-  assert.ok(
-    result
-      .find((row) => row.kind === 'bulk')
-      .text.startsWith(
-        `Survives ${taken[0].threat.pokemon}'s ${taken[0].hit.move}`
-      )
-  );
-  assert.ok(
-    result
-      .find((row) => row.kind === 'power')
-      .text.startsWith(
-        `OHKOs ${dealt[0].threat.pokemon} with ${dealt[0].hit.move}`
-      )
-  );
-  assert.equal(result.length, 3);
-  assert.ok(result.every((row) => !row.text.includes('Basculegion')));
+  const [speedCell, bulk, power] = benchmarks(mine, threats, 'doubles');
+  assert.equal(speedCell.label, 'Outspeeds');
+  assert.equal(speedCell.pokemon, slower[0].pokemon);
+  assert.equal(bulk.label, 'Survives');
+  assert.equal(bulk.pokemon, taken[0].threat.pokemon);
+  assert.equal(bulk.lines[0], taken[0].hit.move);
+  assert.equal(power.label, 'OHKOs');
+  assert.equal(power.pokemon, dealt[0].threat.pokemon);
+  assert.equal(power.lines[0], dealt[0].hit.move);
+  assert.equal(benchmarks(mine, threats, 'doubles').length, 3);
 });
 
 test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
@@ -176,7 +169,7 @@ test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
       { ...incineroar(`${points} HP`), moves: [] },
       [garchomp],
       'doubles'
-    ).find((row) => row.kind === 'bulk')?.text;
+    ).find((cell) => cell.kind === 'bulk');
   const rollsAt = (points) =>
     strongestHit(garchomp, incineroar(`${points} HP`), 'doubles').koRolls;
   const points = Array.from({ length: 33 }, (_, index) => index);
@@ -184,29 +177,79 @@ test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
   const short = points.find((point) => rollsAt(point) === 2);
   assert.notEqual(edge, undefined);
   assert.notEqual(short, undefined);
-  assert.equal(bulkFor(edge), "Survives Garchomp's Earthquake (15/16)");
-  assert.equal(bulkFor(short), undefined);
+  assert.equal(bulkFor(edge).pokemon, 'Garchomp');
+  assert.equal(bulkFor(edge).lines[0], 'Earthquake');
+  assert.ok(bulkFor(edge).lines[1].endsWith(' · 15/16'));
+  assert.deepEqual(bulkFor(short).lines, ['—']);
 });
 
 test('matchupRows order and damage lines', () => {
-  const [row] = matchupRows([garchomp], incineroar(), null, 'doubles');
+  const [row] = matchupRows([garchomp], incineroar(), 'doubles');
   assert.equal(row.order, 'faster');
   assert.equal(row.takes.move, 'Flare Blitz');
   assert.equal(row.deals.move, 'Earthquake');
-  const [named] = matchupRows(
-    [garchomp],
-    incineroar(),
-    'Flare Blitz',
-    'doubles'
-  );
-  assert.equal(named.takes.move, 'Flare Blitz');
   const [none] = matchupRows(
     [garchomp],
     { ...incineroar(), moves: ['Protect'] },
-    'Protect',
     'doubles'
   );
   assert.equal(none.takes, undefined);
+});
+
+test('matchupCells label speed by move order and damage by result', () => {
+  const row = { member: garchomp, speed: 100, opposing: 90, order: 'faster' };
+  assert.equal(matchupCells(row, false)[0].label, 'Outspeeds');
+  assert.deepEqual(matchupCells(row, false)[0].lines, ['100 vs 90']);
+  assert.equal(
+    matchupCells({ ...row, order: 'slower' }, true)[0].label,
+    'Outslowed by'
+  );
+  const ko = {
+    move: 'Flare Blitz',
+    min: 110,
+    max: 130,
+    ko: 'guaranteed OHKO',
+    koRolls: ROLLS,
+    priority: 0,
+  };
+  const bulk = matchupCells({ ...row, takes: ko }, false)[1];
+  assert.equal(bulk.label, 'Falls to');
+  assert.deepEqual(bulk.lines, ['Flare Blitz', '110–130%']);
+  assert.equal(bulk.tone, 'error');
+  const fakeOut = hit(incineroar(), rillaboom(), 'Fake Out', 'doubles');
+  assert.ok(
+    matchupCells({ ...row, takes: fakeOut }, false)[1].lines.includes(
+      'priority'
+    )
+  );
+});
+
+test('likelySet borrows a recorded spread, else infers one', () => {
+  const common = catalogSet('Garchomp', {
+    item: 'Choice Scarf',
+    ability: 'Rough Skin',
+    nature: 'Jolly',
+    spread: null,
+    moves: ['Earthquake', 'Dragon Claw', 'Rock Slide', 'Protect'],
+  });
+  const recorded = catalogSet('Garchomp', {
+    item: 'Life Orb',
+    ability: 'Rough Skin',
+    nature: 'Adamant',
+    moves: ['Earthquake', 'Stomping Tantrum', 'Rock Slide', 'Protect'],
+  });
+  const borrowed = likelySet(
+    'Garchomp',
+    [team('a', [common]), team('b', [common]), team('c', [recorded])],
+    'M-C'
+  );
+  assert.equal(borrowed.spreadNote, 'most used spread');
+  assert.equal(borrowed.member.item, 'Choice Scarf');
+  assert.equal(borrowed.member.spread, SPREAD);
+  assert.equal(borrowed.member.nature, 'Adamant');
+  const inferred = likelySet('Garchomp', [team('a', [common])], 'M-C');
+  assert.equal(inferred.spreadNote, 'inferred spread');
+  assert.ok(isCompleteSpread(parseChampionsSpread(inferred.member.spread)));
 });
 
 test('Tailwind and speed abilities in weather double Speed', () => {
@@ -255,8 +298,8 @@ test('Trick Room flips who moves first', () => {
     trickRoom: false,
     weather: null,
   };
-  const [normal] = matchupRows([garchomp], incineroar(), null, 'doubles', off);
-  const [room] = matchupRows([garchomp], incineroar(), null, 'doubles', {
+  const [normal] = matchupRows([garchomp], incineroar(), 'doubles', off);
+  const [room] = matchupRows([garchomp], incineroar(), 'doubles', {
     ...off,
     trickRoom: true,
   });

@@ -3,7 +3,6 @@ import {
   NEAR_ALL,
   ROLLS,
   battleSpeed,
-  hit,
   strongestHit,
   weatherSetBy,
   type BattleSet,
@@ -19,6 +18,11 @@ import {
   type Team,
 } from './catalog.ts';
 import type { LadderShares } from './ladder.ts';
+import {
+  catalogSpreadSuggestions,
+  likelyNature,
+  standardSpreadSuggestion,
+} from './spread-suggestions.ts';
 import { commonSet } from './swap-suggestions.ts';
 
 const THREATS = 20;
@@ -28,13 +32,7 @@ const threatCache = new WeakMap<
   { regulation: string; sets: Member[] }
 >();
 
-export function threatSets(
-  teams: Team[],
-  regulation: string,
-  ladder?: LadderShares
-): Member[] {
-  const cached = threatCache.get(teams);
-  if (cached && cached.regulation === regulation) return cached.sets;
+export function opposingNames(teams: Team[], regulation: string): string[] {
   const weight = voteWeights(teams, regulation);
   const shares = new Map<string, number>();
   for (const team of teams) {
@@ -45,26 +43,86 @@ export function threatSets(
       shares.set(name, (shares.get(name) ?? 0) + share);
     }
   }
-  // ponytail: one synchronous pass of 20 commonSet calls (about 0.4 s on a laptop, once per catalog); split it across timers if the first open stutters on the phone.
-  const sets = [...shares]
+  return [...shares]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name]) => name);
+}
+
+export function likelySet(
+  name: string,
+  teams: Team[],
+  regulation: string,
+  ladder?: LadderShares
+): {
+  member: Member;
+  spreadNote: '' | 'most used spread' | 'inferred spread';
+} | null {
+  const set = commonSet(name, teams, regulation, ladder);
+  if (!set) return null;
+  if (set.spread) return { member: set, spreadNote: '' };
+  const [recorded] = catalogSpreadSuggestions(
+    set,
+    teams,
+    regulation,
+    1,
+    [],
+    undefined,
+    true
+  );
+  if (recorded)
+    return {
+      member: { ...set, nature: recorded.nature, spread: recorded.spread },
+      spreadNote: 'most used spread',
+    };
+  const inferred = standardSpreadSuggestion(
+    set.nature
+      ? set
+      : { ...set, nature: likelyNature(set, teams, regulation) ?? null }
+  );
+  return inferred
+    ? {
+        member: { ...set, nature: inferred.nature, spread: inferred.spread },
+        spreadNote: 'inferred spread',
+      }
+    : { member: set, spreadNote: '' };
+}
+
+export function threatSets(
+  teams: Team[],
+  regulation: string,
+  ladder?: LadderShares
+): Member[] {
+  const cached = threatCache.get(teams);
+  if (cached && cached.regulation === regulation) return cached.sets;
+  // ponytail: one synchronous pass of 20 likelySet calls (about 0.4 s on a laptop, once per catalog); split it across timers if the first open stutters on the phone.
+  const sets = opposingNames(teams, regulation)
     .slice(0, THREATS)
-    .flatMap(([name]) => commonSet(name, teams, regulation, ladder) ?? []);
+    .flatMap(
+      (name) => likelySet(name, teams, regulation, ladder)?.member ?? []
+    );
   threatCache.set(teams, { regulation, sets });
   return sets;
 }
 
-interface Benchmark {
+export interface BenchmarkCell {
   kind: 'speed' | 'bulk' | 'power';
-  text: string;
+  label: string;
+  pokemon?: string;
+  lines: string[];
+  tone: '' | 'warning' | 'error';
 }
+
+const range = (hit: Hit) => `${hit.min}–${hit.max}%`;
+const toneOf = (hit: Hit): BenchmarkCell['tone'] =>
+  hit.min >= 100 ? 'error' : hit.max >= 100 ? 'warning' : '';
+const nearAll = ` · ${NEAR_ALL}/${ROLLS}`;
 
 export function benchmarks(
   set: BattleSet,
   threats: readonly Member[],
   format: BattleFormat
-): Benchmark[] {
-  if (resolveBattleForm(set).error) return [];
+): BenchmarkCell[] {
+  if (resolveBattleForm(set).error || !threats.length) return [];
   const own = pokemonId(set.pokemon);
   const speed = battleSpeed(set);
   let outspeeds: { name: string; speed: number } | undefined;
@@ -96,29 +154,43 @@ export function benchmarks(
     } else if (dealt.min >= 50 && (!twoHko || dealt.min < twoHko.hit.min))
       twoHko = { name, hit: dealt };
   }
-  const result: Benchmark[] = [];
-  if (outspeeds)
-    result.push({ kind: 'speed', text: `Outspeeds ${outspeeds.name}` });
-  if (survives)
-    result.push({
-      kind: 'bulk',
-      text: `Survives ${survives.name}'s ${survives.hit.move}${
-        survives.hit.koRolls === 1 ? ` (${NEAR_ALL}/${ROLLS})` : ''
-      }`,
-    });
-  if (ohko)
-    result.push({
-      kind: 'power',
-      text: `OHKOs ${ohko.name} with ${ohko.hit.move}${
-        ohko.hit.koRolls === NEAR_ALL ? ` (${NEAR_ALL}/${ROLLS})` : ''
-      }`,
-    });
-  else if (twoHko)
-    result.push({
-      kind: 'power',
-      text: `2HKOs ${twoHko.name} with ${twoHko.hit.move}`,
-    });
-  return result;
+  const power = ohko ?? twoHko;
+  return [
+    outspeeds
+      ? {
+          kind: 'speed',
+          label: 'Outspeeds',
+          pokemon: outspeeds.name,
+          lines: [`${speed} vs ${outspeeds.speed}`],
+          tone: '',
+        }
+      : { kind: 'speed', label: 'Outspeeds', lines: ['—'], tone: '' },
+    survives
+      ? {
+          kind: 'bulk',
+          label: 'Survives',
+          pokemon: survives.name,
+          lines: [
+            survives.hit.move,
+            range(survives.hit) + (survives.hit.koRolls === 1 ? nearAll : ''),
+          ],
+          tone: '',
+        }
+      : { kind: 'bulk', label: 'Survives', lines: ['—'], tone: '' },
+    power
+      ? {
+          kind: 'power',
+          label: ohko ? 'OHKOs' : '2HKOs',
+          pokemon: power.name,
+          lines: [
+            power.hit.move,
+            range(power.hit) +
+              (ohko && ohko.hit.koRolls === NEAR_ALL ? nearAll : ''),
+          ],
+          tone: '',
+        }
+      : { kind: 'power', label: 'OHKOs', lines: ['—'], tone: '' },
+  ];
 }
 
 interface MatchupRow {
@@ -128,6 +200,66 @@ interface MatchupRow {
   speed?: number;
   opposing?: number;
   order: 'faster' | 'slower' | 'tie' | null;
+}
+
+const hitLines = (hit: Hit) =>
+  hit.priority > 0
+    ? [hit.move, range(hit), 'priority']
+    : [hit.move, range(hit)];
+
+export function matchupCells(
+  row: MatchupRow,
+  trickRoom: boolean
+): BenchmarkCell[] {
+  const { order, takes, deals } = row;
+  const speedLabel =
+    order === 'tie'
+      ? 'Speed tie'
+      : order === 'slower'
+        ? trickRoom
+          ? 'Outslowed by'
+          : 'Outsped by'
+        : order === 'faster' && trickRoom
+          ? 'Outslows'
+          : 'Outspeeds';
+  const hko = deals?.ko.match(/(\d+|O)HKO/);
+  return [
+    {
+      kind: 'speed',
+      label: speedLabel,
+      lines: order ? [`${row.speed} vs ${row.opposing}`] : ['—'],
+      tone: '',
+    },
+    takes
+      ? {
+          kind: 'bulk',
+          label: takes.koRolls === ROLLS ? 'Falls to' : 'Survives',
+          lines: [
+            ...hitLines(takes),
+            ...(takes.ko && takes.koRolls < ROLLS ? [takes.ko] : []),
+          ],
+          tone: toneOf(takes),
+        }
+      : { kind: 'bulk', label: 'Survives', lines: ['No damage'], tone: '' },
+    deals
+      ? {
+          kind: 'power',
+          label: hko ? `${hko[1]}HKOs` : 'Hits',
+          lines: [
+            ...hitLines(deals),
+            ...(deals.ko && !deals.ko.startsWith('guaranteed')
+              ? [deals.ko]
+              : []),
+          ],
+          tone: toneOf(deals),
+        }
+      : {
+          kind: 'power',
+          label: 'OHKOs',
+          lines: ['No damaging move'],
+          tone: '',
+        },
+  ];
 }
 
 export interface MatchupConditions {
@@ -168,7 +300,6 @@ export function conditionOptions(
 export function matchupRows(
   members: readonly Member[],
   opponent: Member,
-  move: string | null,
   format: BattleFormat,
   conditions: MatchupConditions = {
     tailwind: false,
@@ -192,9 +323,7 @@ export function matchupRows(
     });
     return {
       member,
-      takes: move
-        ? hit(opponent, member, move, format, weather)
-        : strongestHit(opponent, member, format, weather),
+      takes: strongestHit(opponent, member, format, weather),
       deals: strongestHit(member, opponent, format, weather),
       speed,
       opposing,

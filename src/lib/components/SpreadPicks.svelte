@@ -3,6 +3,7 @@
   import ChevronsUp from '@lucide/svelte/icons/chevrons-up';
   import type { Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
+  import BenchmarkColumns from '#lib/components/BenchmarkColumns.svelte';
   import HelpButton from '#lib/components/HelpButton.svelte';
   import SourceIcons from '#lib/components/SourceIcons.svelte';
   import StatRows from '#lib/components/StatRows.svelte';
@@ -70,7 +71,6 @@
   let visibleCatalogCount = $state(10);
   let block = $state<HTMLElement>();
   const spread = $derived(member.spread || '');
-  const natureShift = $derived(natureEffect(member.nature));
   const current = $derived(parseChampionsSpread(spread));
   const baseline = $derived(isCompleteSpread(current) ? current : null);
   const values = $derived(
@@ -246,22 +246,14 @@
         }}
       />
     </div>
-    {#if threats.length}
+    {#if mine.length}
       <div class="mt-3 flex items-center gap-1 px-3">
         <p class="term">Benchmarks</p>
         <HelpButton topic="benchmarks" label="About benchmarks" />
       </div>
-      <dl
-        aria-label="Benchmarks"
-        class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 px-3"
-      >
-        {#each [['speed', 'Speed'], ['bulk', 'Defense'], ['power', 'Offense']] as const as [kind, label] (kind)}
-          <dt class="term">{label}</dt>
-          <dd class="provenance min-w-0">
-            {mine.find((row) => row.kind === kind)?.text ?? '—'}
-          </dd>
-        {/each}
-      </dl>
+      <div class="mt-1 px-3">
+        <BenchmarkColumns cells={mine} label="Benchmarks" />
+      </div>
     {/if}
   </section>
   <div class="grid min-w-0 content-start gap-4 phone-landscape:gap-2">
@@ -279,20 +271,7 @@
           aria-hidden="true"
         >
           {#each CHAMPIONS_STATS as stat (stat)}
-            <span
-              class="flex items-center justify-center gap-0.5 {natureShift?.raised ===
-              stat
-                ? 'text-error-content'
-                : natureShift?.lowered === stat
-                  ? 'text-info-content'
-                  : 'text-muted'}"
-            >
-              {stat}{#if natureShift?.raised === stat}<ChevronsUp
-                  class="size-3"
-                />{:else if natureShift?.lowered === stat}<ChevronsDown
-                  class="size-3"
-                />{/if}
-            </span>
+            <span class="text-muted">{stat}</span>
           {/each}
         </div>
       {/if}
@@ -310,6 +289,7 @@
           >
             {#each picks.rows as { option, changes } (spreadKey(option))}
               {@const evs = parseChampionsSpread(option.spread)}
+              {@const shift = natureEffect(option.nature)}
               <SuggestionRow
                 label={'Use ' +
                   option.nature +
@@ -337,11 +317,17 @@
                     {#each CHAMPIONS_STATS as stat (stat)}
                       {@const value = evs?.[stat] ?? 0}
                       <span
-                        class={(baseline ? value !== baseline[stat] : value)
+                        class="flex items-center justify-center gap-0.5 {(
+                          baseline ? value !== baseline[stat] : value
+                        )
                           ? ''
-                          : 'font-normal text-muted'}
+                          : 'font-normal text-muted'}"
                       >
-                        {value}
+                        {value}{#if shift?.raised === stat}<ChevronsUp
+                            class="size-3 text-error-content"
+                          />{/if}{#if shift?.lowered === stat}<ChevronsDown
+                            class="size-3 text-info-content"
+                          />{/if}
                       </span>
                     {/each}
                   </span>

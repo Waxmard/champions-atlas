@@ -11,6 +11,7 @@ import {
   type Member,
   type Team,
 } from './catalog.ts';
+import { speciesId } from './pokemon-names.ts';
 import rosterA from '../../scripts/data/champions-m-a.json' with { type: 'json' };
 import rosterB from '../../scripts/data/champions-m-b.json' with { type: 'json' };
 import rosterC from '../../scripts/data/champions-m-c.json' with { type: 'json' };
@@ -48,7 +49,7 @@ export function isRosterLegal(form: string, regulation: string): boolean {
     rosterIds.set(regulation, ids);
   }
   return (
-    ids.has(isMegaSpecies(form) ? pokemonId(form) : normalize(form)) &&
+    ids.has(isMegaSpecies(form) ? speciesId(form) : normalize(form)) &&
     (!isMegaSpecies(form) || normalize(form) in rosters[regulation].megas)
   );
 }

@@ -2,7 +2,6 @@ import { resolveBattleForm } from './battle-forms.ts';
 import { knownName } from './canonical-names.ts';
 import {
   MAX_TEAM_MEGAS,
-  basePokemon,
   browsePokemon,
   compareTeams,
   isMegaSpecies,
@@ -16,6 +15,7 @@ import {
 import { isCompleteSpread, parseChampionsSpread } from './paste.ts';
 import { canonicalMember } from './member-validation.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
+import { speciesId } from './pokemon-names.ts';
 import { isRosterLegal, rosterSpecies } from './rosters.ts';
 
 export interface FavoriteTeamSource {
@@ -374,10 +374,15 @@ function buildFavoriteSuggestions(
       const resolved = resolveBattleForm(raw);
       if (resolved.error || !isKnownMember(raw)) continue;
       const { pokemon: form } = resolved;
-      if (excluded.has(normalize(form)) || excluded.has(basePokemon(form)))
+      if (excluded.has(normalize(form)) || excluded.has(speciesId(form)))
         continue;
       if (isMegaSpecies(form) && megas >= MAX_TEAM_MEGAS) continue;
-      if (queryKey && !normalize(form).includes(queryKey)) continue;
+      if (
+        queryKey &&
+        !normalize(form).includes(queryKey) &&
+        !speciesId(form).includes(queryKey)
+      )
+        continue;
       const canonical = canonicalMember(raw);
       if (
         !empty(canonical.item) &&
@@ -438,7 +443,7 @@ export function pokemonSuggestions(
     const form = resolveBattleForm(member);
     const name = form.error ? member.pokemon : form.pokemon;
     excluded.add(normalize(name));
-    excluded.add(basePokemon(name));
+    excluded.add(speciesId(name));
   };
   teammates.forEach(exclude);
   if (excludePokemon)
@@ -480,11 +485,16 @@ export function pokemonSuggestions(
       const resolved = resolveBattleForm(member);
       if (resolved.error) continue;
       const { pokemon: form } = resolved;
-      if (excluded.has(normalize(form)) || excluded.has(basePokemon(form)))
+      if (excluded.has(normalize(form)) || excluded.has(speciesId(form)))
         continue;
       if (earlier && !isRosterLegal(form, currentRegulation)) continue;
       if (isMegaSpecies(form) && megas >= MAX_TEAM_MEGAS) continue;
-      if (queryKey && !normalize(form).includes(queryKey)) continue;
+      if (
+        queryKey &&
+        !normalize(form).includes(queryKey) &&
+        !speciesId(form).includes(queryKey)
+      )
+        continue;
       let candidate = candidates.get(form);
       if (!fits && candidate && candidate.bestShared >= effectiveMinShared)
         continue;
@@ -549,7 +559,7 @@ export function pokemonSuggestions(
             key.includes(queryKey) &&
             !present.has(key) &&
             !excluded.has(key) &&
-            !excluded.has(basePokemon(name))
+            !excluded.has(speciesId(name))
           );
         })
         .map((name) => ({

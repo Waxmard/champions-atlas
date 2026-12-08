@@ -1,10 +1,17 @@
 <script lang="ts">
-  import PokemonPicker from '#lib/components/PokemonPicker.svelte';
+  import Search from '@lucide/svelte/icons/search';
+  import BenchmarkColumns from '#lib/components/BenchmarkColumns.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
+  import SuggestionList from '#lib/components/SuggestionList.svelte';
+  import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { browsePokemonNames, resolveBattleForm } from '#lib/battle-forms.js';
-  import { isDamaging, type Hit } from '#lib/battle-calc.js';
-  import { megaStoneTargets, type Member, type Team } from '#lib/catalog.js';
+  import { resolveBattleForm } from '#lib/battle-forms.js';
+  import {
+    megaStoneTargets,
+    normalize,
+    type Member,
+    type Team,
+  } from '#lib/catalog.js';
   import {
     catalogState,
     ladderFor,
@@ -13,11 +20,13 @@
   } from '#lib/catalog-runtime.svelte.js';
   import {
     conditionOptions,
+    likelySet,
+    matchupCells,
     matchupRows,
+    opposingNames,
     type MatchupConditions,
   } from '#lib/matchups.js';
   import { catalogSpreadSuggestions } from '#lib/spread-suggestions.js';
-  import { commonSet } from '#lib/swap-suggestions.js';
   import { catalogSuggestions } from '#lib/workbench.js';
 
   let {
@@ -32,20 +41,21 @@
     weather: null,
   };
   let name = $state(''),
+    search = $state(''),
+    visible = $state(20),
     itemChoice = $state<string | null>(null),
     spreadIndex = $state(0),
-    move = $state<string | null>(null),
     conditions = $state<MatchupConditions>({ ...off });
-  const names = $derived(
-    browsePokemonNames(
-      teams.filter((team) => team.regulation === currentRegulation)
-    )
+  const names = $derived(opposingNames(teams, currentRegulation));
+  const filtered = $derived(
+    names.filter((pokemon) => normalize(pokemon).includes(normalize(search)))
   );
-  const base = $derived(
+  const likely = $derived(
     name
-      ? commonSet(name, teams, currentRegulation, ladderFor(currentRegulation))
+      ? likelySet(name, teams, currentRegulation, ladderFor(currentRegulation))
       : null
   );
+  const base = $derived(likely?.member ?? null);
   const itemOptions = $derived.by(() => {
     if (!base) return [];
     const others = catalogSuggestions(
@@ -87,10 +97,9 @@
         }
       : null
   );
-  const moves = $derived(base?.moves.filter(isDamaging) ?? []);
   const rows = $derived(
     opponent
-      ? matchupRows(members, opponent, move, catalogState.format, conditions)
+      ? matchupRows(members, opponent, catalogState.format, conditions)
       : []
   );
   const options = $derived(
@@ -101,31 +110,16 @@
 
   function choose(pokemon: string) {
     name = pokemon;
+    search = '';
     itemChoice = null;
     spreadIndex = 0;
-    move = null;
     conditions = { ...off };
   }
   const spreadLabel = (option: {
     nature: string | null;
     spread: string | null;
   }) => `${option.nature ?? 'Neutral nature'} · ${option.spread ?? 'No EVs'}`;
-  const tone = (hit: Hit) =>
-    hit.min >= 100
-      ? 'text-error-content'
-      : hit.max >= 100
-        ? 'text-warning-content'
-        : '';
 </script>
-
-{#snippet hitLine(verb: string, hit: Hit)}
-  <p class={tone(hit)}>
-    {verb}
-    {hit.move}: {hit.min}–{hit.max}%{hit.priority > 0
-      ? ' · priority'
-      : ''}{hit.ko ? ` · ${hit.ko}` : ''}
-  </p>
-{/snippet}
 
 {#snippet toggle(label: string, on: boolean, onclick: () => void)}
   <Button
@@ -139,24 +133,63 @@
 {/snippet}
 
 <div class="min-w-0 space-y-3">
-  <PokemonPicker
-    portal={false}
-    options={names}
-    onselect={choose}
-    label="Opposing Pokémon"
-    placeholder="Find an opposing Pokémon…"
-    disabledPlaceholder=""
-  />
   {#if !name}
+    <div class="field">
+      <Search class="size-5 shrink-0 text-base-content/70" aria-hidden="true" />
+      <input
+        aria-label="Opposing Pokémon"
+        placeholder="Find an opposing Pokémon…"
+        bind:value={search}
+        oninput={() => (visible = 20)}
+        class="min-w-0 flex-1 bg-transparent text-base focus:outline-none"
+      />
+    </div>
     <p class="provenance max-w-[68ch]">
       Pick an opposing Pokémon to see how each of your Pokémon fares against its
       most common set.
     </p>
+    <SuggestionList
+      id="matchup-pokemon"
+      label="Opposing Pokémon list"
+      count={filtered.length}
+      empty="No matching Pokémon."
+      hasMore={filtered.length > visible}
+      moreLabel="Show 20 more"
+      onshowmore={() => (visible += 20)}
+    >
+      {#each filtered.slice(0, visible) as pokemon (pokemon)}
+        <SuggestionRow
+          label={'Pick ' + pokemon}
+          primary={pokemon}
+          glyph={{ kind: 'pokemon', value: pokemon }}
+          onclick={() => choose(pokemon)}
+        />
+      {/each}
+    </SuggestionList>
   {:else if !base || !opponent}
-    <p class="provenance">No set on record for {name}.</p>
+    <div class="flex items-center gap-2">
+      <p class="provenance">No set on record for {name}.</p>
+      <Button
+        variant="quiet"
+        class="ms-auto min-h-11"
+        onclick={() => (name = '')}
+      >
+        Change
+      </Button>
+    </div>
   {:else}
     {@const form = resolveBattleForm(opponent)}
-    <p class="term">{form.pokemon}</p>
+    <div class="flex items-center gap-2">
+      <PokemonSprite pokemon={form.pokemon} />
+      <p class="term">{form.pokemon}</p>
+      <Button
+        variant="quiet"
+        class="ms-auto min-h-11"
+        onclick={() => (name = '')}
+      >
+        Change
+      </Button>
+    </div>
     {#if !(opponent.item && megaStoneTargets(opponent.item))}
       <div class="min-w-0">
         <span class="term" aria-hidden="true">Item</span>
@@ -184,15 +217,6 @@
           <option value={index}>{spreadLabel(option)}</option>
         {/each}
       </select>
-    </div>
-    <div role="group" aria-label="Opposing move" class="flex flex-wrap gap-2">
-      {#each [null, ...moves] as option (option ?? '')}
-        {@render toggle(
-          option ?? 'Strongest',
-          move === option,
-          () => (move = option)
-        )}
-      {/each}
     </div>
     {#if options && (options.tailwind || options.theirTailwind || options.trickRoom || options.weathers.length)}
       <div role="group" aria-label="Conditions" class="flex flex-wrap gap-2">
@@ -230,48 +254,30 @@
     {/if}
     <p class="provenance max-w-[68ch]">
       Assumes {opponent.item ?? 'no item'} · {form.ability ?? 'no ability'} · {opponent.nature ??
-        'neutral nature'} · {opponent.spread ?? 'no EVs'}
+        'neutral nature'} · {opponent.spread ?? 'no EVs'}{likely?.spreadNote &&
+      spreadIndex === 0
+        ? ` (${likely.spreadNote})`
+        : ''}
     </p>
     <ul aria-label="Matchups" class="min-w-0 space-y-2">
       {#each rows as row, index (index)}
         {@const error = resolveBattleForm(row.member).error}
-        <li class="surface flex min-w-0 items-start gap-2 p-2 text-sm">
-          <PokemonSprite pokemon={row.member.pokemon} />
-          <div class="min-w-0 flex-1">
-            <p class="font-bold wrap-anywhere">
-              {row.member.pokemon}
-              {#if row.order}
-                <span class="provenance font-normal">
-                  {row.order === 'tie'
-                    ? 'Speed tie'
-                    : conditions.trickRoom
-                      ? row.order === 'faster'
-                        ? 'Moves first'
-                        : 'Moves second'
-                      : row.order === 'faster'
-                        ? 'Faster'
-                        : 'Slower'} · {row.speed} vs {row.opposing}
-                </span>
-              {/if}
-            </p>
-            {#if error}
-              <p class="provenance">Can't calculate this set.</p>
-            {:else}
-              {#if row.takes}
-                {@render hitLine('Takes', row.takes)}
-              {:else}
-                <p>Takes no damage</p>
-              {/if}
-              {#if row.deals}
-                {@render hitLine('Deals', row.deals)}
-              {:else}
-                <p>No damaging move</p>
-              {/if}
-              {#if !row.member.spread}
-                <p class="provenance">No EVs set</p>
-              {/if}
+        <li class="surface min-w-0 space-y-1.5 p-2 text-sm">
+          <p class="flex items-center gap-2 font-bold wrap-anywhere">
+            <PokemonSprite pokemon={row.member.pokemon} />
+            {row.member.pokemon}
+          </p>
+          {#if error}
+            <p class="provenance">Can't calculate this set.</p>
+          {:else}
+            <BenchmarkColumns
+              cells={matchupCells(row, conditions.trickRoom)}
+              label="Benchmarks for {row.member.pokemon}"
+            />
+            {#if !row.member.spread}
+              <p class="provenance">No EVs set</p>
             {/if}
-          </div>
+          {/if}
         </li>
       {/each}
     </ul>

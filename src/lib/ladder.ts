@@ -1,5 +1,6 @@
 import { battleSpecies } from './battle-forms.ts';
 import { basePokemon, isMegaSpecies, normalize } from './catalog.ts';
+import { speciesId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
 import { rosterCovers } from './rosters.ts';
 import doubles from './data/ladder-partners.json' with { type: 'json' };
@@ -57,7 +58,9 @@ export function usageRows(
   const key = usageKey(pokemon);
   return sources.flatMap((source) => {
     const row =
-      source?.regulation === regulation ? source.usage?.[key] : undefined;
+      source?.regulation === regulation
+        ? (source.usage?.[key] ?? source.usage?.[speciesId(pokemon)])
+        : undefined;
     return row ? [row] : [];
   });
 }
