@@ -5,7 +5,9 @@ import {
   battleSpeed,
   hit,
   strongestHit,
+  weatherSetBy,
   type BattleSet,
+  type BattleWeather,
   type Hit,
 } from './battle-calc.ts';
 import { resolveBattleForm } from './battle-forms.ts';
@@ -123,31 +125,86 @@ interface MatchupRow {
   member: Member;
   takes?: Hit;
   deals?: Hit;
+  speed?: number;
+  opposing?: number;
   order: 'faster' | 'slower' | 'tie' | null;
+}
+
+export interface MatchupConditions {
+  tailwind: boolean;
+  theirTailwind: boolean;
+  trickRoom: boolean;
+  weather: BattleWeather | null;
+}
+
+interface ConditionOptions {
+  tailwind: string | null;
+  theirTailwind: boolean;
+  trickRoom: boolean;
+  weathers: { weather: BattleWeather; by: string }[];
+}
+
+export function conditionOptions(
+  members: readonly Member[],
+  opponent: Member
+): ConditionOptions {
+  const setter = members.find((member) => member.moves.includes('Tailwind'));
+  const weathers: ConditionOptions['weathers'] = [];
+  for (const set of [...members, opponent]) {
+    const weather = weatherSetBy(set);
+    if (weather && !weathers.some((entry) => entry.weather === weather))
+      weathers.push({ weather, by: resolveBattleForm(set).pokemon });
+  }
+  return {
+    tailwind: setter ? resolveBattleForm(setter).pokemon : null,
+    theirTailwind: opponent.moves.includes('Tailwind'),
+    trickRoom: [...members, opponent].some((set) =>
+      set.moves.includes('Trick Room')
+    ),
+    weathers,
+  };
 }
 
 export function matchupRows(
   members: readonly Member[],
   opponent: Member,
   move: string | null,
-  format: BattleFormat
+  format: BattleFormat,
+  conditions: MatchupConditions = {
+    tailwind: false,
+    theirTailwind: false,
+    trickRoom: false,
+    weather: null,
+  }
 ): MatchupRow[] {
-  const opposing = battleSpeed(opponent);
+  const weather = conditions.weather ?? undefined;
+  const opposing = battleSpeed(opponent, {
+    weather,
+    tailwind: conditions.theirTailwind,
+  });
+  const [first, second] = conditions.trickRoom
+    ? (['slower', 'faster'] as const)
+    : (['faster', 'slower'] as const);
   return members.map((member) => {
-    const speed = battleSpeed(member);
+    const speed = battleSpeed(member, {
+      weather,
+      tailwind: conditions.tailwind,
+    });
     return {
       member,
       takes: move
-        ? hit(opponent, member, move, format)
-        : strongestHit(opponent, member, format),
-      deals: strongestHit(member, opponent, format),
+        ? hit(opponent, member, move, format, weather)
+        : strongestHit(opponent, member, format, weather),
+      deals: strongestHit(member, opponent, format, weather),
+      speed,
+      opposing,
       order:
         speed === undefined || opposing === undefined
           ? null
           : speed > opposing
-            ? 'faster'
+            ? first
             : speed < opposing
-              ? 'slower'
+              ? second
               : 'tie',
     };
   });

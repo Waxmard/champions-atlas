@@ -8,6 +8,7 @@
     title: string;
     onclose: () => void;
     closeLabel?: 'Done' | 'Close';
+    tall?: boolean;
     actions?: Snippet<[() => void]>;
     children: Snippet;
   }
@@ -16,6 +17,7 @@
     title,
     onclose,
     closeLabel = 'Done',
+    tall = false,
     actions,
     children,
   }: Props = $props();
@@ -64,7 +66,9 @@
     if (event.target === event.currentTarget) close();
   }}
   aria-labelledby={id}
-  class="dialog-motion fixed inset-0 z-50 m-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-3xl"
+  class="dialog-motion fixed inset-0 z-50 m-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl phone-landscape:w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] phone-landscape:max-w-3xl {tall
+    ? 'h-full'
+    : ''}"
 >
   <header
     class="flex shrink-0 items-center border-b border-base-300 px-4 py-3 phone-landscape:py-2"

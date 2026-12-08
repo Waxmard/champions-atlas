@@ -11,7 +11,11 @@
     ladderSpreadsFor,
     usageFor,
   } from '#lib/catalog-runtime.svelte.js';
-  import { matchupRows } from '#lib/matchups.js';
+  import {
+    conditionOptions,
+    matchupRows,
+    type MatchupConditions,
+  } from '#lib/matchups.js';
   import { catalogSpreadSuggestions } from '#lib/spread-suggestions.js';
   import { commonSet } from '#lib/swap-suggestions.js';
   import { catalogSuggestions } from '#lib/workbench.js';
@@ -21,10 +25,17 @@
     teams,
     currentRegulation,
   }: { members: Member[]; teams: Team[]; currentRegulation: string } = $props();
+  const off: MatchupConditions = {
+    tailwind: false,
+    theirTailwind: false,
+    trickRoom: false,
+    weather: null,
+  };
   let name = $state(''),
     itemChoice = $state<string | null>(null),
     spreadIndex = $state(0),
-    move = $state<string | null>(null);
+    move = $state<string | null>(null),
+    conditions = $state<MatchupConditions>({ ...off });
   const names = $derived(
     browsePokemonNames(
       teams.filter((team) => team.regulation === currentRegulation)
@@ -78,14 +89,22 @@
   );
   const moves = $derived(base?.moves.filter(isDamaging) ?? []);
   const rows = $derived(
-    opponent ? matchupRows(members, opponent, move, catalogState.format) : []
+    opponent
+      ? matchupRows(members, opponent, move, catalogState.format, conditions)
+      : []
   );
+  const options = $derived(
+    opponent ? conditionOptions(members, opponent) : null
+  );
+  const pressed =
+    'bg-primary text-primary-content hover:bg-primary hover:text-primary-content';
 
   function choose(pokemon: string) {
     name = pokemon;
     itemChoice = null;
     spreadIndex = 0;
     move = null;
+    conditions = { ...off };
   }
   const spreadLabel = (option: {
     nature: string | null;
@@ -102,8 +121,21 @@
 {#snippet hitLine(verb: string, hit: Hit)}
   <p class={tone(hit)}>
     {verb}
-    {hit.move}: {hit.min}–{hit.max}%{hit.ko ? ` · ${hit.ko}` : ''}
+    {hit.move}: {hit.min}–{hit.max}%{hit.priority > 0
+      ? ' · priority'
+      : ''}{hit.ko ? ` · ${hit.ko}` : ''}
   </p>
+{/snippet}
+
+{#snippet toggle(label: string, on: boolean, onclick: () => void)}
+  <Button
+    variant="quiet"
+    class="min-h-11 {on ? pressed : ''}"
+    aria-pressed={on}
+    {onclick}
+  >
+    {label}
+  </Button>
 {/snippet}
 
 <div class="min-w-0 space-y-3">
@@ -155,18 +187,47 @@
     </div>
     <div role="group" aria-label="Opposing move" class="flex flex-wrap gap-2">
       {#each [null, ...moves] as option (option ?? '')}
-        <Button
-          variant="quiet"
-          class="min-h-11 {move === option
-            ? 'bg-primary text-primary-content hover:bg-primary hover:text-primary-content'
-            : ''}"
-          aria-pressed={move === option}
-          onclick={() => (move = option)}
-        >
-          {option ?? 'Strongest'}
-        </Button>
+        {@render toggle(
+          option ?? 'Strongest',
+          move === option,
+          () => (move = option)
+        )}
       {/each}
     </div>
+    {#if options && (options.tailwind || options.theirTailwind || options.trickRoom || options.weathers.length)}
+      <div role="group" aria-label="Conditions" class="flex flex-wrap gap-2">
+        {#if options.tailwind}
+          {@render toggle(
+            `Tailwind (${options.tailwind})`,
+            conditions.tailwind,
+            () => (conditions.tailwind = !conditions.tailwind)
+          )}
+        {/if}
+        {#if options.theirTailwind}
+          {@render toggle(
+            'Their Tailwind',
+            conditions.theirTailwind,
+            () => (conditions.theirTailwind = !conditions.theirTailwind)
+          )}
+        {/if}
+        {#if options.trickRoom}
+          {@render toggle(
+            'Trick Room',
+            conditions.trickRoom,
+            () => (conditions.trickRoom = !conditions.trickRoom)
+          )}
+        {/if}
+        {#each options.weathers as { weather, by } (weather)}
+          {@render toggle(
+            `${weather} (${by})`,
+            conditions.weather === weather,
+            () =>
+              (conditions.weather =
+                conditions.weather === weather ? null : weather)
+          )}
+        {/each}
+      </div>
+    {/if}
     <p class="provenance max-w-[68ch]">
       Assumes {opponent.item ?? 'no item'} · {form.ability ?? 'no ability'} · {opponent.nature ??
         'neutral nature'} · {opponent.spread ?? 'no EVs'}
@@ -181,11 +242,15 @@
               {row.member.pokemon}
               {#if row.order}
                 <span class="provenance font-normal">
-                  {row.order === 'faster'
-                    ? 'Faster'
-                    : row.order === 'slower'
-                      ? 'Slower'
-                      : 'Speed tie'}
+                  {row.order === 'tie'
+                    ? 'Speed tie'
+                    : conditions.trickRoom
+                      ? row.order === 'faster'
+                        ? 'Moves first'
+                        : 'Moves second'
+                      : row.order === 'faster'
+                        ? 'Faster'
+                        : 'Slower'} · {row.speed} vs {row.opposing}
                 </span>
               {/if}
             </p>

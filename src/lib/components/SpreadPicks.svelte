@@ -119,12 +119,12 @@
       format
     )
   );
-  const saved = $derived(
-    new Set(benchmarks(member, threats, format).map(({ text }) => text))
-  );
   const lead = (option: SpreadSuggestion) =>
     (option.inferred ? 'Inferred · ' : '') +
-    (hasNature ? '' : option.nature + ' · ');
+    (normalize(option.nature) ===
+    normalize(canonicalNature(member.nature) ?? '')
+      ? ''
+      : option.nature + ' · ');
 
   const picks = $derived.by(() => {
     const options: SpreadSuggestion[] = [];
@@ -151,20 +151,31 @@
     for (const favorite of favoriteMembers)
       add(originalSpreadSuggestion(member, favorite), 'favorite');
     const own = options.length;
-    for (const option of catalogSpreadSuggestions(
-      basis,
-      teams,
-      currentRegulation,
-      Infinity,
-      teammates,
-      ladderSpreadsFor()
-    ))
+    const suggest = (self: Member) =>
+      catalogSpreadSuggestions(
+        self,
+        teams,
+        currentRegulation,
+        Infinity,
+        teammates,
+        ladderSpreadsFor(),
+        true
+      );
+    let found = suggest(member);
+    if (!found.length && !hasNature) found = suggest(basis);
+    for (const option of found)
       if (!options.some((row) => spreadKey(row) === spreadKey(option)))
         options.push({ spread: option.spread, nature: option.nature });
-    const standard = options.length
-      ? undefined
-      : standardSpreadSuggestion(basis);
-    if (standard) options.push(standard);
+    const standard = options.every(
+      (option) => !spreadChanges(option.spread, spread).length
+    )
+      ? standardSpreadSuggestion(basis)
+      : undefined;
+    if (
+      standard &&
+      !options.some((row) => spreadKey(row) === spreadKey(standard))
+    )
+      options.push(standard);
     const described = options.map((option, index) => ({
       option,
       own: index < own,
@@ -176,16 +187,7 @@
     return {
       any: options.length > 0,
       currentRow: described.find(({ changes }) => !changes.length)?.option,
-      rows: others.slice(0, limit).map((row) => ({
-        ...row,
-        gains: benchmarks(
-          { ...member, nature: row.option.nature, spread: row.option.spread },
-          threats,
-          format
-        )
-          .map(({ text }) => text)
-          .filter((text) => !saved.has(text)),
-      })),
+      rows: others.slice(0, limit),
       hasMore: others.length > limit,
     };
   });
@@ -244,16 +246,22 @@
         }}
       />
     </div>
-    {#if mine.length}
+    {#if threats.length}
       <div class="mt-3 flex items-center gap-1 px-3">
         <p class="term">Benchmarks</p>
         <HelpButton topic="benchmarks" label="About benchmarks" />
       </div>
-      <ul aria-label="Benchmarks" class="mt-1 grid gap-0.5 px-3">
-        {#each mine as { kind, text } (kind)}
-          <li class="provenance">{text}</li>
+      <dl
+        aria-label="Benchmarks"
+        class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 px-3"
+      >
+        {#each [['speed', 'Speed'], ['bulk', 'Defense'], ['power', 'Offense']] as const as [kind, label] (kind)}
+          <dt class="term">{label}</dt>
+          <dd class="provenance min-w-0">
+            {mine.find((row) => row.kind === kind)?.text ?? '—'}
+          </dd>
         {/each}
-      </ul>
+      </dl>
     {/if}
   </section>
   <div class="grid min-w-0 content-start gap-4 phone-landscape:gap-2">
@@ -300,7 +308,7 @@
             hasMore={picks.hasMore}
             onshowmore={() => (visibleCatalogCount += 5)}
           >
-            {#each picks.rows as { option, changes, gains } (spreadKey(option))}
+            {#each picks.rows as { option, changes } (spreadKey(option))}
               {@const evs = parseChampionsSpread(option.spread)}
               <SuggestionRow
                 label={'Use ' +
@@ -319,8 +327,7 @@
                           ? ' (inferred)'
                           : '') +
                   ', ' +
-                  changes.join(', ').toLowerCase() +
-                  (gains.length ? ', ' + gains.join(', ') : '')}
+                  changes.join(', ').toLowerCase()}
                 onclick={() => pick(option)}
               >
                 <span class="min-w-0 flex-1 py-1.5">
@@ -348,11 +355,6 @@
                       {lead(option)}{changes.join(' · ')}
                     </span>
                   </span>
-                  {#if gains.length}
-                    <span class="provenance mt-0.5 block">
-                      {gains.join(' · ')}
-                    </span>
-                  {/if}
                 </span>
               </SuggestionRow>
             {/each}

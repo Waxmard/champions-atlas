@@ -6,7 +6,11 @@ import {
   type Member,
   type Team,
 } from './catalog.ts';
-import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
+import {
+  battleSpecies,
+  cosmeticForms,
+  resolveBattleForm,
+} from './battle-forms.ts';
 import {
   canonicalNature,
   CHAMPIONS_STATS,
@@ -22,6 +26,16 @@ import {
 import { ladderSpreadShares, type LadderSpreads } from './ladder.ts';
 import { rosterCovers } from './rosters.ts';
 import { sourceTeamFit, type SourceTeamFit } from './swap-suggestions.ts';
+
+const sameStats: Record<string, string> = {
+  tatsugiridroopymega: 'tatsugiricurlymega',
+  tatsugiristretchymega: 'tatsugiricurlymega',
+};
+
+const spreadSpecies = (pokemon: string) => {
+  const id = normalize(pokemon);
+  return cosmeticForms[id] ?? sameStats[id] ?? id;
+};
 
 interface CatalogSpreadOption {
   spread: string;
@@ -85,7 +99,7 @@ export function likelyNature(
   if (form.error) return;
   const recorded = new Map<string, { weight: number; count: number }>();
   for (const option of catalogSpreadIndex(teams, currentRegulation).get(
-    normalize(form.pokemon)
+    spreadSpecies(form.pokemon)
   ) ?? []) {
     const sum = recorded.get(option.nature) ?? { weight: 0, count: 0 };
     sum.weight += option.currentWeight;
@@ -178,7 +192,7 @@ function catalogSpreadIndex(
       if (!nature) continue;
       const form = resolveBattleForm(member);
       if (form.error) continue;
-      const species = normalize(form.pokemon);
+      const species = spreadSpecies(form.pokemon);
       let options = bySpecies.get(species);
       if (!options) {
         options = new Map();
@@ -239,19 +253,23 @@ export function catalogSpreadSuggestions(
   currentRegulation: string,
   limit = 5,
   teammates: Member[] = [],
-  ladder?: LadderSpreads
+  ladder?: LadderSpreads,
+  anyNature = false
 ): CatalogSpreadSuggestion[] {
   const nature = canonicalNature(self.nature);
-  if (!nature || limit <= 0) return [];
+  if (limit <= 0 || (!nature && !anyNature)) return [];
   const form = resolveBattleForm(self);
   if (form.error) return [];
   const options =
-    catalogSpreadIndex(teams, currentRegulation).get(normalize(form.pokemon)) ??
-    [];
-  const eligible = options.filter(
-    (option) => normalize(option.nature) === normalize(nature)
-  );
-  const shares = ladderSpreadShares(ladder, form.pokemon, nature);
+    catalogSpreadIndex(teams, currentRegulation).get(
+      spreadSpecies(form.pokemon)
+    ) ?? [];
+  const eligible = anyNature
+    ? options
+    : options.filter(
+        (option) => normalize(option.nature) === normalize(nature ?? '')
+      );
+  const shares = nature ? ladderSpreadShares(ladder, form.pokemon, nature) : {};
   const ladderWeight =
     ladder && rosterCovers(currentRegulation, ladder.regulation) ? 1 : 0;
   const fitCache = new Map<Team, SourceTeamFit>();
@@ -286,28 +304,39 @@ export function catalogSpreadSuggestions(
       fit,
       near: fit.shared >= NEAR_COPY_SHARED ? fit.shared : 0,
       itemWeight: option.itemWeights.get(itemKey) ?? 0,
-      ladderShare: shares[option.spread],
+      ladderShare:
+        normalize(option.nature) === normalize(nature ?? '')
+          ? shares[option.spread]
+          : undefined,
     };
   });
-  const recorded = new Set(eligible.map((option) => option.spread));
-  for (const [spread, ladderShare] of Object.entries(shares))
-    if (!recorded.has(spread))
-      ranked.push({
-        option: {
-          spread,
-          nature,
-          currentCount: 0,
-          currentWeight: 0,
-          totalCount: 0,
-        },
-        fit: { shared: 0, details: 0 },
-        near: 0,
-        itemWeight: 0,
-        ladderShare,
-      });
+  const recorded = new Set(
+    eligible
+      .filter((option) => normalize(option.nature) === normalize(nature ?? ''))
+      .map((option) => option.spread)
+  );
+  if (nature)
+    for (const [spread, ladderShare] of Object.entries(shares))
+      if (!recorded.has(spread))
+        ranked.push({
+          option: {
+            spread,
+            nature,
+            currentCount: 0,
+            currentWeight: 0,
+            totalCount: 0,
+          },
+          fit: { shared: 0, details: 0 },
+          near: 0,
+          itemWeight: 0,
+          ladderShare,
+        });
   const vote = (row: RankedSpread) => (row.ladderShare ?? 0) * ladderWeight;
+  const otherNature = (row: RankedSpread) =>
+    Number(!!nature && normalize(row.option.nature) !== normalize(nature));
   ranked.sort(
     (a, b) =>
+      otherNature(a) - otherNature(b) ||
       b.near - a.near ||
       (a.near ? b.fit.details - a.fit.details : 0) ||
       b.itemWeight - a.itemWeight ||

@@ -8,7 +8,12 @@ import {
   isDamaging,
   strongestHit,
 } from '../src/lib/battle-calc.ts';
-import { benchmarks, matchupRows, threatSets } from '../src/lib/matchups.ts';
+import {
+  benchmarks,
+  conditionOptions,
+  matchupRows,
+  threatSets,
+} from '../src/lib/matchups.ts';
 
 const set = (pokemon, extra = {}) => ({
   pokemon,
@@ -202,6 +207,78 @@ test('matchupRows order and damage lines', () => {
     'doubles'
   );
   assert.equal(none.takes, undefined);
+});
+
+test('Tailwind and speed abilities in weather double Speed', () => {
+  const plain = battleSpeed(garchomp);
+  assert.equal(battleSpeed(garchomp, { tailwind: true }), plain * 2);
+  const venusaur = set('Venusaur', {
+    ability: 'Chlorophyll',
+    spread: '32 Spe',
+  });
+  assert.equal(
+    battleSpeed(venusaur, { weather: 'Sun' }),
+    battleSpeed(venusaur) * 2
+  );
+});
+
+test('chosen weather changes damage', () => {
+  const charizard = set('Charizard', {
+    ability: 'Blaze',
+    spread: '32 SpA',
+    moves: ['Heat Wave'],
+  });
+  assert.ok(
+    hit(charizard, garchomp, 'Heat Wave', 'singles', 'Sun').max >
+      hit(charizard, garchomp, 'Heat Wave', 'singles').max
+  );
+});
+
+test('hits carry move priority, Grassy Glide only in Grassy Terrain', () => {
+  const surge = rillaboom({ ability: 'Grassy Surge' });
+  assert.equal(hit(surge, garchomp, 'Grassy Glide', 'doubles').priority, 1);
+  assert.equal(hit(surge, garchomp, 'Wood Hammer', 'doubles').priority, 0);
+  assert.equal(
+    hit(rillaboom(), garchomp, 'Grassy Glide', 'doubles').priority,
+    0
+  );
+  assert.equal(
+    hit(incineroar(), rillaboom(), 'Fake Out', 'doubles').priority,
+    3
+  );
+});
+
+test('Trick Room flips who moves first', () => {
+  const off = {
+    tailwind: false,
+    theirTailwind: false,
+    trickRoom: false,
+    weather: null,
+  };
+  const [normal] = matchupRows([garchomp], incineroar(), null, 'doubles', off);
+  const [room] = matchupRows([garchomp], incineroar(), null, 'doubles', {
+    ...off,
+    trickRoom: true,
+  });
+  assert.equal(normal.order, 'faster');
+  assert.equal(room.order, 'slower');
+  assert.equal(room.speed, normal.speed);
+});
+
+test('conditionOptions names the Tailwind and weather setters', () => {
+  const options = conditionOptions(
+    [
+      set('Whimsicott', { ability: 'Prankster', moves: ['Tailwind'] }),
+      set('Charizard', { item: 'Charizardite Y', moves: ['Heat Wave'] }),
+    ],
+    incineroar()
+  );
+  assert.equal(options.tailwind, 'Whimsicott');
+  assert.equal(options.theirTailwind, false);
+  assert.equal(options.trickRoom, false);
+  assert.deepEqual(options.weathers, [
+    { weather: 'Sun', by: 'Charizard-Mega-Y' },
+  ]);
 });
 
 test('threatSets lists the most used Pokémon first and caches', () => {

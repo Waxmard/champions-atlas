@@ -29,7 +29,10 @@ export interface Hit {
   max: number;
   ko: string;
   koRolls: number;
+  priority: number;
 }
+
+export type BattleWeather = 'Sun' | 'Rain' | 'Sand' | 'Snow';
 
 export const ROLLS = 16;
 export const NEAR_ALL = 15;
@@ -42,12 +45,25 @@ const terrains: Record<string, 'Grassy' | 'Electric' | 'Psychic' | 'Misty'> = {
   'Psychic Surge': 'Psychic',
   'Misty Surge': 'Misty',
 };
-const weathers: Record<string, 'Rain' | 'Sun' | 'Sand' | 'Snow'> = {
+const weathers: Record<string, BattleWeather> = {
   Drizzle: 'Rain',
   Drought: 'Sun',
   'Sand Stream': 'Sand',
   'Snow Warning': 'Snow',
 };
+const weatherMoves: Record<string, BattleWeather> = {
+  'Sunny Day': 'Sun',
+  'Rain Dance': 'Rain',
+  Sandstorm: 'Sand',
+  Snowscape: 'Snow',
+};
+
+export function weatherSetBy(set: BattleSet): BattleWeather | undefined {
+  const byAbility = weathers[resolveBattleForm(set).ability ?? ''];
+  if (byAbility) return byAbility;
+  for (const move of set.moves)
+    if (weatherMoves[move]) return weatherMoves[move];
+}
 
 export function isDamaging(move: string): boolean {
   const category = generation.moves.get(normalize(move) as ID)?.category;
@@ -88,7 +104,8 @@ function strike(
   attacker: Pokemon,
   defender: Pokemon,
   move: string,
-  format: BattleFormat
+  format: BattleFormat,
+  weather?: BattleWeather
 ): Hit | undefined {
   if (!isDamaging(move)) return undefined;
   const ability = attacker.ability ?? '';
@@ -96,13 +113,14 @@ function strike(
   const field = new Field({
     gameType: format === 'doubles' ? 'Doubles' : 'Singles',
     terrain: terrains[ability] ?? terrains[other],
-    weather: weathers[ability] ?? weathers[other],
+    weather: weather ?? weathers[ability] ?? weathers[other],
   });
+  const calcMove = new Move(generation, move);
   const result = calculateChampions(
     generation,
     attacker.clone(),
     defender.clone(),
-    new Move(generation, move),
+    calcMove,
     field.clone()
   );
   const range = result.range();
@@ -115,6 +133,9 @@ function strike(
     max: percent(range[1]),
     ko: result.kochance().text,
     koRolls: koRollsOf(result.damage, range, hp),
+    priority:
+      calcMove.priority +
+      Number(move === 'Grassy Glide' && field.terrain === 'Grassy'),
   };
 }
 
@@ -122,32 +143,40 @@ export function hit(
   attacker: BattleSet,
   defender: BattleSet,
   move: string,
-  format: BattleFormat
+  format: BattleFormat,
+  weather?: BattleWeather
 ): Hit | undefined {
   const from = build(attacker);
   const to = build(defender);
-  return from && to ? strike(from, to, move, format) : undefined;
+  return from && to ? strike(from, to, move, format, weather) : undefined;
 }
 
 export function strongestHit(
   attacker: BattleSet,
   defender: BattleSet,
-  format: BattleFormat
+  format: BattleFormat,
+  weather?: BattleWeather
 ): Hit | undefined {
   const from = build(attacker);
   const to = build(defender);
   if (!from || !to) return undefined;
   let best: Hit | undefined;
   for (const move of attacker.moves) {
-    const result = strike(from, to, move, format);
+    const result = strike(from, to, move, format, weather);
     if (result && (!best || result.max > best.max)) best = result;
   }
   return best;
 }
 
-export function battleSpeed(set: BattleSet): number | undefined {
+export function battleSpeed(
+  set: BattleSet,
+  conditions: { weather?: BattleWeather; tailwind?: boolean } = {}
+): number | undefined {
   const pokemon = build(set);
   if (!pokemon) return undefined;
-  const field = new Field();
+  const field = new Field({
+    weather: conditions.weather,
+    attackerSide: { isTailwind: !!conditions.tailwind },
+  });
   return getFinalSpeed(generation, pokemon, field, field.attackerSide);
 }

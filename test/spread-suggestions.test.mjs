@@ -132,6 +132,41 @@ test('missing or invalid Nature, form, pair, and nonpositive limits return no ro
   assert.deepEqual(selected('Modest', natureCatalog, -1), []);
 });
 
+test('any-nature suggestions list the set nature first, then the rest', () => {
+  const natures = (nature) =>
+    catalogSpreadSuggestions(
+      { ...self, nature },
+      natureCatalog,
+      'M-C',
+      Infinity,
+      [],
+      undefined,
+      true
+    ).map((row) => row.nature);
+  assert.deepEqual(natures('Modest'), [
+    ...Array(6).fill('Modest'),
+    'Timid',
+    'Timid',
+    'Bold',
+  ]);
+  assert.equal(natures(null).length, 9);
+});
+
+test('Tatsugiri Megas share spreads across forms', () => {
+  const spread = '2 HP / 32 SpA / 32 Spe';
+  const mega = { item: 'Tatsugirinite', ability: 'Commander' };
+  const catalog = [
+    team('stretchy', 'M-C', [
+      member('Tatsugiri-Stretchy-Mega', 'Timid', spread, mega),
+    ]),
+  ];
+  const curly = member('Tatsugiri-Curly-Mega', 'Timid', null, mega);
+  assert.deepEqual(
+    spreadList(catalogSpreadSuggestions(curly, catalog, 'M-C')),
+    [['Timid', spread]]
+  );
+});
+
 test('team overlap and matched details rank the actual source teams', () => {
   const mates = ['Pikachu', 'Gholdengo', 'Incineroar', 'Rillaboom'].map(
     (name) => member(name, 'Bold')

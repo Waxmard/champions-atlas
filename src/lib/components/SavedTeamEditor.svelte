@@ -546,6 +546,7 @@
     <Modal
       title={panels.find(([id]) => id === panel)?.[1] ?? ''}
       onclose={closePanel}
+      tall={panel === 'matchups'}
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
