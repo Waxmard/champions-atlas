@@ -76,14 +76,9 @@
     );
   }
 
-  function choose(id: string, target: string) {
-    choices = { ...choices, [id]: target };
-  }
-
-  function keepRecorded(id: string) {
-    choices = Object.fromEntries(
-      Object.entries(choices).filter(([key]) => key !== id)
-    );
+  function toggle(id: string, target: string) {
+    const { [id]: picked, ...rest } = choices;
+    choices = picked === target ? rest : { ...rest, [id]: target };
   }
 
   function liveTeam() {
@@ -236,11 +231,7 @@
     }
   }
 
-  export function save(
-    event?: MouseEvent,
-    quiet = false,
-    remembered = false
-  ): void {
+  export function save(event?: MouseEvent, quiet = false): void {
     alertMessage = '';
     if (saving || pendingPlan || disabled) return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
@@ -266,9 +257,7 @@
         if (trigger) restoreFocus(trigger, triggerWasFocused);
         return;
       }
-      const auto = remembered
-        ? rememberedTargets(plan, latest.recordedCopies)
-        : singleCopyTargets(plan);
+      const auto = rememberedTargets(plan, latest.recordedCopies);
       const several = plan.conflicts.some(
         ({ id, copies }) => copies.length > 1 && !auto.has(id)
       );
@@ -328,8 +317,8 @@
     >
       <p class="provenance">
         {memberIndex === undefined
-          ? 'Choose which recorded set each Pokémon replaces. This doesn’t change anything in Pokémon Champions.'
-          : 'Choose which recorded set this replaces. This doesn’t change anything in Pokémon Champions.'}
+          ? 'Tap the recorded set each Pokémon replaces. This doesn’t change anything in Pokémon Champions.'
+          : 'Tap the recorded set to replace. This doesn’t change anything in Pokémon Champions.'}
       </p>
       <a
         class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
@@ -340,54 +329,27 @@
       <div use:restoreFocusFallback class="space-y-5">
         {#each pendingPlan.conflicts.filter(({ copies }) => copies.length > 1) as conflict (conflict.id)}
           {@const name = browsePokemon(conflict.member.pokemon)}
-          {@const radioName = `record-target-${uid}-${conflict.id}`}
-          <fieldset class="space-y-3">
-            <legend class="term">{name}</legend>
+          <fieldset>
+            <legend class="sr-only">{name}</legend>
             <div
               class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
             >
-              <div class="space-y-1">
-                <p class="provenance">This team’s set</p>
-                <MemberCard member={conflict.member} />
-              </div>
               {#each conflict.copies as copy, index (copy.id)}
-                <div class="space-y-1">
-                  <p class="provenance">
-                    {`Recorded set ${index + 1}`}
-                  </p>
-                  <MemberCard member={copy.member} />
-                </div>
-              {/each}
-            </div>
-            <div class="space-y-1">
-              {#if memberIndex === undefined}
-                <label
-                  class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
-                >
+                <label class="relative block min-w-0 cursor-pointer">
                   <input
-                    type="radio"
-                    name={radioName}
-                    class="size-5 accent-primary"
-                    checked={choices[conflict.id] === undefined}
-                    onchange={() => keepRecorded(conflict.id)}
-                  />
-                  <span> Keep recorded sets </span>
-                </label>
-              {/if}
-              {#each conflict.copies as copy, index (copy.id)}
-                {@const label = `Recorded set ${index + 1}`}
-                <label
-                  class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-base-200"
-                >
-                  <input
-                    type="radio"
-                    name={radioName}
-                    class="size-5 accent-primary"
+                    type="checkbox"
+                    class="peer sr-only"
+                    aria-label={`Replace recorded ${name} set ${index + 1}`}
                     checked={choices[conflict.id] === copy.id}
-                    onchange={() => choose(conflict.id, copy.id)}
+                    onchange={() => toggle(conflict.id, copy.id)}
                   />
-                  <span>
-                    Replace {label.toLowerCase()} · {formatVp(
+                  <div
+                    class="rounded-box peer-checked:ring-2 peer-checked:ring-primary"
+                  >
+                    <MemberCard member={copy.member} />
+                  </div>
+                  <span class="provenance mt-1 block">
+                    Set {index + 1} · {formatVp(
                       setVpCost(copy.member, conflict.member).vp
                     )} of changes
                   </span>
