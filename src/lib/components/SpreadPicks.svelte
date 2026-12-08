@@ -9,10 +9,16 @@
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
-  import { ladderSpreadsFor } from '#lib/catalog-runtime.svelte.js';
+  import {
+    catalogState,
+    ladderFor,
+    ladderSpreadsFor,
+  } from '#lib/catalog-runtime.svelte.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
+  import { benchmarks, threatSets } from '#lib/matchups.js';
   import { dur } from '#lib/motion.js';
   import {
+    canonicalNature,
     CHAMPIONS_STATS,
     championsSpreadTotal,
     formatChampionsSpread,
@@ -23,11 +29,13 @@
   } from '#lib/paste.js';
   import {
     catalogSpreadSuggestions,
+    likelyNature,
     originalSpreadSuggestion,
     spreadChanges,
     standardSpreadSuggestion,
     type SpreadSuggestion,
   } from '#lib/spread-suggestions.js';
+  import { later } from '#lib/timers.js';
 
   let {
     member,
@@ -62,7 +70,7 @@
   let visibleCatalogCount = $state(10);
   let block = $state<HTMLElement>();
   const spread = $derived(member.spread || '');
-  const effect = $derived(natureEffect(member.nature));
+  const natureShift = $derived(natureEffect(member.nature));
   const current = $derived(parseChampionsSpread(spread));
   const baseline = $derived(isCompleteSpread(current) ? current : null);
   const values = $derived(
@@ -79,6 +87,44 @@
   const shown = $derived(draft ?? values);
   const spreadKey = (option: { nature: string; spread: string }) =>
     `${normalize(option.nature)}|${normalize(option.spread)}`;
+  const format = $derived(catalogState.format);
+  const hasNature = $derived(!!canonicalNature(member.nature));
+  const basis = $derived(
+    hasNature
+      ? member
+      : {
+          ...member,
+          nature:
+            likelyNature(
+              member,
+              teams,
+              currentRegulation,
+              ladderSpreadsFor()
+            ) ?? null,
+        }
+  );
+  let threats = $state.raw<Member[]>([]);
+  $effect(() => {
+    const all = teams;
+    const regulation = currentRegulation;
+    return later(
+      () => (threats = threatSets(all, regulation, ladderFor(regulation))),
+      0
+    );
+  });
+  const mine = $derived(
+    benchmarks(
+      { ...member, spread: formatChampionsSpread(shown) },
+      threats,
+      format
+    )
+  );
+  const saved = $derived(
+    new Set(benchmarks(member, threats, format).map(({ text }) => text))
+  );
+  const lead = (option: SpreadSuggestion) =>
+    (option.inferred ? 'Inferred · ' : '') +
+    (hasNature ? '' : option.nature + ' · ');
 
   const picks = $derived.by(() => {
     const options: SpreadSuggestion[] = [];
@@ -106,7 +152,7 @@
       add(originalSpreadSuggestion(member, favorite), 'favorite');
     const own = options.length;
     for (const option of catalogSpreadSuggestions(
-      member,
+      basis,
       teams,
       currentRegulation,
       Infinity,
@@ -117,7 +163,7 @@
         options.push({ spread: option.spread, nature: option.nature });
     const standard = options.length
       ? undefined
-      : standardSpreadSuggestion(member);
+      : standardSpreadSuggestion(basis);
     if (standard) options.push(standard);
     const described = options.map((option, index) => ({
       option,
@@ -130,7 +176,16 @@
     return {
       any: options.length > 0,
       currentRow: described.find(({ changes }) => !changes.length)?.option,
-      rows: others.slice(0, limit),
+      rows: others.slice(0, limit).map((row) => ({
+        ...row,
+        gains: benchmarks(
+          { ...member, nature: row.option.nature, spread: row.option.spread },
+          threats,
+          format
+        )
+          .map(({ text }) => text)
+          .filter((text) => !saved.has(text)),
+      })),
       hasMore: others.length > limit,
     };
   });
@@ -189,6 +244,17 @@
         }}
       />
     </div>
+    {#if mine.length}
+      <div class="mt-3 flex items-center gap-1 px-3">
+        <p class="term">Benchmarks</p>
+        <HelpButton topic="benchmarks" label="About benchmarks" />
+      </div>
+      <ul aria-label="Benchmarks" class="mt-1 grid gap-0.5 px-3">
+        {#each mine as { kind, text } (kind)}
+          <li class="provenance">{text}</li>
+        {/each}
+      </ul>
+    {/if}
   </section>
   <div class="grid min-w-0 content-start gap-4 phone-landscape:gap-2">
     {@render natureRow()}
@@ -206,16 +272,16 @@
         >
           {#each CHAMPIONS_STATS as stat (stat)}
             <span
-              class="flex items-center justify-center gap-0.5 {effect?.raised ===
+              class="flex items-center justify-center gap-0.5 {natureShift?.raised ===
               stat
                 ? 'text-error-content'
-                : effect?.lowered === stat
+                : natureShift?.lowered === stat
                   ? 'text-info-content'
                   : 'text-muted'}"
             >
-              {stat}{#if effect?.raised === stat}<ChevronsUp
+              {stat}{#if natureShift?.raised === stat}<ChevronsUp
                   class="size-3"
-                />{:else if effect?.lowered === stat}<ChevronsDown
+                />{:else if natureShift?.lowered === stat}<ChevronsDown
                   class="size-3"
                 />{/if}
             </span>
@@ -230,11 +296,11 @@
             count={picks.rows.length}
             empty={picks.any
               ? 'No other spreads on record.'
-              : 'Choose a Nature to see EV spread suggestions.'}
+              : 'No EV spread suggestions for this Pokémon.'}
             hasMore={picks.hasMore}
             onshowmore={() => (visibleCatalogCount += 5)}
           >
-            {#each picks.rows as { option, changes } (spreadKey(option))}
+            {#each picks.rows as { option, changes, gains } (spreadKey(option))}
               {@const evs = parseChampionsSpread(option.spread)}
               <SuggestionRow
                 label={'Use ' +
@@ -249,9 +315,12 @@
                       ? ' (original team)'
                       : option.favorite
                         ? ' (favorite team)'
-                        : '') +
+                        : option.inferred
+                          ? ' (inferred)'
+                          : '') +
                   ', ' +
-                  changes.join(', ').toLowerCase()}
+                  changes.join(', ').toLowerCase() +
+                  (gains.length ? ', ' + gains.join(', ') : '')}
                 onclick={() => pick(option)}
               >
                 <span class="min-w-0 flex-1 py-1.5">
@@ -275,8 +344,15 @@
                       inGame={!!option.inGame}
                       favorite={!!option.favorite}
                     />
-                    <span class="min-w-0">{changes.join(' · ')}</span>
+                    <span class="min-w-0">
+                      {lead(option)}{changes.join(' · ')}
+                    </span>
                   </span>
+                  {#if gains.length}
+                    <span class="provenance mt-0.5 block">
+                      {gains.join(' · ')}
+                    </span>
+                  {/if}
                 </span>
               </SuggestionRow>
             {/each}

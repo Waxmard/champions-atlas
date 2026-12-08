@@ -3,12 +3,14 @@ import test from 'node:test';
 import { favoriteMembersFor } from '../src/lib/workbench.ts';
 import {
   catalogSpreadSuggestions,
+  likelyNature,
   originalSpreadSuggestion,
   spreadChanges,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
 import {
   NATURES,
+  inferredNature,
   isCompleteSpread,
   parseChampionsSpread,
   standardSpread,
@@ -675,11 +677,41 @@ test('the standard spread follows the Nature and the base Speed', () => {
     {
       spread: '32 HP / 32 Atk / 2 Def',
       nature: 'Adamant',
+      inferred: true,
     }
   );
   assert.equal(standardSpreadSuggestion(member('Swampert', null)), undefined);
   assert.equal(
     standardSpreadSuggestion(member('Missingno', 'Adamant')),
+    undefined
+  );
+});
+
+test('inferredNature picks the offense and speed nature from base stats', () => {
+  assert.equal(inferredNature({ atk: 100, spa: 50, spe: 70 }), 'Jolly');
+  assert.equal(inferredNature({ atk: 50, spa: 100, spe: 70 }), 'Timid');
+  assert.equal(inferredNature({ atk: 100, spa: 50, spe: 69 }), 'Adamant');
+  assert.equal(inferredNature({ atk: 50, spa: 100, spe: 69 }), 'Modest');
+});
+
+test('likelyNature prefers the catalog, then the ladder, then base stats', () => {
+  const bare = member('Rotom-Wash', null);
+  const ladder = ladderOf({ [modestSpreads[0]]: 0.3 });
+  const catalog = [
+    ...modestSpreads.slice(0, 2).map((spread, i) => source('m-' + i, spread)),
+    ...Array.from({ length: 3 }, (_, i) =>
+      team('bold-' + i, 'M-C', [member('Rotom-Wash', 'Bold', boldSpread)])
+    ),
+  ];
+  assert.equal(likelyNature(bare, catalog, 'M-C', ladder), 'Bold');
+  assert.equal(likelyNature(bare, [], 'M-C', ladder), 'Modest');
+  assert.equal(
+    likelyNature(bare, [], 'M-C', ladderOf({ [modestSpreads[0]]: 0.3 }, 'M-B')),
+    'Timid'
+  );
+  assert.equal(likelyNature(bare, [], 'M-C'), 'Timid');
+  assert.equal(
+    likelyNature(member('Missingno', null), catalog, 'M-C'),
     undefined
   );
 });

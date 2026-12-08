@@ -46,8 +46,13 @@
     {
       id: 'atlas-picks',
       title: 'Atlas picks',
-      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build, labelled Inferred. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
       legend: true,
+    },
+    {
+      id: 'benchmarks',
+      title: 'Benchmarks',
+      body: 'What a spread does against the 20 most used Pokémon in the current regulation, each on its most common set: the fastest one it outspeeds, the hardest hit it survives, and the bulkiest one it knocks out. Open Matchups on a saved team to see the numbers.',
     },
     {
       id: 'vp',

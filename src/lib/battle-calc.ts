@@ -1,0 +1,153 @@
+import { Generations } from '@smogon/calc/dist/data/index.js';
+import type {
+  AbilityName,
+  ID,
+  StatID,
+} from '@smogon/calc/dist/data/interface.js';
+import { Field } from '@smogon/calc/dist/field.js';
+import { calculateChampions } from '@smogon/calc/dist/mechanics/champions.js';
+import { getFinalSpeed } from '@smogon/calc/dist/mechanics/util.js';
+import { Move } from '@smogon/calc/dist/move.js';
+import { Pokemon } from '@smogon/calc/dist/pokemon.js';
+import type { BattleFormat } from './battle-format.ts';
+import { championsItem, resolveBattleForm } from './battle-forms.ts';
+import { normalize, type Member } from './catalog.ts';
+import {
+  CHAMPIONS_STATS,
+  canonicalNature,
+  parseChampionsSpread,
+} from './paste.ts';
+
+export type BattleSet = Pick<
+  Member,
+  'pokemon' | 'item' | 'ability' | 'nature' | 'spread' | 'moves'
+>;
+
+export interface Hit {
+  move: string;
+  min: number;
+  max: number;
+  ko: string;
+  koRolls: number;
+}
+
+export const ROLLS = 16;
+export const NEAR_ALL = 15;
+
+const generation = Generations.get(0);
+
+const terrains: Record<string, 'Grassy' | 'Electric' | 'Psychic' | 'Misty'> = {
+  'Grassy Surge': 'Grassy',
+  'Electric Surge': 'Electric',
+  'Psychic Surge': 'Psychic',
+  'Misty Surge': 'Misty',
+};
+const weathers: Record<string, 'Rain' | 'Sun' | 'Sand' | 'Snow'> = {
+  Drizzle: 'Rain',
+  Drought: 'Sun',
+  'Sand Stream': 'Sand',
+  'Snow Warning': 'Snow',
+};
+
+export function isDamaging(move: string): boolean {
+  const category = generation.moves.get(normalize(move) as ID)?.category;
+  return category !== undefined && category !== 'Status';
+}
+
+function build(set: BattleSet): Pokemon | undefined {
+  const form = resolveBattleForm(set);
+  if (form.error) return undefined;
+  const points = parseChampionsSpread(set.spread);
+  const evs = Object.fromEntries(
+    CHAMPIONS_STATS.map((stat) => [
+      stat.toLowerCase() as StatID,
+      points?.[stat] ?? 0,
+    ])
+  );
+  return new Pokemon(generation, form.pokemon, {
+    ability: (form.ability ?? undefined) as AbilityName | undefined,
+    nature: canonicalNature(set.nature) ?? undefined,
+    item: championsItem(normalize(set.item ?? ''))?.name,
+    evs,
+  });
+}
+
+function koRollsOf(
+  damage: number | number[] | number[][],
+  range: [number, number],
+  hp: number
+): number {
+  if (Array.isArray(damage) && damage.length === ROLLS)
+    if (damage.every((roll) => typeof roll === 'number'))
+      return (damage as number[]).filter((roll) => roll >= hp).length;
+  if (range[0] >= hp) return ROLLS;
+  return range[1] < hp ? 0 : ROLLS / 2;
+}
+
+function strike(
+  attacker: Pokemon,
+  defender: Pokemon,
+  move: string,
+  format: BattleFormat
+): Hit | undefined {
+  if (!isDamaging(move)) return undefined;
+  const ability = attacker.ability ?? '';
+  const other = defender.ability ?? '';
+  const field = new Field({
+    gameType: format === 'doubles' ? 'Doubles' : 'Singles',
+    terrain: terrains[ability] ?? terrains[other],
+    weather: weathers[ability] ?? weathers[other],
+  });
+  const result = calculateChampions(
+    generation,
+    attacker.clone(),
+    defender.clone(),
+    new Move(generation, move),
+    field.clone()
+  );
+  const range = result.range();
+  if (range[1] <= 0) return undefined;
+  const hp = defender.maxHP();
+  const percent = (damage: number) => Math.floor((damage * 1000) / hp) / 10;
+  return {
+    move,
+    min: percent(range[0]),
+    max: percent(range[1]),
+    ko: result.kochance().text,
+    koRolls: koRollsOf(result.damage, range, hp),
+  };
+}
+
+export function hit(
+  attacker: BattleSet,
+  defender: BattleSet,
+  move: string,
+  format: BattleFormat
+): Hit | undefined {
+  const from = build(attacker);
+  const to = build(defender);
+  return from && to ? strike(from, to, move, format) : undefined;
+}
+
+export function strongestHit(
+  attacker: BattleSet,
+  defender: BattleSet,
+  format: BattleFormat
+): Hit | undefined {
+  const from = build(attacker);
+  const to = build(defender);
+  if (!from || !to) return undefined;
+  let best: Hit | undefined;
+  for (const move of attacker.moves) {
+    const result = strike(from, to, move, format);
+    if (result && (!best || result.max > best.max)) best = result;
+  }
+  return best;
+}
+
+export function battleSpeed(set: BattleSet): number | undefined {
+  const pokemon = build(set);
+  if (!pokemon) return undefined;
+  const field = new Field();
+  return getFinalSpeed(generation, pokemon, field, field.attackerSide);
+}

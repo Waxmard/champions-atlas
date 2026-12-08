@@ -1,9 +1,5 @@
 import { Generations } from '@smogon/calc/dist/data/index.js';
-import type {
-  AbilityName,
-  ID,
-  StatID,
-} from '@smogon/calc/dist/data/interface.js';
+import type { ID, StatID } from '@smogon/calc/dist/data/interface.js';
 import { Stats } from '@smogon/calc/dist/stats.js';
 import {
   browsePokemon,
@@ -13,22 +9,9 @@ import {
   type Team,
 } from './catalog.ts';
 import type { ChampionsStat } from './paste.ts';
-import rosterD from '../../scripts/data/champions-m-d.json' with { type: 'json' };
 
+// ponytail: @smogon/calc is a build of smogon/damage-calc e47f4745 in vendor/ (Champions M-D); switch package.json to the npm release once one includes M-D and delete vendor/.
 const generation = Generations.get(0);
-// ponytail: @smogon/calc 0.12.0 Champions data stops at M-C; delete these M-D fallbacks when a release includes them.
-const latest = Generations.get(9);
-const addedSpecies = new Set([
-  ...Object.values(rosterD.pokemon).flat(),
-  ...Object.keys(rosterD.megas),
-]);
-const addedMegaAbilities: Record<string, string> = {
-  heatranmega: 'Water Compaction',
-  tatsugiricurlymega: 'Special Order',
-  tatsugiridroopymega: 'Special Order',
-  tatsugiristretchymega: 'Special Order',
-};
-const addedItems: string[] = rosterD.addedItems;
 const aliases: Record<string, string> = {
   aegislash: 'Aegislash-Shield',
   floetteeternalmega: 'Floette-Mega',
@@ -71,19 +54,12 @@ export const browseForms = new Map([
 ]);
 
 export function battleSpecies(name: string) {
-  const id = normalize(aliases[normalize(name)] ?? name) as ID;
-  const species =
-    generation.species.get(id) ??
-    (addedSpecies.has(id) ? latest.species.get(id) : undefined);
-  const ability = addedMegaAbilities[id];
-  return species && ability
-    ? { ...species, abilities: { 0: ability as AbilityName } }
-    : species;
+  return generation.species.get(
+    normalize(aliases[normalize(name)] ?? name) as ID
+  );
 }
 
-export const championsItem = (id: string) =>
-  generation.items.get(id as ID) ??
-  (addedItems.includes(id) ? latest.items.get(id as ID) : undefined);
+export const championsItem = (id: string) => generation.items.get(id as ID);
 
 export function championsStat(
   pokemon: string,
@@ -105,19 +81,15 @@ export function championsStat(
 }
 
 export function moveSummary(move: string): string {
-  const id = normalize(move) as ID;
-  const own = generation.moves.get(id);
-  const fallback = latest.moves.get(id);
-  const category = own?.category ?? fallback?.category;
-  if (!category) return '';
-  const power = (own ?? fallback)?.basePower;
-  return category === 'Status' || !power ? category : `${category} · ${power}`;
+  const own = generation.moves.get(normalize(move) as ID);
+  if (!own) return '';
+  const category = own.category ?? 'Status';
+  return category === 'Status' || !own.basePower
+    ? category
+    : `${category} · ${own.basePower}`;
 }
 
-export const championsItems = [
-  ...generation.items,
-  ...addedItems.flatMap((id) => latest.items.get(id as ID) ?? []),
-];
+export const championsItems = [...generation.items];
 
 type BattleForm = {
   pokemon: string;

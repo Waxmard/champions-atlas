@@ -452,7 +452,7 @@ test('Champions stats use level 50 points and nature', () => {
   assert.equal(championsStat('Notamon', 'HP', 0, null), null);
 });
 
-test('move summaries show category and power, falling back to latest data', () => {
+test('move summaries show category and power', () => {
   assert.equal(moveSummary('Draco Meteor'), 'Special · 130');
   assert.equal(moveSummary('Protect'), 'Status');
   assert.equal(moveSummary('Mist Ball'), 'Special · 95');

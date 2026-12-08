@@ -11,7 +11,9 @@ import {
   canonicalNature,
   CHAMPIONS_STATS,
   formatChampionsSpread,
+  inferredNature,
   isCompleteSpread,
+  NATURES,
   parseChampionsSpread,
   standardSpread,
   type ChampionsSpread,
@@ -43,6 +45,7 @@ export interface SpreadSuggestion {
   spread: string;
   nature: string;
   original?: true;
+  inferred?: true;
   inGame?: true;
   favorite?: true;
 }
@@ -69,7 +72,47 @@ export function standardSpreadSuggestion(
   const form = resolveBattleForm(self);
   const base = form.error ? undefined : battleSpecies(form.pokemon)?.baseStats;
   if (!nature || !base) return;
-  return { spread: standardSpread(nature, base), nature };
+  return { spread: standardSpread(nature, base), nature, inferred: true };
+}
+
+export function likelyNature(
+  self: Member,
+  teams: Team[],
+  currentRegulation: string,
+  ladder?: LadderSpreads
+): string | undefined {
+  const form = resolveBattleForm(self);
+  if (form.error) return;
+  const recorded = new Map<string, { weight: number; count: number }>();
+  for (const option of catalogSpreadIndex(teams, currentRegulation).get(
+    normalize(form.pokemon)
+  ) ?? []) {
+    const sum = recorded.get(option.nature) ?? { weight: 0, count: 0 };
+    sum.weight += option.currentWeight;
+    sum.count += option.totalCount;
+    recorded.set(option.nature, sum);
+  }
+  const [common] = [...recorded].sort(
+    ([an, a], [bn, b]) =>
+      b.weight - a.weight || b.count - a.count || an.localeCompare(bn)
+  );
+  if (common) return common[0];
+  if (ladder && rosterCovers(currentRegulation, ladder.regulation)) {
+    let best: string | undefined;
+    let bestShare = 0;
+    for (const nature of NATURES) {
+      const share = Object.values(
+        ladderSpreadShares(ladder, form.pokemon, nature)
+      ).reduce((sum, value) => sum + value, 0);
+      if (share > bestShare) {
+        best = nature;
+        bestShare = share;
+      }
+    }
+    if (best) return best;
+  }
+  const base = battleSpecies(form.pokemon)?.baseStats;
+  return base && inferredNature(base);
 }
 
 const NOTABLE_EV_CHANGE = 3;

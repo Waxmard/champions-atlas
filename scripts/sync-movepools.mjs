@@ -8,19 +8,6 @@ const output = resolve('src/lib/data/movepools.json');
 const rosterFiles = ['a', 'b', 'c', 'd'].map((suffix) =>
   resolve(`scripts/data/champions-m-${suffix}.json`)
 );
-// ponytail: moves Champions v1.3.0 added that @smogon/calc 0.12.0 lacks; delete with the battle-forms fallbacks.
-const addedMoves = new Set([
-  'conversion',
-  'conversion2',
-  'crushgrip',
-  'doodle',
-  'dragonenergy',
-  'lusterpurge',
-  'magmastorm',
-  'mistball',
-  'orderup',
-  'thundercage',
-]);
 const ifMissing = process.argv.includes('--if-missing');
 
 async function rosterIds() {
@@ -99,9 +86,7 @@ async function main() {
     const moveNames = [];
     for (const [id, sources] of Object.entries(entries)) {
       if (!sources?.length) continue;
-      const move =
-        gen0.moves.get(id) ??
-        (addedMoves.has(id) ? Generations.get(9).moves.get(id) : undefined);
+      const move = gen0.moves.get(id);
       if (move) moveNames.push(move.name);
     }
     if (moveNames.length) {

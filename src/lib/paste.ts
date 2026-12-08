@@ -275,6 +275,16 @@ export function parseCustomPaste(text: string): Member[] {
 
 const FAST_BASE_SPEED = 70;
 
+export function inferredNature(base: {
+  atk: number;
+  spa: number;
+  spe: number;
+}): Nature {
+  const physical = base.atk >= base.spa;
+  if (base.spe >= FAST_BASE_SPEED) return physical ? 'Jolly' : 'Timid';
+  return physical ? 'Adamant' : 'Modest';
+}
+
 export function standardSpread(
   nature: string,
   base: { atk: number; spa: number; spe: number }
