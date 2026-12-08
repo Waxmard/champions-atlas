@@ -15,6 +15,7 @@ import {
   matchupCells,
   matchupRows,
   setMatchups,
+  speedLabel,
   threatSets,
 } from '../src/lib/matchups.ts';
 import { isCompleteSpread, parseChampionsSpread } from '../src/lib/paste.ts';
@@ -200,9 +201,10 @@ test('matchupRows order and damage lines', () => {
 test('matchupCells label speed by move order and damage by result', () => {
   const row = { member: garchomp, speed: 100, opposing: 90, order: 'faster' };
   const speed = (extra, trickRoom = false) =>
-    matchupCells({ ...row, ...extra }, trickRoom)[0].label;
+    speedLabel({ ...row, ...extra }, trickRoom);
   assert.equal(speed({}), 'Faster');
-  assert.deepEqual(matchupCells(row, false)[0].lines, ['100 vs 90']);
+  assert.equal(speed({ order: null }), 'Speed');
+  assert.equal(matchupCells(row).length, 2);
   assert.equal(speed({ speed: 200 }), '2× faster');
   assert.equal(speed({ speed: 180 }), 'Faster');
   assert.equal(speed({ speed: 40, order: 'slower' }), '2× slower');
@@ -216,8 +218,8 @@ test('matchupCells label speed by move order and damage by result', () => {
     koRolls: 0,
     priority: 0,
   });
-  const bulk = (takes) => matchupCells({ ...row, takes }, false)[1];
-  const power = (deals) => matchupCells({ ...row, deals }, false)[2];
+  const bulk = (takes) => matchupCells({ ...row, takes })[0];
+  const power = (deals) => matchupCells({ ...row, deals })[1];
   const ohko = bulk(damage('Flare Blitz', 110, 130, 'guaranteed OHKO'));
   assert.equal(ohko.label, "OHKO'd by");
   assert.deepEqual(ohko.lines, ['Flare Blitz', '110–130%']);

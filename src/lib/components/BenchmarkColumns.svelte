@@ -6,7 +6,7 @@
 
 <dl
   aria-label={label}
-  class="grid grid-cols-3 divide-x divide-base-300 text-sm"
+  class="grid grid-cols-2 divide-x divide-base-300 text-sm"
 >
   {#each cells as cell (cell.kind)}
     <div

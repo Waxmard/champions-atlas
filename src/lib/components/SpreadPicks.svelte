@@ -222,12 +222,15 @@
       </Button>
     </div>
     <p class="provenance max-w-[68ch]">
-      {member.pokemon} against the most used Pokémon, each on its most common set.
+      {member.pokemon}{list[0]?.row.speed === undefined
+        ? ''
+        : ` (${list[0].row.speed} Speed)`} against the most used Pokémon, each on
+      its most common set.
     </p>
     {#if list.length}
       <ul aria-label="Matchups" class="min-w-0 space-y-2">
         {#each list as { pokemon, row } (pokemon)}
-          <MatchupCard {pokemon} {row} />
+          <MatchupCard {pokemon} {row} speed={row.opposing} />
         {/each}
       </ul>
     {:else}

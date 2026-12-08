@@ -222,7 +222,9 @@
         <SpreadStrip spread={opponent.spread} nature={opponent.nature} />
       </button>
       <p class="provenance">
-        {opponent.nature ?? 'Neutral nature'}{likely?.spreadNote &&
+        {opponent.nature ?? 'Neutral nature'}{rows[0]?.opposing === undefined
+          ? ''
+          : ` · ${rows[0].opposing} Speed`}{likely?.spreadNote &&
         spreadIndex === 0
           ? ` · ${likely.spreadNote}`
           : ''}
@@ -314,6 +316,7 @@
         <MatchupCard
           pokemon={row.member.pokemon}
           {row}
+          speed={row.speed}
           trickRoom={conditions.trickRoom}
         />
       {/each}

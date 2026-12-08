@@ -235,7 +235,7 @@ function damageCell(
   };
 }
 
-function speedLabel(row: MatchupRow, trickRoom: boolean): string {
+export function speedLabel(row: MatchupRow, trickRoom: boolean): string {
   const { order, speed = 0, opposing = 0 } = row;
   if (order === null) return 'Speed';
   if (order === 'tie') return 'Speed tie';
@@ -244,17 +244,8 @@ function speedLabel(row: MatchupRow, trickRoom: boolean): string {
   return opposing > speed * 2 ? '2× slower' : 'Slower';
 }
 
-export function matchupCells(
-  row: MatchupRow,
-  trickRoom: boolean
-): BenchmarkCell[] {
+export function matchupCells(row: MatchupRow): BenchmarkCell[] {
   return [
-    {
-      kind: 'speed',
-      label: speedLabel(row, trickRoom),
-      lines: row.order ? [`${row.speed} vs ${row.opposing}`] : ['—'],
-      tone: '',
-    },
     damageCell(
       'bulk',
       row.takes,
