@@ -125,7 +125,7 @@
           <Button
             variant="quiet"
             size="icon-compact"
-            class="me-1 size-7 shrink-0 p-0 max-md:size-7"
+            class="hit-area me-1 size-7 shrink-0 p-0 max-md:size-7"
             aria-label={`Clear move ${index + 1}`}
             onpointerdown={(event) => event.preventDefault()}
             onclick={() => onclear(index)}

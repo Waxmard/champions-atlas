@@ -344,7 +344,7 @@
                     onchange={() => toggle(conflict.id, copy.id)}
                   />
                   <div
-                    class="rounded-box peer-checked:ring-2 peer-checked:ring-primary"
+                    class="relative rounded-box peer-checked:ring-2 peer-checked:ring-primary after:pointer-events-none after:absolute after:inset-0 after:rounded-box peer-focus-visible:after:bg-base-content/10"
                   >
                     <MemberCard member={copy.member} />
                   </div>
