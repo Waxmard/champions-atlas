@@ -1,0 +1,53 @@
+Gliscor @ Toxic Orb
+Ability: Poison Heal
+EVs: 31 HP / 32 Def / 1 SpA / 1 SpD
+Impish Nature
+- Toxic
+- Earthquake
+- Substitute
+- Protect
+
+Latios @ Choice Specs
+Ability: Levitate
+EVs: 2 HP / 32 SpA / 32 Spe
+Timid Nature
+- Luster Purge
+- Ice Beam
+- Draco Meteor
+- Flip Turn
+
+Baxcalibur @ Focus Sash
+Ability: Thermal Exchange
+EVs: 32 Atk / 2 Def / 32 Spe
+Adamant Nature
+- Glaive Rush
+- Ice Shard
+- Icicle Crash
+- Earthquake
+
+Heatran @ Heatranite
+Ability: Flame Body
+EVs: 32 HP / 2 SpA / 27 SpD / 5 Spe
+Calm Nature
+- Flash Cannon
+- Earth Power
+- Magma Storm
+- Stealth Rock
+
+Rillaboom @ Miracle Seed
+Ability: Grassy Surge
+EVs: 30 HP / 25 Atk / 1 Def / 2 SpD / 8 Spe
+Adamant Nature
+- Wood Hammer
+- Grassy Glide
+- High Horsepower
+- Fake Out
+
+Greninja @ Greninjite
+Ability: Protean
+EVs: 2 Def / 32 SpA / 32 Spe
+Modest Nature
+- Sludge Wave
+- Water Shuriken
+- Dark Pulse
+- Ice Beam

@@ -1,0 +1,53 @@
+Araquanid @ Choice Specs
+Ability: Water Bubble
+EVs: 28 HP / 32 SpA / 6 Spe
+Modest Nature
+- Sticky Web
+- Surf
+- Hydro Pump
+- Mirror Coat
+
+Zangoose @ Toxic Orb
+Ability: Toxic Boost
+EVs: 32 Atk / 4 SpD / 30 Spe
+Adamant Nature
+- Fake Out
+- Facade
+- Knock Off
+- Quick Attack
+
+Garchomp @ Rocky Helmet
+Ability: Rough Skin
+EVs: 32 HP / 32 Def / 2 SpD
+Impish Nature
+- Stealth Rock
+- Earthquake
+- Dragon Tail
+- Rock Tomb
+
+Gyarados @ Gyaradosite
+Ability: Intimidate
+EVs: 7 HP / 32 Atk / 1 Def / 26 Spe
+Adamant Nature
+- Dragon Dance
+- Waterfall
+- Crunch
+- Power Whip
+
+Heatran @ Air Balloon
+Ability: Flash Fire
+EVs: 32 SpA / 3 SpD / 31 Spe
+Timid Nature
+- Lava Plume
+- Magma Storm
+- Steel Beam
+- Earth Power
+
+Froslass @ Froslassite
+Ability: Cursed Body
+EVs: 22 SpA / 12 SpD / 32 Spe
+Timid Nature
+- Aurora Veil
+- Blizzard
+- Thunderbolt
+- Shadow Ball
