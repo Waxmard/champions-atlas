@@ -368,6 +368,7 @@
     padding-inline: 0.75rem;
     text-align: start;
     font-size: 0.875rem;
+    border-radius: var(--radius-field);
   }
   .option-row:hover,
   .option-row:focus-visible {

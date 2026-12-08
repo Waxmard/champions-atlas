@@ -45,19 +45,19 @@ export function rememberCopies(
   );
 }
 
-export function autoRecordTeam(team: SavedTeam, remembered = false): void {
+export function autoRecordTeam(team: SavedTeam, quiet = false): void {
   try {
     if (!currentSetOwnerMatches()) return;
     const { changed, skipped } = recordKnownCopies(
       localStorage,
       team.members,
-      remembered ? team.recordedCopies : undefined
+      team.recordedCopies
     );
     rememberCopies(team.id, readCurrentSets(localStorage));
     if (changed) {
       announceCurrentSetsChanged();
     }
-    if (skipped)
+    if (skipped && !quiet)
       notify(
         `${skipped} Pokémon ${skipped === 1 ? 'has' : 'have'} several in-game sets. Open the team and record to choose which to replace.`
       );

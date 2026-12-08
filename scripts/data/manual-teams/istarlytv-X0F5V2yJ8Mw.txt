@@ -1,0 +1,53 @@
+Espathra @ Focus Sash
+Ability: Speed Boost
+EVs: 9 HP / 32 SpA / 25 Spe
+Modest Nature
+- Protect
+- Lumina Crash
+- Dazzling Gleam
+- Baton Pass
+
+Terrakion @ Wide Lens
+Ability: Justified
+EVs: 7 HP / 32 Atk / 27 Spe
+Jolly Nature
+- Stealth Rock
+- Close Combat
+- Head Smash
+- Earthquake
+
+Tatsugiri-Stretchy @ Tatsugirinite
+Ability: Storm Drain
+EVs: 32 HP / 32 Def / 2 SpA
+Bold Nature
+- Dragon Pulse
+- Surf
+- Icy Wind
+- Baton Pass
+
+Aegislash @ Weakness Policy
+Ability: Stance Change
+EVs: 32 HP / 2 Atk / 32 SpA
+Quiet Nature
+- King's Shield
+- Shadow Sneak
+- Shadow Ball
+- Flash Cannon
+
+Primarina @ Assault Vest
+Ability: Torrent
+EVs: 32 HP / 26 Def / 8 SpD
+Calm Nature
+- Sparkling Aria
+- Moonblast
+- Flip Turn
+- Energy Ball
+
+Meowscarada @ Choice Band
+Ability: Overgrow
+EVs: 32 Atk / 2 SpD / 32 Spe
+Jolly Nature
+- U-turn
+- Flower Trick
+- Knock Off
+- Triple Axel

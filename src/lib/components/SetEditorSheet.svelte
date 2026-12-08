@@ -22,6 +22,7 @@
   import { ladderFor, usageFor } from '#lib/catalog-runtime.svelte.js';
   import { memberSetSignature } from '#lib/spread-provenance.js';
   import {
+    onePerPokemon,
     pokemonSuggestions,
     SLOT_SUGGESTION_LIMIT,
   } from '#lib/swap-suggestions.js';
@@ -83,7 +84,8 @@
   let findingSlot = $state<number | null>(null);
   let replacement = $state<Member | null>(null);
   let pokemonQuery = $state('');
-  let visibleItemCount = $state(10);
+  const ITEM_ROWS = 3;
+  let visibleItemCount = $state(ITEM_ROWS);
   let visibleAbilityCount = $state(10);
   let extraMoveCount = $state(0);
   let moveType = $state<PokemonType | null>(null);
@@ -153,14 +155,16 @@
     return { visible: options.slice(0, end), hasMore: options.length > end };
   };
   const pokemonMatches = $derived(
-    pokemonSuggestions(
-      teammates,
-      teams,
-      currentRegulation,
-      accepted.pokemon,
-      pokemonQuery,
-      { limit: SLOT_SUGGESTION_LIMIT, ladder: ladderFor(currentRegulation) },
-      favoriteTeams
+    onePerPokemon(
+      pokemonSuggestions(
+        teammates,
+        teams,
+        currentRegulation,
+        accepted.pokemon,
+        pokemonQuery,
+        { limit: SLOT_SUGGESTION_LIMIT, ladder: ladderFor(currentRegulation) },
+        favoriteTeams
+      )
     )
   );
   const pokemonPage = $derived(pageList(pokemonMatches, visiblePokemonCount));
@@ -216,7 +220,8 @@
   function resetQueries() {
     pokemonQuery = '';
     moveType = null;
-    visibleItemCount = visibleAbilityCount = visiblePokemonCount = 10;
+    visibleItemCount = ITEM_ROWS;
+    visibleAbilityCount = visiblePokemonCount = 10;
     extraMoveCount = 0;
   }
   async function accept(next: Member, preserveMoves = false) {
@@ -654,7 +659,7 @@
         {errorField}
         onitemchange={(val) => {
           form.item = val;
-          visibleItemCount = 10;
+          visibleItemCount = ITEM_ROWS;
           clearError();
         }}
         onabilitychange={(val) => {

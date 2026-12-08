@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  onePerPokemon,
   pokemonSuggestions,
   swapSuggestions,
 } from '../src/lib/swap-suggestions.ts';
@@ -131,6 +132,14 @@ test('Favorite sets rank with catalog rows without averaging and preserve catalo
     ]
   );
   assert.equal(res.filter((r) => !r.favorite).length, 3);
+  assert.deepEqual(
+    onePerPokemon(res).map((r) => [r.pokemon, r.favoriteTeamName]),
+    [
+      ['Weavile', 'Fav Beta'],
+      ['Gholdengo', undefined],
+      ['Incineroar', undefined],
+    ]
+  );
 
   const queried = pokemonSuggestions(
     teammates,
@@ -153,5 +162,18 @@ test('Favorite sets rank with catalog rows without averaging and preserve catalo
   assert.equal(specific.length, 3);
   assert.ok(
     specific.every((s) => s.favorite && s.favoriteTeamName === 'Fav Zero')
+  );
+});
+
+test('onePerPokemon keeps the first row per Pokémon and a Mega apart from its base', () => {
+  const rows = [
+    ['Garchomp', 'Life Orb'],
+    ['Garchomp', 'Garchompite Z'],
+    ['Garchomp', 'Choice Scarf'],
+    ['Garchomp-Mega-Z', 'Garchompite Z'],
+  ].map(([pokemon, item]) => ({ member: set(pokemon, { item }) }));
+  assert.deepEqual(
+    onePerPokemon(rows).map((r) => r.member.item),
+    ['Life Orb', 'Garchompite Z']
   );
 });

@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { isExcludedCatalogEvent, normalize } from '../src/lib/catalog.ts';
-import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
+import {
+  battleSpecies,
+  championsItem,
+  resolveBattleForm,
+} from '../src/lib/battle-forms.ts';
 
 const sourceStems = ['m-a', 'm-b', 'm-c', 'm-d'];
 export const supportedRegulations = Object.freeze(
@@ -28,7 +32,14 @@ const snapshots = new Map();
 const rowIdsByRegulation = new Map();
 
 function validateSnapshot({ sourceText, snapshot }) {
-  const { regulation, rulesUrl, rosterUrl, pokemon, megas } = snapshot ?? {};
+  const {
+    regulation,
+    rulesUrl,
+    rosterUrl,
+    pokemon,
+    megas,
+    addedItems = [],
+  } = snapshot ?? {};
   if (
     !supportedRegulations.includes(regulation) ||
     snapshots.has(regulation) ||
@@ -45,6 +56,15 @@ function validateSnapshot({ sourceText, snapshot }) {
     typeof sourceText !== 'string'
   )
     throw new Error(`Invalid Champions eligibility snapshot: ${regulation}`);
+  if (!Array.isArray(addedItems))
+    throw new Error(`Invalid ${regulation} added item: ${addedItems}`);
+  for (const key of addedItems)
+    if (
+      typeof key !== 'string' ||
+      key !== normalize(key) ||
+      !championsItem(key)
+    )
+      throw new Error(`Invalid ${regulation} added item: ${key}`);
 
   const rowIdsByKey = new Map();
   for (const [officialId, keys] of Object.entries(pokemon)) {
@@ -100,6 +120,13 @@ export const eligiblePokemonKeys = Object.freeze([
 if (snapshots.size !== sourceStems.length)
   throw new Error('Champions eligibility snapshots are incomplete.');
 
+const itemAllowed = (item, regulation) =>
+  !supportedRegulations
+    .slice(supportedRegulations.indexOf(regulation) + 1)
+    .some((later) =>
+      snapshots.get(later).addedItems?.includes(normalize(item))
+    );
+
 function errorForSnapshot(team, snapshot) {
   const { regulation, pokemon, megas } = snapshot;
   const rowIdsByKey = rowIdsByRegulation.get(regulation);
@@ -144,6 +171,9 @@ function errorForSnapshot(team, snapshot) {
         return `Regulation ${regulation}: Mega form ${resolved.pokemon} is not permitted for ${name}.`;
     }
   }
+  for (const { item } of team.members)
+    if (item && !itemAllowed(item, regulation))
+      return `Regulation ${regulation}: ${item} is not a permitted held item.`;
   return null;
 }
 
@@ -174,11 +204,32 @@ export function teamEligibilityError(team) {
   return errorForSnapshot(team, snapshot);
 }
 
+export function settleRegulation(source, team) {
+  if (!snapshots.has(team?.regulation) || !teamEligibilityError(team)) return;
+  const from = supportedRegulations.indexOf(team.regulation);
+  const distance = (name) =>
+    Math.abs(supportedRegulations.indexOf(name) - from);
+  const [regulation] = supportedRegulations
+    .filter((name) => !teamEligibilityError({ ...team, regulation: name }))
+    .sort(
+      (a, b) =>
+        distance(a) - distance(b) ||
+        supportedRegulations.indexOf(b) - supportedRegulations.indexOf(a)
+    );
+  if (!regulation) return;
+  console.warn(
+    `${source}: moved ${team.name || team.id || 'unnamed team'} from Regulation ${team.regulation} to ${regulation}`
+  );
+  team.regulation = regulation;
+  delete team.regulationInference;
+}
+
 const isExcludedEvent = (team) =>
   Boolean(team && typeof team === 'object' && !Array.isArray(team)) &&
   isExcludedCatalogEvent(team);
 
 export function rejectIneligibleTeam(source, team, noteReason) {
+  settleRegulation(source, team);
   const error = teamEligibilityError(team);
   if (!error) return false;
   noteReason(isExcludedEvent(team) ? 'excluded_event' : 'ineligible_species');
@@ -193,6 +244,7 @@ export function admitSourceTeams(
   parsed,
   { fullHistory, activeRegulations, frozenIds, noteReason, sourceStats }
 ) {
+  for (const team of parsed.teams) settleRegulation(name, team);
   for (const team of parsed.teams)
     if (!fullHistory && !activeRegulations.has(team.regulation))
       noteReason('outside_current_regulation');

@@ -1,0 +1,53 @@
+Tatsugiri-Droopy @ Tatsugirinite
+Ability: Storm Drain
+EVs: 32 SpA / 6 SpD / 28 Spe
+Timid Nature
+- Draco Meteor
+- Hydro Pump
+- Surf
+- Rapid Spin
+
+Hippowdon @ Leftovers
+Ability: Sand Stream
+EVs: 32 HP / 6 Def / 28 SpD
+Careful Nature
+- Yawn
+- Earthquake
+- Whirlwind
+- Stealth Rock
+
+Primarina @ Assault Vest
+Ability: Torrent
+EVs: 32 HP / 2 Def / 32 SpA
+Modest Nature
+- Sparkling Aria
+- Moonblast
+- Flip Turn
+- Aqua Jet
+
+Meowscarada @ Choice Band
+Ability: Protean
+EVs: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- U-turn
+- Flower Trick
+- Triple Axel
+- Knock Off
+
+Gliscor @ Toxic Orb
+Ability: Poison Heal
+EVs: 32 HP / 2 Atk / 32 Def
+Impish Nature
+- Protect
+- Toxic
+- Earthquake
+- Rock Slide
+
+Greninja @ Greninjite
+Ability: Battle Bond
+EVs: 13 HP / 32 SpA / 21 Spe
+Timid Nature
+- Sludge Wave
+- Ice Beam
+- Dark Pulse
+- Surf

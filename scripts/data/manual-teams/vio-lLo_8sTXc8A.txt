@@ -1,0 +1,41 @@
+Regieleki @ Life Orb
+Ability: Transistor
+- Extreme Speed
+- Supercell Slam
+- Rapid Spin
+- Explosion
+
+Froslass @ Froslassite
+Ability: Cursed Body
+- Shadow Ball
+- Blizzard
+- Draining Kiss
+- Aurora Veil
+
+Porygon-Z @ Choice Specs
+Ability: Adaptability
+- Tri Attack
+- Volt Switch
+- Ice Beam
+- Dark Pulse
+
+Blaziken @ Focus Sash
+Ability: Speed Boost
+- Swords Dance
+- Flare Blitz
+- Close Combat
+- Thunder Punch
+
+Latias @ Rocky Helmet
+Ability: Levitate
+- Calm Mind
+- Mist Ball
+- Grass Knot
+- Recover
+
+Venusaur @ Venusaurite
+Ability: Chlorophyll
+- Giga Drain
+- Sludge Bomb
+- Earth Power
+- Synthesis

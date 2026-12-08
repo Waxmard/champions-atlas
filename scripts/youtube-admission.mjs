@@ -60,7 +60,7 @@ export function regulationFromVideoDate(publishedAt) {
   );
 }
 
-function regulationTokens(text) {
+export function regulationTokens(text) {
   return [
     ...text.matchAll(
       /\breg(?:ulation)?(?:\s+set)?\s+m(?:(?:\s*[-‐‑‒–—]\s*)|\s+)?([a-z])\b/gi

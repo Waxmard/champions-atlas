@@ -150,6 +150,7 @@ test('Shortcut results add to saved records once and name the current team', asy
   assert.deepEqual(shortcutTeam(s, 'doubles'), {
     id: 'a',
     name: 'Rain',
+    format: 'doubles',
     wins: 9999,
     losses: 3,
   });

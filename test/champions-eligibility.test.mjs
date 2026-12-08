@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  admitSourceTeams,
   eligibilitySourceTexts,
   rejectIneligibleTeam,
+  settleRegulation,
   teamEligibilityError,
 } from '../scripts/champions-eligibility.mjs';
 import {
@@ -310,6 +312,74 @@ test('M-D admits its new Pokémon and Megas, and earlier rosters do not', () => 
   assert.equal(teamEligibilityError(team('M-D', members)), null);
   assert.match(teamEligibilityError(team('M-C', members)), /not an eligible/);
   assert.equal(teamEligibilityError(team('Unknown', members)), null);
+});
+
+const vest = { pokemon: 'Venusaur', item: 'Assault Vest', ability: null };
+
+test('items added in a later regulation are not permitted earlier', () => {
+  assert.match(
+    teamEligibilityError(withFirst('M-C', vest)),
+    /Assault Vest is not a permitted held item/
+  );
+  assert.equal(teamEligibilityError(withFirst('M-D', vest)), null);
+  assert.equal(teamEligibilityError(withFirst('Unknown', vest)), null);
+});
+
+test('teams move to the nearest regulation their contents match', () => {
+  const settled = (input) => {
+    settleRegulation('Fixture', input);
+    return input;
+  };
+  const vested = {
+    ...withFirst('M-C', vest),
+    regulationInference: { method: 'post-date' },
+  };
+  assert.deepEqual(settled(structuredClone(vested)), withFirst('M-D', vest));
+  assert.equal(settled(withFirst('M-C', 'Heatran')).regulation, 'M-D');
+  for (const unchanged of [
+    team('M-C'),
+    team('Unknown'),
+    withFirst('M-C', 'Brute Bonnet'),
+  ])
+    assert.deepEqual(settled(structuredClone(unchanged)), unchanged);
+
+  const noteReason = () => {};
+  assert.equal(rejectIneligibleTeam('Fixture', vested, noteReason), false);
+  assert.equal(
+    rejectIneligibleTeam(
+      'Fixture',
+      withFirst('M-C', 'Brute Bonnet'),
+      noteReason
+    ),
+    true
+  );
+});
+
+test('a moved team is admitted only while its new regulation is active', () => {
+  const admit = (active) => {
+    const reasons = [];
+    const parsed = {
+      teams: [{ ...withFirst('M-C', vest), id: 'vest', name: 'Vest' }],
+      skipped: [],
+    };
+    const accepted = admitSourceTeams('Fixture', parsed, {
+      fullHistory: false,
+      activeRegulations: new Set(active),
+      frozenIds: new Set(),
+      noteReason: (reason) => reasons.push(reason),
+      sourceStats: [],
+    });
+    return { accepted, reasons };
+  };
+  assert.deepEqual(admit(['M-C']), {
+    accepted: [],
+    reasons: ['outside_current_regulation'],
+  });
+  const { accepted } = admit(['M-C', 'M-D']);
+  assert.deepEqual(
+    accepted.map((one) => one.regulation),
+    ['M-D']
+  );
 });
 
 test('Mega stones resolve exact forms without rewriting saved pre-Mega abilities', () => {

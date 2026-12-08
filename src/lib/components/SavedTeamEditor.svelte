@@ -31,6 +31,7 @@
   import { pushNow, sync } from '#lib/sync.svelte.js';
   import * as collections from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
+  import { autoRecordTeam } from '#lib/current-set-registry.svelte.js';
   import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'text';
   const panels = [
@@ -72,8 +73,7 @@
       dismiss: () => Promise<void>;
     }>(),
     actionsRef = $state<{
-      recordSets: (remembered?: boolean) => void;
-      canRecordSets: () => boolean;
+      recordSets: () => void;
     }>(),
     swapsRef = $state<{
       previewing: () => boolean;
@@ -236,18 +236,12 @@
     savePaste = false
   ) => enqueue(() => persistNow(patch, saveName, savePaste));
   const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
-  const recordPlayed = () =>
-    void tick().then(() => {
-      if (!draft || !actionsRef) return;
-      if (
-        draft.current ||
-        (actionsRef.canRecordSets() &&
-          confirm(
-            `“${draft.name}” is not your current team. Record its sets as your in-game sets?`
-          ))
-      )
-        actionsRef.recordSets(true);
-    });
+  const recordPlayed = () => {
+    const team = draft?.current
+      ? collections.liveSavedTeam(teamStore, draft.id)
+      : null;
+    if (team) autoRecordTeam(team, true);
+  };
   const changeRecord = async (
     key: 'wins' | 'losses',
     step: number,

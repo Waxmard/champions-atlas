@@ -32,7 +32,7 @@
   {id}
   role="list"
   aria-label={label}
-  class={twMerge('mt-1 divide-y divide-base-300/60', className)}
+  class={twMerge('mt-1 grid grid-cols-1 gap-1', className)}
 >
   {#if count === 0}
     <li class="option-row col-span-full text-base-content/70">{empty}</li>
@@ -40,10 +40,10 @@
     {@render children?.()}
   {/if}
   {#if hasMore}
-    <li class="col-span-full border-t border-dashed border-base-300">
+    <li class="col-span-full">
       <button
         type="button"
-        class="flex min-h-11 w-full items-center justify-center gap-1.5 px-3 text-sm font-bold text-base-content/70 hover:bg-base-200/70 hover:text-base-content"
+        class="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-field px-3 text-sm font-bold text-base-content/70 hover:bg-base-200/70 hover:text-base-content"
         onpointerdown={(event) => event.preventDefault()}
         onclick={onshowmore}
       >

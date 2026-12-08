@@ -133,7 +133,7 @@
       id="set-favorite-sets"
       label="Favorite sets for this Pokémon"
       count={favoriteSlotSets.length}
-      class="phone-landscape:grid phone-landscape:grid-cols-2 phone-landscape:gap-x-3 phone-landscape:divide-y-0"
+      class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
     >
       {#each favoriteSlotSets as fav (fav.key)}
         <SuggestionRow
@@ -159,7 +159,7 @@
     id="set-pokemon-suggestions"
     label="Pokémon suggestions"
     count={options.length}
-    class="phone-landscape:grid phone-landscape:grid-cols-2 phone-landscape:gap-x-3 phone-landscape:divide-y-0"
+    class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
     {hasMore}
     {onshowmore}
   >

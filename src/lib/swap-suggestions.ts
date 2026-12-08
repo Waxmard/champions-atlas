@@ -68,6 +68,18 @@ export interface SwapSuggestion extends PokemonSuggestion {
   slot: number;
 }
 
+export function onePerPokemon<T extends PokemonSuggestion>(
+  rows: readonly T[]
+): T[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const key = normalize(resolveBattleForm(row.member).pokemon);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const matchingDetails = (a: Member, b: Member) =>
   (['item', 'ability', 'nature', 'spread'] as const).filter(
     (field) =>

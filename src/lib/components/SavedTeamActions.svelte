@@ -41,12 +41,9 @@
   );
   const action = 'gap-1 px-2';
   let recorder = $state<{
-    save: (event?: MouseEvent, quiet?: boolean, remembered?: boolean) => void;
-    canRecord: () => boolean;
+    save: (event?: MouseEvent, quiet?: boolean) => void;
   }>();
-  export const recordSets = (remembered = false) =>
-    recorder?.save(undefined, true, remembered);
-  export const canRecordSets = () => !!recorder?.canRecord();
+  export const recordSets = () => recorder?.save(undefined, true);
 
   async function move() {
     if (moveDisabled) return;
