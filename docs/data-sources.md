@@ -31,9 +31,11 @@ Sources:
 - [Poch.ms](https://poch.ms/en/leaderboard) publishes its leaderboard as inline
   structured JSON. The importer reads only that JSON and imports two record
   sets: explicitly identified M-A to M-D tournament entries, and social
-  teams, in doubles or singles. A tournament entry takes its regulation from the
-  published format field only, never from a season number, a publication date,
-  or a tier claim. A doubles social team stays `Unknown`. A singles social
+  teams, in doubles or singles. A tournament entry starts from the published
+  format field; every entry of one event then moves to the regulation named in
+  the event title or, failing that, the one whose rules admit most of the
+  event's teams. A season number, a publication date, or a tier claim never sets
+  it. A doubles social team stays `Unknown`. A singles social
   ranked-ladder post takes its regulation from the post date, using the windows
   below, and records `regulationInference.method: 'post-date'` with the X post
   URL as its source; a singles event post, or a post dated outside the windows,
@@ -92,8 +94,10 @@ as covering both listed sexes. Crosswalks preserve exact forms: Maushold
 Ordinary Floette and Poké Ball Vivillon do not inherit eligibility from Eternal
 Flower Floette or Fancy Vivillon. Snapshot validation fails before catalog
 replacement if data is missing or malformed. Snapshot text contributes to the
-source hash. This gate does not validate movesets and does not migrate personal
-or synced teams.
+source hash. A held item added in a later regulation (the snapshot's
+`addedItems`) is ineligible earlier, and a team that fails its regulation moves
+to the nearest one whose rules admit it. This gate does not validate movesets
+and does not migrate personal or synced teams.
 
 When no explicit regulation or unresolved format declaration exists, the video
 date can estimate the regulation for a doubles candidate:
