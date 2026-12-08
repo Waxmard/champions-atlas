@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/Waxmard/champions-atlas/compare/v0.24.0...v0.25.0) (2026-12-08)
+
+
+### Features
+
+* record wins and losses without in-game set prompts ([#161](https://github.com/Waxmard/champions-atlas/issues/161)) ([7da8500](https://github.com/Waxmard/champions-atlas/commit/7da8500f1ac410dce673909be78f618c86a0e2ac))
+
 ## [0.24.0](https://github.com/Waxmard/champions-atlas/compare/v0.23.0...v0.24.0) (2026-12-04)
 
 
