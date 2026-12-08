@@ -92,12 +92,7 @@
       registry.refresh();
       return;
     }
-    if (
-      !window.confirm(
-        `Remove this in-game ${group.name} set? This doesn’t change anything in Pokémon Champions.`
-      )
-    )
-      return;
+    if (!window.confirm(`Remove this in-game ${group.name} set?`)) return;
     try {
       removeCurrentSet(localStorage, copy.id);
       announceCurrentSetsChanged();
@@ -213,7 +208,7 @@
       class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
     >
       Sets recorded from your Pokémon Champions box. VP estimates use the
-      closest copy. Search to add a Pokémon, and add another copy with +.
+      closest copy. Add another copy with +.
     </p>
   </header>
 
@@ -270,8 +265,7 @@
 
   {#if registry.sets?.length === 0}
     <p class="mt-6 text-body">
-      No in-game sets recorded yet. Search above to add a Pokémon, or record
-      them from a
+      No in-game sets recorded yet. Add a Pokémon above, or record them from a
       <a class="link" href={resolve('saved')}>Saved team</a>.
     </p>
   {/if}

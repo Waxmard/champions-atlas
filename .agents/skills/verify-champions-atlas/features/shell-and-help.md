@@ -16,7 +16,7 @@ The frame around every page: the header, the bottom navigation, the first-run He
 - Settings: battle format and notifications (iPhone app only).
 - Sync, "Retry sync" and sync errors (iPhone app only).
 - Account deletion (iPhone app only).
-- Shared links from the iPhone share sheet and the "Shared links could not be read. Try again." notice (iPhone app only).
+- Shared links from the iPhone share sheet and the "Shared links could not be read." notice (iPhone app only).
 - In-game sets menu entry (iPhone app only; the page itself is in `in-game-sets.md`).
 
 ## How to get to it (user POV)

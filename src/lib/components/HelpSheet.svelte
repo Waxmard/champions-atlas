@@ -101,7 +101,7 @@
       <p class="text-body leading-relaxed">{topic.body}</p>
       {#if topic.legend}
         <ul class="mt-3 space-y-2">
-          {#each SOURCE_ICONS as { key, icon: Icon, name, text } (key)}
+          {#each SOURCE_ICONS as { key, icon: Icon, name } (key)}
             <li class="flex items-center gap-3">
               <Icon
                 class="size-4 shrink-0 text-base-content/70 {key === 'favorite'
@@ -109,10 +109,7 @@
                   : ''}"
                 aria-hidden="true"
               />
-              <div>
-                <p class="text-sm leading-tight font-bold">{name}</p>
-                <p class="text-sm text-base-content/70">{text}</p>
-              </div>
+              <p class="text-sm leading-tight font-bold">{name}</p>
             </li>
           {/each}
         </ul>

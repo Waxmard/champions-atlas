@@ -234,8 +234,7 @@
         </div>
       {:else}
         <p class="provenance">
-          Close this pop-up and choose a Pokémon to filter by its item, ability,
-          or move.
+          Choose a Pokémon to filter by its item, ability, or move.
         </p>
       {/each}
     </div>

@@ -4,12 +4,12 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 
 ## Sub-features
 
-- Record all in-game sets: on a saved team, a "Record all in-game sets" button with the hint "Keeps VP estimates accurate. Doesn't change your game." It shows only while recording would change something. Recording shows the notice "Recorded this team's in-game sets on this device."
+- Record all in-game sets: on a saved team, a "Record all in-game sets" button with the hint "Keeps VP estimates accurate." It shows only while recording would change something. Recording shows the notice "Recorded this team's in-game sets on this device."
 - Record one Pokémon: on a saved team, a member card's "More actions for <Pokémon>" button opens a pop-up with "Record in-game set" (visible only when that member differs from the recorded set). Recording shows "Recorded the in-game <Pokémon> set on this device."
 - Record from the Saved list: a "Record N in-game set(s)" button above the list records the Pokémon that have no recorded set yet and shows "Recorded N in-game set(s) on this device."
 - Replace dialog: when a Pokémon has several recorded copies and the team remembers none of them, recording opens "Choose in-game sets to replace" (or "Record in-game <Pokémon> set" for one member). It shows only the recorded copies as cards captioned "Set N · … of changes"; tapping a card (a checkbox named "Replace recorded <Pokémon> set N") selects it with a primary ring, and tapping it again unselects it. It also has a "View in-game sets" link to `/in-game-sets`, `Cancel`, and "Record sets" / "Record set" (disabled until a card is selected).
 - In-game sets page: heading "In-game sets", one section per Pokémon labelled "<Pokémon> in-game sets" (alphabetical), and a search box "Find a recorded Pokémon or add one". Picking a recorded Pokémon narrows the page to its section and shows a removable chip. Picking an unrecorded one (marked "Add") adds a set for it and opens its editor.
-- Empty state: "No in-game sets recorded yet. Search above to add a Pokémon, or record them from a Saved team." with a "Saved team" link.
+- Empty state: "No in-game sets recorded yet. Add a Pokémon above, or record them from a Saved team." with a "Saved team" link.
 - Set cards: each recorded set is a card. Tapping its item, ability, spread or a move opens the editor dialog "Edit in-game <Pokémon> set". Changes save as they are made ("Saved on this device."); `Done` closes it.
 - Copies: the "Add a <Pokémon> copy" button adds another copy and opens its editor with "Discard new set" and, with two or more copies, "Set N of M" with "Previous set" and "Next set". Discarding shows "Discarded the new in-game set." The button is disabled at the copy limit.
 - Remove: the trash button on a card ("Remove in-game <Pokémon> set", with a number after it when there are several copies) asks to confirm, then shows "Removed the in-game <Pokémon> set on this device."

@@ -8,19 +8,16 @@
       key: 'original',
       icon: RotateCcw,
       name: 'Original team',
-      text: 'What the original team used.',
     },
     {
       key: 'inGame',
       icon: Gamepad2,
       name: 'In-game set',
-      text: 'What your recorded in-game set uses.',
     },
     {
       key: 'favorite',
       icon: Star,
       name: 'Favorite team',
-      text: 'What one of your favorite teams uses.',
     },
   ] as const;
 </script>

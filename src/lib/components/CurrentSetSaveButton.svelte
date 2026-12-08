@@ -296,7 +296,7 @@
       id={`in-game-sets-description-${uid}`}
       class="provenance order-2 basis-full"
     >
-      Keeps VP estimates accurate. Doesn't change your game.
+      Keeps VP estimates accurate.
     </p>
   {/if}
   <p
@@ -317,8 +317,8 @@
     >
       <p class="provenance">
         {memberIndex === undefined
-          ? 'Tap the recorded set each Pokémon replaces. This doesn’t change anything in Pokémon Champions.'
-          : 'Tap the recorded set to replace. This doesn’t change anything in Pokémon Champions.'}
+          ? 'Tap the recorded set each Pokémon replaces.'
+          : 'Tap the recorded set to replace.'}
       </p>
       <a
         class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"

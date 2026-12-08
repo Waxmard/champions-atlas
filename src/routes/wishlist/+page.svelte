@@ -368,7 +368,7 @@
             encodeURIComponent(last.id)) as ResolvedPathname
         ).catch(() => {});
     } catch {
-      if (mounted) queueError = 'Shared links could not be read. Try again.';
+      if (mounted) queueError = 'Shared links could not be read.';
     } finally {
       if (mounted) queuePending = false;
     }

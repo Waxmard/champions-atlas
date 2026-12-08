@@ -620,9 +620,6 @@
                 Original: {team.original.name}
               </p>
             {/if}
-            <p class="provenance">
-              Editing a team does not create a new replica code.
-            </p>
           </div>
         </div>
       {:else if panel === 'swaps'}
