@@ -95,6 +95,7 @@
   let error = $state('');
   let errorField = $state<EditableSetField | null>(null);
   let closing = false;
+  let saved = false;
   let undoFailed = false;
   let editorElement = $state<HTMLElement>();
   let contentElement = $state<HTMLElement>();
@@ -223,7 +224,9 @@
     extraMoveCount = 0;
   }
   async function accept(next: Member, preserveMoves = false) {
+    if (closing) return false;
     const moves = form.moves.map((move) => move.trim());
+    if (!stagedFrom) saved = true;
     if (!stagedFrom && !(await onchange(next))) {
       showError(
         'set',
@@ -309,12 +312,14 @@
     if (await commit()) (document.activeElement as HTMLElement | null)?.blur();
   }
   async function clearMove(index: number) {
+    await turn;
     form.moves[index] = '';
     if (!(await commit())) return;
     (document.activeElement as HTMLElement | null)?.blur();
     findMove(null);
   }
   async function pickMove(index: number, option: CatalogSuggestion) {
+    await turn;
     const choice = { kind: 'move', index, move: option.value } as const;
     if (!option.inGame) await chooseMove(index, option.value);
     else if (inGameMember) await chooseInGame(choice, inGameMember);
@@ -325,7 +330,7 @@
     findingSlot = index;
     moveType = null;
     extraMoveCount = 0;
-    if (contentElement) contentElement.scrollTop = 0;
+    if (index === null && contentElement) contentElement.scrollTop = 0;
   }
   function moveSuggestions(index: number | null) {
     return suggestions.moves.filter(
@@ -538,12 +543,7 @@
   async function requestClose() {
     closing = true;
     const opened = structuredClone($state.snapshot(initialMember));
-    if (
-      canonicalSnapshot($state.snapshot(stagedFrom ?? accepted)) ===
-        canonicalSnapshot(opened) ||
-      (await onchange(opened))
-    )
-      return onclose();
+    if (!saved || (await onchange(opened))) return onclose();
     closing = false;
     undoFailed = true;
     showError(
@@ -616,9 +616,11 @@
       <SetEditorMoves
         pokemon={draftMember.pokemon}
         {teams}
+        {currentRegulation}
         moves={form.moves}
         finding={findingSlot}
         moveNames={moveSuggestions(findingSlot).map(({ value }) => value)}
+        ranked={suggestions.moves.map(({ value }) => value)}
         moveOptions={movePage.visible}
         hasMore={movePage.hasMore}
         onshowmore={() => (extraMoveCount += 5)}

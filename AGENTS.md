@@ -3,6 +3,10 @@
 Champion's Atlas uses SvelteKit, TypeScript, daisyUI, bits-ui, and Tailwind CSS.
 Read `docs/product-spec.md` before changing product behavior.
 
+The app is used only as the signed-in iPhone app; the browser exists for
+development and verification. Treat every bug report as coming from the iPhone
+app and do not ask which.
+
 ## Commands
 
 See [Development in README](README.md#development) for setup, development,

@@ -23,6 +23,23 @@ const rosters: Record<
 };
 
 export const rosterRegulations = Object.keys(rosters);
+
+export function withRegulationFallback<T extends { regulation: string }>(
+  entries: readonly T[],
+  current: string,
+  enough = 10
+): T[] {
+  const newest = rosterRegulations.indexOf(current);
+  if (newest < 0) return [...entries];
+  const picked: T[] = [];
+  for (let index = newest; index >= 0 && picked.length < enough; index--)
+    picked.push(
+      ...entries.filter(
+        (entry) => entry.regulation === rosterRegulations[index]
+      )
+    );
+  return picked;
+}
 const rosterNames = new Map<string, string[]>();
 const rosterIds = new Map<string, Set<string>>();
 

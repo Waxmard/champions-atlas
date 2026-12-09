@@ -32,7 +32,8 @@ async function main() {
       Array.isArray(existing?.abilities?.abomasnow) &&
       existing.moves.clawitzer?.includes('Terrain Pulse') &&
       existing.moves.heatran?.includes('Magma Storm') &&
-      existing.abilities.gengar?.length === 1
+      existing.abilities.gengar?.length === 1 &&
+      typeof existing?.text?.protect === 'string'
     ) {
       console.log('[movepools] using existing file');
       return;
@@ -107,8 +108,13 @@ async function main() {
       }
     }
   }
+  const text = {};
+  for (const move of gen0.moves) {
+    const found = dex.moves.get(move.id);
+    if (found.exists && found.shortDesc) text[move.id] = found.shortDesc;
+  }
   await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, JSON.stringify({ moves, abilities }) + '\n');
+  await writeFile(output, JSON.stringify({ moves, abilities, text }) + '\n');
   console.log(
     `[movepools] ${Object.keys(moves).length} species, ${moveCount} moves, ${Object.keys(abilities).length} ability sets` +
       (skipped ? `, ${skipped} skipped` : '')

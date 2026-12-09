@@ -4,6 +4,7 @@ import {
   abilitiesFor,
   championsItemsFor,
   movepoolFor,
+  moveText,
 } from '../src/lib/movepools.ts';
 import { catalogSuggestions } from '../src/lib/workbench.ts';
 import { set, team } from './fixtures/swap.mjs';
@@ -16,6 +17,15 @@ const salamence = {
   spread: '2 HP / 32 SpA / 32 Spe',
   moves: [],
 };
+
+test('every move has a one-line effect text', () => {
+  assert.equal(
+    moveText('Protect'),
+    'Prevents moves from affecting the user this turn.'
+  );
+  assert.equal(moveText('heat wave'), '10% chance to burn the foe(s).');
+  assert.equal(moveText('Banana'), '');
+});
 
 test('movepools cover the roster with Champions moves from every generation', () => {
   assert.ok(movepoolFor('Salamence').includes('Hyper Voice'));
