@@ -139,7 +139,7 @@
 
 <section aria-label="Moves" class="enter-fade grid gap-4">
   <div
-    class="grid gap-2 phone-landscape:grid-cols-2 phone-landscape:items-start"
+    class="grid gap-4 phone-landscape:grid-cols-2 phone-landscape:items-start phone-landscape:gap-2"
   >
     {#each moves as move, index (index)}
       {@const type = getMoveType(move)}
@@ -160,7 +160,7 @@
           <button
             type="button"
             id={`set-move-${index + 1}`}
-            class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-field px-2.5 py-1.5 text-start text-base-content"
+            class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-field px-2.5 py-2.5 text-start text-base-content phone-landscape:py-1.5"
             aria-pressed={finding === index}
             aria-label={move
               ? `Change move ${index + 1}: ${move}`
@@ -190,7 +190,7 @@
         {#if swap}
           <button
             type="button"
-            class="mx-1.5 flex min-h-11 min-w-0 items-center gap-1.5 rounded-b-field border border-t-0 border-dashed border-base-300 px-2 py-1.5 text-start text-detail leading-tight font-semibold text-base-content"
+            class="mx-1.5 flex min-h-11 min-w-0 items-center gap-1.5 rounded-b-field border border-t-0 border-dashed border-base-300 px-2 py-2 text-start text-detail leading-tight font-semibold text-base-content phone-landscape:py-1.5"
             style:background-image={typeRowWash(getMoveType(swap))}
             aria-label={move
               ? `Replace ${move} with ${swap}`
@@ -214,6 +214,15 @@
         {/if}
         {#if finding === index}
           <div class="mt-3 mb-2 grid gap-4" in:fade={{ duration: dur(150) }}>
+            <div>
+              <Button
+                variant="quiet"
+                onpointerdown={(event) => event.preventDefault()}
+                onclick={() => onfind(null)}
+              >
+                Back
+              </Button>
+            </div>
             <PokemonPicker
               kind="move"
               options={moveNames}
