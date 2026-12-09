@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Generations } from '@smogon/calc/dist/data/index.js';
-import { championsItems, cosmeticForms } from '../src/lib/battle-forms.ts';
 import { normalize } from '../src/lib/catalog.ts';
+import { baseForm, lookAlikeId } from '../src/lib/pokemon-names.ts';
 
 const output = resolve('src/lib/data/movepools.json');
 const rosterFiles = ['a', 'b', 'c', 'd'].map((suffix) =>
@@ -19,17 +19,6 @@ async function rosterIds() {
   }
   for (const sp of Generations.get(0).species) names.add(sp.id);
   return [...names];
-}
-
-function megaBases() {
-  const bases = new Map();
-  const link = (mega, base) =>
-    bases.set(mega, (bases.get(mega) ?? new Set()).add(base));
-  for (const item of championsItems)
-    for (const [base, mega] of Object.entries(item.megaStone ?? {}))
-      link(normalize(mega), normalize(base));
-  link('floetteeternalmega', 'floetteeternal');
-  return bases;
 }
 
 async function main() {
@@ -52,14 +41,14 @@ async function main() {
   const { Dex } = await import('@pkmn/dex');
   const dex = Dex.forGen(9);
   const gen0 = Generations.get(0);
-  const megaBase = megaBases();
   const moves = {};
   const abilities = {};
   let skipped = 0;
   let moveCount = 0;
   for (const name of await rosterIds()) {
-    const canonicalId =
-      cosmeticForms[name] ?? (name === 'aegislashboth' ? 'aegislash' : name);
+    const canonicalId = lookAlikeId(
+      name === 'aegislashboth' ? 'aegislash' : name
+    );
     const entries = {};
     const visited = new Set();
     let cur = dex.species.get(canonicalId);
@@ -98,7 +87,7 @@ async function main() {
 
     if (dex.species.get(canonicalId)?.exists) {
       const abilityNames = new Set();
-      const relatedIds = megaBase.get(canonicalId) ?? [canonicalId];
+      const relatedIds = [normalize(baseForm(canonicalId))];
       for (const relId of relatedIds) {
         const dexAbilities = dex.species.get(relId)?.abilities;
         if (dexAbilities) {

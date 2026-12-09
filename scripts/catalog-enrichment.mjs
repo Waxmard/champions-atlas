@@ -1,5 +1,4 @@
 import { isPasteUrl, normalize } from '../src/lib/catalog.ts';
-import { cosmeticForms, resolveBattleForm } from '../src/lib/battle-forms.ts';
 import {
   CHAMPIONS_STATS,
   isCompleteSpread,
@@ -13,6 +12,7 @@ import {
 import {
   activeSpreadSource,
   memberSetSignature,
+  resolvedForm,
   spreadSourceSchema,
 } from '../src/lib/spread-provenance.ts';
 import { supportedRegulations } from './champions-eligibility.mjs';
@@ -102,10 +102,7 @@ const natureValue = (value) =>
 
 function formKey(member) {
   if (!member || typeof member.pokemon !== 'string') return null;
-  const result = resolveBattleForm(member);
-  if (result.error) return null;
-  const name = normalize(result.pokemon);
-  return normalize(cosmeticForms[name] ?? name) || null;
+  return resolvedForm(member);
 }
 
 function rosterFor(team, cache) {

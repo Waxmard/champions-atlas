@@ -2,16 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  basePokemon,
-  browsePokemon,
   getMemberOptions,
   matchesTeam,
-  pokemonId,
   readFilters,
   teamHeading,
   writeFilters,
   normalize,
 } from '../src/lib/catalog.ts';
+import { browsePokemon, pokemonId } from '../src/lib/pokemon-names.ts';
 
 const member = (pokemon, item) => ({
   pokemon,
@@ -520,8 +518,6 @@ test('Browse identities merge official same-row forms and Maushold', () => {
       assert.equal(new Set(keys.map(pokemonId)).size, 1, keys.join(', '));
   }
   assert.equal(browsePokemon('Tatsugiri-Curly-Mega'), 'Tatsugiri');
-  assert.equal(basePokemon('Tatsugiri-Curly-Mega'), 'tatsugiri');
-  assert.equal(basePokemon('Tatsugiri-Droopy-Mega'), 'tatsugiridroopy');
   for (const [form, base] of [
     ['Palafin-Hero', 'Palafin'],
     ['Aegislash-Blade', 'Aegislash'],

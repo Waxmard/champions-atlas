@@ -1,5 +1,5 @@
 import { normalize, type Team } from './catalog.ts';
-import { speciesId } from './pokemon-names.ts';
+import { pokemonId } from './pokemon-names.ts';
 
 export function moveSwapSlots(
   pokemon: string,
@@ -9,10 +9,10 @@ export function moveSwapSlots(
 ): number[] {
   const empty = current.findIndex((move) => !move.trim());
   if (empty >= 0) return incoming.map(() => empty);
-  const base = speciesId(pokemon);
+  const base = pokemonId(pokemon);
   const sets = teams.flatMap((team) =>
     team.members
-      .filter((member) => speciesId(member.pokemon) === base)
+      .filter((member) => pokemonId(member.pokemon) === base)
       .map((member) => member.moves.map(normalize))
   );
   const keys = current.map(normalize);

@@ -10,13 +10,8 @@ import {
   type Hit,
 } from './battle-calc.ts';
 import { resolveBattleForm } from './battle-forms.ts';
-import {
-  browsePokemon,
-  pokemonId,
-  voteWeights,
-  type Member,
-  type Team,
-} from './catalog.ts';
+import { voteWeights, type Member, type Team } from './catalog.ts';
+import { browsePokemon, pokemonId } from './pokemon-names.ts';
 import type { LadderShares } from './ladder.ts';
 import {
   catalogSpreadSuggestions,

@@ -1,17 +1,12 @@
-import {
-  battleSpecies,
-  browsePokemonNames,
-  resolveBattleForm,
-} from './battle-forms.ts';
+import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
+import type { Member, Team } from './catalog.ts';
 import {
   browsePokemon,
+  browsePokemonNames,
+  formId,
   isMegaSpecies,
-  normalize,
   pokemonId,
-  type Member,
-  type Team,
-} from './catalog.ts';
-import { speciesId } from './pokemon-names.ts';
+} from './pokemon-names.ts';
 import rosterA from '../../scripts/data/champions-m-a.json' with { type: 'json' };
 import rosterB from '../../scripts/data/champions-m-b.json' with { type: 'json' };
 import rosterC from '../../scripts/data/champions-m-c.json' with { type: 'json' };
@@ -48,9 +43,10 @@ export function isRosterLegal(form: string, regulation: string): boolean {
     ids = new Set(Object.values(rosters[regulation]?.pokemon ?? {}).flat());
     rosterIds.set(regulation, ids);
   }
+  const mega = isMegaSpecies(form);
   return (
-    ids.has(isMegaSpecies(form) ? speciesId(form) : normalize(form)) &&
-    (!isMegaSpecies(form) || normalize(form) in rosters[regulation].megas)
+    ids.has(mega ? pokemonId(form) : formId(form)) &&
+    (!mega || formId(form) in rosters[regulation].megas)
   );
 }
 

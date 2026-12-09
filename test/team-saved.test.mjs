@@ -21,7 +21,7 @@ import { memoryBackend } from './fixtures/memory-backend.mjs';
 import { assertUnchanged, mark, snapshot, storage } from './fixtures/teams.mjs';
 import { saveTeam } from '../src/lib/workbench.ts';
 import { canonicalSnapshot } from '../src/lib/team-history.ts';
-import { pokemonId } from '../src/lib/catalog.ts';
+import { pokemonId } from '../src/lib/pokemon-names.ts';
 
 const wish = (id, roster) => ({
   ...snapshot(id, id, roster),

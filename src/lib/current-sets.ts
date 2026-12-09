@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { normalize, pokemonId, type Member } from './catalog.ts';
+import { normalize, type Member } from './catalog.ts';
+import { pokemonId } from './pokemon-names.ts';
 import { canonicalMember } from './member-validation.ts';
 import { updateSetText } from './paste.ts';
 import { memberSetSignature } from './spread-provenance.ts';
@@ -93,11 +94,20 @@ export function inspectRawCurrentSet(value: unknown): CurrentSetCandidate {
   if (!result.success) throw new Error(readError);
   const { id: originalId, member } = result.data;
   const identity = pokemonId(member.pokemon);
-  const id = copyIds(identity).includes(originalId) ? originalId : identity;
+  const copies = copyIds(identity);
+  const stripped = copyIds(
+    normalize(member.pokemon.replace(/[- ]mega(?:[- ][xyz])?$/i, ''))
+  ).indexOf(originalId);
+  const id = copies.includes(originalId)
+    ? originalId
+    : stripped >= 0
+      ? copies[stripped]
+      : identity;
   const legacyForm =
     originalId === normalize(member.pokemon) &&
     !/[- ]mega(?:[- ][xy])?$/i.test(member.pokemon);
-  if (originalId !== id && !legacyForm) throw new Error(readError);
+  if (originalId !== id && !legacyForm && stripped < 0)
+    throw new Error(readError);
 
   const moves = member.moves.map(normalize);
   if (moves.some((move) => !move) || new Set(moves).size !== moves.length)

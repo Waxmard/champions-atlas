@@ -1,13 +1,10 @@
 import { createHash } from 'node:crypto';
-import {
-  battleSpecies,
-  cosmeticForms,
-  resolveBattleForm,
-} from '../src/lib/battle-forms.ts';
+import { resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { normalize } from '../src/lib/catalog.ts';
 import { parseVrPaste } from './catalog-sources.mjs';
 import { parsePaste } from '../src/lib/paste.ts';
-import { assetSlug as slug, basePokemon as base } from './sync-assets.mjs';
+import { formId, lookAlikeId, pokemonId } from '../src/lib/pokemon-names.ts';
+import { assetSlug as slug } from './sync-assets.mjs';
 import { reportsWithLadderNotes } from './catalog-results.mjs';
 import { supportedRegulations } from './champions-eligibility.mjs';
 
@@ -146,15 +143,11 @@ export function rosterMatches(members, expectedSpecies) {
     )
   )
     throw errorWithReason('invalid_roster', 'Invalid published roster');
-  const canonical = (name) => {
-    const species = battleSpecies(name)?.name || name;
-    return cosmeticForms[normalize(species)] ?? species;
-  };
   const actual = members
-    .map((member) => normalize(canonical(resolvedPokemon(member))))
+    .map((member) => lookAlikeId(formId(resolvedPokemon(member))))
     .sort();
   const expected = expectedSpecies
-    .map((species) => normalize(canonical(species)))
+    .map((species) => lookAlikeId(formId(species)))
     .sort();
   if (actual.some((species, index) => species !== expected[index]))
     throw errorWithReason(
@@ -255,14 +248,15 @@ export function teamFromIndex(candidate, payload, canonicalNames) {
   };
 }
 
+const pokemonKey = (name) => pokemonId(lookAlikeId(formId(name)));
+
 export function enrich(team, data) {
   const sets = parsePaste(data.paste);
   const members = team.members.map((member) => {
-    const memberKey =
-      cosmeticForms[base(member.pokemon)] ?? base(member.pokemon);
+    const memberKey = pokemonKey(member.pokemon);
     const matches = sets.filter(
       (set) =>
-        (cosmeticForms[base(set.pokemon)] ?? base(set.pokemon)) === memberKey &&
+        pokemonKey(set.pokemon) === memberKey &&
         slug(set.item || '') === slug(member.item || '')
     );
     if (matches.length !== 1)

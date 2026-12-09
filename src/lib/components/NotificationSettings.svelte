@@ -4,7 +4,7 @@
   import SpeciesLabel from './SpeciesLabel.svelte';
   import RemovableChip from './RemovableChip.svelte';
   import { notifiablePokemon } from '#lib/rosters.js';
-  import { pokemonId } from '#lib/catalog.js';
+  import { pokemonId } from '#lib/pokemon-names.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
     readNotificationSettings,

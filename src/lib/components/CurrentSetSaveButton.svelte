@@ -3,7 +3,8 @@
   import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
   import Modal from '#lib/components/Modal.svelte';
-  import { browsePokemon, type Member } from '#lib/catalog.js';
+  import type { Member } from '#lib/catalog.js';
+  import { browsePokemon } from '#lib/pokemon-names.js';
   import { notify } from '#lib/notifications.js';
   import {
     copiesOf,

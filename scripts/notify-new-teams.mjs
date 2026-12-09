@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import {
   bestEvidence,
   catalogManifestPath,
-  pokemonId,
   writeFilters,
   youtubeChannelNames,
 } from '../src/lib/catalog.ts';
+import { pokemonId } from '../src/lib/pokemon-names.ts';
 import { battleFormats, teamFormat } from '../src/lib/battle-format.ts';
 import { openRegulations } from './champions-eligibility.mjs';
 import { hasCompleteEvs } from '../src/lib/paste.ts';

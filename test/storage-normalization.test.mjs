@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Timestamp } from 'firebase/firestore';
-import { normalize, pokemonId } from '../src/lib/catalog.ts';
+import { normalize } from '../src/lib/catalog.ts';
+import { pokemonId } from '../src/lib/pokemon-names.ts';
 import {
   decodeCurrentSetCloud,
   inspectCurrentSetCloud,
@@ -424,6 +425,25 @@ test('a lone legacy Mega-Z slot normalizes without touching its member', () => {
   assert.deepEqual(readCurrentSets(read.storage), [
     { id: 'garchomp', member: lone[0].member },
   ]);
+});
+
+test('in-game set ids saved under the old Meowstic Mega rule move to the new id', () => {
+  const meowstic = member({ pokemon: 'Meowstic-M-Mega' });
+  const sets = [
+    { id: 'meowsticm', member: meowstic },
+    { id: 'meowsticmcopy2', member: meowstic },
+  ];
+  assert.deepEqual(
+    sets.map((set) => inspectRawCurrentSet(set).id),
+    ['meowstic', 'meowsticcopy2']
+  );
+  assert.deepEqual(
+    readCurrentSetsValue(sets).map(({ id }) => id),
+    ['meowstic', 'meowsticcopy2']
+  );
+  assert.throws(() =>
+    inspectRawCurrentSet({ id: 'pikachu', member: meowstic })
+  );
 });
 
 test('invalid registries reject without startup writes', () => {

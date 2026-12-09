@@ -13,7 +13,8 @@
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { browsePokemon, pokemonId, type Member } from '#lib/catalog.js';
+  import type { Member } from '#lib/catalog.js';
+  import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
   import { catalogState, ladderFor } from '#lib/catalog-runtime.svelte.js';
   import {
     announceCurrentSetsChanged,

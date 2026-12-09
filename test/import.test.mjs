@@ -317,6 +317,27 @@ test('paste enrichment matches species and item, never array position', () => {
     }
   );
   assert.equal(curly.members[0].pokemon, 'Tatsugiri-Curly-Mega');
+  for (const [sheet, pasted] of [
+    ['Aegislash', 'Aegislash-Shield'],
+    ['Floette-Mega', 'Floette-Eternal'],
+  ]) {
+    const alias = enrich(
+      {
+        members: [{ pokemon: sheet, item: 'Life Orb' }, ...members.slice(1)],
+        pasteUrl: '',
+      },
+      {
+        paste: [
+          `${pasted} @ Life Orb`,
+          ...members.slice(1).map((m) => `${m.pokemon} @ ${m.item}`),
+        ]
+          .map((set) => `${set}\nAbility: Ability\n- Protect`)
+          .join('\n\n'),
+      }
+    );
+    assert.equal(alias.members[0].pokemon, sheet);
+    assert.deepEqual(alias.members[0].moves, ['Protect']);
+  }
 });
 
 test('paste notes recover only explicit ladder results without duplicating claims', () => {

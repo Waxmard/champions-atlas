@@ -1,16 +1,11 @@
 import {
   compareTeams,
-  isMegaSpecies,
   normalize,
   voteWeights,
   type Member,
   type Team,
 } from './catalog.ts';
-import {
-  battleSpecies,
-  cosmeticForms,
-  resolveBattleForm,
-} from './battle-forms.ts';
+import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
 import {
   canonicalNature,
   CHAMPIONS_STATS,
@@ -24,6 +19,7 @@ import {
   type ChampionsStat,
 } from './paste.ts';
 import { ladderSpreadShares, type LadderSpreads } from './ladder.ts';
+import { isMegaSpecies, lookAlikeId } from './pokemon-names.ts';
 import { rosterCovers } from './rosters.ts';
 import { sourceTeamFit, type SourceTeamFit } from './swap-suggestions.ts';
 
@@ -33,8 +29,8 @@ const sameStats: Record<string, string> = {
 };
 
 const spreadSpecies = (pokemon: string) => {
-  const id = normalize(pokemon);
-  return cosmeticForms[id] ?? sameStats[id] ?? id;
+  const id = lookAlikeId(normalize(pokemon));
+  return sameStats[id] ?? id;
 };
 
 interface CatalogSpreadOption {

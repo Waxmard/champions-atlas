@@ -12,7 +12,8 @@
     getInitialView,
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
-  import { normalize, pokemonId, type Member, type Team } from '../catalog.js';
+  import { normalize, type Member, type Team } from '../catalog.js';
+  import { formId, pokemonId } from '../pokemon-names.js';
   import { knownName } from '#lib/canonical-names.js';
   import { parseSetBlock, updateSetText } from '#lib/paste.js';
   import {
@@ -384,13 +385,13 @@
       )
         return await accept(structuredClone($state.snapshot(replacement)));
       if (normalize(form.pokemon) !== normalize(acceptedFields.pokemon)) {
-        const targetKey = normalize(form.pokemon.trim());
+        const targetKey = formId(form.pokemon.trim());
         const favMatch = favoriteSlotSets.find(
-          (fav) => !fav.reason && normalize(fav.member.pokemon) === targetKey
+          (fav) => !fav.reason && formId(fav.member.pokemon) === targetKey
         );
         const match =
           favMatch ??
-          pokemonMatches.find((opt) => normalize(opt.pokemon) === targetKey);
+          pokemonMatches.find((opt) => formId(opt.pokemon) === targetKey);
         if (match) {
           return await chooseSet(match.member, true, undefined, true);
         }

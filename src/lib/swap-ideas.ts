@@ -2,13 +2,12 @@ import { resolveBattleForm } from './battle-forms.ts';
 import {
   MAX_TEAM_MEGAS,
   compareTeams,
-  isMegaSpecies,
   normalize,
   type Member,
   type Team,
 } from './catalog.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
-import { speciesId } from './pokemon-names.ts';
+import { isMegaSpecies, pokemonId } from './pokemon-names.ts';
 import { rosterSpecies } from './rosters.ts';
 import {
   CLOSE_SHARED,
@@ -32,8 +31,7 @@ export function swapTargets(
   for (const member of members) {
     const form = resolveBattleForm(member);
     const name = form.error ? member.pokemon : form.pokemon;
-    present.add(normalize(name));
-    present.add(speciesId(name));
+    present.add(pokemonId(name));
     if (isMegaSpecies(name)) megas++;
   }
   const names = new Set<string>();
@@ -42,8 +40,7 @@ export function swapTargets(
     const form = resolveBattleForm(member);
     if (form.error) return;
     if (
-      present.has(normalize(form.pokemon)) ||
-      present.has(speciesId(form.pokemon)) ||
+      present.has(pokemonId(form.pokemon)) ||
       (isMegaSpecies(form.pokemon) && megas >= MAX_TEAM_MEGAS)
     )
       return;

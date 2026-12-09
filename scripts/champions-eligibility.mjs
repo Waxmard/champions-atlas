@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isExcludedCatalogEvent, normalize } from '../src/lib/catalog.ts';
+import { isMegaSpecies } from '../src/lib/pokemon-names.ts';
 import {
   battleSpecies,
   championsItem,
@@ -97,7 +98,7 @@ function validateSnapshot({ sourceText, snapshot }) {
       !key ||
       key !== normalize(key) ||
       !species ||
-      !/-Mega(?:-[XYZ])?$/i.test(species.name) ||
+      !isMegaSpecies(species.name) ||
       !Object.hasOwn(pokemon, officialId)
     )
       throw new Error(
@@ -150,7 +151,7 @@ function errorForSnapshot(team, snapshot) {
     if (resolved.error)
       return `Regulation ${regulation}: ${name} has unresolved form ${resolved.pokemon} (${resolved.error}).`;
 
-    if (/-Mega(?:-[XYZ])?$/i.test(species.name)) {
+    if (isMegaSpecies(species.name)) {
       const megaKey = normalize(species.name);
       const officialId = megas[megaKey];
       if (
@@ -165,7 +166,7 @@ function errorForSnapshot(team, snapshot) {
     const officialIds = rowIdsByKey.get(normalize(name));
     if (!officialIds)
       return `Regulation ${regulation}: ${name} is not an eligible Pokémon/form.`;
-    if (/-Mega(?:-[XYZ])?$/i.test(resolved.pokemon)) {
+    if (isMegaSpecies(resolved.pokemon)) {
       const megaKey = normalize(resolved.pokemon);
       if (!officialIds.has(megas[megaKey]))
         return `Regulation ${regulation}: Mega form ${resolved.pokemon} is not permitted for ${name}.`;
