@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
+  import Plus from '@lucide/svelte/icons/plus';
   import X from '@lucide/svelte/icons/x';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
@@ -7,14 +9,14 @@
   import TypeMark from '#lib/components/TypeMark.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { moveSummary } from '#lib/battle-forms.js';
   import type { Team } from '#lib/catalog.js';
-  import { moveSwapSlots } from '#lib/move-swaps.js';
+  import { topMoveSwaps } from '#lib/move-swaps.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
   import {
     getMoveType,
     TYPE_COLORS,
     typeFill,
+    typeRowWash,
     type PokemonType,
   } from '#lib/types.js';
   let {
@@ -29,7 +31,6 @@
     error,
     errorField,
     onfind,
-    onpick,
     onchoose,
     onclear,
     moveTypes,
@@ -47,22 +48,14 @@
     error: string;
     errorField: EditableSetField | null;
     onfind: (index: number | null) => void;
-    onpick: (value: string) => void;
-    onchoose: (index: number, option: CatalogSuggestion) => void;
+    onchoose: (index: number, value: string) => void;
     onclear: (index: number) => void;
     moveTypes: PokemonType[];
     moveType: PokemonType | null;
     ontype: (type: PokemonType) => void;
   } = $props();
-  const swapSlots = $derived(
-    finding === null
-      ? moveSwapSlots(
-          pokemon,
-          moves,
-          moveOptions.map(({ value }) => value),
-          teams
-        )
-      : []
+  const swaps = $derived(
+    finding === null ? topMoveSwaps(pokemon, moves, moveNames, teams) : []
   );
   const sources = (option: CatalogSuggestion) =>
     [
@@ -82,29 +75,33 @@
   aria-label="Moves"
   class="enter-fade grid gap-4 phone-landscape:grid-cols-2 phone-landscape:items-start phone-landscape:gap-x-3 phone-landscape:gap-y-2"
 >
-  <div class="grid grid-cols-2 gap-2">
+  <div
+    class="grid grid-cols-2 gap-2 {finding === null
+      ? 'phone-landscape:col-span-2 phone-landscape:grid-cols-4'
+      : ''}"
+  >
     {#each moves as move, index (index)}
       {@const type = getMoveType(move)}
-      {@const summary = move ? moveSummary(move) : ''}
-      <div
-        class="flex min-h-11 min-w-0 items-center rounded-field {finding ===
-        index
-          ? 'inset-ring-2 inset-ring-primary'
-          : ''}"
-        style={typeFill(type)}
-      >
-        <button
-          type="button"
-          id={`set-move-${index + 1}`}
-          class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content"
-          aria-pressed={finding === index}
-          aria-label={move
-            ? `Change move ${index + 1}: ${move}`
-            : `Choose move ${index + 1}`}
-          onclick={() => onfind(finding === index ? null : index)}
+      {@const swap = swaps[index]}
+      <div class="grid min-w-0 content-start">
+        <div
+          class="flex min-h-11 min-w-0 items-center rounded-field {finding ===
+          index
+            ? 'inset-ring-2 inset-ring-primary'
+            : ''}"
+          style={typeFill(type)}
         >
-          <TypeMark {type} size="md" />
-          <span class="grid min-w-0 gap-0.5">
+          <button
+            type="button"
+            id={`set-move-${index + 1}`}
+            class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content"
+            aria-pressed={finding === index}
+            aria-label={move
+              ? `Change move ${index + 1}: ${move}`
+              : `Choose move ${index + 1}`}
+            onclick={() => onfind(finding === index ? null : index)}
+          >
+            <TypeMark {type} size="md" />
             <span
               class="line-clamp-2 min-w-0 text-sm leading-tight font-semibold wrap-break-word {move
                 ? ''
@@ -112,26 +109,44 @@
             >
               {move || `Move ${index + 1}`}
             </span>
-            {#if summary}
-              <span
-                class="truncate text-tiny leading-tight text-base-content/70"
-              >
-                {summary}
-              </span>
-            {/if}
-          </span>
-        </button>
-        {#if finding === index && move}
-          <Button
-            variant="quiet"
-            size="icon-compact"
-            class="hit-area me-1 size-7 shrink-0 p-0 max-md:size-7"
-            aria-label={`Clear move ${index + 1}`}
+          </button>
+          {#if finding === index && move}
+            <Button
+              variant="quiet"
+              size="icon-compact"
+              class="hit-area me-1 size-7 shrink-0 p-0 max-md:size-7"
+              aria-label={`Clear move ${index + 1}`}
+              onpointerdown={(event) => event.preventDefault()}
+              onclick={() => onclear(index)}
+            >
+              <X class="size-4" />
+            </Button>
+          {/if}
+        </div>
+        {#if swap}
+          <button
+            type="button"
+            class="mx-1.5 flex min-h-11 min-w-0 items-center gap-1.5 rounded-b-field border border-t-0 border-dashed border-base-300 px-2 py-1 text-start text-detail leading-tight font-semibold text-base-content"
+            style:background-image={typeRowWash(getMoveType(swap))}
+            aria-label={move
+              ? `Replace ${move} with ${swap}`
+              : `Add ${swap} as move ${index + 1}`}
             onpointerdown={(event) => event.preventDefault()}
-            onclick={() => onclear(index)}
+            onclick={() => onchoose(index, swap)}
           >
-            <X class="size-4" />
-          </Button>
+            {#if move}
+              <ArrowRightLeft
+                class="size-3.5 shrink-0 text-base-content/60"
+                aria-hidden="true"
+              />
+            {:else}
+              <Plus
+                class="size-3.5 shrink-0 text-base-content/60"
+                aria-hidden="true"
+              />
+            {/if}
+            <span class="line-clamp-2 min-w-0 wrap-break-word">{swap}</span>
+          </button>
         {/if}
       </div>
     {/each}
@@ -142,7 +157,7 @@
       <PokemonPicker
         kind="move"
         options={moveNames}
-        onselect={onpick}
+        onselect={(value) => onchoose(slot, value)}
         label={`Find a move for slot ${slot + 1}`}
         placeholder="Find a move…"
         empty="No matching moves."
@@ -182,42 +197,28 @@
       {error}
     </p>
   {/if}
-  <div
-    class="grid gap-1 phone-landscape:col-start-2 phone-landscape:row-span-4 phone-landscape:row-start-1"
-  >
-    {#if finding === null}
-      <p class="term">
-        {moves.some((move) => !move) ? 'Suggested moves' : 'Suggested swaps'}
-      </p>
-    {/if}
-    <SuggestionList
-      id="set-move-suggestions"
-      label={finding === null
-        ? 'Suggested move swaps'
-        : `Move ${finding + 1} suggestions`}
-      count={moveOptions.length}
-      {hasMore}
-      {onshowmore}
+  {#if finding !== null}
+    {@const slot = finding}
+    <div
+      class="grid gap-1 phone-landscape:col-start-2 phone-landscape:row-span-4 phone-landscape:row-start-1"
     >
-      {#each moveOptions as option, index (option.value)}
-        {@const slot = finding ?? swapSlots[index]}
-        {@const old = finding === null ? moves[slot] : ''}
-        {@const tags = [moveSummary(option.value), ...sources(option)]
-          .filter(Boolean)
-          .join(' · ')}
-        <SuggestionRow
-          label={finding !== null
-            ? `Use ${option.value}${option.inGame ? ' in-game' : option.favorite ? ' favorite' : ''}`
-            : old
-              ? `Replace ${old} with ${option.value}`
-              : `Add ${option.value} as move ${slot + 1}`}
-          glyph={{ kind: 'move', value: option.value }}
-          primary={option.value}
-          secondary={old ? `Replaces ${old}` : tags}
-          tertiary={old ? tags : ''}
-          onclick={() => onchoose(slot, option)}
-        />
-      {/each}
-    </SuggestionList>
-  </div>
+      <SuggestionList
+        id="set-move-suggestions"
+        label={`Move ${slot + 1} suggestions`}
+        count={moveOptions.length}
+        {hasMore}
+        {onshowmore}
+      >
+        {#each moveOptions as option (option.value)}
+          <SuggestionRow
+            label={`Use ${option.value}${option.inGame ? ' in-game' : option.favorite ? ' favorite' : ''}`}
+            glyph={{ kind: 'move', value: option.value }}
+            primary={option.value}
+            secondary={sources(option).join(' · ')}
+            onclick={() => onchoose(slot, option.value)}
+          />
+        {/each}
+      </SuggestionList>
+    </div>
+  {/if}
 </section>

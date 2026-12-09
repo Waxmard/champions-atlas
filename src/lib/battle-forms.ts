@@ -40,15 +40,6 @@ export function championsStat(
       );
 }
 
-export function moveSummary(move: string): string {
-  const own = generation.moves.get(normalize(move) as ID);
-  if (!own) return '';
-  const category = own.category ?? 'Status';
-  return category === 'Status' || !own.basePower
-    ? category
-    : `${category} · ${own.basePower}`;
-}
-
 export const championsItems = [...generation.items];
 
 type BattleForm = {

@@ -181,10 +181,7 @@
     pageList(suggestions.abilities, visibleAbilityCount)
   );
   const movePage = $derived(
-    pageList(
-      moveSuggestions(findingSlot),
-      (findingSlot === null ? 4 : 10) + extraMoveCount
-    )
+    pageList(moveSuggestions(findingSlot), 10 + extraMoveCount)
   );
   const setSignature = (candidate: Member) =>
     memberSetSignature(candidate) ?? canonicalSnapshot(fields(candidate));
@@ -628,13 +625,12 @@
         {error}
         {errorField}
         onfind={findMove}
-        onpick={(value) => {
-          const option = moveSuggestions(findingSlot).find(
+        onchoose={(index, value) => {
+          const option = suggestions.moves.find(
             (candidate) => candidate.value === value
           );
-          if (option && findingSlot !== null) pickMove(findingSlot, option);
+          if (option) pickMove(index, option);
         }}
-        onchoose={pickMove}
         onclear={clearMove}
         {moveTypes}
         {moveType}

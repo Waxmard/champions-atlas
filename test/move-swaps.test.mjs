@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { moveSwapSlots } from '../src/lib/move-swaps.ts';
+import { moveSwapSlots, topMoveSwaps } from '../src/lib/move-swaps.ts';
 
 const arcanine = (...moves) => ({
   members: [{ pokemon: 'Arcanine', moves }],
@@ -54,5 +54,26 @@ test('a Pokémon with no catalog sets swaps out its last move', () => {
       teams
     ),
     [3]
+  );
+});
+
+test('every slot gets one swap, natural fit first, then the next best', () => {
+  assert.deepEqual(
+    topMoveSwaps(
+      'Arcanine',
+      ['Extreme Speed', 'Protect', 'Snarl', 'Flare Blitz'],
+      ['Heat Wave', 'Roar', 'Will-O-Wisp', 'Crunch', 'Morning Sun'],
+      teams
+    ),
+    ['Roar', 'Will-O-Wisp', 'Crunch', 'Heat Wave']
+  );
+  assert.deepEqual(
+    topMoveSwaps(
+      'Arcanine',
+      ['Flare Blitz', '', 'Protect', ''],
+      ['Heat Wave', 'Snarl', 'Roar'],
+      teams
+    ),
+    ['Snarl', 'Heat Wave', 'Roar', '']
   );
 });

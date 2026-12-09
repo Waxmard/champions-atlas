@@ -34,3 +34,19 @@ export function moveSwapSlots(
     return slot;
   });
 }
+
+export function topMoveSwaps(
+  pokemon: string,
+  current: readonly string[],
+  ranked: readonly string[],
+  teams: readonly Team[]
+): string[] {
+  const pool = ranked.slice(0, current.length * 2);
+  const picks = current.map(() => '');
+  const spare: string[] = [];
+  moveSwapSlots(pokemon, current, pool, teams).forEach((slot, index) => {
+    if (picks[slot]) spare.push(pool[index]);
+    else picks[slot] = pool[index];
+  });
+  return picks.map((pick) => pick || spare.shift() || '');
+}
