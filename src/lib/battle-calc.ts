@@ -168,20 +168,29 @@ export function hit(
   return from && to ? strike(from, to, move, format, weather) : undefined;
 }
 
+export function hits(
+  attacker: BattleSet,
+  defender: BattleSet,
+  format: BattleFormat,
+  weather?: BattleWeather
+): Hit[] {
+  const from = build(attacker);
+  const to = build(defender);
+  if (!from || !to) return [];
+  return attacker.moves.flatMap(
+    (move) => strike(from, to, move, format, weather) ?? []
+  );
+}
+
 export function strongestHit(
   attacker: BattleSet,
   defender: BattleSet,
   format: BattleFormat,
   weather?: BattleWeather
 ): Hit | undefined {
-  const from = build(attacker);
-  const to = build(defender);
-  if (!from || !to) return undefined;
   let best: Hit | undefined;
-  for (const move of attacker.moves) {
-    const result = strike(from, to, move, format, weather);
-    if (result && (!best || result.max > best.max)) best = result;
-  }
+  for (const result of hits(attacker, defender, format, weather))
+    if (!best || result.max > best.max) best = result;
   return best;
 }
 

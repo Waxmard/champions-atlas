@@ -3,6 +3,7 @@ import {
   NEAR_ALL,
   ROLLS,
   battleSpeed,
+  hits,
   strongestHit,
   weatherSetBy,
   type BattleSet,
@@ -122,6 +123,41 @@ const toneOf = (hit: Hit): BenchmarkCell['tone'] =>
   hit.min >= 100 ? 'error' : hit.max >= 100 ? 'warning' : '';
 const nearAll = ` · ${NEAR_ALL}/${ROLLS}`;
 
+const hitsToKo = (hit: Hit) => {
+  const found = hit.ko.match(/(\d+|O)HKO/);
+  return found ? (found[1] === 'O' ? 1 : Number(found[1])) : Infinity;
+};
+
+const firstTurnOnly: Record<string, true> = {
+  'Fake Out': true,
+  'First Impression': true,
+};
+const repeatable = (hit: Hit, count: number) =>
+  count === 1 || !firstTurnOnly[hit.move];
+
+export function weakestKo(all: readonly Hit[]): Hit | undefined {
+  const best = Math.min(
+    ...all.map((hit) => {
+      const count = hitsToKo(hit);
+      return repeatable(hit, count) ? count : Infinity;
+    })
+  );
+  if (best === Infinity)
+    return all.reduce<Hit | undefined>(
+      (top, hit) => (!top || hit.max > top.max ? hit : top),
+      undefined
+    );
+  return all
+    .filter((hit) => hitsToKo(hit) === best && repeatable(hit, best))
+    .reduce((low, hit) => (hit.max < low.max ? hit : low));
+}
+
+const lowest = (found: Hit[]) =>
+  found.reduce<Hit | undefined>(
+    (low, hit) => (!low || hit.min < low.min ? hit : low),
+    undefined
+  );
+
 export function benchmarks(
   set: BattleSet,
   threats: readonly Member[],
@@ -152,12 +188,15 @@ export function benchmarks(
       (!survives || taken.max > survives.hit.max)
     )
       survives = { name, hit: taken };
-    const dealt = strongestHit(set, threat, format);
-    if (!dealt) continue;
-    if (dealt.koRolls >= NEAR_ALL) {
-      if (!ohko || dealt.min < ohko.hit.min) ohko = { name, hit: dealt };
-    } else if (dealt.min >= 50 && (!twoHko || dealt.min < twoHko.hit.min))
-      twoHko = { name, hit: dealt };
+    const dealt = hits(set, threat, format);
+    const one = lowest(dealt.filter((hit) => hit.koRolls >= NEAR_ALL));
+    const two = lowest(
+      dealt.filter((hit) => hit.min >= 50 && !firstTurnOnly[hit.move])
+    );
+    if (one) {
+      if (!ohko || one.min < ohko.hit.min) ohko = { name, hit: one };
+    } else if (two && (!twoHko || two.min < twoHko.hit.min))
+      twoHko = { name, hit: two };
   }
   const power = ohko ?? twoHko;
   return [
@@ -208,11 +247,6 @@ export interface MatchupRow {
   opposing?: number;
   order: 'faster' | 'slower' | 'tie' | null;
 }
-
-const hitsToKo = (hit: Hit) => {
-  const found = hit.ko.match(/(\d+|O)HKO/);
-  return found ? (found[1] === 'O' ? 1 : Number(found[1])) : Infinity;
-};
 
 function damageCell(kind: 'bulk' | 'power', hit: Hit | undefined): MatchupCell {
   const bulk = kind === 'bulk';
@@ -307,7 +341,7 @@ export function matchupRows(
     return {
       member,
       takes: strongestHit(opponent, member, format, weather),
-      deals: strongestHit(member, opponent, format, weather),
+      deals: weakestKo(hits(member, opponent, format, weather)),
       speed,
       opposing,
       order:

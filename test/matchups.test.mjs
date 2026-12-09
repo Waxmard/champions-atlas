@@ -5,6 +5,7 @@ import {
   ROLLS,
   battleSpeed,
   hit,
+  hits,
   isDamaging,
   strongestHit,
 } from '../src/lib/battle-calc.ts';
@@ -17,6 +18,7 @@ import {
   setMatchups,
   speedLabel,
   threatSets,
+  weakestKo,
 } from '../src/lib/matchups.ts';
 import { isCompleteSpread, parseChampionsSpread } from '../src/lib/paste.ts';
 import { SPREAD, set as catalogSet, team } from './fixtures/swap.mjs';
@@ -46,6 +48,15 @@ const garchomp = set('Garchomp', {
 });
 const incineroar = (spread = null) =>
   set('Incineroar', { ability: 'Intimidate', spread, moves: ['Flare Blitz'] });
+const damage = (move, min, max, ko, koRolls = 0) => ({
+  move,
+  min,
+  max,
+  ko,
+  koRolls,
+  priority: 0,
+  notes: [],
+});
 
 test('Choice Band raises damage', () => {
   const target = set('Basculegion', { ability: 'Swift Swim' });
@@ -148,9 +159,11 @@ test('benchmarks name one threat per kind and skip the own species', () => {
   const dealt = others
     .map((threat) => ({
       threat,
-      hit: strongestHit(mine, threat, 'doubles'),
+      hit: hits(mine, threat, 'doubles')
+        .filter((hit) => hit.koRolls >= NEAR_ALL)
+        .sort((a, b) => a.min - b.min)[0],
     }))
-    .filter(({ hit }) => hit && hit.koRolls >= NEAR_ALL)
+    .filter(({ hit }) => hit)
     .sort((a, b) => a.hit.min - b.hit.min);
 
   const [speedCell, bulk, power] = benchmarks(mine, threats, 'doubles');
@@ -198,6 +211,61 @@ test('matchupRows order and damage lines', () => {
   assert.equal(none.takes, undefined);
 });
 
+test('weakestKo shows the weakest move at the best result', () => {
+  const pick = (all) => weakestKo(all)?.move;
+  assert.equal(
+    pick([
+      damage('Steel Beam', 110, 130, 'guaranteed OHKO'),
+      damage('Make It Rain', 100, 118, 'guaranteed OHKO'),
+      damage('Shadow Ball', 60, 70, 'guaranteed 2HKO'),
+    ]),
+    'Make It Rain'
+  );
+  assert.equal(
+    pick([
+      damage('Steel Beam', 110, 130, 'guaranteed OHKO'),
+      damage('Make It Rain', 85, 101, '6.3% chance to OHKO'),
+    ]),
+    'Make It Rain'
+  );
+  assert.equal(
+    pick([
+      damage('Fake Out', 50, 60, 'guaranteed 2HKO'),
+      damage('Flare Blitz', 70, 80, 'guaranteed 2HKO'),
+    ]),
+    'Flare Blitz'
+  );
+  assert.equal(
+    pick([
+      damage('Fake Out', 100, 120, 'guaranteed OHKO'),
+      damage('Flare Blitz', 130, 150, 'guaranteed OHKO'),
+    ]),
+    'Fake Out'
+  );
+  assert.equal(pick([damage('A', 5, 6, ''), damage('B', 8, 9, '')]), 'B');
+  assert.equal(weakestKo([]), undefined);
+});
+
+test('benchmarks name the weakest move that still OHKOs', () => {
+  const attacker = set('Gholdengo', {
+    item: 'Choice Specs',
+    ability: 'Good as Gold',
+    nature: 'Modest',
+    spread: '32 SpA',
+    moves: ['Steel Beam', 'Flash Cannon'],
+  });
+  const threat = set('Whimsicott', { ability: 'Prankster' });
+  for (const move of attacker.moves)
+    assert.ok(hit(attacker, threat, move, 'singles').koRolls >= NEAR_ALL);
+  const power = benchmarks(attacker, [threat], 'singles').find(
+    (cell) => cell.kind === 'power'
+  );
+  assert.equal(power.lines[0], 'Flash Cannon');
+  const [row] = matchupRows([attacker], threat, 'singles');
+  assert.equal(row.deals.move, 'Flash Cannon');
+  assert.deepEqual(row.takes, strongestHit(threat, attacker, 'singles'));
+});
+
 test('matchupCells label speed by move order and damage by result', () => {
   const row = { member: garchomp, speed: 100, opposing: 90, order: 'faster' };
   const speed = (extra, trickRoom = false) =>
@@ -210,15 +278,6 @@ test('matchupCells label speed by move order and damage by result', () => {
   assert.equal(speed({ speed: 40, order: 'slower' }), '2× slower');
   assert.equal(speed({ speed: 80, order: 'slower' }), 'Slower');
   assert.equal(speed({ order: 'slower' }, true), 'Moves second');
-  const damage = (move, min, max, ko) => ({
-    move,
-    min,
-    max,
-    ko,
-    koRolls: 0,
-    priority: 0,
-    notes: [],
-  });
   const bulk = (takes) => matchupCells({ ...row, takes })[0];
   const power = (deals) => matchupCells({ ...row, deals })[1];
   assert.deepEqual(bulk(damage('Flare Blitz', 110, 130, 'guaranteed OHKO')), {
