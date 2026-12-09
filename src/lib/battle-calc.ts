@@ -30,6 +30,7 @@ export interface Hit {
   ko: string;
   koRolls: number;
   priority: number;
+  boost?: string;
 }
 
 export type BattleWeather = 'Sun' | 'Rain' | 'Sand' | 'Snow';
@@ -126,6 +127,7 @@ function strike(
   const range = result.range();
   if (range[1] <= 0) return undefined;
   const hp = defender.maxHP();
+  const stage = result.rawDesc.attackBoost;
   const percent = (damage: number) => Math.floor((damage * 1000) / hp) / 10;
   return {
     move,
@@ -136,6 +138,9 @@ function strike(
     priority:
       calcMove.priority +
       Number(move === 'Grassy Glide' && field.terrain === 'Grassy'),
+    boost: stage
+      ? `${stage > 0 ? '+' : ''}${stage} ${result.rawDesc.attackEVs?.split(' ').pop()}`
+      : undefined,
   };
 }
 

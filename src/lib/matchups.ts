@@ -168,6 +168,7 @@ export function benchmarks(
           lines: [
             survives.hit.move,
             range(survives.hit) + (survives.hit.koRolls === 1 ? nearAll : ''),
+            ...(survives.hit.boost ? [survives.hit.boost] : []),
           ],
           tone: '',
         }
@@ -181,6 +182,7 @@ export function benchmarks(
             power.hit.move,
             range(power.hit) +
               (ohko && ohko.hit.koRolls === NEAR_ALL ? nearAll : ''),
+            ...(power.hit.boost ? [power.hit.boost] : []),
           ],
           tone: '',
         }
@@ -223,6 +225,7 @@ function damageCell(
     lines: [
       hit.move,
       range(hit),
+      ...(hit.boost ? [hit.boost] : []),
       ...(hit.priority > 0 ? ['priority'] : []),
       ...(hit.ko.startsWith('guaranteed') ? [] : [hit.ko]),
     ],

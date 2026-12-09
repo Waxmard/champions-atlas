@@ -244,6 +244,22 @@ test('matchupCells label speed by move order and damage by result', () => {
   assert.ok(bulk(fakeOut).lines.includes('priority'));
 });
 
+test('damage cells show an ability stat boost', () => {
+  const tatsugiri = set('Tatsugiri', {
+    item: 'Tatsugirinite',
+    ability: 'Commander',
+    nature: 'Modest',
+    moves: ['Draco Meteor'],
+  });
+  const defender = { ...incineroar(), ability: 'Blaze' };
+  const deals = hit(tatsugiri, defender, 'Draco Meteor', 'doubles');
+  assert.equal(deals.boost, '+1 SpA');
+  const bare = { ...tatsugiri, item: null };
+  assert.equal(hit(bare, defender, 'Draco Meteor', 'doubles').boost, undefined);
+  const cell = matchupCells({ member: tatsugiri, deals, order: null })[1];
+  assert.equal(cell.lines[2], '+1 SpA');
+});
+
 test('setMatchups lists every other threat in order', () => {
   const list = setMatchups(
     garchomp,
