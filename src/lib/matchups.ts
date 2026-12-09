@@ -99,12 +99,22 @@ export function threatSets(
   return sets;
 }
 
-export interface BenchmarkCell {
+interface BenchmarkCell {
   kind: 'speed' | 'bulk' | 'power';
   label: string;
   pokemon?: string;
   lines: string[];
   tone: '' | 'warning' | 'error';
+}
+
+export interface MatchupCell {
+  kind: 'bulk' | 'power';
+  label: string;
+  outcome: string;
+  move?: string;
+  damage?: string;
+  tags: string[];
+  tone: '' | 'success' | 'warning' | 'error';
 }
 
 const range = (hit: Hit) => `${hit.min}–${hit.max}%`;
@@ -204,32 +214,40 @@ const hitsToKo = (hit: Hit) => {
   return found ? (found[1] === 'O' ? 1 : Number(found[1])) : Infinity;
 };
 
-function damageCell(
-  kind: 'bulk' | 'power',
-  hit: Hit | undefined,
-  labels: [string, string, string],
-  none: string
-): BenchmarkCell {
-  if (!hit) return { kind, label: labels[2], lines: [none], tone: '' };
-  const hits = hitsToKo(hit);
-  if (hits > 2)
+function damageCell(kind: 'bulk' | 'power', hit: Hit | undefined): MatchupCell {
+  const bulk = kind === 'bulk';
+  const label = bulk ? 'Takes' : 'Deals';
+  if (!hit)
     return {
       kind,
-      label: labels[2],
-      lines: [`at most ${hit.max}%`],
-      tone: '',
+      label,
+      outcome: bulk ? 'No damage' : 'No damaging move',
+      tags: [],
+      tone: bulk ? 'success' : '',
     };
+  const walled = hitsToKo(hit) > 2;
   return {
     kind,
-    label: labels[hits - 1],
-    lines: [
-      hit.move,
-      range(hit),
+    label,
+    outcome: walled
+      ? bulk
+        ? 'Walls'
+        : 'Walled'
+      : hit.ko.charAt(0).toUpperCase() + hit.ko.slice(1),
+    move: hit.move,
+    damage: range(hit),
+    tags: [
       ...(hit.boost ? [hit.boost] : []),
-      ...(hit.priority > 0 ? ['priority'] : []),
-      ...(hit.ko.startsWith('guaranteed') ? [] : [hit.ko]),
+      ...(hit.priority > 0 ? ['Priority'] : []),
+      ...(hit.weather ? [hit.weather] : []),
     ],
-    tone: toneOf(hit),
+    tone: bulk
+      ? walled
+        ? 'success'
+        : toneOf(hit)
+      : hit.min >= 100
+        ? 'success'
+        : '',
   };
 }
 
@@ -242,21 +260,8 @@ export function speedLabel(row: MatchupRow, trickRoom: boolean): string {
   return opposing > speed * 2 ? '2× slower' : 'Slower';
 }
 
-export function matchupCells(row: MatchupRow): BenchmarkCell[] {
-  return [
-    damageCell(
-      'bulk',
-      row.takes,
-      ["OHKO'd by", "2HKO'd by", 'Walls'],
-      'No damage'
-    ),
-    damageCell(
-      'power',
-      row.deals,
-      ['OHKOs', '2HKOs', 'No 2HKO'],
-      'No damaging move'
-    ),
-  ];
+export function matchupCells(row: MatchupRow): MatchupCell[] {
+  return [damageCell('bulk', row.takes), damageCell('power', row.deals)];
 }
 
 export interface MatchupConditions {
@@ -266,18 +271,17 @@ export interface MatchupConditions {
 
 interface ConditionOptions {
   trickRoom: boolean;
-  weathers: { weather: BattleWeather; by: string }[];
+  weathers: BattleWeather[];
 }
 
 export function conditionOptions(
   members: readonly Member[],
   opponent: Member
 ): ConditionOptions {
-  const weathers: ConditionOptions['weathers'] = [];
+  const weathers: BattleWeather[] = [];
   for (const set of [...members, opponent]) {
     const weather = weatherSetBy(set);
-    if (weather && !weathers.some((entry) => entry.weather === weather))
-      weathers.push({ weather, by: resolveBattleForm(set).pokemon });
+    if (weather && !weathers.includes(weather)) weathers.push(weather);
   }
   return {
     trickRoom: [...members, opponent].some((set) =>

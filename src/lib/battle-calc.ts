@@ -31,6 +31,7 @@ export interface Hit {
   koRolls: number;
   priority: number;
   boost?: string;
+  weather?: BattleWeather;
 }
 
 export type BattleWeather = 'Sun' | 'Rain' | 'Sand' | 'Snow';
@@ -111,10 +112,11 @@ function strike(
   if (!isDamaging(move)) return undefined;
   const ability = attacker.ability ?? '';
   const other = defender.ability ?? '';
+  const counted = weather ?? weathers[ability] ?? weathers[other];
   const field = new Field({
     gameType: format === 'doubles' ? 'Doubles' : 'Singles',
     terrain: terrains[ability] ?? terrains[other],
-    weather: weather ?? weathers[ability] ?? weathers[other],
+    weather: counted,
   });
   const calcMove = new Move(generation, move);
   const result = calculateChampions(
@@ -141,6 +143,7 @@ function strike(
     boost: stage
       ? `${stage > 0 ? '+' : ''}${stage} ${result.rawDesc.attackEVs?.split(' ').pop()}`
       : undefined,
+    weather: counted,
   };
 }
 

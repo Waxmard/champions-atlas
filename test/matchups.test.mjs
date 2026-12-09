@@ -220,28 +220,54 @@ test('matchupCells label speed by move order and damage by result', () => {
   });
   const bulk = (takes) => matchupCells({ ...row, takes })[0];
   const power = (deals) => matchupCells({ ...row, deals })[1];
-  const ohko = bulk(damage('Flare Blitz', 110, 130, 'guaranteed OHKO'));
-  assert.equal(ohko.label, "OHKO'd by");
-  assert.deepEqual(ohko.lines, ['Flare Blitz', '110–130%']);
-  assert.equal(ohko.tone, 'error');
+  assert.deepEqual(bulk(damage('Flare Blitz', 110, 130, 'guaranteed OHKO')), {
+    kind: 'bulk',
+    label: 'Takes',
+    outcome: 'Guaranteed OHKO',
+    move: 'Flare Blitz',
+    damage: '110–130%',
+    tags: [],
+    tone: 'error',
+  });
+  const chance = bulk(damage('Flare Blitz', 90, 105, '31.3% chance to OHKO'));
+  assert.equal(chance.outcome, '31.3% chance to OHKO');
+  assert.equal(chance.tone, 'warning');
   const twoHko = bulk(damage('Flare Blitz', 45, 55, '81.3% chance to 2HKO'));
-  assert.equal(twoHko.label, "2HKO'd by");
-  assert.equal(twoHko.lines.at(-1), '81.3% chance to 2HKO');
+  assert.equal(twoHko.outcome, '81.3% chance to 2HKO');
+  assert.equal(twoHko.tone, '');
   const walls = bulk(damage('Flare Blitz', 16.4, 19.6, 'possible 5HKO'));
-  assert.equal(walls.label, 'Walls');
-  assert.deepEqual(walls.lines, ['at most 19.6%']);
-  assert.equal(power(damage('Earthquake', 10, 12, '')).label, 'No 2HKO');
+  assert.equal(walls.outcome, 'Walls');
+  assert.equal(walls.move, 'Flare Blitz');
+  assert.equal(walls.damage, '16.4–19.6%');
+  assert.equal(walls.tone, 'success');
+  const walled = power(damage('Earthquake', 10, 12, ''));
+  assert.equal(walled.outcome, 'Walled');
+  assert.equal(walled.move, 'Earthquake');
+  assert.equal(walled.damage, '10–12%');
+  assert.equal(walled.tone, '');
+  assert.equal(
+    power(damage('Earthquake', 100, 118, 'guaranteed OHKO')).tone,
+    'success'
+  );
+  assert.deepEqual(bulk(undefined), {
+    kind: 'bulk',
+    label: 'Takes',
+    outcome: 'No damage',
+    tags: [],
+    tone: 'success',
+  });
   assert.deepEqual(power(undefined), {
     kind: 'power',
-    label: 'No 2HKO',
-    lines: ['No damaging move'],
+    label: 'Deals',
+    outcome: 'No damaging move',
+    tags: [],
     tone: '',
   });
   const fakeOut = {
     ...hit(incineroar(), rillaboom(), 'Fake Out', 'doubles'),
     ko: 'guaranteed 2HKO',
   };
-  assert.ok(bulk(fakeOut).lines.includes('priority'));
+  assert.ok(bulk(fakeOut).tags.includes('Priority'));
 });
 
 test('damage cells show an ability stat boost', () => {
@@ -257,7 +283,30 @@ test('damage cells show an ability stat boost', () => {
   const bare = { ...tatsugiri, item: null };
   assert.equal(hit(bare, defender, 'Draco Meteor', 'doubles').boost, undefined);
   const cell = matchupCells({ member: tatsugiri, deals, order: null })[1];
-  assert.equal(cell.lines[2], '+1 SpA');
+  assert.deepEqual(cell.tags, ['+1 SpA']);
+  assert.equal(cell.outcome, '93.8% chance to OHKO');
+});
+
+test('hits carry the weather they count', () => {
+  const charizard = set('Charizard', {
+    ability: 'Blaze',
+    spread: '32 SpA',
+    moves: ['Heat Wave'],
+  });
+  assert.equal(
+    hit(charizard, garchomp, 'Heat Wave', 'singles').weather,
+    undefined
+  );
+  assert.equal(
+    hit(charizard, garchomp, 'Heat Wave', 'singles', 'Sun').weather,
+    'Sun'
+  );
+  const megaY = { ...charizard, item: 'Charizardite Y' };
+  const deals = hit(megaY, garchomp, 'Heat Wave', 'singles');
+  assert.equal(deals.weather, 'Sun');
+  assert.ok(
+    matchupCells({ member: megaY, deals, order: null })[1].tags.includes('Sun')
+  );
 });
 
 test('setMatchups lists every other threat in order', () => {
@@ -350,15 +399,13 @@ test('Trick Room flips who moves first', () => {
   assert.equal(room.speed, normal.speed);
 });
 
-test('conditionOptions names the weather setters', () => {
+test('conditionOptions lists the weathers someone can set', () => {
   const options = conditionOptions(
     [set('Charizard', { item: 'Charizardite Y', moves: ['Heat Wave'] })],
     incineroar()
   );
   assert.equal(options.trickRoom, false);
-  assert.deepEqual(options.weathers, [
-    { weather: 'Sun', by: 'Charizard-Mega-Y' },
-  ]);
+  assert.deepEqual(options.weathers, ['Sun']);
 });
 
 test('threatSets lists the most used Pokémon first and caches', () => {

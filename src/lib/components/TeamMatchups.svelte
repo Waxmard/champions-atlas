@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Filter from '@lucide/svelte/icons/filter';
   import Search from '@lucide/svelte/icons/search';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
@@ -43,7 +44,7 @@
     visible = $state(20),
     itemChoice = $state<string | null>(null),
     spreadIndex = $state(0),
-    picker = $state<'item' | 'spread' | null>(null),
+    picker = $state<'item' | 'spread' | 'conditions' | null>(null),
     conditions = $state<MatchupConditions>({ ...off });
   const names = $derived(opposingNames(teams, currentRegulation));
   const filtered = $derived(
@@ -200,6 +201,18 @@
           <ItemIcon item={opponent.item ?? ''} size={24} />
         </button>
       {/if}
+      {#if options && (options.trickRoom || options.weathers.length)}
+        <Button
+          size="icon-compact"
+          class={conditions.trickRoom || conditions.weather ? pressed : ''}
+          aria-label="Conditions"
+          aria-expanded={picker === 'conditions'}
+          onclick={() =>
+            (picker = picker === 'conditions' ? null : 'conditions')}
+        >
+          <Filter class="size-5" aria-hidden="true" />
+        </Button>
+      {/if}
       <Button
         variant="quiet"
         class="min-h-11"
@@ -290,25 +303,29 @@
           {/each}
         </SuggestionList>
       </div>
-    {/if}
-    {#if options && (options.trickRoom || options.weathers.length)}
-      <div role="group" aria-label="Conditions" class="flex flex-wrap gap-2">
-        {#if options.trickRoom}
-          {@render toggle(
-            'Trick Room',
-            conditions.trickRoom,
-            () => (conditions.trickRoom = !conditions.trickRoom)
-          )}
+    {:else if picker === 'conditions' && options}
+      <div role="group" aria-label="Battle conditions" class="space-y-1">
+        <div class="flex flex-wrap gap-2">
+          {#if options.trickRoom}
+            {@render toggle(
+              'Trick Room',
+              conditions.trickRoom,
+              () => (conditions.trickRoom = !conditions.trickRoom)
+            )}
+          {/if}
+          {#each options.weathers as weather (weather)}
+            {@render toggle(
+              weather,
+              conditions.weather === weather,
+              () =>
+                (conditions.weather =
+                  conditions.weather === weather ? null : weather)
+            )}
+          {/each}
+        </div>
+        {#if options.weathers.length}
+          <p class="provenance">Turn on a weather to apply it to every card.</p>
         {/if}
-        {#each options.weathers as { weather, by } (weather)}
-          {@render toggle(
-            `${weather} (${by})`,
-            conditions.weather === weather,
-            () =>
-              (conditions.weather =
-                conditions.weather === weather ? null : weather)
-          )}
-        {/each}
       </div>
     {/if}
     <ul aria-label="Matchups" class="min-w-0 space-y-2">
