@@ -30,7 +30,7 @@ export interface Hit {
   ko: string;
   koRolls: number;
   priority: number;
-  boost?: string;
+  notes: string[];
   weather?: BattleWeather;
 }
 
@@ -129,7 +129,18 @@ function strike(
   const range = result.range();
   if (range[1] <= 0) return undefined;
   const hp = defender.maxHP();
-  const stage = result.rawDesc.attackBoost;
+  const desc = result.rawDesc;
+  const stage = desc.attackBoost;
+  const notes = [
+    stage
+      ? `${stage > 0 ? '+' : ''}${stage} ${desc.attackEVs?.split(' ').pop()}`
+      : undefined,
+    desc.attackerItem,
+    desc.attackerAbility,
+    desc.defenderItem,
+    desc.defenderAbility,
+    desc.terrain && `${desc.terrain} Terrain`,
+  ].filter((note): note is string => Boolean(note));
   const percent = (damage: number) => Math.floor((damage * 1000) / hp) / 10;
   return {
     move,
@@ -140,9 +151,7 @@ function strike(
     priority:
       calcMove.priority +
       Number(move === 'Grassy Glide' && field.terrain === 'Grassy'),
-    boost: stage
-      ? `${stage > 0 ? '+' : ''}${stage} ${result.rawDesc.attackEVs?.split(' ').pop()}`
-      : undefined,
+    notes,
     weather: counted,
   };
 }

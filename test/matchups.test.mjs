@@ -217,6 +217,7 @@ test('matchupCells label speed by move order and damage by result', () => {
     ko,
     koRolls: 0,
     priority: 0,
+    notes: [],
   });
   const bulk = (takes) => matchupCells({ ...row, takes })[0];
   const power = (deals) => matchupCells({ ...row, deals })[1];
@@ -279,12 +280,47 @@ test('damage cells show an ability stat boost', () => {
   });
   const defender = { ...incineroar(), ability: 'Blaze' };
   const deals = hit(tatsugiri, defender, 'Draco Meteor', 'doubles');
-  assert.equal(deals.boost, '+1 SpA');
+  assert.deepEqual(deals.notes, ['+1 SpA']);
   const bare = { ...tatsugiri, item: null };
-  assert.equal(hit(bare, defender, 'Draco Meteor', 'doubles').boost, undefined);
+  assert.deepEqual(hit(bare, defender, 'Draco Meteor', 'doubles').notes, []);
   const cell = matchupCells({ member: tatsugiri, deals, order: null })[1];
   assert.deepEqual(cell.tags, ['+1 SpA']);
   assert.equal(cell.outcome, '93.8% chance to OHKO');
+});
+
+test('hits list the items, abilities and terrain they count', () => {
+  const target = set('Basculegion', { ability: 'Swift Swim' });
+  const notes = (attacker, defender, move) =>
+    hit(attacker, defender, move, 'doubles').notes;
+  assert.deepEqual(
+    notes(rillaboom({ item: 'Choice Band' }), target, 'Wood Hammer'),
+    ['Choice Band']
+  );
+  assert.deepEqual(notes(rillaboom(), target, 'Wood Hammer'), []);
+  assert.deepEqual(
+    notes(rillaboom({ ability: 'Grassy Surge' }), target, 'Wood Hammer'),
+    ['Grassy Terrain']
+  );
+  assert.deepEqual(
+    notes(
+      { ...garchomp, moves: ['Dragon Claw'] },
+      set('Dragonite', { ability: 'Multiscale' }),
+      'Dragon Claw'
+    ),
+    ['Multiscale']
+  );
+  const charizard = set('Charizard', {
+    ability: 'Blaze',
+    moves: ['Heat Wave'],
+  });
+  const vest = rillaboom({ item: 'Assault Vest' });
+  const takes = hit(charizard, vest, 'Heat Wave', 'doubles');
+  assert.deepEqual(takes.notes, ['Assault Vest']);
+  assert.ok(
+    matchupCells({ member: vest, takes, order: null })[0].tags.includes(
+      'Assault Vest'
+    )
+  );
 });
 
 test('hits carry the weather they count', () => {

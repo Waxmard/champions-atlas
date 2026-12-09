@@ -178,7 +178,7 @@ export function benchmarks(
           lines: [
             survives.hit.move,
             range(survives.hit) + (survives.hit.koRolls === 1 ? nearAll : ''),
-            ...(survives.hit.boost ? [survives.hit.boost] : []),
+            ...survives.hit.notes,
           ],
           tone: '',
         }
@@ -192,7 +192,7 @@ export function benchmarks(
             power.hit.move,
             range(power.hit) +
               (ohko && ohko.hit.koRolls === NEAR_ALL ? nearAll : ''),
-            ...(power.hit.boost ? [power.hit.boost] : []),
+            ...power.hit.notes,
           ],
           tone: '',
         }
@@ -237,7 +237,7 @@ function damageCell(kind: 'bulk' | 'power', hit: Hit | undefined): MatchupCell {
     move: hit.move,
     damage: range(hit),
     tags: [
-      ...(hit.boost ? [hit.boost] : []),
+      ...hit.notes,
       ...(hit.priority > 0 ? ['Priority'] : []),
       ...(hit.weather ? [hit.weather] : []),
     ],
