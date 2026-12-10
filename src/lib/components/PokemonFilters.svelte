@@ -236,7 +236,7 @@
         </div>
       {:else}
         <p class="provenance">
-          Choose a Pokémon to filter by its item, ability, or move.
+          Add a Pokémon filter first to filter by its item, ability, or move.
         </p>
       {/each}
     </div>

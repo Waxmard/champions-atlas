@@ -571,6 +571,8 @@
           >
             Apply swap
           </Button>
+        {:else if panel === 'matchups'}
+          <Button variant="quiet" onclick={close}>Close</Button>
         {:else}
           <Button variant="primary" onclick={close}>Done</Button>
         {/if}

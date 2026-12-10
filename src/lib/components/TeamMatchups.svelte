@@ -179,9 +179,6 @@
     <div class="flex items-center gap-2">
       <PokemonSprite pokemon={form.pokemon} />
       <p class="term">{form.pokemon}</p>
-      <span class="provenance min-w-0 truncate">
-        {form.ability ?? 'No ability'}
-      </span>
       {#if opponent.item && megaStoneTargets(opponent.item)}
         <span
           class="ms-auto grid size-11 shrink-0 place-items-center"
@@ -237,8 +234,8 @@
       <p class="provenance">
         {opponent.nature ?? 'Neutral nature'}{rows[0]?.opposing === undefined
           ? ''
-          : ` · ${rows[0].opposing} Speed`}{likely?.spreadNote &&
-        spreadIndex === 0
+          : ` · ${rows[0].opposing} Speed`} · {form.ability ?? 'No ability'} · {opponent.item ??
+          'No item'}{likely?.spreadNote && spreadIndex === 0
           ? ` · ${likely.spreadNote}`
           : ''}
       </p>

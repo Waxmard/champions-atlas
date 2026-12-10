@@ -25,17 +25,17 @@
   {#each CHAMPIONS_STATS as stat (stat)}
     {@const value = evs?.[stat] ?? 0}
     <span
-      class="flex items-center justify-center gap-0.5 {(
-        baseline ? value !== baseline[stat] : value
-      )
+      class={(baseline ? value !== baseline[stat] : value)
         ? ''
-        : 'font-normal text-muted'}"
+        : 'font-normal text-muted'}
     >
-      {value}{#if shift?.raised === stat}<ChevronsUp
-          class="size-3 text-error-content"
-        />{/if}{#if shift?.lowered === stat}<ChevronsDown
-          class="size-3 text-info-content"
-        />{/if}
+      <span class="relative">
+        {value}{#if shift?.raised === stat}<ChevronsUp
+            class="absolute top-1/2 left-full size-3 -translate-y-1/2 text-error-content"
+          />{/if}{#if shift?.lowered === stat}<ChevronsDown
+            class="absolute top-1/2 left-full size-3 -translate-y-1/2 text-info-content"
+          />{/if}
+      </span>
     </span>
   {/each}
 </span>
