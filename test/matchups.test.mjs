@@ -149,10 +149,8 @@ test('benchmarks name one threat per kind and skip the own species', () => {
   assert.equal(speedCell.pokemon, 'Rillaboom');
   assert.equal(bulk.label, 'Survives');
   assert.equal(bulk.pokemon, 'Garchomp');
-  assert.equal(bulk.lines[0], 'Earthquake');
   assert.equal(power.label, 'OHKOs');
   assert.equal(power.pokemon, 'Incineroar');
-  assert.equal(power.lines[0], 'Wave Crash');
   assert.equal(benchmarks(mine, threats, 'doubles').length, 3);
 });
 
@@ -171,9 +169,7 @@ test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
   assert.notEqual(edge, undefined);
   assert.notEqual(short, undefined);
   assert.equal(bulkFor(edge).pokemon, 'Garchomp');
-  assert.equal(bulkFor(edge).lines[0], 'Earthquake');
-  assert.ok(bulkFor(edge).lines[1].endsWith(' · 15/16'));
-  assert.deepEqual(bulkFor(short).lines, ['—']);
+  assert.equal(bulkFor(short).pokemon, undefined);
 });
 
 test('matchupRows order and damage lines', () => {
@@ -252,7 +248,7 @@ test('benchmarks name the weakest move that still OHKOs', () => {
   const power = benchmarks(attacker, [threat], 'singles').find(
     (cell) => cell.kind === 'power'
   );
-  assert.equal(power.lines[0], 'Flash Cannon');
+  assert.equal(power.pokemon, 'Whimsicott');
   const [row] = matchupRows([attacker], threat, 'singles');
   assert.equal(row.deals.move, 'Flash Cannon');
   assert.deepEqual(row.takes, strongestHit(threat, attacker, 'singles'));
@@ -283,7 +279,7 @@ test('a 2HKO names the strongest move', () => {
     (cell) => cell.kind === 'power'
   );
   assert.equal(power.label, '2HKOs');
-  assert.equal(power.lines[0], 'Make It Rain');
+  assert.equal(power.pokemon, 'Rillaboom');
 });
 
 test('matchupCells label speed by move order and damage by result', () => {

@@ -104,8 +104,6 @@ interface BenchmarkCell {
   kind: 'speed' | 'bulk' | 'power';
   label: string;
   pokemon?: string;
-  lines: string[];
-  tone: '' | 'warning' | 'error';
 }
 
 export interface MatchupCell {
@@ -119,9 +117,8 @@ export interface MatchupCell {
 }
 
 const range = (hit: Hit) => `${hit.min}–${hit.max}%`;
-const toneOf = (hit: Hit): BenchmarkCell['tone'] =>
+const toneOf = (hit: Hit): MatchupCell['tone'] =>
   hit.min >= 100 ? 'error' : hit.max >= 100 ? 'warning' : '';
-const nearAll = ` · ${NEAR_ALL}/${ROLLS}`;
 
 const hitsToKo = (hit: Hit) => {
   const found = hit.ko.match(/(\d+|O)HKO/);
@@ -205,42 +202,21 @@ export function benchmarks(
   }
   const power = ohko ?? twoHko;
   return [
-    outspeeds
-      ? {
-          kind: 'speed',
-          label: 'Outspeeds',
-          pokemon: outspeeds.name,
-          lines: [`${speed} vs ${outspeeds.speed}`],
-          tone: '',
-        }
-      : { kind: 'speed', label: 'Outspeeds', lines: ['—'], tone: '' },
-    survives
-      ? {
-          kind: 'bulk',
-          label: 'Survives',
-          pokemon: survives.name,
-          lines: [
-            survives.hit.move,
-            range(survives.hit) + (survives.hit.koRolls === 1 ? nearAll : ''),
-            ...survives.hit.notes,
-          ],
-          tone: '',
-        }
-      : { kind: 'bulk', label: 'Survives', lines: ['—'], tone: '' },
-    power
-      ? {
-          kind: 'power',
-          label: ohko ? 'OHKOs' : '2HKOs',
-          pokemon: power.name,
-          lines: [
-            power.hit.move,
-            range(power.hit) +
-              (ohko && ohko.hit.koRolls === NEAR_ALL ? nearAll : ''),
-            ...power.hit.notes,
-          ],
-          tone: '',
-        }
-      : { kind: 'power', label: 'OHKOs', lines: ['—'], tone: '' },
+    {
+      kind: 'speed',
+      label: 'Outspeeds',
+      ...(outspeeds && { pokemon: outspeeds.name }),
+    },
+    {
+      kind: 'bulk',
+      label: 'Survives',
+      ...(survives && { pokemon: survives.name }),
+    },
+    {
+      kind: 'power',
+      label: ohko || !power ? 'OHKOs' : '2HKOs',
+      ...(power && { pokemon: power.name }),
+    },
   ];
 }
 

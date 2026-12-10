@@ -88,19 +88,13 @@ async function main() {
 
     if (dex.species.get(canonicalId)?.exists) {
       const abilityNames = new Set();
-      const relatedIds = [normalize(baseForm(canonicalId))];
-      for (const relId of relatedIds) {
-        const dexAbilities = dex.species.get(relId)?.abilities;
-        if (dexAbilities) {
-          for (const ab of Object.values(dexAbilities)) {
-            if (ab) abilityNames.add(ab);
-          }
-        }
-        const gen0Abilities = gen0.species.get(relId)?.abilities;
-        if (gen0Abilities) {
-          for (const ab of Object.values(gen0Abilities)) {
-            if (ab) abilityNames.add(ab);
-          }
+      const relId = normalize(baseForm(canonicalId));
+      for (const abs of [
+        dex.species.get(relId)?.abilities,
+        gen0.species.get(relId)?.abilities,
+      ]) {
+        for (const ab of Object.values(abs ?? {})) {
+          if (ab) abilityNames.add(ab);
         }
       }
       if (abilityNames.size) {

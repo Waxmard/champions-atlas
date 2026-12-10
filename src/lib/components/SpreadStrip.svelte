@@ -20,6 +20,17 @@
   const values = $derived(
     spread?.trim() ? parseChampionsSpread(spread) : ZERO_SPREAD
   );
+  type Tone = 'raised' | 'lowered' | '';
+  const hue = {
+    raised: 'text-error-content',
+    lowered: 'text-info-content',
+    '': 'text-muted',
+  };
+  const bg = {
+    raised: 'bg-error-content',
+    lowered: 'bg-info-content',
+    '': 'bg-muted',
+  };
 </script>
 
 {#if values === null}
@@ -35,20 +46,15 @@
     title={nature ? `${nature} nature` : undefined}
   >
     {#each CHAMPIONS_STATS as stat (stat)}
-      {@const tone =
+      {@const tone = (
         effect?.raised === stat
           ? 'raised'
           : effect?.lowered === stat
             ? 'lowered'
-            : ''}
+            : ''
+      ) as Tone}
       <span class="min-w-0">
-        <span
-          class="block text-tiny leading-[1.4] font-bold {tone === 'raised'
-            ? 'text-error-content'
-            : tone === 'lowered'
-              ? 'text-info-content'
-              : 'text-muted'}"
-        >
+        <span class="block text-tiny leading-[1.4] font-bold {hue[tone]}">
           {stat}{#if tone}<span class="sr-only">, {tone} by nature</span>{/if}
         </span>
         <span class="block text-detail tabular-nums">
@@ -56,9 +62,7 @@
             {values[stat]}
           </span>{#if tone}<span
               aria-hidden="true"
-              class="text-micro font-bold {tone === 'raised'
-                ? 'text-error-content'
-                : 'text-info-content'}"
+              class="text-micro font-bold {hue[tone]}"
             >
               {tone === 'raised' ? '↑' : '↓'}
             </span>{/if}
@@ -68,11 +72,7 @@
           class="mx-auto mt-0.5 block h-1 w-full rounded-full bg-base-200"
         >
           <span
-            class="block h-full rounded-full {tone === 'raised'
-              ? 'bg-error-content'
-              : tone === 'lowered'
-                ? 'bg-info-content'
-                : 'bg-muted'}"
+            class="block h-full rounded-full {bg[tone]}"
             style:width="{(values[stat] / 32) * 100}%"
           ></span>
         </span>
