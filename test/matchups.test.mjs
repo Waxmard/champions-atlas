@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   NEAR_ALL,
-  ROLLS,
   battleSpeed,
   hit,
   hits,
@@ -144,37 +143,16 @@ test('benchmarks name one threat per kind and skip the own species', () => {
     incineroar('32 HP'),
     set('Basculegion', { moves: ['Wave Crash'], spread: '32 Atk' }),
   ];
-  const others = threats.slice(0, 3);
-  const speed = battleSpeed(mine);
-  const slower = others
-    .filter((threat) => battleSpeed(threat) < speed)
-    .sort((a, b) => battleSpeed(b) - battleSpeed(a));
-  const taken = others
-    .map((threat) => ({
-      threat,
-      hit: strongestHit(threat, mine, 'doubles'),
-    }))
-    .filter(({ hit }) => hit && hit.koRolls <= ROLLS - NEAR_ALL)
-    .sort((a, b) => b.hit.max - a.hit.max);
-  const dealt = others
-    .map((threat) => ({
-      threat,
-      hit: hits(mine, threat, 'doubles')
-        .filter((hit) => hit.koRolls >= NEAR_ALL)
-        .sort((a, b) => a.min - b.min)[0],
-    }))
-    .filter(({ hit }) => hit)
-    .sort((a, b) => a.hit.min - b.hit.min);
 
   const [speedCell, bulk, power] = benchmarks(mine, threats, 'doubles');
   assert.equal(speedCell.label, 'Outspeeds');
-  assert.equal(speedCell.pokemon, slower[0].pokemon);
+  assert.equal(speedCell.pokemon, 'Rillaboom');
   assert.equal(bulk.label, 'Survives');
-  assert.equal(bulk.pokemon, taken[0].threat.pokemon);
-  assert.equal(bulk.lines[0], taken[0].hit.move);
+  assert.equal(bulk.pokemon, 'Garchomp');
+  assert.equal(bulk.lines[0], 'Earthquake');
   assert.equal(power.label, 'OHKOs');
-  assert.equal(power.pokemon, dealt[0].threat.pokemon);
-  assert.equal(power.lines[0], dealt[0].hit.move);
+  assert.equal(power.pokemon, 'Incineroar');
+  assert.equal(power.lines[0], 'Wave Crash');
   assert.equal(benchmarks(mine, threats, 'doubles').length, 3);
 });
 

@@ -811,22 +811,6 @@
       "abilities": { "trace": 0.667, "moldbreaker": 0.333 },
       "items": { "focussash": 0.667, "lifeorb": 0.295, "choicescarf": 0.026 }
     },
-    "tatsugiridroopy": {
-      "moves": {
-        "protect": 0.288,
-        "muddywater": 0.283,
-        "dracometeor": 0.168,
-        "icywind": 0.133,
-        "endure": 0.075,
-        "dragonpulse": 0.071,
-        "nastyplot": 0.031,
-        "taunt": 0.027,
-        "hydropump": 0.027,
-        "substitute": 0.022
-      },
-      "abilities": { "specialorder": 0.979 },
-      "items": { "tatsugirinite": 0.662, "toxicorb": 0.296 }
-    },
     "glimmora": {
       "moves": {
         "spikyshield": 0.4,

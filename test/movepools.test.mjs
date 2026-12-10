@@ -18,7 +18,7 @@ const salamence = {
   moves: [],
 };
 
-test('every move has a one-line effect text', () => {
+test('moveText returns the one-line effect, or empty for unknown moves', () => {
   assert.equal(
     moveText('Protect'),
     'Prevents moves from affecting the user this turn.'

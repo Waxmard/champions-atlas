@@ -441,8 +441,12 @@ test('in-game set ids saved under the old Meowstic Mega rule move to the new id'
     readCurrentSetsValue(sets).map(({ id }) => id),
     ['meowstic', 'meowsticcopy2']
   );
-  assert.throws(() =>
-    inspectRawCurrentSet({ id: 'pikachu', member: meowstic })
+  assert.throws(
+    () => inspectRawCurrentSet({ id: 'pikachu', member: meowstic }),
+    {
+      message:
+        'In-game sets could not be read. Existing data has been left untouched.',
+    }
   );
 });
 

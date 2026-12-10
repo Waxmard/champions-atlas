@@ -66,12 +66,14 @@ async function sync(regulation, today) {
   const usage = {};
   const skipped = [];
   for (const name of parsePikalyticsIndex(await page(source), format)) {
+    const id = pokemonId(name);
+    if (usage[id]) continue;
     await new Promise((done) => setTimeout(done, DELAY_MS));
     try {
       const row = parsePikalyticsPage(
         await page(`${source}/${encodeURIComponent(name)}`)
       );
-      if (row) usage[pokemonId(name)] ??= row;
+      if (row) usage[id] = row;
     } catch (error) {
       skipped.push(`${name}: ${error.message}`);
     }
