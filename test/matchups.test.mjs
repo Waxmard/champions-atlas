@@ -18,7 +18,7 @@ import {
   setMatchups,
   speedLabel,
   threatSets,
-  weakestKo,
+  dealtHit,
 } from '../src/lib/matchups.ts';
 import { isCompleteSpread, parseChampionsSpread } from '../src/lib/paste.ts';
 import { SPREAD, set as catalogSet, team } from './fixtures/swap.mjs';
@@ -211,8 +211,8 @@ test('matchupRows order and damage lines', () => {
   assert.equal(none.takes, undefined);
 });
 
-test('weakestKo shows the weakest move at the best result', () => {
-  const pick = (all) => weakestKo(all)?.move;
+test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
+  const pick = (all) => dealtHit(all)?.move;
   assert.equal(
     pick([
       damage('Steel Beam', 110, 130, 'guaranteed OHKO'),
@@ -242,8 +242,22 @@ test('weakestKo shows the weakest move at the best result', () => {
     ]),
     'Fake Out'
   );
+  assert.equal(
+    pick([
+      damage('Shadow Ball', 60, 70, 'guaranteed 2HKO'),
+      damage('Make It Rain', 80, 95, 'guaranteed 2HKO'),
+    ]),
+    'Make It Rain'
+  );
+  assert.equal(
+    pick([
+      damage('Flash Cannon', 55, 65, 'guaranteed 2HKO'),
+      damage('Shadow Ball', 60, 70, 'guaranteed 3HKO'),
+    ]),
+    'Flash Cannon'
+  );
   assert.equal(pick([damage('A', 5, 6, ''), damage('B', 8, 9, '')]), 'B');
-  assert.equal(weakestKo([]), undefined);
+  assert.equal(dealtHit([]), undefined);
 });
 
 test('benchmarks name the weakest move that still OHKOs', () => {
@@ -264,6 +278,34 @@ test('benchmarks name the weakest move that still OHKOs', () => {
   const [row] = matchupRows([attacker], threat, 'singles');
   assert.equal(row.deals.move, 'Flash Cannon');
   assert.deepEqual(row.takes, strongestHit(threat, attacker, 'singles'));
+});
+
+test('a 2HKO names the strongest move', () => {
+  const gholdengo = (moves) =>
+    set('Gholdengo', {
+      ability: 'Good as Gold',
+      nature: 'Modest',
+      spread: '32 SpA',
+      moves,
+    });
+  const [row] = matchupRows(
+    [gholdengo(['Flash Cannon', 'Steel Beam'])],
+    set('Garchomp'),
+    'singles'
+  );
+  assert.equal(row.deals.move, 'Steel Beam');
+  const attacker = gholdengo(['Flash Cannon', 'Make It Rain']);
+  const threat = set('Rillaboom');
+  assert.ok(
+    hits(attacker, threat, 'singles').every(
+      (hit) => hit.min >= 50 && hit.koRolls < NEAR_ALL
+    )
+  );
+  const power = benchmarks(attacker, [threat], 'singles').find(
+    (cell) => cell.kind === 'power'
+  );
+  assert.equal(power.label, '2HKOs');
+  assert.equal(power.lines[0], 'Make It Rain');
 });
 
 test('matchupCells label speed by move order and damage by result', () => {

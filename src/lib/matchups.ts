@@ -135,7 +135,7 @@ const firstTurnOnly: Record<string, true> = {
 const repeatable = (hit: Hit, count: number) =>
   count === 1 || !firstTurnOnly[hit.move];
 
-export function weakestKo(all: readonly Hit[]): Hit | undefined {
+export function dealtHit(all: readonly Hit[]): Hit | undefined {
   const best = Math.min(
     ...all.map((hit) => {
       const count = hitsToKo(hit);
@@ -149,7 +149,9 @@ export function weakestKo(all: readonly Hit[]): Hit | undefined {
     );
   return all
     .filter((hit) => hitsToKo(hit) === best && repeatable(hit, best))
-    .reduce((low, hit) => (hit.max < low.max ? hit : low));
+    .reduce((pick, hit) =>
+      (best === 1 ? hit.max < pick.max : hit.max > pick.max) ? hit : pick
+    );
 }
 
 const lowest = (found: Hit[]) =>
@@ -190,9 +192,12 @@ export function benchmarks(
       survives = { name, hit: taken };
     const dealt = hits(set, threat, format);
     const one = lowest(dealt.filter((hit) => hit.koRolls >= NEAR_ALL));
-    const two = lowest(
-      dealt.filter((hit) => hit.min >= 50 && !firstTurnOnly[hit.move])
-    );
+    const two = dealt
+      .filter((hit) => hit.min >= 50 && !firstTurnOnly[hit.move])
+      .reduce<Hit | undefined>(
+        (top, hit) => (!top || hit.max > top.max ? hit : top),
+        undefined
+      );
     if (one) {
       if (!ohko || one.min < ohko.hit.min) ohko = { name, hit: one };
     } else if (two && (!twoHko || two.min < twoHko.hit.min))
@@ -341,7 +346,7 @@ export function matchupRows(
     return {
       member,
       takes: strongestHit(opponent, member, format, weather),
-      deals: weakestKo(hits(member, opponent, format, weather)),
+      deals: dealtHit(hits(member, opponent, format, weather)),
       speed,
       opposing,
       order:
