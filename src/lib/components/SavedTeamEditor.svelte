@@ -10,6 +10,7 @@
   import MemberCurrentSetControls from '#lib/components/MemberCurrentSetControls.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
   import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
+  import TeamMatchups from '#lib/components/TeamMatchups.svelte';
   import Star from '@lucide/svelte/icons/star';
   import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -33,10 +34,11 @@
   import { teamStore } from '#lib/team-db.js';
   import { autoRecordTeam } from '#lib/current-set-registry.svelte.js';
   import { SavedTeamError } from '#lib/team-store.js';
-  type TeamPanel = 'details' | 'swaps' | 'text';
+  type TeamPanel = 'details' | 'swaps' | 'matchups' | 'text';
   const panels = [
     ['details', 'Details'],
     ['swaps', 'Swaps'],
+    ['matchups', 'Matchups'],
     ['text', 'Team text'],
   ] as const;
   let {
@@ -526,7 +528,7 @@
   <div
     role="group"
     aria-label="Team tools"
-    class="surface mt-2 grid min-w-0 grid-cols-3 items-center p-1"
+    class="surface mt-2 grid min-w-0 grid-cols-4 items-center p-1"
   >
     {#each panels as [id, label] (id)}
       <button
@@ -544,6 +546,7 @@
     <Modal
       title={panels.find(([id]) => id === panel)?.[1] ?? ''}
       onclose={closePanel}
+      tall={panel === 'matchups'}
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
@@ -568,6 +571,8 @@
           >
             Apply swap
           </Button>
+        {:else if panel === 'matchups'}
+          <Button variant="quiet" onclick={close}>Close</Button>
         {:else}
           <Button variant="primary" onclick={close}>Done</Button>
         {/if}
@@ -620,9 +625,6 @@
                 Original: {team.original.name}
               </p>
             {/if}
-            <p class="provenance">
-              Editing a team does not create a new replica code.
-            </p>
           </div>
         </div>
       {:else if panel === 'swaps'}
@@ -634,6 +636,12 @@
           favoriteTeams={favoriteSources}
           disabled={changed || editing || busy || stale}
           onapply={applySwap}
+        />
+      {:else if panel === 'matchups'}
+        <TeamMatchups
+          members={team.members}
+          {teams}
+          currentRegulation={current}
         />
       {:else}
         <p class="provenance max-w-[68ch]">

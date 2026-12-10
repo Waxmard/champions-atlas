@@ -1,6 +1,7 @@
 import { resolveBattleForm } from './battle-forms.ts';
 import { readBoundedJson } from './bounded-json.ts';
-import { isMegaSpecies, type Member, type Report } from './catalog.ts';
+import type { Member, Report } from './catalog.ts';
+import { isMegaSpecies } from './pokemon-names.ts';
 import { parseCustomPaste } from './paste.ts';
 
 export type PokepastePayload = {

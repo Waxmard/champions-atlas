@@ -1,16 +1,12 @@
-import {
-  battleSpecies,
-  browsePokemonNames,
-  resolveBattleForm,
-} from './battle-forms.ts';
+import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
+import type { Member, Team } from './catalog.ts';
 import {
   browsePokemon,
+  browsePokemonNames,
+  formId,
   isMegaSpecies,
-  normalize,
   pokemonId,
-  type Member,
-  type Team,
-} from './catalog.ts';
+} from './pokemon-names.ts';
 import rosterA from '../../scripts/data/champions-m-a.json' with { type: 'json' };
 import rosterB from '../../scripts/data/champions-m-b.json' with { type: 'json' };
 import rosterC from '../../scripts/data/champions-m-c.json' with { type: 'json' };
@@ -27,6 +23,23 @@ const rosters: Record<
 };
 
 export const rosterRegulations = Object.keys(rosters);
+
+export function withRegulationFallback<T extends { regulation: string }>(
+  entries: readonly T[],
+  current: string,
+  enough = 10
+): T[] {
+  const newest = rosterRegulations.indexOf(current);
+  if (newest < 0) return [...entries];
+  const picked: T[] = [];
+  for (let index = newest; index >= 0 && picked.length < enough; index--)
+    picked.push(
+      ...entries.filter(
+        (entry) => entry.regulation === rosterRegulations[index]
+      )
+    );
+  return picked;
+}
 const rosterNames = new Map<string, string[]>();
 const rosterIds = new Map<string, Set<string>>();
 
@@ -47,9 +60,10 @@ export function isRosterLegal(form: string, regulation: string): boolean {
     ids = new Set(Object.values(rosters[regulation]?.pokemon ?? {}).flat());
     rosterIds.set(regulation, ids);
   }
+  const mega = isMegaSpecies(form);
   return (
-    ids.has(isMegaSpecies(form) ? pokemonId(form) : normalize(form)) &&
-    (!isMegaSpecies(form) || normalize(form) in rosters[regulation].megas)
+    ids.has(mega ? pokemonId(form) : formId(form)) &&
+    (!mega || formId(form) in rosters[regulation].megas)
   );
 }
 

@@ -2,13 +2,9 @@ import { resolveBattleForm } from './battle-forms.ts';
 import { knownName } from './canonical-names.ts';
 import {
   MAX_TEAM_MEGAS,
-  basePokemon,
-  browsePokemon,
   compareTeams,
-  isMegaSpecies,
   megaStoneTargets,
   normalize,
-  pokemonId,
   voteWeights,
   type Member,
   type Team,
@@ -16,6 +12,12 @@ import {
 import { isCompleteSpread, parseChampionsSpread } from './paste.ts';
 import { canonicalMember } from './member-validation.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
+import {
+  browsePokemon,
+  formId,
+  isMegaSpecies,
+  pokemonId,
+} from './pokemon-names.ts';
 import { isRosterLegal, rosterSpecies } from './rosters.ts';
 
 export interface FavoriteTeamSource {
@@ -98,8 +100,9 @@ export function sourceTeamFit(team: Team, teammates: Member[]): SourceTeamFit {
   let shared = 0;
   let details = 0;
   for (const member of teammates) {
+    const id = pokemonId(member.pokemon);
     const match = team.members.find(
-      (candidate) => normalize(candidate.pokemon) === normalize(member.pokemon)
+      (candidate) => pokemonId(candidate.pokemon) === id
     );
     if (!match) continue;
     shared++;
@@ -374,10 +377,14 @@ function buildFavoriteSuggestions(
       const resolved = resolveBattleForm(raw);
       if (resolved.error || !isKnownMember(raw)) continue;
       const { pokemon: form } = resolved;
-      if (excluded.has(normalize(form)) || excluded.has(basePokemon(form)))
-        continue;
+      if (excluded.has(pokemonId(form))) continue;
       if (isMegaSpecies(form) && megas >= MAX_TEAM_MEGAS) continue;
-      if (queryKey && !normalize(form).includes(queryKey)) continue;
+      if (
+        queryKey &&
+        !normalize(form).includes(queryKey) &&
+        !pokemonId(form).includes(queryKey)
+      )
+        continue;
       const canonical = canonicalMember(raw);
       if (
         !empty(canonical.item) &&
@@ -434,15 +441,8 @@ export function pokemonSuggestions(
   const weight = voteWeights(evidenceTeams, currentRegulation);
   const ranked = rankedSourceTeams(teammates, evidenceTeams, currentRegulation);
   const excluded = new Set<string>();
-  const exclude = (member: Pick<Member, 'pokemon' | 'item' | 'ability'>) => {
-    const form = resolveBattleForm(member);
-    const name = form.error ? member.pokemon : form.pokemon;
-    excluded.add(normalize(name));
-    excluded.add(basePokemon(name));
-  };
-  teammates.forEach(exclude);
-  if (excludePokemon)
-    exclude({ pokemon: excludePokemon, item: null, ability: null });
+  teammates.forEach((member) => excluded.add(pokemonId(member.pokemon)));
+  if (excludePokemon) excluded.add(pokemonId(excludePokemon));
   const megas = teammates.filter((member) =>
     isMegaSpecies(resolveBattleForm(member).pokemon || member.pokemon)
   ).length;
@@ -480,11 +480,15 @@ export function pokemonSuggestions(
       const resolved = resolveBattleForm(member);
       if (resolved.error) continue;
       const { pokemon: form } = resolved;
-      if (excluded.has(normalize(form)) || excluded.has(basePokemon(form)))
-        continue;
+      if (excluded.has(pokemonId(form))) continue;
       if (earlier && !isRosterLegal(form, currentRegulation)) continue;
       if (isMegaSpecies(form) && megas >= MAX_TEAM_MEGAS) continue;
-      if (queryKey && !normalize(form).includes(queryKey)) continue;
+      if (
+        queryKey &&
+        !normalize(form).includes(queryKey) &&
+        !pokemonId(form).includes(queryKey)
+      )
+        continue;
       let candidate = candidates.get(form);
       if (!fits && candidate && candidate.bestShared >= effectiveMinShared)
         continue;
@@ -548,8 +552,7 @@ export function pokemonSuggestions(
           return (
             key.includes(queryKey) &&
             !present.has(key) &&
-            !excluded.has(key) &&
-            !excluded.has(basePokemon(name))
+            !excluded.has(pokemonId(name))
           );
         })
         .map((name) => ({
@@ -613,7 +616,7 @@ export function swapSuggestions(
   pokemon: string,
   favoriteTeams: readonly FavoriteTeamSource[] = []
 ): SwapSuggestion[] {
-  const wanted = normalize(pokemon);
+  const wanted = formId(pokemon);
   const candidates: SwapSuggestion[] = [];
   for (const [slot, replaced] of members.entries()) {
     const teammates = members.filter((_, index) => index !== slot);

@@ -727,7 +727,7 @@ test('sprite sync deduplicates names, retains cached PNGs, and never falls back'
         .length,
       1
     );
-    assert.deepEqual(await readdir(sprites), ['lucario.png', 'meowsticm.png']);
+    assert.deepEqual(await readdir(sprites), ['lucario.png', 'meowstic.png']);
     assert.deepEqual(await readFile(join(sprites, 'lucario.png')), png);
     assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), catalog);
   } finally {

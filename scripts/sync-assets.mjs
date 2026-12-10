@@ -8,6 +8,7 @@ import {
 } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { championsItems } from '../src/lib/battle-forms.ts';
+import { browsePokemon } from '../src/lib/pokemon-names.ts';
 import { eligiblePokemonKeys } from './champions-eligibility.mjs';
 
 const pokemonIndex = 'https://pokeapi.co/api/v2/pokemon?limit=100000';
@@ -54,8 +55,6 @@ const exactSprites = {
 };
 
 export const assetSlug = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
-export const basePokemon = (text) =>
-  assetSlug(text).replace(/(?:curly)?mega[a-z]?$/, '');
 const sourceItemAliases = {
   dragonitite: 'dragoninite',
   staraptorite: 'staraptite',
@@ -186,7 +185,7 @@ export async function syncSprites(
   const pokemon = new Map();
   for (const team of teams)
     for (const member of team.members)
-      for (const name of [member.pokemon, basePokemon(member.pokemon)]) {
+      for (const name of [member.pokemon, browsePokemon(member.pokemon)]) {
         const slug = assetSlug(name);
         if (!pokemon.has(slug)) pokemon.set(slug, name);
       }

@@ -1,7 +1,8 @@
-import { browseForms, championsItem } from './battle-forms.ts';
+import { championsItem } from './battle-forms.ts';
 import { hasCompleteEvs } from './paste.ts';
 import { recencyPeriod } from './recency.ts';
 import { splitTeamName, videoHeading, withoutDivision } from './team-name.ts';
+import { browsePokemon, pokemonId } from './pokemon-names.ts';
 
 export interface SpreadSource {
   pasteUrl: string;
@@ -81,18 +82,6 @@ export const megaStoneTargets = (item: string) =>
 
 export const catalogManifestPath = '/catalog/manifest-v3.json';
 export const MAX_TEAM_MEGAS = 2;
-export const isMegaSpecies = (pokemon: string) =>
-  /-Mega(-[XYZ])?$/i.test(pokemon.trim());
-export const basePokemon = (name: string) =>
-  normalize(name).replace(/(?:curly)?mega[a-z]?$/, '');
-
-export function browsePokemon(name: string): string {
-  return (
-    browseForms.get(normalize(name)) ??
-    name.replace(/[- ]mega(?:[- ][xyz])?$/i, '')
-  );
-}
-export const pokemonId = (name: string) => normalize(browsePokemon(name));
 export function isPasteUrl(value: string): boolean {
   return (
     value === value.trim() &&

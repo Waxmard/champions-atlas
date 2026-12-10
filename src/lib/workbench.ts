@@ -1,16 +1,14 @@
 import { z } from 'zod';
 import {
   MAX_TEAM_MEGAS,
-  basePokemon,
-  isMegaSpecies,
   isPasteUrl,
   megaStoneTargets,
   normalize,
-  pokemonId,
   voteWeights,
   type Member,
   type Team,
 } from './catalog.ts';
+import { formId, isMegaSpecies, pokemonId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
 import type { UsageRow } from './ladder.ts';
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
@@ -259,8 +257,8 @@ export function rosterConflict(
   slot: number
 ): 'duplicate' | 'mega' | null {
   const others = members.filter((_, index) => index !== slot);
-  const species = normalize(member.pokemon);
-  if (others.some((other) => normalize(other.pokemon) === species))
+  const form = formId(member.pokemon);
+  if (others.some((other) => formId(other.pokemon) === form))
     return 'duplicate';
   if (
     isMegaSpecies(member.pokemon) &&
@@ -335,8 +333,8 @@ export function catalogSuggestions(
         spread: null,
       }
     : target;
-  const normTarget = normalize(targetMember.pokemon);
-  const baseTarget = basePokemon(targetMember.pokemon);
+  const normTarget = formId(targetMember.pokemon);
+  const baseTarget = pokemonId(targetMember.pokemon);
   const teammateItems = new Set(
     teammates.map((member) => normalize(member.item ?? '')).filter(Boolean)
   );
@@ -376,15 +374,20 @@ export function catalogSuggestions(
     let teamSim = 0;
     if (teammates.length) {
       for (const t of teammates) {
-        if (team.members.some((m) => eq(m.pokemon, t.pokemon))) teamSim += 3;
+        if (
+          team.members.some(
+            (m) => pokemonId(m.pokemon) === pokemonId(t.pokemon)
+          )
+        )
+          teamSim += 3;
       }
     }
     for (const member of team.members) {
-      const normMember = normalize(member.pokemon);
+      const normMember = formId(member.pokemon);
       const match =
         isSimple && !teammates.length
           ? normMember === normTarget
-          : basePokemon(member.pokemon) === baseTarget;
+          : pokemonId(member.pokemon) === baseTarget;
       if (!match) continue;
 
       const baseScore =

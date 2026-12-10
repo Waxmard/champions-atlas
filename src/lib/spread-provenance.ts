@@ -5,7 +5,8 @@ import {
   type Member,
   type SpreadSource,
 } from './catalog.ts';
-import { cosmeticForms, resolveBattleForm } from './battle-forms.ts';
+import { resolveBattleForm } from './battle-forms.ts';
+import { lookAlikeId } from './pokemon-names.ts';
 import {
   CHAMPIONS_STATS,
   isCompleteSpread,
@@ -55,8 +56,7 @@ export const sourceSchema = z.looseObject({
 export function resolvedForm(member: Member): string | null {
   const result = resolveBattleForm(member);
   if (result.error) return null;
-  const name = normalize(result.pokemon);
-  return normalize(cosmeticForms[name] ?? name) || null;
+  return lookAlikeId(normalize(result.pokemon)) || null;
 }
 
 export function memberSetSignature(

@@ -7,7 +7,7 @@ import {
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
-import { pokemonId } from '../src/lib/catalog.ts';
+import { pokemonId } from '../src/lib/pokemon-names.ts';
 import { stageCurrentSetsInTransaction } from '../src/lib/current-set-sync.ts';
 import {
   readCurrentSetsValue,

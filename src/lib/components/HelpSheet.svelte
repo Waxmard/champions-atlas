@@ -46,8 +46,13 @@
     {
       id: 'atlas-picks',
       title: 'Atlas picks',
-      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. Your own teams' spreads sit on top. With none on record, Atlas suggests a simple build, labelled Inferred. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
       legend: true,
+    },
+    {
+      id: 'benchmarks',
+      title: 'Benchmarks',
+      body: 'What a spread does against the 20 most used Pokémon in the current regulation, each on its most common set: the fastest one it outspeeds, the hardest hit it survives, and the bulkiest one it knocks out. Tap them to see every matchup.',
     },
     {
       id: 'vp',
@@ -101,7 +106,7 @@
       <p class="text-body leading-relaxed">{topic.body}</p>
       {#if topic.legend}
         <ul class="mt-3 space-y-2">
-          {#each SOURCE_ICONS as { key, icon: Icon, name, text } (key)}
+          {#each SOURCE_ICONS as { key, icon: Icon, name } (key)}
             <li class="flex items-center gap-3">
               <Icon
                 class="size-4 shrink-0 text-base-content/70 {key === 'favorite'
@@ -109,10 +114,7 @@
                   : ''}"
                 aria-hidden="true"
               />
-              <div>
-                <p class="text-sm leading-tight font-bold">{name}</p>
-                <p class="text-sm text-base-content/70">{text}</p>
-              </div>
+              <p class="text-sm leading-tight font-bold">{name}</p>
             </li>
           {/each}
         </ul>

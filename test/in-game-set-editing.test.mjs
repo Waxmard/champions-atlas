@@ -198,3 +198,18 @@ test('commonSet returns the shared catalog set, or null without one', () => {
   assert.deepEqual(commonSet('Weavile', teams, 'M-C'), shared);
   assert.equal(commonSet('Mew', [team('a', [set('Mewtwo')])], 'M-C'), null);
 });
+
+test('commonSet finds Mega Floette sets under the Browse name', () => {
+  const mega = set('Floette-Eternal-Mega', {
+    item: 'Floettite',
+    ability: 'Flower Veil',
+  });
+  const teams = [
+    team('a', [mega]),
+    team('b', [mega]),
+    team('c', [
+      set('Floette-Eternal', { item: 'Leftovers', ability: 'Symbiosis' }),
+    ]),
+  ];
+  assert.equal(commonSet('Floette-Eternal', teams, 'M-C').item, 'Floettite');
+});

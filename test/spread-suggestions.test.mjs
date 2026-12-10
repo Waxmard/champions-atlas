@@ -3,12 +3,14 @@ import test from 'node:test';
 import { favoriteMembersFor } from '../src/lib/workbench.ts';
 import {
   catalogSpreadSuggestions,
+  likelyNature,
   originalSpreadSuggestion,
   spreadChanges,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
 import {
   NATURES,
+  inferredNature,
   isCompleteSpread,
   parseChampionsSpread,
   standardSpread,
@@ -128,6 +130,41 @@ test('missing or invalid Nature, form, pair, and nonpositive limits return no ro
   );
   assert.deepEqual(selected('Modest', natureCatalog, 0), []);
   assert.deepEqual(selected('Modest', natureCatalog, -1), []);
+});
+
+test('any-nature suggestions list the set nature first, then the rest', () => {
+  const natures = (nature) =>
+    catalogSpreadSuggestions(
+      { ...self, nature },
+      natureCatalog,
+      'M-C',
+      Infinity,
+      [],
+      undefined,
+      true
+    ).map((row) => row.nature);
+  assert.deepEqual(natures('Modest'), [
+    ...Array(6).fill('Modest'),
+    'Timid',
+    'Timid',
+    'Bold',
+  ]);
+  assert.equal(natures(null).length, 9);
+});
+
+test('Tatsugiri Megas share spreads across forms', () => {
+  const spread = '2 HP / 32 SpA / 32 Spe';
+  const mega = { item: 'Tatsugirinite', ability: 'Commander' };
+  const catalog = [
+    team('stretchy', 'M-C', [
+      member('Tatsugiri-Stretchy-Mega', 'Timid', spread, mega),
+    ]),
+  ];
+  const curly = member('Tatsugiri-Curly-Mega', 'Timid', null, mega);
+  assert.deepEqual(
+    spreadList(catalogSpreadSuggestions(curly, catalog, 'M-C')),
+    [['Timid', spread]]
+  );
 });
 
 test('team overlap and matched details rank the actual source teams', () => {
@@ -675,11 +712,41 @@ test('the standard spread follows the Nature and the base Speed', () => {
     {
       spread: '32 HP / 32 Atk / 2 Def',
       nature: 'Adamant',
+      inferred: true,
     }
   );
   assert.equal(standardSpreadSuggestion(member('Swampert', null)), undefined);
   assert.equal(
     standardSpreadSuggestion(member('Missingno', 'Adamant')),
+    undefined
+  );
+});
+
+test('inferredNature picks the offense and speed nature from base stats', () => {
+  assert.equal(inferredNature({ atk: 100, spa: 50, spe: 70 }), 'Jolly');
+  assert.equal(inferredNature({ atk: 50, spa: 100, spe: 70 }), 'Timid');
+  assert.equal(inferredNature({ atk: 100, spa: 50, spe: 69 }), 'Adamant');
+  assert.equal(inferredNature({ atk: 50, spa: 100, spe: 69 }), 'Modest');
+});
+
+test('likelyNature prefers the catalog, then the ladder, then base stats', () => {
+  const bare = member('Rotom-Wash', null);
+  const ladder = ladderOf({ [modestSpreads[0]]: 0.3 });
+  const catalog = [
+    ...modestSpreads.slice(0, 2).map((spread, i) => source('m-' + i, spread)),
+    ...Array.from({ length: 3 }, (_, i) =>
+      team('bold-' + i, 'M-C', [member('Rotom-Wash', 'Bold', boldSpread)])
+    ),
+  ];
+  assert.equal(likelyNature(bare, catalog, 'M-C', ladder), 'Bold');
+  assert.equal(likelyNature(bare, [], 'M-C', ladder), 'Modest');
+  assert.equal(
+    likelyNature(bare, [], 'M-C', ladderOf({ [modestSpreads[0]]: 0.3 }, 'M-B')),
+    'Timid'
+  );
+  assert.equal(likelyNature(bare, [], 'M-C'), 'Timid');
+  assert.equal(
+    likelyNature(member('Missingno', null), catalog, 'M-C'),
     undefined
   );
 });

@@ -58,6 +58,12 @@ test('roster validation rejects duplicate species and excess Mega Pokémon', () 
     ]),
     ''
   );
+  assert.equal(
+    memberRosterError(member('Aegislash-Shield'), accepted, [
+      member('Aegislash'),
+    ]),
+    'This Pokémon is already on the team.'
+  );
   assert.deepEqual([accepted, ...teammates], before);
 });
 

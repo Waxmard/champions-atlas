@@ -121,6 +121,24 @@ test('usage rows come only from sources for the same regulation, a Mega reading 
     [row]
   );
   assert.deepEqual(usageRows('M-D', 'Latias', [source('M-D')]), []);
+  assert.deepEqual(
+    usageRows('M-D', 'Aegislash-Shield', [
+      { regulation: 'M-D', usage: { aegislash: row } },
+    ]),
+    [row]
+  );
+  assert.deepEqual(
+    Object.keys(
+      reduceUsage({
+        Aegislash: {
+          Abilities: { stancechange: 10 },
+          Items: { lifeorb: 5 },
+          Moves: { kingsshield: 10 },
+        },
+      })
+    ),
+    ['aegislash']
+  );
 });
 
 test('ladder score averages teammate shares across form spellings', () => {
@@ -140,6 +158,10 @@ test('ladder score averages teammate shares across form spellings', () => {
   );
   assert.equal(ladderScore(shares, 'Torkoal', []), 0);
   assert.equal(ladderScore(undefined, 'Torkoal', ['Houndoom']), 0);
+  assert.equal(
+    ladderScore({ incineroar: { rotom: 0.5 } }, 'Rotom-Wash', ['Incineroar']),
+    0
+  );
 });
 
 test('ladder pairings admit and rank Pokémon without a close catalog team', () => {

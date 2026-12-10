@@ -2,8 +2,8 @@ import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { battleSpecies } from '../src/lib/battle-forms.ts';
-import { isMegaSpecies, normalize } from '../src/lib/catalog.ts';
-import { usageKey } from '../src/lib/ladder.ts';
+import { isMegaSpecies, formId, pokemonId } from '../src/lib/pokemon-names.ts';
+import { normalize } from '../src/lib/catalog.ts';
 import {
   CHAMPIONS_STATS,
   NATURES,
@@ -21,8 +21,6 @@ const MIN_SHARE = 0.02;
 const MIN_SPREAD_SHARE = 0.01;
 const MAX_SPREADS = 5;
 
-const key = (name) => normalize(battleSpecies(name)?.name ?? name);
-
 export function reducePartners(data) {
   const partners = {};
   for (const [name, entry] of Object.entries(data)) {
@@ -34,9 +32,9 @@ export function reducePartners(data) {
     const row = {};
     for (const [mate, count] of Object.entries(entry.Teammates ?? {})) {
       const share = Math.round((count / total) * 1000) / 1000;
-      if (share >= MIN_SHARE) row[key(mate)] = share;
+      if (share >= MIN_SHARE) row[formId(mate)] = share;
     }
-    if (Object.keys(row).length) partners[key(name)] = row;
+    if (Object.keys(row).length) partners[formId(name)] = row;
   }
   return partners;
 }
@@ -79,7 +77,7 @@ export function reduceSpreads(data) {
         .filter(([, share]) => share > 0);
       if (kept.length) row[nature] = Object.fromEntries(kept);
     }
-    if (Object.keys(row).length) spreads[key(name)] = row;
+    if (Object.keys(row).length) spreads[formId(name)] = row;
   }
   return spreads;
 }
@@ -95,7 +93,7 @@ export function reduceUsage(data) {
     );
     if (!(total > 0)) continue;
     const mega = isMegaSpecies(battleSpecies(name)?.name ?? name);
-    const row = (sums[usageKey(name)] ??= {
+    const row = (sums[pokemonId(name)] ??= {
       total: 0,
       baseTotal: 0,
       items: {},

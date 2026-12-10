@@ -18,6 +18,9 @@ here; pin it with a test or a feature file.
 - Never fabricate unknown placements, tiers, spreads, natures, or legality. An
   unknown detail never satisfies a filter. A borrowed or inferred spread stays
   labelled apart from sourced data.
+- Benchmarks and Matchups are estimates from Smogon's damage calculator against
+  the most common catalog set of each opposing Pokémon. They are never stored on
+  a team.
 - Source result claims describe the original team. Never attribute them to an
   edited team, and never give an edited team a rental code.
 - Structured edits keep nicknames and untouched lines and never guess a value.
@@ -78,7 +81,7 @@ an X in its header; the X icon only clears a field or removes a chip or row.
 - Not imported: Limitless API, VGC History, and MetaVGC. PokéKit stays
   later-use only, because aggregate spreads are not proof of an individual
   team's build. No paid API, scraper, or subscription.
-- Out of scope: file, screenshot, rental-code, and social-post imports;
-  survive, KO, or outspeed solving; a Speed percentile; a calculator handoff.
-- Later: AI integration with separately verified billing; screenshot and
-  team-ID import.
+- Out of scope: file, screenshot, rental-code, and social-post imports; a Speed
+  percentile; a calculator handoff.
+- Later: typed questions answered by AI over these calculations, with
+  separately verified billing; screenshot and team-ID import.

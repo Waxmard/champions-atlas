@@ -1,5 +1,5 @@
 import { battleSpecies } from './battle-forms.ts';
-import { basePokemon, isMegaSpecies, normalize } from './catalog.ts';
+import { formId, pokemonId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
 import { rosterCovers } from './rosters.ts';
 import doubles from './data/ladder-partners.json' with { type: 'json' };
@@ -28,15 +28,6 @@ export interface UsageSource {
   usage?: UsageTable;
 }
 
-export function usageKey(name: string): string {
-  const species = battleSpecies(name);
-  return basePokemon(
-    species && isMegaSpecies(species.name) && species.baseSpecies
-      ? species.baseSpecies
-      : (species?.name ?? name)
-  );
-}
-
 export type LadderData = LadderSpreads & {
   partners: LadderShares;
   usage?: UsageTable;
@@ -54,7 +45,7 @@ export function usageRows(
   pokemon: string,
   sources: readonly (UsageSource | undefined)[]
 ): UsageRow[] {
-  const key = usageKey(pokemon);
+  const key = pokemonId(pokemon);
   return sources.flatMap((source) => {
     const row =
       source?.regulation === regulation ? source.usage?.[key] : undefined;
@@ -68,9 +59,6 @@ export const ladderShares = (
 ): LadderShares | undefined =>
   rosterCovers(regulation, data.regulation) ? data.partners : undefined;
 
-const speciesKey = (name: string) =>
-  normalize(battleSpecies(name)?.baseSpecies ?? name);
-
 export function ladderScore(
   shares: LadderShares | undefined,
   form: string,
@@ -79,9 +67,9 @@ export function ladderScore(
   if (!shares || !teammates.length) return 0;
   let sum = 0;
   for (const name of teammates) {
-    const key = normalize(name);
-    const row = shares[key] ?? shares[speciesKey(name)] ?? shares[`${key}mega`];
-    sum += row?.[normalize(form)] ?? row?.[speciesKey(form)] ?? 0;
+    const key = formId(name);
+    const row = shares[key] ?? shares[pokemonId(name)] ?? shares[`${key}mega`];
+    sum += row?.[formId(form)] ?? row?.[pokemonId(form)] ?? 0;
   }
   return sum / teammates.length;
 }
@@ -96,11 +84,11 @@ export function ladderSpreadShares(
   const species = battleSpecies(form);
   const base = species?.baseSpecies && battleSpecies(species.baseSpecies);
   const row =
-    ladder?.spreads[normalize(form)] ??
+    ladder?.spreads[formId(form)] ??
     (species &&
     base &&
     STAT_IDS.every((stat) => species.baseStats[stat] === base.baseStats[stat])
-      ? ladder?.spreads[normalize(base.name)]
+      ? ladder?.spreads[formId(base.name)]
       : undefined);
   return row?.[nature] ?? {};
 }

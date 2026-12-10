@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pokemonId } from '../src/lib/catalog.ts';
+import { pokemonId } from '../src/lib/pokemon-names.ts';
 import {
   addCurrentSet,
   currentSetsKey,

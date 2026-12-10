@@ -12,7 +12,8 @@
     getInitialView,
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
-  import { normalize, pokemonId, type Member, type Team } from '../catalog.js';
+  import { normalize, type Member, type Team } from '../catalog.js';
+  import { formId, pokemonId } from '../pokemon-names.js';
   import { knownName } from '#lib/canonical-names.js';
   import { parseSetBlock, updateSetText } from '#lib/paste.js';
   import {
@@ -94,6 +95,7 @@
   let error = $state('');
   let errorField = $state<EditableSetField | null>(null);
   let closing = false;
+  let saved = false;
   let undoFailed = false;
   let editorElement = $state<HTMLElement>();
   let contentElement = $state<HTMLElement>();
@@ -180,10 +182,7 @@
     pageList(suggestions.abilities, visibleAbilityCount)
   );
   const movePage = $derived(
-    pageList(
-      moveSuggestions(findingSlot),
-      (findingSlot === null ? 4 : 10) + extraMoveCount
-    )
+    pageList(moveSuggestions(findingSlot), 10 + extraMoveCount)
   );
   const setSignature = (candidate: Member) =>
     memberSetSignature(candidate) ?? canonicalSnapshot(fields(candidate));
@@ -225,7 +224,9 @@
     extraMoveCount = 0;
   }
   async function accept(next: Member, preserveMoves = false) {
+    if (closing) return false;
     const moves = form.moves.map((move) => move.trim());
+    if (!stagedFrom) saved = true;
     if (!stagedFrom && !(await onchange(next))) {
       showError(
         'set',
@@ -311,12 +312,14 @@
     if (await commit()) (document.activeElement as HTMLElement | null)?.blur();
   }
   async function clearMove(index: number) {
+    await turn;
     form.moves[index] = '';
     if (!(await commit())) return;
     (document.activeElement as HTMLElement | null)?.blur();
     findMove(null);
   }
   async function pickMove(index: number, option: CatalogSuggestion) {
+    await turn;
     const choice = { kind: 'move', index, move: option.value } as const;
     if (!option.inGame) await chooseMove(index, option.value);
     else if (inGameMember) await chooseInGame(choice, inGameMember);
@@ -327,7 +330,7 @@
     findingSlot = index;
     moveType = null;
     extraMoveCount = 0;
-    if (contentElement) contentElement.scrollTop = 0;
+    if (index === null && contentElement) contentElement.scrollTop = 0;
   }
   function moveSuggestions(index: number | null) {
     return suggestions.moves.filter(
@@ -384,13 +387,13 @@
       )
         return await accept(structuredClone($state.snapshot(replacement)));
       if (normalize(form.pokemon) !== normalize(acceptedFields.pokemon)) {
-        const targetKey = normalize(form.pokemon.trim());
+        const targetKey = formId(form.pokemon.trim());
         const favMatch = favoriteSlotSets.find(
-          (fav) => !fav.reason && normalize(fav.member.pokemon) === targetKey
+          (fav) => !fav.reason && formId(fav.member.pokemon) === targetKey
         );
         const match =
           favMatch ??
-          pokemonMatches.find((opt) => normalize(opt.pokemon) === targetKey);
+          pokemonMatches.find((opt) => formId(opt.pokemon) === targetKey);
         if (match) {
           return await chooseSet(match.member, true, undefined, true);
         }
@@ -540,12 +543,7 @@
   async function requestClose() {
     closing = true;
     const opened = structuredClone($state.snapshot(initialMember));
-    if (
-      canonicalSnapshot($state.snapshot(stagedFrom ?? accepted)) ===
-        canonicalSnapshot(opened) ||
-      (await onchange(opened))
-    )
-      return onclose();
+    if (!saved || (await onchange(opened))) return onclose();
     closing = false;
     undoFailed = true;
     showError(
@@ -618,22 +616,23 @@
       <SetEditorMoves
         pokemon={draftMember.pokemon}
         {teams}
+        {currentRegulation}
         moves={form.moves}
         finding={findingSlot}
         moveNames={moveSuggestions(findingSlot).map(({ value }) => value)}
+        ranked={suggestions.moves.map(({ value }) => value)}
         moveOptions={movePage.visible}
         hasMore={movePage.hasMore}
         onshowmore={() => (extraMoveCount += 5)}
         {error}
         {errorField}
         onfind={findMove}
-        onpick={(value) => {
-          const option = moveSuggestions(findingSlot).find(
+        onchoose={(index, value) => {
+          const option = suggestions.moves.find(
             (candidate) => candidate.value === value
           );
-          if (option && findingSlot !== null) pickMove(findingSlot, option);
+          if (option) pickMove(index, option);
         }}
-        onchoose={pickMove}
         onclear={clearMove}
         {moveTypes}
         {moveType}

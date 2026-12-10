@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalize } from '../src/lib/catalog.ts';
-import { usageKey } from '../src/lib/ladder.ts';
+import { pokemonId } from '../src/lib/pokemon-names.ts';
 import { ladderRegulations } from './sync-ladder.mjs';
 
 const pikalyticsIndex = 'https://www.pikalytics.com/ai/pokedex/';
@@ -66,12 +66,14 @@ async function sync(regulation, today) {
   const usage = {};
   const skipped = [];
   for (const name of parsePikalyticsIndex(await page(source), format)) {
+    const id = pokemonId(name);
+    if (usage[id]) continue;
     await new Promise((done) => setTimeout(done, DELAY_MS));
     try {
       const row = parsePikalyticsPage(
         await page(`${source}/${encodeURIComponent(name)}`)
       );
-      if (row) usage[usageKey(name)] = row;
+      if (row) usage[id] = row;
     } catch (error) {
       skipped.push(`${name}: ${error.message}`);
     }

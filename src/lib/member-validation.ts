@@ -1,9 +1,5 @@
-import {
-  isMegaSpecies,
-  MAX_TEAM_MEGAS,
-  normalize,
-  type Member,
-} from './catalog.ts';
+import { MAX_TEAM_MEGAS, normalize, type Member } from './catalog.ts';
+import { formId, isMegaSpecies } from './pokemon-names.ts';
 import { battleSpecies } from './battle-forms.ts';
 import { canonicalName, knownName } from './canonical-names.ts';
 import {
@@ -30,7 +26,7 @@ export function memberRosterError(
 ): string {
   if (
     teammates.some(
-      (teammate) => normalize(teammate.pokemon) === normalize(next.pokemon)
+      (teammate) => formId(teammate.pokemon) === formId(next.pokemon)
     )
   )
     return 'This Pokémon is already on the team.';

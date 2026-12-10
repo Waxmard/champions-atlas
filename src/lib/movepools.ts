@@ -1,26 +1,25 @@
 import { battleSpecies, championsItems } from './battle-forms.ts';
-import { normalize, pokemonId, type Member } from './catalog.ts';
+import { normalize, type Member } from './catalog.ts';
+import { formId, pokemonId } from './pokemon-names.ts';
 import movepools from './data/movepools.json' with { type: 'json' };
 import { memberSetSignature } from './spread-provenance.ts';
 
 const table = movepools as {
   moves: Record<string, string[]>;
   abilities: Record<string, string[]>;
+  text: Record<string, string>;
 };
 
 function lookup(record: Record<string, string[]>, pokemon: string): string[] {
-  return (
-    record[normalize(pokemon)] ??
-    record[pokemonId(pokemon)] ??
-    record[normalize(battleSpecies(pokemon)?.name ?? '')] ??
-    []
-  );
+  return record[formId(pokemon)] ?? record[pokemonId(pokemon)] ?? [];
 }
 
 export const movepoolFor = (pokemon: string) => lookup(table.moves, pokemon);
 
 export const abilitiesFor = (pokemon: string) =>
   lookup(table.abilities, pokemon);
+
+export const moveText = (move: string) => table.text[normalize(move)] ?? '';
 
 const megaAbilities = new Map<string, Set<string>>();
 for (const item of championsItems)

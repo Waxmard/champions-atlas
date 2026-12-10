@@ -2,11 +2,13 @@
   import type { Snippet } from 'svelte';
   import Filter from '@lucide/svelte/icons/filter';
   import X from '@lucide/svelte/icons/x';
-  import { browsePokemonNames } from '#lib/battle-forms.js';
   import {
     browsePokemon,
-    getMemberOptions,
+    browsePokemonNames,
     pokemonId,
+  } from '#lib/pokemon-names.js';
+  import {
+    getMemberOptions,
     type MemberFilter,
     type Team,
   } from '#lib/catalog.js';
@@ -234,8 +236,7 @@
         </div>
       {:else}
         <p class="provenance">
-          Close this pop-up and choose a Pokémon to filter by its item, ability,
-          or move.
+          Add a Pokémon filter first to filter by its item, ability, or move.
         </p>
       {/each}
     </div>

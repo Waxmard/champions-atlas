@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isMegaSpecies } from '../src/lib/catalog.ts';
+import { isMegaSpecies } from '../src/lib/pokemon-names.ts';
 import { knownName } from '../src/lib/canonical-names.ts';
 import { resolveBattleForm } from '../src/lib/battle-forms.ts';
 import {
@@ -473,6 +473,30 @@ test('specific search matches the resolved form and keeps every slot', () => {
       'Froslass-Mega'
     ).length,
     6
+  );
+});
+
+test('specific search finds the same sets for every spelling of a form', () => {
+  const draft = [
+    set('Incineroar'),
+    set('Rillaboom'),
+    set('Sneasler'),
+    set('Kingambit'),
+    set('Gholdengo'),
+    set('Dragonite'),
+  ];
+  const teams = [
+    team('one', [set('Incineroar'), set('Aegislash', { item: 'Life Orb' })]),
+    team('two', [
+      set('Rillaboom'),
+      set('Aegislash-Shield', { item: 'Sitrus Berry' }),
+    ]),
+  ];
+  const plain = swapSuggestions(draft, teams, 'M-C', 'Aegislash');
+  assert.ok(plain.length > 0);
+  assert.deepEqual(
+    swapSuggestions(draft, teams, 'M-C', 'Aegislash-Shield'),
+    plain
   );
 });
 

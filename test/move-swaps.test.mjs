@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { moveSwapSlots } from '../src/lib/move-swaps.ts';
+import {
+  moveShares,
+  moveSwapSlots,
+  swapKeeper,
+  topMoveSwaps,
+} from '../src/lib/move-swaps.ts';
+import { withRegulationFallback } from '../src/lib/rosters.ts';
 
 const arcanine = (...moves) => ({
+  regulation: 'M-D',
   members: [{ pokemon: 'Arcanine', moves }],
 });
 const teams = [
   arcanine('Heat Wave', 'Extreme Speed', 'Protect', 'Snarl'),
   arcanine('Heat Wave', 'Extreme Speed', 'Protect', 'Will-O-Wisp'),
   arcanine('Flare Blitz', 'Extreme Speed', 'Protect', 'Snarl'),
-  { members: [{ pokemon: 'Incineroar', moves: ['Heat Wave', 'Flare Blitz'] }] },
+  {
+    regulation: 'M-D',
+    members: [{ pokemon: 'Incineroar', moves: ['Heat Wave', 'Flare Blitz'] }],
+  },
 ];
 
 test('a swap replaces the move that sets running the new move leave out', () => {
@@ -18,7 +28,8 @@ test('a swap replaces the move that sets running the new move leave out', () => 
       'Arcanine',
       ['Extreme Speed', 'Protect', 'Snarl', 'Flare Blitz'],
       ['Heat Wave', 'Roar'],
-      teams
+      teams,
+      'M-D'
     ),
     [3, 3]
   );
@@ -27,7 +38,8 @@ test('a swap replaces the move that sets running the new move leave out', () => 
       'Arcanine',
       ['Flare Blitz', 'Extreme Speed', 'Protect', 'Snarl'],
       ['Heat Wave'],
-      teams
+      teams,
+      'M-D'
     ),
     [0]
   );
@@ -39,7 +51,8 @@ test('a swap fills the first empty slot before replacing a move', () => {
       'Arcanine',
       ['Flare Blitz', '', 'Protect', ''],
       ['Heat Wave', 'Snarl'],
-      teams
+      teams,
+      'M-D'
     ),
     [1, 1]
   );
@@ -51,8 +64,110 @@ test('a Pokémon with no catalog sets swaps out its last move', () => {
       'Garchomp',
       ['Earthquake', 'Protect', 'Rock Slide', 'Dragon Claw'],
       ['Stomping Tantrum'],
-      teams
+      teams,
+      'M-D'
     ),
     [3]
+  );
+});
+
+test('every slot gets one swap, natural fit first, then the next best', () => {
+  assert.deepEqual(
+    topMoveSwaps(
+      'Arcanine',
+      ['Extreme Speed', 'Protect', 'Snarl', 'Flare Blitz'],
+      ['Heat Wave', 'Roar', 'Will-O-Wisp', 'Crunch', 'Morning Sun'],
+      teams,
+      'M-D'
+    ),
+    ['Roar', 'Will-O-Wisp', 'Crunch', 'Heat Wave']
+  );
+  assert.deepEqual(
+    topMoveSwaps(
+      'Arcanine',
+      ['Flare Blitz', '', 'Protect', ''],
+      ['Heat Wave', 'Snarl', 'Roar'],
+      teams,
+      'M-D'
+    ),
+    ['Snarl', 'Heat Wave', 'Roar', '']
+  );
+});
+
+test('data falls back to earlier regulations, newest first, until there is enough', () => {
+  const of = (regulation, count) =>
+    Array.from({ length: count }, () => ({ regulation }));
+  const entries = [
+    ...of('M-A', 2),
+    ...of('M-B', 5),
+    ...of('M-C', 4),
+    ...of('M-D', 3),
+    ...of('Unknown', 1),
+  ];
+  const counts = (current, enough) =>
+    Object.fromEntries(
+      Object.entries(
+        Object.groupBy(
+          withRegulationFallback(entries, current, enough),
+          (entry) => entry.regulation
+        )
+      ).map(([regulation, list]) => [regulation, list.length])
+    );
+  assert.deepEqual(counts('M-D', 3), { 'M-D': 3 });
+  assert.deepEqual(counts('M-D', 5), { 'M-D': 3, 'M-C': 4 });
+  assert.deepEqual(counts('M-C', 10), { 'M-C': 4, 'M-B': 5, 'M-A': 2 });
+  assert.equal(withRegulationFallback(entries, 'M-Z').length, 15);
+});
+
+test('a move share counts current-regulation sets, adding earlier ones under 10', () => {
+  const sets = (regulation, count, move) =>
+    Array.from({ length: count }, () => ({
+      regulation,
+      members: [{ pokemon: 'Arcanine', moves: [move] }],
+    }));
+  const earlier = sets('M-C', 1, 'Roar');
+  assert.deepEqual(
+    moveShares(
+      'Arcanine',
+      ['Protect', 'Roar', ''],
+      [...sets('M-D', 10, 'Protect'), ...earlier],
+      'M-D'
+    ),
+    [1, 0, 0]
+  );
+  assert.deepEqual(
+    moveShares(
+      'Arcanine',
+      ['Protect', 'Roar'],
+      [...sets('M-D', 9, 'Protect'), ...earlier],
+      'M-D'
+    ),
+    [0.9, 0.1]
+  );
+  assert.deepEqual(moveShares('Garchomp', ['Earthquake'], earlier, 'M-D'), [0]);
+});
+
+test('after a swap the chip offers the replaced move and the others stay', () => {
+  const keep = swapKeeper();
+  const first = ['Roar', 'Will-O-Wisp', 'Crunch', 'Heat Wave'];
+  assert.deepEqual(
+    keep(['Extreme Speed', 'Protect', 'Snarl', 'Flare Blitz'], first, []),
+    first
+  );
+  assert.deepEqual(
+    keep(
+      ['Extreme Speed', 'Protect', 'Snarl', 'Heat Wave'],
+      ['Morning Sun', 'Roar', 'Crunch', 'Flare Blitz'],
+      ['Flare Blitz', 'Morning Sun', 'Roar', 'Crunch', 'Will-O-Wisp']
+    ),
+    ['Roar', 'Will-O-Wisp', 'Crunch', 'Flare Blitz']
+  );
+  assert.deepEqual(
+    keep(
+      ['Crunch', 'Protect', 'Snarl', 'Heat Wave'],
+      ['Flare Blitz', 'Will-O-Wisp', 'Extreme Speed', 'Flare Blitz'],
+      ['Flare Blitz', 'Will-O-Wisp', 'Extreme Speed', 'Morning Sun']
+    ),
+    ['Extreme Speed', 'Will-O-Wisp', 'Morning Sun', 'Flare Blitz']
   );
 });

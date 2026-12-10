@@ -1,12 +1,12 @@
 import { teamFormat, type BattleFormat } from './battle-format.ts';
 import {
   isPasteUrl,
-  pokemonId,
   teamHeading,
   youtubeVideoId,
   type Report,
   type Team,
 } from './catalog.ts';
+import { pokemonId } from './pokemon-names.ts';
 import { matchingCopy, type CurrentSet } from './current-sets.ts';
 import type { PokepastePayload } from './pokepaste.ts';
 import { canonicalSnapshot } from './team-history.ts';

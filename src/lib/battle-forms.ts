@@ -1,89 +1,25 @@
 import { Generations } from '@smogon/calc/dist/data/index.js';
-import type {
-  AbilityName,
-  ID,
-  StatID,
-} from '@smogon/calc/dist/data/interface.js';
+import type { ID, StatID } from '@smogon/calc/dist/data/interface.js';
 import { Stats } from '@smogon/calc/dist/stats.js';
-import {
-  browsePokemon,
-  megaStoneTargets,
-  normalize,
-  type Member,
-  type Team,
-} from './catalog.ts';
+import { megaStoneTargets, normalize, type Member } from './catalog.ts';
 import type { ChampionsStat } from './paste.ts';
-import rosterD from '../../scripts/data/champions-m-d.json' with { type: 'json' };
+import { isMegaSpecies } from './pokemon-names.ts';
 
+// ponytail: @smogon/calc is a build of smogon/damage-calc e47f4745 in vendor/ (Champions M-D); switch package.json to the npm release once one includes M-D and delete vendor/.
 const generation = Generations.get(0);
-// ponytail: @smogon/calc 0.12.0 Champions data stops at M-C; delete these M-D fallbacks when a release includes them.
-const latest = Generations.get(9);
-const addedSpecies = new Set([
-  ...Object.values(rosterD.pokemon).flat(),
-  ...Object.keys(rosterD.megas),
-]);
-const addedMegaAbilities: Record<string, string> = {
-  heatranmega: 'Water Compaction',
-  tatsugiricurlymega: 'Special Order',
-  tatsugiridroopymega: 'Special Order',
-  tatsugiristretchymega: 'Special Order',
-};
-const addedItems: string[] = rosterD.addedItems;
 const aliases: Record<string, string> = {
   aegislash: 'Aegislash-Shield',
   floetteeternalmega: 'Floette-Mega',
   meowsticmega: 'Meowstic-M-Mega',
 };
 
-export const cosmeticForms: Record<string, string> = {
-  tatsugiridroopy: 'tatsugiri',
-  tatsugiristretchy: 'tatsugiri',
-  sinistchamasterpiece: 'sinistcha',
-  sinisteaantique: 'sinistea',
-  polteageistantique: 'polteageist',
-  poltchageistartisan: 'poltchageist',
-  mausholdfour: 'maushold',
-  vivillonfancy: 'vivillon',
-  vivillonpokeball: 'vivillon',
-};
-
-export const browseForms = new Map([
-  ['aegislashblade', 'Aegislash'],
-  ['aegislashshield', 'Aegislash'],
-  ['castformrainy', 'Castform'],
-  ['castformsnowy', 'Castform'],
-  ['castformsunny', 'Castform'],
-  ['greninjabond', 'Greninja'],
-  ['floetteeternal', 'Floette-Eternal'],
-  ['floetteeternalmega', 'Floette-Eternal'],
-  ['floettemega', 'Floette-Eternal'],
-  ['mausholdfour', 'Maushold'],
-  ['morpekohangry', 'Morpeko'],
-  ['palafinhero', 'Palafin'],
-  ['polteageistantique', 'Polteageist'],
-  ['sinistchamasterpiece', 'Sinistcha'],
-  ['tatsugiricurlymega', 'Tatsugiri'],
-  ['tatsugiridroopy', 'Tatsugiri'],
-  ['tatsugiridroopymega', 'Tatsugiri'],
-  ['tatsugiristretchy', 'Tatsugiri'],
-  ['tatsugiristretchymega', 'Tatsugiri'],
-  ['vivillonfancy', 'Vivillon'],
-]);
-
 export function battleSpecies(name: string) {
-  const id = normalize(aliases[normalize(name)] ?? name) as ID;
-  const species =
-    generation.species.get(id) ??
-    (addedSpecies.has(id) ? latest.species.get(id) : undefined);
-  const ability = addedMegaAbilities[id];
-  return species && ability
-    ? { ...species, abilities: { 0: ability as AbilityName } }
-    : species;
+  return generation.species.get(
+    normalize(aliases[normalize(name)] ?? name) as ID
+  );
 }
 
-export const championsItem = (id: string) =>
-  generation.items.get(id as ID) ??
-  (addedItems.includes(id) ? latest.items.get(id as ID) : undefined);
+export const championsItem = (id: string) => generation.items.get(id as ID);
 
 export function championsStat(
   pokemon: string,
@@ -104,20 +40,7 @@ export function championsStat(
       );
 }
 
-export function moveSummary(move: string): string {
-  const id = normalize(move) as ID;
-  const own = generation.moves.get(id);
-  const fallback = latest.moves.get(id);
-  const category = own?.category ?? fallback?.category;
-  if (!category) return '';
-  const power = (own ?? fallback)?.basePower;
-  return category === 'Status' || !power ? category : `${category} · ${power}`;
-}
-
-export const championsItems = [
-  ...generation.items,
-  ...addedItems.flatMap((id) => latest.items.get(id as ID) ?? []),
-];
+export const championsItems = [...generation.items];
 
 type BattleForm = {
   pokemon: string;
@@ -148,7 +71,7 @@ export function resolveBattleForm(
       }
     }
   }
-  const explicitMega = /-Mega(?:-[XYZ])?$/i.test(saved.name);
+  const explicitMega = isMegaSpecies(saved.name);
   if (explicitMega && stone && !matchedMega)
     return {
       pokemon: saved.name,
@@ -162,20 +85,9 @@ export function resolveBattleForm(
       ability: null,
       error: 'Battle form is unavailable',
     };
-  const isMega = /-Mega(?:-[XYZ])?$/i.test(selected.name);
+  const isMega = isMegaSpecies(selected.name);
   const storedAbility =
     member.ability && member.ability !== '---' ? member.ability : null;
   const ability = isMega ? selected.abilities?.[0] || null : storedAbility;
   return { pokemon: selected.name, ability, error: null };
 }
-
-export const browsePokemonNames = (
-  teams: readonly Pick<Team, 'members'>[]
-): string[] =>
-  [
-    ...new Set(
-      teams.flatMap((team) =>
-        team.members.map((member) => browsePokemon(member.pokemon))
-      )
-    ),
-  ].sort();
