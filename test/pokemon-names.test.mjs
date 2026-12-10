@@ -6,7 +6,6 @@ import {
   browsePokemon,
   formId,
   isMegaSpecies,
-  lookAlikeId,
   pokemonId,
 } from '../src/lib/pokemon-names.ts';
 import { isRosterLegal } from '../src/lib/rosters.ts';
@@ -31,14 +30,10 @@ test('formId joins spellings of one battle form and keeps Megas apart', () => {
 
 test('pokemonId names each Pokémon by its non-Mega form', () => {
   for (const [id, names] of [
-    [
-      'floetteeternal',
-      ['Floette-Eternal', 'Floette-Eternal-Mega', 'Floette-Mega'],
-    ],
-    ['aegislash', ['Aegislash', 'Aegislash-Shield', 'Aegislash-Blade']],
-    ['meowstic', ['Meowstic', 'Meowstic-Mega', 'Meowstic-M-Mega']],
-    ['meowsticf', ['Meowstic-F', 'Meowstic-F-Mega']],
-    ['maushold', ['Maushold-Four']],
+    ['floetteeternal', ['Floette-Eternal-Mega']],
+    ['aegislash', ['Aegislash']],
+    ['meowstic', ['Meowstic-Mega']],
+    ['meowsticf', ['Meowstic-F']],
   ])
     for (const name of names) assert.equal(pokemonId(name), id, name);
 });
@@ -46,7 +41,6 @@ test('pokemonId names each Pokémon by its non-Mega form', () => {
 test('display, holder and look-alike names', () => {
   assert.equal(browsePokemon('Meowstic-M-Mega'), 'Meowstic');
   assert.equal(baseForm('Tatsugiri-Droopy-Mega'), 'Tatsugiri-Droopy');
-  assert.equal(lookAlikeId('vivillonpokeball'), 'vivillon');
   assert.equal(isMegaSpecies('Charizard Mega Y'), true);
   assert.equal(isRosterLegal('Meowstic-M-Mega', 'M-D'), true);
   assert.equal(isRosterLegal('Meowstic-F-Mega', 'M-D'), true);

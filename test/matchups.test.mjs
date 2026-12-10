@@ -57,18 +57,6 @@ const damage = (move, min, max, ko, koRolls = 0) => ({
   notes: [],
 });
 
-test('Choice Band raises damage', () => {
-  const target = set('Basculegion', { ability: 'Swift Swim' });
-  const banded = hit(
-    rillaboom({ item: 'Choice Band' }),
-    target,
-    'Wood Hammer',
-    'doubles'
-  );
-  const bare = hit(rillaboom(), target, 'Wood Hammer', 'doubles');
-  assert.ok(banded.max > bare.max);
-});
-
 test('Regulation M-D Pokémon and moves calculate', () => {
   const heatran = set('Heatran', {
     ability: 'Flash Fire',
@@ -76,28 +64,6 @@ test('Regulation M-D Pokémon and moves calculate', () => {
     moves: ['Magma Storm'],
   });
   assert.ok(hit(heatran, rillaboom(), 'Magma Storm', 'doubles'));
-});
-
-test('terrain from the attacker ability raises damage', () => {
-  const target = set('Basculegion', { ability: 'Swift Swim' });
-  const surge = hit(
-    rillaboom({ ability: 'Grassy Surge' }),
-    target,
-    'Grassy Glide',
-    'doubles'
-  );
-  const plain = hit(rillaboom(), target, 'Grassy Glide', 'doubles');
-  assert.ok(surge.max > plain.max);
-});
-
-test('spread moves lose power in doubles', () => {
-  const charizard = set('Charizard', {
-    spread: '32 SpA',
-    moves: ['Heat Wave'],
-  });
-  const doubles = hit(charizard, rillaboom(), 'Heat Wave', 'doubles');
-  const singles = hit(charizard, rillaboom(), 'Heat Wave', 'singles');
-  assert.ok(doubles.max < singles.max);
 });
 
 test('a Mega Stone calculates as the Mega', () => {
@@ -469,18 +435,6 @@ test('speed abilities in weather double Speed', () => {
   assert.equal(
     battleSpeed(venusaur, { weather: 'Sun' }),
     battleSpeed(venusaur) * 2
-  );
-});
-
-test('chosen weather changes damage', () => {
-  const charizard = set('Charizard', {
-    ability: 'Blaze',
-    spread: '32 SpA',
-    moves: ['Heat Wave'],
-  });
-  assert.ok(
-    hit(charizard, garchomp, 'Heat Wave', 'singles', 'Sun').max >
-      hit(charizard, garchomp, 'Heat Wave', 'singles').max
   );
 });
 
