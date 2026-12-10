@@ -1,7 +1,7 @@
 import { battleSpecies } from './battle-forms.ts';
 import { formId, pokemonId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
-import { rosterCovers } from './rosters.ts';
+import { fallsBackTo, withRegulationFallback } from './rosters.ts';
 import doubles from './data/ladder-partners.json' with { type: 'json' };
 import singles from './data/ladder-partners-singles.json' with { type: 'json' };
 import tournamentUsage from './data/usage-pikalytics.json' with { type: 'json' };
@@ -46,18 +46,21 @@ export function usageRows(
   sources: readonly (UsageSource | undefined)[]
 ): UsageRow[] {
   const key = pokemonId(pokemon);
-  return sources.flatMap((source) => {
-    const row =
-      source?.regulation === regulation ? source.usage?.[key] : undefined;
-    return row ? [row] : [];
-  });
+  return withRegulationFallback(
+    sources.flatMap((source) => {
+      const row = source?.usage?.[key];
+      return row ? [{ regulation: source.regulation, row }] : [];
+    }),
+    regulation,
+    1
+  ).map(({ entry }) => entry.row);
 }
 
 export const ladderShares = (
   regulation: string,
   data: LadderData
 ): LadderShares | undefined =>
-  rosterCovers(regulation, data.regulation) ? data.partners : undefined;
+  fallsBackTo(regulation, data.regulation) ? data.partners : undefined;
 
 export function ladderScore(
   shares: LadderShares | undefined,

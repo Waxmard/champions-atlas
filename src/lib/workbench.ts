@@ -12,6 +12,7 @@ import { formId, isMegaSpecies, pokemonId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
 import type { UsageRow } from './ladder.ts';
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
+import { withRegulationFallback } from './rosters.ts';
 import { abilitiesFor, championsItemsFor, movepoolFor } from './movepools.ts';
 import {
   NATURES,
@@ -368,8 +369,22 @@ export function catalogSuggestions(
   const eq = (a: string | null, b: string | null) =>
     Boolean(a && b && normalize(a) === normalize(b));
   const weight = voteWeights(teams, currentRegulation);
+  const matches: { regulation: string; team: Team; member: Member }[] = [];
   for (const team of teams) {
-    const teamWeight = team.regulation === 'Unknown' ? 0 : weight(team);
+    for (const member of team.members) {
+      const match =
+        isSimple && !teammates.length
+          ? formId(member.pokemon) === normTarget
+          : pokemonId(member.pokemon) === baseTarget;
+      if (match) matches.push({ regulation: team.regulation, team, member });
+    }
+  }
+  for (const {
+    entry: { team, member },
+    weight: fallbackWeight,
+  } of withRegulationFallback(matches, currentRegulation)) {
+    const teamWeight =
+      (team.regulation === 'Unknown' ? 0 : weight(team)) * fallbackWeight;
     const isCurrent = team.regulation === currentRegulation;
     let teamSim = 0;
     if (teammates.length) {
@@ -382,64 +397,51 @@ export function catalogSuggestions(
           teamSim += 3;
       }
     }
-    for (const member of team.members) {
-      const normMember = formId(member.pokemon);
-      const match =
-        isSimple && !teammates.length
-          ? normMember === normTarget
-          : pokemonId(member.pokemon) === baseTarget;
-      if (!match) continue;
+    const normMember = formId(member.pokemon);
+    const baseScore =
+      isSimple && !teammates.length
+        ? 0
+        : teamSim + (normMember === normTarget ? 2 : 1) + (isCurrent ? 2 : 1);
 
-      const baseScore =
-        isSimple && !teammates.length
-          ? 0
-          : teamSim + (normMember === normTarget ? 2 : 1) + (isCurrent ? 2 : 1);
+    const im = eq(targetMember.item, member.item) ? 4 : 0;
+    const am = eq(targetMember.ability, member.ability) ? 2 : 0;
+    const nm = eq(targetMember.nature, member.nature) ? 2 : 0;
+    const sm = eq(targetMember.spread, member.spread) ? 3 : 0;
+    const sharedMoves =
+      targetMember.moves?.filter((mv) =>
+        member.moves.some((om) => normalize(mv) === normalize(om))
+      ).length || 0;
+    const mm = sharedMoves * 1.5;
+    const natureScore =
+      (isSimple && !teammates.length) || teamWeight === 0
+        ? 0
+        : 4 ** (sharedMoves + (im ? 1 : 0) + (am ? 0.5 : 0)) *
+          (1 + Math.log1p(teamWeight));
 
-      const im = eq(targetMember.item, member.item) ? 4 : 0;
-      const am = eq(targetMember.ability, member.ability) ? 2 : 0;
-      const nm = eq(targetMember.nature, member.nature) ? 2 : 0;
-      const sm = eq(targetMember.spread, member.spread) ? 3 : 0;
-      const sharedMoves =
-        targetMember.moves?.filter((mv) =>
-          member.moves.some((om) => normalize(mv) === normalize(om))
-        ).length || 0;
-      const mm = sharedMoves * 1.5;
-      const natureScore =
-        (isSimple && !teammates.length) || teamWeight === 0
-          ? 0
-          : 4 ** (sharedMoves + (im ? 1 : 0) + (am ? 0.5 : 0)) *
-            (1 + Math.log1p(teamWeight));
-
-      if (
-        !teammateItems.has(normalize(member.item ?? '')) &&
-        (!battleSpecies(targetMember.pokemon) ||
-          resolveBattleForm({
-            pokemon: targetMember.pokemon,
-            item: member.item,
-            ability: null,
-          }).error === null)
-      )
-        add(
-          items,
-          member.item,
-          (baseScore + am + nm + sm + mm) * teamWeight,
-          isCurrent
-        );
+    if (
+      !teammateItems.has(normalize(member.item ?? '')) &&
+      (!battleSpecies(targetMember.pokemon) ||
+        resolveBattleForm({
+          pokemon: targetMember.pokemon,
+          item: member.item,
+          ability: null,
+        }).error === null)
+    )
       add(
-        abilities,
-        member.ability,
-        (baseScore + im + nm + sm + mm) * teamWeight,
+        items,
+        member.item,
+        (baseScore + am + nm + sm + mm) * teamWeight,
         isCurrent
       );
-      add(natures, member.nature, natureScore, isCurrent);
-      for (const move of member.moves) {
-        add(
-          moves,
-          move,
-          (baseScore + im + am + nm + sm) * teamWeight,
-          isCurrent
-        );
-      }
+    add(
+      abilities,
+      member.ability,
+      (baseScore + im + nm + sm + mm) * teamWeight,
+      isCurrent
+    );
+    add(natures, member.nature, natureScore, isCurrent);
+    for (const move of member.moves) {
+      add(moves, move, (baseScore + im + am + nm + sm) * teamWeight, isCurrent);
     }
   }
 

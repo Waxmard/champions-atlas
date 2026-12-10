@@ -20,7 +20,7 @@ import {
 } from './paste.ts';
 import { ladderSpreadShares, type LadderSpreads } from './ladder.ts';
 import { isMegaSpecies, lookAlikeId } from './pokemon-names.ts';
-import { rosterCovers } from './rosters.ts';
+import { fallsBackTo, withRegulationFallback } from './rosters.ts';
 import { sourceTeamFit, type SourceTeamFit } from './swap-suggestions.ts';
 
 const sameStats: Record<string, string> = {
@@ -38,7 +38,7 @@ interface CatalogSpreadOption {
   nature: string;
   values: ChampionsSpread;
   currentCount: number;
-  currentWeight: number;
+  weight: number;
   totalCount: number;
   itemWeights: Map<string, number>;
   sources: Team[];
@@ -98,7 +98,7 @@ export function likelyNature(
     spreadSpecies(form.pokemon)
   ) ?? []) {
     const sum = recorded.get(option.nature) ?? { weight: 0, count: 0 };
-    sum.weight += option.currentWeight;
+    sum.weight += option.weight;
     sum.count += option.totalCount;
     recorded.set(option.nature, sum);
   }
@@ -107,7 +107,7 @@ export function likelyNature(
       b.weight - a.weight || b.count - a.count || an.localeCompare(bn)
   );
   if (common) return common[0];
-  if (ladder && rosterCovers(currentRegulation, ladder.regulation)) {
+  if (ladder && fallsBackTo(currentRegulation, ladder.regulation)) {
     let best: string | undefined;
     let bestShare = 0;
     for (const nature of NATURES) {
@@ -176,11 +176,17 @@ function catalogSpreadIndex(
 ): Map<string, CatalogSpreadOption[]> {
   const cached = spreadCache.get(teams);
   if (cached && cached.regulation === regulation) return cached.bySpecies;
-  const bySpecies = new Map<string, Map<string, CatalogSpreadOption>>();
-  const weight = voteWeights(teams, regulation);
+  const entries = new Map<
+    string,
+    {
+      regulation: string;
+      team: Team;
+      nature: string;
+      values: ChampionsSpread;
+      item: string;
+    }[]
+  >();
   for (const team of teams) {
-    const isCurrent = team.regulation === regulation;
-    const teamWeight = isCurrent ? weight(team) : 0;
     for (const member of team.members) {
       const values = parseChampionsSpread(member.spread);
       if (!isCompleteSpread(values)) continue;
@@ -189,42 +195,57 @@ function catalogSpreadIndex(
       const form = resolveBattleForm(member);
       if (form.error) continue;
       const species = spreadSpecies(form.pokemon);
-      let options = bySpecies.get(species);
-      if (!options) {
-        options = new Map();
-        bySpecies.set(species, options);
+      let list = entries.get(species);
+      if (!list) {
+        list = [];
+        entries.set(species, list);
       }
-      const spread = formatChampionsSpread(values);
-      const key = `${normalize(nature)}|${normalize(spread)}`;
+      list.push({
+        regulation: team.regulation,
+        team,
+        nature,
+        values,
+        item: normalize(member.item ?? ''),
+      });
+    }
+  }
+  const weight = voteWeights(teams, regulation);
+  const indexed = new Map<string, CatalogSpreadOption[]>();
+  for (const [species, list] of entries) {
+    const options = new Map<string, CatalogSpreadOption>();
+    for (const { entry, weight: fallbackWeight } of withRegulationFallback(
+      list,
+      regulation
+    )) {
+      const spread = formatChampionsSpread(entry.values);
+      const key = `${normalize(entry.nature)}|${normalize(spread)}`;
       let option = options.get(key);
       if (!option) {
         option = {
           spread,
-          nature,
-          values,
+          nature: entry.nature,
+          values: entry.values,
           currentCount: 0,
-          currentWeight: 0,
+          weight: 0,
           totalCount: 0,
           itemWeights: new Map(),
           sources: [],
         };
         options.set(key, option);
       }
+      const teamWeight = weight(entry.team) * fallbackWeight;
       option.totalCount++;
-      if (isCurrent) option.currentCount++;
-      option.currentWeight += teamWeight;
-      option.sources.push(team);
-      const item = normalize(member.item ?? '');
-      if (item)
+      if (entry.regulation === regulation) option.currentCount++;
+      option.weight += teamWeight;
+      option.sources.push(entry.team);
+      if (entry.item)
         option.itemWeights.set(
-          item,
-          (option.itemWeights.get(item) ?? 0) + teamWeight
+          entry.item,
+          (option.itemWeights.get(entry.item) ?? 0) + teamWeight
         );
     }
-  }
-  const indexed = new Map<string, CatalogSpreadOption[]>();
-  for (const [species, options] of bySpecies)
     indexed.set(species, [...options.values()]);
+  }
   spreadCache.set(teams, { regulation, bySpecies: indexed });
   return indexed;
 }
@@ -234,7 +255,7 @@ const NEAR_COPY_SHARED = 4;
 interface RankedSpread {
   option: Pick<
     CatalogSpreadOption,
-    'spread' | 'nature' | 'currentCount' | 'currentWeight' | 'totalCount'
+    'spread' | 'nature' | 'currentCount' | 'weight' | 'totalCount'
   >;
   source?: Team;
   fit: SourceTeamFit;
@@ -265,7 +286,7 @@ export function catalogSpreadSuggestions(
   const eligible = anyNature ? options : matching;
   const shares = nature ? ladderSpreadShares(ladder, form.pokemon, nature) : {};
   const ladderWeight =
-    ladder && rosterCovers(currentRegulation, ladder.regulation) ? 1 : 0;
+    ladder && fallsBackTo(currentRegulation, ladder.regulation) ? 1 : 0;
   const fitCache = new Map<Team, SourceTeamFit>();
   const fitFor = (team: Team) => {
     const cached = fitCache.get(team);
@@ -310,7 +331,7 @@ export function catalogSpreadSuggestions(
             spread,
             nature,
             currentCount: 0,
-            currentWeight: 0,
+            weight: 0,
             totalCount: 0,
           },
           fit: { shared: 0, details: 0 },
@@ -327,7 +348,7 @@ export function catalogSpreadSuggestions(
       b.near - a.near ||
       (a.near ? b.fit.details - a.fit.details : 0) ||
       b.itemWeight - a.itemWeight ||
-      b.option.currentWeight + vote(b) - (a.option.currentWeight + vote(a)) ||
+      b.option.weight + vote(b) - (a.option.weight + vote(a)) ||
       b.fit.shared - a.fit.shared ||
       b.fit.details - a.fit.details ||
       (a.source && b.source

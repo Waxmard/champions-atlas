@@ -10,6 +10,7 @@ import {
 } from '../src/lib/battle-calc.ts';
 import {
   benchmarks,
+  opposingNames,
   conditionOptions,
   likelySet,
   matchupCells,
@@ -495,4 +496,21 @@ test('threatSets lists the most used Pokémon first and caches', () => {
     ['Garchomp', 'Rillaboom', 'Incineroar']
   );
   assert.equal(threatSets(teams, 'M-D'), sets);
+});
+
+test('opposing Pokémon rank the current regulation first, then earlier ones legal now', () => {
+  const regulationTeam = (id, regulation, pokemon) => ({
+    id,
+    regulation,
+    publishedAt: '2026-01-01',
+    reports: [],
+    members: pokemon.map((name) => set(name)),
+  });
+  const teams = [
+    regulationTeam('a', 'M-D', ['Garchomp']),
+    ...[1, 2, 3].map((index) =>
+      regulationTeam(`c${index}`, 'M-C', ['Rillaboom', 'Maushold'])
+    ),
+  ];
+  assert.deepEqual(opposingNames(teams, 'M-D'), ['Garchomp', 'Rillaboom']);
 });

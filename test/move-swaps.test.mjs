@@ -109,17 +109,23 @@ test('data falls back to earlier regulations, newest first, until there is enoug
       Object.entries(
         Object.groupBy(
           withRegulationFallback(entries, current, enough),
-          (entry) => entry.regulation
+          ({ entry }) => entry.regulation
         )
-      ).map(([regulation, list]) => [regulation, list.length])
+      ).map(([regulation, list]) => [regulation, [list.length, list[0].weight]])
     );
-  assert.deepEqual(counts('M-D', 3), { 'M-D': 3 });
-  assert.deepEqual(counts('M-D', 5), { 'M-D': 3, 'M-C': 4 });
-  assert.deepEqual(counts('M-C', 10), { 'M-C': 4, 'M-B': 5, 'M-A': 2 });
-  assert.equal(withRegulationFallback(entries, 'M-Z').length, 15);
+  assert.deepEqual(counts('M-D', 3), { 'M-D': [3, 1] });
+  assert.deepEqual(counts('M-D', 5), { 'M-D': [3, 1], 'M-C': [4, 0.5] });
+  assert.deepEqual(counts('M-C', 10), {
+    'M-C': [4, 1],
+    'M-B': [5, 6 / 7],
+    'M-A': [2, 6 / 7],
+  });
+  const unknown = withRegulationFallback(entries, 'M-Z');
+  assert.equal(unknown.length, 15);
+  assert.ok(unknown.every(({ weight }) => weight === 1));
 });
 
-test('a move share counts current-regulation sets, adding earlier ones under 10', () => {
+test('a move share counts current-regulation sets, adding earlier ones under 5', () => {
   const sets = (regulation, count, move) =>
     Array.from({ length: count }, () => ({
       regulation,
@@ -130,7 +136,7 @@ test('a move share counts current-regulation sets, adding earlier ones under 10'
     moveShares(
       'Arcanine',
       ['Protect', 'Roar', ''],
-      [...sets('M-D', 10, 'Protect'), ...earlier],
+      [...sets('M-D', 5, 'Protect'), ...earlier],
       'M-D'
     ),
     [1, 0, 0]
@@ -139,10 +145,19 @@ test('a move share counts current-regulation sets, adding earlier ones under 10'
     moveShares(
       'Arcanine',
       ['Protect', 'Roar'],
-      [...sets('M-D', 9, 'Protect'), ...earlier],
+      [...sets('M-D', 4, 'Protect'), ...earlier],
       'M-D'
     ),
-    [0.9, 0.1]
+    [0.8, 0.2]
+  );
+  assert.deepEqual(
+    moveShares(
+      'Arcanine',
+      ['Protect', 'Roar'],
+      [...sets('M-D', 4, 'Protect'), ...sets('M-C', 4, 'Roar')],
+      'M-D'
+    ),
+    [0.8, 0.2]
   );
   assert.deepEqual(moveShares('Garchomp', ['Earthquake'], earlier, 'M-D'), [0]);
 });

@@ -27,19 +27,32 @@ export const rosterRegulations = Object.keys(rosters);
 export function withRegulationFallback<T extends { regulation: string }>(
   entries: readonly T[],
   current: string,
-  enough = 10
-): T[] {
+  enough = 5
+): { entry: T; weight: number }[] {
   const newest = rosterRegulations.indexOf(current);
-  if (newest < 0) return [...entries];
-  const picked: T[] = [];
-  for (let index = newest; index >= 0 && picked.length < enough; index--)
-    picked.push(
+  if (newest < 0) return entries.map((entry) => ({ entry, weight: 1 }));
+  const own = entries.filter((entry) => entry.regulation === current);
+  const earlier: T[] = [];
+  for (
+    let index = newest - 1;
+    index >= 0 && own.length + earlier.length < enough;
+    index--
+  )
+    earlier.push(
       ...entries.filter(
         (entry) => entry.regulation === rosterRegulations[index]
       )
     );
-  return picked;
+  const weight = Math.min(1, (enough - own.length) / earlier.length);
+  return [
+    ...own.map((entry) => ({ entry, weight: 1 })),
+    ...earlier.map((entry) => ({ entry, weight })),
+  ];
 }
+
+export const fallsBackTo = (current: string, other: string): boolean =>
+  withRegulationFallback([{ regulation: other }], current, 1).length > 0;
+
 const rosterNames = new Map<string, string[]>();
 const rosterIds = new Map<string, Set<string>>();
 
@@ -65,24 +78,6 @@ export function isRosterLegal(form: string, regulation: string): boolean {
     ids.has(mega ? pokemonId(form) : formId(form)) &&
     (!mega || formId(form) in rosters[regulation].megas)
   );
-}
-
-const coverage = new Map<string, boolean>();
-
-export function rosterCovers(regulation: string, other: string): boolean {
-  const key = `${regulation}|${other}`;
-  let covers = coverage.get(key);
-  if (covers === undefined) {
-    const current = rosters[regulation];
-    const earlier = rosters[other];
-    covers =
-      !!current &&
-      !!earlier &&
-      Object.keys(earlier.pokemon).every((id) => id in current.pokemon) &&
-      Object.keys(earlier.megas).every((id) => id in current.megas);
-    coverage.set(key, covers);
-  }
-  return covers;
 }
 
 export const legalRegulations = (

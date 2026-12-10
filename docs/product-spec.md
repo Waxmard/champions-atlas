@@ -21,6 +21,13 @@ here; pin it with a test or a feature file.
 - Benchmarks and Matchups are estimates from Smogon's damage calculator against
   the most common catalog set of each opposing Pokémon. They are never stored on
   a team.
+- Suggestions and estimates prefer the current regulation. A Pokémon with five
+  or more current-regulation sets uses those alone. With fewer, earlier
+  regulations are added newest first and together count only as the missing
+  sets. Ladder and usage tables from an earlier regulation are used when the
+  current one has none. Swap ideas apply the same rule to teams, counting close
+  matches apart from loose ones. Searching for a Pokémon by name looks at every
+  regulation.
 - Source result claims describe the original team. Never attribute them to an
   edited team, and never give an edited team a rental code.
 - Structured edits keep nicknames and untouched lines and never guess a value.

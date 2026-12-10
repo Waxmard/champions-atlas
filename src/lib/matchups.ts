@@ -15,6 +15,11 @@ import { voteWeights, type Member, type Team } from './catalog.ts';
 import { browsePokemon, pokemonId } from './pokemon-names.ts';
 import type { LadderShares } from './ladder.ts';
 import {
+  isRosterLegal,
+  rosterRegulations,
+  withRegulationFallback,
+} from './rosters.ts';
+import {
   catalogSpreadSuggestions,
   likelyNature,
   standardSpreadSuggestion,
@@ -30,18 +35,38 @@ const threatCache = new WeakMap<
 
 export function opposingNames(teams: Team[], regulation: string): string[] {
   const weight = voteWeights(teams, regulation);
-  const shares = new Map<string, number>();
+  const seen = new Map<string, { regulation: string; share: number }[]>();
   for (const team of teams) {
-    if (team.regulation !== regulation) continue;
     const share = weight(team);
     for (const member of team.members) {
+      if (team.regulation !== regulation) {
+        const form = resolveBattleForm(member);
+        if (form.error || !isRosterLegal(form.pokemon, regulation)) continue;
+      }
       const name = browsePokemon(member.pokemon);
-      shares.set(name, (shares.get(name) ?? 0) + share);
+      const entries = seen.get(name) ?? [];
+      entries.push({ regulation: team.regulation, share });
+      seen.set(name, entries);
     }
   }
-  return [...shares]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([name]) => name);
+  return [...seen]
+    .flatMap(([name, entries]) => {
+      const picked = withRegulationFallback(entries, regulation, 1);
+      return picked.length
+        ? [
+            {
+              name,
+              rank: rosterRegulations.indexOf(picked[0].entry.regulation),
+              share: picked.reduce((sum, { entry }) => sum + entry.share, 0),
+            },
+          ]
+        : [];
+    })
+    .sort(
+      (a, b) =>
+        b.rank - a.rank || b.share - a.share || a.name.localeCompare(b.name)
+    )
+    .map(({ name }) => name);
 }
 
 export function likelySet(

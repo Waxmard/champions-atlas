@@ -18,7 +18,11 @@ import {
   isMegaSpecies,
   pokemonId,
 } from './pokemon-names.ts';
-import { isRosterLegal, rosterSpecies } from './rosters.ts';
+import {
+  isRosterLegal,
+  rosterSpecies,
+  withRegulationFallback,
+} from './rosters.ts';
 
 export interface FavoriteTeamSource {
   id: string;
@@ -131,7 +135,11 @@ function rankedSourceTeams(
   currentRegulation: string
 ) {
   return teams
-    .map((team) => ({ team, ...sourceTeamFit(team, teammates) }))
+    .map((team) => ({
+      team,
+      regulation: team.regulation,
+      ...sourceTeamFit(team, teammates),
+    }))
     .sort(
       (a, b) =>
         b.shared - a.shared ||
@@ -143,8 +151,7 @@ function rankedSourceTeams(
 interface Candidate {
   form: string;
   names: Map<string, number>;
-  members: Member[];
-  weights: Map<Member, number>;
+  entries: { member: Member; weight: number; regulation: string }[];
   teamIds: Set<string>;
   support: number;
   closeSupport: number;
@@ -223,15 +230,19 @@ function mostCommonName(names: Map<string, number>, fallback: string) {
 
 function synthesize(
   candidate: Candidate,
-  teammates: Member[]
+  teammates: Member[],
+  currentRegulation: string
 ): PokemonSuggestion | null {
-  const valid = candidate.members.filter(isKnownMember);
-  if (!valid.length) return null;
+  const picked = withRegulationFallback(
+    candidate.entries.filter(({ member }) => isKnownMember(member)),
+    currentRegulation
+  );
+  if (!picked.length) return null;
   const weights = new Map<Member, number>();
-  const canonical = valid.map((member) => {
-    const entry = canonicalMember(member);
-    weights.set(entry, candidate.weights.get(member) ?? 0);
-    return entry;
+  const canonical = picked.map(({ entry, weight }) => {
+    const member = canonicalMember(entry.member);
+    weights.set(member, entry.weight * weight);
+    return member;
   });
   const weightOf = (member: Member) => weights.get(member) ?? 0;
   const totalWeight = (members: Member[]) =>
@@ -471,10 +482,25 @@ export function pokemonSuggestions(
   );
   const candidates = new Map<string, Candidate>();
   const effectiveMinShared = queryKey ? 0 : minShared;
-  for (const { team, shared, details } of ranked) {
+  const fitWeights = new Map<(typeof ranked)[number], number>();
+  if (effectiveMinShared > 0)
+    for (const close of [true, false])
+      for (const { entry, weight: scale } of withRegulationFallback(
+        ranked.filter(
+          (row) =>
+            row.shared >= effectiveMinShared &&
+            row.shared >= CLOSE_SHARED === close
+        ),
+        currentRegulation
+      ))
+        fitWeights.set(entry, scale);
+  for (const row of ranked) {
+    const { team, shared, details } = row;
     const fits = shared >= effectiveMinShared;
     if (!fits && !ladder) break;
-    const teamWeight = weight(team);
+    const scale = fits && effectiveMinShared > 0 ? fitWeights.get(row) : 1;
+    if (scale === undefined) continue;
+    const voteWeight = weight(team);
     const earlier = team.regulation !== currentRegulation;
     for (const member of team.members) {
       const resolved = resolveBattleForm(member);
@@ -498,8 +524,7 @@ export function pokemonSuggestions(
         candidate = {
           form,
           names: new Map(),
-          members: [],
-          weights: new Map(),
+          entries: [],
           teamIds: new Set(),
           support: 0,
           closeSupport: 0,
@@ -514,12 +539,16 @@ export function pokemonSuggestions(
         member.pokemon,
         (candidate.names.get(member.pokemon) ?? 0) + 1
       );
-      candidate.members.push(member);
-      candidate.weights.set(member, teamWeight);
+      candidate.entries.push({
+        member,
+        weight: voteWeight,
+        regulation: team.regulation,
+      });
       if (!candidate.teamIds.has(team.id)) {
         candidate.teamIds.add(team.id);
-        candidate.support += teamWeight;
-        if (shared >= CLOSE_SHARED) candidate.closeSupport += teamWeight;
+        candidate.support += voteWeight * scale;
+        if (shared >= CLOSE_SHARED)
+          candidate.closeSupport += voteWeight * scale;
       }
     }
   }
@@ -535,7 +564,7 @@ export function pokemonSuggestions(
   );
   for (const candidate of ordered) {
     if (catalogRows.length >= limit) break;
-    const suggestion = synthesize(candidate, teammates);
+    const suggestion = synthesize(candidate, teammates, currentRegulation);
     if (!suggestion) continue;
     const key = `${normalize(resolveBattleForm(suggestion.member).pokemon)}|${signatureOf(suggestion.member)}`;
     if (!favoriteKeys.has(key)) catalogRows.push(suggestion);
