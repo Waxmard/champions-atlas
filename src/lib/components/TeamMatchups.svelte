@@ -56,13 +56,17 @@
     name ? likelySet(name, teams, currentRegulation, builds[buildIndex]) : null
   );
   const base = $derived(likely?.member ?? null);
-  const build = $derived(
-    base &&
-      builds[buildIndex]?.moves.map(normalize).join() ===
-        base.moves.map(normalize).join()
-      ? builds[buildIndex]
-      : undefined
-  );
+  const build = $derived.by(() => {
+    const candidate = builds[buildIndex];
+    if (!base || !candidate || itemChoice !== null) return undefined;
+    const key = ({
+      item,
+      ability,
+      moves,
+    }: Pick<Member, 'item' | 'ability' | 'moves'>) =>
+      [item ?? '', ability ?? '', ...moves].map(normalize).join();
+    return key(candidate) === key(base) ? candidate : undefined;
+  });
   const itemOptions = $derived.by(() => {
     if (!base) return [];
     const others = catalogSuggestions(

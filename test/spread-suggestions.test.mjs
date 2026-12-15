@@ -606,6 +606,10 @@ test('ladder shares join the overall vote and add spreads no team recorded', () 
   ]);
   assert.deepEqual(rows([], ladderOf(shares), 'Bold'), []);
   assert.deepEqual(
+    rows([champion, plain], ladderOf(shares, 'M-D')),
+    rows([champion, plain])
+  );
+  assert.deepEqual(
     spreadList(rows([champion, plain], ladderOf(shares, 'M-B'))),
     [
       ['Modest', modestSpreads[0]],
