@@ -19,8 +19,10 @@ here; pin it with a test or a feature file.
   unknown detail never satisfies a filter. A borrowed or inferred spread stays
   labelled apart from sourced data.
 - Benchmarks and Matchups are estimates from Smogon's damage calculator against
-  the most common catalog set of each opposing Pokémon. They are never stored on
-  a team.
+  each opposing Pokémon's likely set. In Doubles that is its top Pikalytics
+  build when it has one, and Matchups can switch builds; otherwise it is the
+  most common catalog set. A spread the set lacks comes from the catalog or is
+  inferred. They are never stored on a team.
 - Suggestions and estimates prefer the current regulation and fall back to
   earlier ones only for missing data; searching for a Pokémon by name looks at
   every regulation.
