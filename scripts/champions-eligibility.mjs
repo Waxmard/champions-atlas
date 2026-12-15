@@ -1,13 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { isExcludedCatalogEvent, normalize } from '../src/lib/catalog.ts';
 import { isMegaSpecies } from '../src/lib/pokemon-names.ts';
+import { rosterRegulations } from '../src/lib/rosters.ts';
 import {
   battleSpecies,
   championsItem,
   resolveBattleForm,
 } from '../src/lib/battle-forms.ts';
 
-const sourceStems = ['m-a', 'm-b', 'm-c', 'm-d'];
+const sourceStems = rosterRegulations.map((regulation) =>
+  regulation.toLowerCase()
+);
 export const supportedRegulations = Object.freeze(
   sourceStems.map((stem) => stem.toUpperCase())
 );

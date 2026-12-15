@@ -99,7 +99,21 @@ const catalogTeamSchema = originalSchema
 const shareSchema = z.record(z.string(), z.number());
 const usageTableSchema = z.record(
   z.string(),
-  z.object({ items: shareSchema, abilities: shareSchema, moves: shareSchema })
+  z.object({
+    items: shareSchema,
+    abilities: shareSchema,
+    moves: shareSchema,
+    builds: z
+      .array(
+        z.object({
+          share: z.number(),
+          item: textSchema,
+          ability: textSchema,
+          moves: z.array(textSchema),
+        })
+      )
+      .optional(),
+  })
 );
 const ladderSchema = z
   .object({

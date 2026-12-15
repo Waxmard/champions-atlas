@@ -1,25 +1,11 @@
 import { normalize, type Team } from './catalog.ts';
-import { pokemonId } from './pokemon-names.ts';
-import { withRegulationFallback } from './rosters.ts';
+import { weightedSets } from './set-stats.ts';
 
-const setsOf = (
-  pokemon: string,
-  teams: readonly Team[],
-  regulation: string
-) => {
-  const base = pokemonId(pokemon);
-  return withRegulationFallback(
-    teams.flatMap((team) =>
-      team.members
-        .filter((member) => pokemonId(member.pokemon) === base)
-        .map((member) => ({
-          regulation: team.regulation,
-          moves: member.moves.map(normalize),
-        }))
-    ),
-    regulation
-  ).map(({ entry, weight }) => ({ moves: entry.moves, weight }));
-};
+const setsOf = (pokemon: string, teams: readonly Team[], regulation: string) =>
+  weightedSets(pokemon, teams, regulation).map(({ member, weight }) => ({
+    moves: member.moves.map(normalize),
+    weight,
+  }));
 
 const total = (sets: readonly { weight: number }[]) =>
   sets.reduce((sum, set) => sum + set.weight, 0);

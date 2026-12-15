@@ -13,8 +13,8 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
   import {
+    buildsFor,
     catalogState,
-    ladderFor,
     ladderSpreadsFor,
   } from '#lib/catalog-runtime.svelte.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
@@ -109,7 +109,12 @@
     const all = teams;
     const regulation = currentRegulation;
     return later(
-      () => (threats = threatSets(all, regulation, ladderFor(regulation))),
+      () =>
+        (threats = threatSets(
+          all,
+          regulation,
+          (name) => buildsFor(regulation, name)[0]
+        )),
       0
     );
   });

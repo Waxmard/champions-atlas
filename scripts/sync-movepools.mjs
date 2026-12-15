@@ -3,10 +3,11 @@ import { dirname, resolve } from 'node:path';
 import { Generations } from '@smogon/calc/dist/data/index.js';
 import { normalize } from '../src/lib/catalog.ts';
 import { baseForm, lookAlikeId } from '../src/lib/pokemon-names.ts';
+import { rosterRegulations } from '../src/lib/rosters.ts';
 
 const output = resolve('src/lib/data/movepools.json');
-const rosterFiles = ['a', 'b', 'c', 'd'].map((suffix) =>
-  resolve(`scripts/data/champions-m-${suffix}.json`)
+const rosterFiles = rosterRegulations.map((regulation) =>
+  resolve(`scripts/data/champions-${regulation.toLowerCase()}.json`)
 );
 const ifMissing = process.argv.includes('--if-missing');
 

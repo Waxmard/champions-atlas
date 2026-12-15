@@ -18,6 +18,14 @@ import { swapIdeas, swapTargets } from '../src/lib/swap-ideas.ts';
 import { rosterSpecies } from '../src/lib/rosters.ts';
 import { SPREAD, set, team } from './fixtures/swap.mjs';
 
+const blank = (pokemon) => ({
+  pokemon,
+  item: null,
+  ability: null,
+  moves: [],
+  nature: null,
+  spread: null,
+});
 const core = () => [set('Sneasler'), set('Kingambit'), set('Gholdengo')];
 
 test('knownName resolves real names and rejects changed unknown ones', () => {
@@ -148,11 +156,17 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
   wash.members[0].pokemon = 'Rotom-Wash';
 
   const suggestions = catalogSuggestions(
-    'Incineroar',
+    blank('Incineroar'),
     [current, historical, otherForm, wash],
     'M-C'
   );
-  assert.deepEqual(suggestions.items.slice(0, 4), [
+  const counts = (list) =>
+    list.map(({ value, currentCount, totalCount }) => ({
+      value,
+      currentCount,
+      totalCount,
+    }));
+  assert.deepEqual(counts(suggestions.items.slice(0, 4)), [
     { value: 'Beta', currentCount: 1, totalCount: 3 },
     { value: 'sitrus-berry', currentCount: 1, totalCount: 2 },
     { value: 'Alpha', currentCount: 1, totalCount: 1 },
@@ -163,7 +177,7 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .slice(4)
       .every((option) => !option.totalCount && !option.currentCount)
   );
-  assert.deepEqual(suggestions.abilities.slice(0, 2), [
+  assert.deepEqual(counts(suggestions.abilities.slice(0, 2)), [
     { value: 'Intimidate', currentCount: 2, totalCount: 5 },
     { value: 'Blaze', currentCount: 1, totalCount: 1 },
   ]);
@@ -172,7 +186,7 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .slice(2)
       .every((option) => !option.totalCount && !option.currentCount)
   );
-  assert.deepEqual(suggestions.moves.slice(0, 2), [
+  assert.deepEqual(counts(suggestions.moves.slice(0, 2)), [
     { value: 'Fake Out', currentCount: 2, totalCount: 5 },
     { value: 'Flare Blitz', currentCount: 1, totalCount: 1 },
   ]);
@@ -182,11 +196,11 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .every((option) => !option.totalCount && !option.currentCount)
   );
   const washItems = catalogSuggestions(
-    'Rotom-Wash',
+    blank('Rotom-Wash'),
     [otherForm, wash],
     'M-C'
   ).items;
-  assert.deepEqual(washItems.slice(0, 1), [
+  assert.deepEqual(counts(washItems.slice(0, 1)), [
     { value: 'Wash item', currentCount: 1, totalCount: 1 },
   ]);
   assert.ok(
@@ -205,7 +219,7 @@ test('catalogSuggestions adds earlier regulations only below five current sets',
     );
   const betaTotal = (items) =>
     catalogSuggestions(
-      'Incineroar',
+      blank('Incineroar'),
       [incineroars('now', items, 'M-C'), incineroars('old', ['Beta'], 'M-B')],
       'M-C'
     ).items.find(({ value }) => value === 'Beta').totalCount;

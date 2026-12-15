@@ -1,929 +1,1981 @@
 {
   "source": "https://www.pikalytics.com/ai/pokedex/gen9championsvgc2026regmd",
   "regulation": "M-D",
-  "fetchedAt": "2026-12-04",
+  "fetchedAt": "2026-12-15",
   "usage": {
     "rillaboom": {
       "moves": {
-        "fakeout": 0.575,
-        "grassyglide": 0.42,
-        "woodhammer": 0.385,
-        "highhorsepower": 0.206,
-        "uturn": 0.162
+        "grassyglide": 0.988,
+        "fakeout": 0.983,
+        "woodhammer": 0.931,
+        "highhorsepower": 0.69,
+        "uturn": 0.328,
+        "protect": 0.032
       },
-      "abilities": { "grassysurge": 0.996 },
-      "items": {
-        "rockyhelmet": 0.373,
-        "lifeorb": 0.344,
-        "assaultvest": 0.079,
-        "grassyseed": 0.062,
-        "ejectbutton": 0.05,
-        "sitrusberry": 0.037,
-        "occaberry": 0.029
-      }
+      "abilities": { "grassysurge": 0.994 },
+      "items": { "assaultvest": 0.833, "miracleseed": 0.073, "lifeorb": 0.052 },
+      "builds": [
+        {
+          "share": 0.574,
+          "item": "Assault Vest",
+          "ability": "Grassy Surge",
+          "moves": [
+            "Grassy Glide",
+            "Fake Out",
+            "Wood Hammer",
+            "High Horsepower"
+          ]
+        },
+        {
+          "share": 0.236,
+          "item": "Assault Vest",
+          "ability": "Grassy Surge",
+          "moves": ["Grassy Glide", "Fake Out", "Wood Hammer", "U-turn"]
+        },
+        {
+          "share": 0.038,
+          "item": "Miracle Seed",
+          "ability": "Grassy Surge",
+          "moves": [
+            "Grassy Glide",
+            "Fake Out",
+            "Wood Hammer",
+            "High Horsepower"
+          ]
+        }
+      ]
     },
     "sneasler": {
       "moves": {
-        "closecombat": 0.53,
-        "fakeout": 0.409,
-        "direclaw": 0.39,
-        "protect": 0.31,
-        "rockslide": 0.049,
-        "gunkshot": 0.044,
-        "poisonjab": 0.03,
-        "throatchop": 0.024,
-        "rocktomb": 0.021
+        "closecombat": 0.998,
+        "protect": 0.815,
+        "direclaw": 0.749,
+        "fakeout": 0.515,
+        "gunkshot": 0.203,
+        "rockslide": 0.177,
+        "rocktomb": 0.172,
+        "acrobatics": 0.111,
+        "throatchop": 0.073,
+        "swordsdance": 0.049
       },
-      "abilities": {
-        "poisontouch": 0.45,
-        "pressure": 0.275,
-        "trace": 0.25,
-        "hospitality": 0.025
-      },
+      "abilities": { "unburden": 0.93, "poisontouch": 0.061 },
       "items": {
-        "whiteherb": 0.531,
-        "psychicseed": 0.203,
-        "grassyseed": 0.166,
-        "rockyhelmet": 0.031,
-        "focussash": 0.027
-      }
-    },
-    "whimsicott": {
-      "moves": {
-        "tailwind": 0.789,
-        "moonblast": 0.644,
-        "protect": 0.389,
-        "encore": 0.264,
-        "beatup": 0.056,
-        "charm": 0.025,
-        "faketears": 0.02
+        "whiteherb": 0.478,
+        "grassyseed": 0.289,
+        "psychicseed": 0.109,
+        "focussash": 0.069,
+        "electricseed": 0.021
       },
-      "abilities": {
-        "trace": 0.6,
-        "hospitality": 0.16,
-        "intimidate": 0.04,
-        "fairyaura": 0.04,
-        "insomnia": 0.04,
-        "simple": 0.04,
-        "psychicsurge": 0.04,
-        "colorchange": 0.04
-      },
-      "items": { "focussash": 0.965 }
+      "builds": [
+        {
+          "share": 0.19,
+          "item": "White Herb",
+          "ability": "Unburden",
+          "moves": ["Close Combat", "Protect", "Dire Claw", "Fake Out"]
+        },
+        {
+          "share": 0.08,
+          "item": "White Herb",
+          "ability": "Unburden",
+          "moves": ["Close Combat", "Protect", "Gunk Shot", "Rock Tomb"]
+        },
+        {
+          "share": 0.064,
+          "item": "Grassy Seed",
+          "ability": "Unburden",
+          "moves": ["Close Combat", "Protect", "Dire Claw", "Fake Out"]
+        }
+      ]
     },
     "heatran": {
       "moves": {
-        "heatwave": 0.481,
-        "protect": 0.416,
-        "earthpower": 0.31,
-        "flashcannon": 0.181,
-        "magmastorm": 0.054,
-        "substitute": 0.031,
-        "bodypress": 0.026,
-        "powergem": 0.022
+        "earthpower": 0.967,
+        "protect": 0.944,
+        "heatwave": 0.873,
+        "flashcannon": 0.706,
+        "magmastorm": 0.165,
+        "substitute": 0.146,
+        "powergem": 0.096,
+        "heavyslam": 0.044
       },
-      "abilities": {
-        "watercompaction": 0.735,
-        "hospitality": 0.138,
-        "flashfire": 0.061,
-        "trace": 0.039,
-        "levitate": 0.022
-      },
+      "abilities": { "flashfire": 0.991 },
       "items": {
-        "heatranite": 0.594,
-        "lifeorb": 0.159,
-        "leftovers": 0.124,
-        "shucaberry": 0.077,
-        "airballoon": 0.032
-      }
-    },
-    "regidrago": {
-      "moves": {
-        "dragonenergy": 0.673,
-        "protect": 0.393,
-        "dracometeor": 0.304,
-        "earthpower": 0.225
+        "shucaberry": 0.481,
+        "heatranite": 0.228,
+        "lifeorb": 0.129,
+        "leftovers": 0.074,
+        "assaultvest": 0.038
       },
-      "abilities": { "trace": 0.828, "hospitality": 0.172 },
-      "items": { "lifeorb": 0.984 }
-    },
-    "gholdengo": {
-      "moves": {
-        "makeitrain": 0.455,
-        "shadowball": 0.313,
-        "protect": 0.121,
-        "nastyplot": 0.105,
-        "powergem": 0.091,
-        "thunderbolt": 0.069
-      },
-      "abilities": {
-        "goodasgold": 0.829,
-        "trace": 0.114,
-        "contrary": 0.029,
-        "hospitality": 0.029
-      },
-      "items": { "lifeorb": 0.77, "sitrusberry": 0.099, "choicespecs": 0.057 }
+      "builds": [
+        {
+          "share": 0.299,
+          "item": "Shuca Berry",
+          "ability": "Flash Fire",
+          "moves": ["Earth Power", "Protect", "Heat Wave", "Flash Cannon"]
+        },
+        {
+          "share": 0.121,
+          "item": "Life Orb",
+          "ability": "Flash Fire",
+          "moves": ["Earth Power", "Protect", "Heat Wave", "Flash Cannon"]
+        },
+        {
+          "share": 0.114,
+          "item": "Heatranite",
+          "ability": "Flash Fire",
+          "moves": ["Protect", "Earth Power", "Heat Wave", "Flash Cannon"]
+        }
+      ]
     },
     "basculegion": {
       "moves": {
-        "lastrespects": 0.398,
-        "aquajet": 0.284,
-        "wavecrash": 0.272,
-        "protect": 0.114,
-        "flipturn": 0.093,
-        "liquidation": 0.038
+        "lastrespects": 0.985,
+        "aquajet": 0.939,
+        "wavecrash": 0.849,
+        "flipturn": 0.587,
+        "protect": 0.394,
+        "liquidation": 0.136
       },
-      "abilities": { "moldbreaker": 0.5, "trace": 0.375, "hospitality": 0.125 },
+      "abilities": { "adaptability": 0.906, "swiftswim": 0.093 },
       "items": {
-        "lifeorb": 0.519,
-        "focussash": 0.25,
-        "rockyhelmet": 0.125,
-        "choicescarf": 0.038,
-        "sitrusberry": 0.031
-      }
+        "choicescarf": 0.401,
+        "choiceband": 0.187,
+        "focussash": 0.152,
+        "lifeorb": 0.122,
+        "mysticwater": 0.082
+      },
+      "builds": [
+        {
+          "share": 0.345,
+          "item": "Choice Scarf",
+          "ability": "Adaptability",
+          "moves": ["Last Respects", "Aqua Jet", "Wave Crash", "Flip Turn"]
+        },
+        {
+          "share": 0.13,
+          "item": "Choice Band",
+          "ability": "Adaptability",
+          "moves": ["Last Respects", "Aqua Jet", "Wave Crash", "Flip Turn"]
+        },
+        {
+          "share": 0.104,
+          "item": "Focus Sash",
+          "ability": "Adaptability",
+          "moves": ["Last Respects", "Aqua Jet", "Protect", "Liquidation"]
+        }
+      ]
     },
     "incineroar": {
       "moves": {
-        "fakeout": 0.623,
-        "partingshot": 0.365,
-        "flareblitz": 0.353,
-        "darkestlariat": 0.142,
-        "protect": 0.104,
-        "throatchop": 0.083,
-        "snarl": 0.042
+        "fakeout": 0.989,
+        "flareblitz": 0.96,
+        "partingshot": 0.904,
+        "darkestlariat": 0.459,
+        "throatchop": 0.286,
+        "protect": 0.127,
+        "snarl": 0.082,
+        "helpinghand": 0.055,
+        "taunt": 0.036,
+        "closecombat": 0.036
       },
-      "abilities": { "intimidate": 0.993 },
+      "abilities": { "intimidate": 0.999 },
       "items": {
-        "sitrusberry": 0.585,
-        "airballoon": 0.197,
-        "mirrorherb": 0.071,
-        "chopleberry": 0.031,
-        "rockyhelmet": 0.027,
-        "whiteherb": 0.022,
-        "leftovers": 0.02
-      }
+        "sitrusberry": 0.637,
+        "chopleberry": 0.109,
+        "mirrorherb": 0.055,
+        "assaultvest": 0.048,
+        "charcoal": 0.028,
+        "whiteherb": 0.024
+      },
+      "builds": [
+        {
+          "share": 0.226,
+          "item": "Sitrus Berry",
+          "ability": "Intimidate",
+          "moves": ["Fake Out", "Flare Blitz", "Parting Shot", "Throat Chop"]
+        },
+        {
+          "share": 0.222,
+          "item": "Sitrus Berry",
+          "ability": "Intimidate",
+          "moves": ["Fake Out", "Flare Blitz", "Parting Shot", "Darkest Lariat"]
+        },
+        {
+          "share": 0.058,
+          "item": "Sitrus Berry",
+          "ability": "Intimidate",
+          "moves": ["Fake Out", "Flare Blitz", "Parting Shot", "Helping Hand"]
+        }
+      ]
     },
-    "regieleki": {
+    "regidrago": {
       "moves": {
-        "electroweb": 0.459,
-        "thunderbolt": 0.346,
-        "voltswitch": 0.245,
-        "protect": 0.237,
-        "risingvoltage": 0.062,
-        "thundercage": 0.035,
-        "lightscreen": 0.025,
-        "explosion": 0.024,
-        "reflect": 0.023
+        "dragonenergy": 0.999,
+        "earthpower": 0.968,
+        "dracometeor": 0.883,
+        "protect": 0.789,
+        "dragonpulse": 0.238,
+        "ancientpower": 0.063,
+        "hyperbeam": 0.028
       },
-      "abilities": {
-        "trace": 0.667,
-        "psychicsurge": 0.167,
-        "hospitality": 0.167
-      },
+      "abilities": { "dragonsmaw": 0.993 },
       "items": {
-        "focussash": 0.594,
-        "lifeorb": 0.253,
-        "airballoon": 0.051,
-        "normalgem": 0.037,
-        "sitrusberry": 0.037
-      }
-    },
-    "charizard": {
-      "moves": {
-        "heatwave": 0.552,
-        "protect": 0.372,
-        "weatherball": 0.372,
-        "solarbeam": 0.108,
-        "scorchingsands": 0.047,
-        "hurricane": 0.045
+        "lifeorb": 0.386,
+        "dragonfang": 0.362,
+        "choicescarf": 0.16,
+        "choicespecs": 0.07
       },
-      "abilities": { "drought": 0.982 },
-      "items": { "charizarditey": 0.988 }
+      "builds": [
+        {
+          "share": 0.45,
+          "item": "Life Orb",
+          "ability": "Dragon's Maw",
+          "moves": ["Dragon Energy", "Earth Power", "Draco Meteor", "Protect"]
+        },
+        {
+          "share": 0.244,
+          "item": "Dragon Fang",
+          "ability": "Dragon's Maw",
+          "moves": ["Dragon Energy", "Earth Power", "Draco Meteor", "Protect"]
+        },
+        {
+          "share": 0.094,
+          "item": "Choice Scarf",
+          "ability": "Dragon's Maw",
+          "moves": [
+            "Dragon Energy",
+            "Earth Power",
+            "Draco Meteor",
+            "Dragon Pulse"
+          ]
+        }
+      ]
+    },
+    "whimsicott": {
+      "moves": {
+        "tailwind": 0.992,
+        "moonblast": 0.956,
+        "encore": 0.777,
+        "protect": 0.763,
+        "beatup": 0.094,
+        "charm": 0.088,
+        "sunnyday": 0.059,
+        "faketears": 0.055,
+        "helpinghand": 0.04,
+        "taunt": 0.026
+      },
+      "abilities": { "prankster": 0.995 },
+      "items": { "focussash": 0.902, "occaberry": 0.027 },
+      "builds": [
+        {
+          "share": 0.638,
+          "item": "Focus Sash",
+          "ability": "Prankster",
+          "moves": ["Tailwind", "Moonblast", "Protect", "Encore"]
+        },
+        {
+          "share": 0.036,
+          "item": "Focus Sash",
+          "ability": "Prankster",
+          "moves": ["Tailwind", "Moonblast", "Protect", "Beat Up"]
+        },
+        {
+          "share": 0.031,
+          "item": "Focus Sash",
+          "ability": "Prankster",
+          "moves": ["Tailwind", "Moonblast", "Protect", "Sunny Day"]
+        }
+      ]
     },
     "garchomp": {
       "moves": {
-        "protect": 0.269,
-        "dragonclaw": 0.218,
-        "earthquake": 0.185,
-        "stompingtantrum": 0.172,
-        "rockslide": 0.152,
-        "earthpower": 0.143,
-        "dracometeor": 0.068,
-        "dragonpulse": 0.057,
-        "powergem": 0.05,
-        "flamethrower": 0.021
+        "protect": 0.664,
+        "dragonclaw": 0.63,
+        "rockslide": 0.617,
+        "stompingtantrum": 0.566,
+        "earthpower": 0.317,
+        "earthquake": 0.299,
+        "powergem": 0.268,
+        "dracometeor": 0.207,
+        "poisonjab": 0.129,
+        "dragonpulse": 0.124
       },
-      "abilities": { "roughskin": 0.961, "trace": 0.022 },
-      "items": { "lifeorb": 0.494, "garchompitez": 0.415, "garchompite": 0.041 }
-    },
-    "archaludon": {
-      "moves": {
-        "electroshot": 0.456,
-        "flashcannon": 0.388,
-        "dragonpulse": 0.359,
-        "protect": 0.351,
-        "snarl": 0.107,
-        "dracometeor": 0.067,
-        "aurasphere": 0.029
-      },
-      "abilities": { "stamina": 0.993 },
-      "items": { "leftovers": 0.974 }
-    },
-    "pelipper": {
-      "moves": {
-        "hurricane": 0.415,
-        "weatherball": 0.304,
-        "tailwind": 0.246,
-        "wideguard": 0.194,
-        "protect": 0.105,
-        "helpinghand": 0.039,
-        "muddywater": 0.024
-      },
-      "abilities": { "drizzle": 0.989 },
-      "items": { "sitrusberry": 0.686, "focussash": 0.279 }
-    },
-    "dondozo": {
-      "moves": {
-        "orderup": 0.559,
-        "protect": 0.459,
-        "earthquake": 0.374,
-        "wavecrash": 0.299,
-        "bodypress": 0.067,
-        "liquidation": 0.058,
-        "rest": 0.036,
-        "rockslide": 0.027,
-        "substitute": 0.025,
-        "waterfall": 0.02
-      },
-      "abilities": {
-        "simple": 0.39,
-        "oblivious": 0.39,
-        "trace": 0.122,
-        "hospitality": 0.049,
-        "insomnia": 0.024,
-        "waterveil": 0.024
-      },
-      "items": { "leftovers": 0.902, "sitrusberry": 0.025 }
-    },
-    "raichu": {
-      "moves": {
-        "fakeout": 0.518,
-        "zapcannon": 0.432,
-        "protect": 0.31,
-        "focusblast": 0.229,
-        "volttackle": 0.1,
-        "voltswitch": 0.078,
-        "feint": 0.025,
-        "electroweb": 0.021,
-        "playrough": 0.021
-      },
-      "abilities": {
-        "electricsurge": 0.789,
-        "lightningrod": 0.168,
-        "trace": 0.022
-      },
-      "items": { "raichunitey": 0.723, "raichunitex": 0.251 }
-    },
-    "tatsugiri": {
-      "moves": {
-        "protect": 0.273,
-        "muddywater": 0.229,
-        "dracometeor": 0.173,
-        "icywind": 0.152,
-        "endure": 0.107,
-        "dragonpulse": 0.073,
-        "hydropump": 0.036
-      },
-      "abilities": { "specialorder": 0.965, "stormdrain": 0.022 },
-      "items": { "tatsugirinite": 0.698, "toxicorb": 0.246, "focussash": 0.029 }
-    },
-    "primarina": {
-      "moves": {
-        "hypervoice": 0.515,
-        "moonblast": 0.438,
-        "protect": 0.356,
-        "calmmind": 0.182,
-        "haze": 0.058,
-        "aquajet": 0.045,
-        "dazzlinggleam": 0.04
-      },
-      "abilities": {
-        "trace": 0.462,
-        "hospitality": 0.385,
-        "psychicsurge": 0.077,
-        "simple": 0.077
-      },
+      "abilities": { "roughskin": 0.97 },
       "items": {
-        "leftovers": 0.694,
-        "lifeorb": 0.16,
-        "sitrusberry": 0.104,
-        "grassyseed": 0.022
-      }
-    },
-    "indeedeef": {
-      "moves": {
-        "followme": 0.545,
-        "helpinghand": 0.382,
-        "psychic": 0.346,
-        "trickroom": 0.166,
-        "protect": 0.102
+        "garchompitez": 0.316,
+        "lifeorb": 0.295,
+        "choicescarf": 0.225,
+        "choiceband": 0.046,
+        "assaultvest": 0.036,
+        "garchompite": 0.025
       },
-      "abilities": { "psychicsurge": 0.985 },
-      "items": {
-        "sitrusberry": 0.448,
-        "psychicseed": 0.345,
-        "rockyhelmet": 0.065,
-        "colburberry": 0.047,
-        "ejectbutton": 0.043,
-        "leftovers": 0.022
-      }
-    },
-    "farigiraf": {
-      "moves": {
-        "trickroom": 0.548,
-        "psychic": 0.371,
-        "helpinghand": 0.327,
-        "protect": 0.163,
-        "thunderbolt": 0.103,
-        "twinbeam": 0.068,
-        "hypervoice": 0.066,
-        "expandingforce": 0.036,
-        "imprison": 0.033,
-        "allyswitch": 0.022
-      },
-      "abilities": { "trace": 0.667, "hospitality": 0.25, "spicyspray": 0.083 },
-      "items": {
-        "sitrusberry": 0.856,
-        "colburberry": 0.041,
-        "leftovers": 0.033,
-        "lifeorb": 0.022
-      }
+      "builds": [
+        {
+          "share": 0.2,
+          "item": "Life Orb",
+          "ability": "Rough Skin",
+          "moves": ["Dragon Claw", "Rock Slide", "Stomping Tantrum", "Protect"]
+        },
+        {
+          "share": 0.186,
+          "item": "Garchompite Z",
+          "ability": "Rough Skin",
+          "moves": ["Protect", "Earth Power", "Power Gem", "Draco Meteor"]
+        },
+        {
+          "share": 0.114,
+          "item": "Choice Scarf",
+          "ability": "Rough Skin",
+          "moves": [
+            "Dragon Claw",
+            "Rock Slide",
+            "Stomping Tantrum",
+            "Earthquake"
+          ]
+        }
+      ]
     },
     "froslass": {
       "moves": {
-        "blizzard": 0.638,
-        "auroraveil": 0.408,
-        "protect": 0.347,
-        "shadowball": 0.304,
-        "frostbreath": 0.047,
-        "nastyplot": 0.02
+        "blizzard": 0.999,
+        "shadowball": 0.984,
+        "protect": 0.983,
+        "auroraveil": 0.932,
+        "haze": 0.026
       },
-      "abilities": { "snowwarning": 0.98 },
-      "items": { "froslassite": 0.988 }
+      "abilities": { "cursedbody": 0.832, "snowcloak": 0.148 },
+      "items": { "froslassite": 0.997 },
+      "builds": [
+        {
+          "share": 0.786,
+          "item": "Froslassite",
+          "ability": "Cursed Body",
+          "moves": ["Blizzard", "Shadow Ball", "Protect", "Aurora Veil"]
+        },
+        {
+          "share": 0.116,
+          "item": "Froslassite",
+          "ability": "Snow Cloak",
+          "moves": ["Blizzard", "Shadow Ball", "Protect", "Aurora Veil"]
+        },
+        {
+          "share": 0.035,
+          "item": "Froslassite",
+          "ability": "Snow Warning",
+          "moves": ["Blizzard", "Shadow Ball", "Protect", "Aurora Veil"]
+        }
+      ]
+    },
+    "regieleki": {
+      "moves": {
+        "electroweb": 0.929,
+        "voltswitch": 0.91,
+        "protect": 0.844,
+        "thunderbolt": 0.835,
+        "thundercage": 0.08,
+        "risingvoltage": 0.064,
+        "electroball": 0.049,
+        "hyperbeam": 0.032,
+        "wildcharge": 0.026,
+        "ancientpower": 0.024
+      },
+      "abilities": { "transistor": 1 },
+      "items": {
+        "focussash": 0.601,
+        "magnet": 0.136,
+        "lifeorb": 0.109,
+        "choicespecs": 0.106
+      },
+      "builds": [
+        {
+          "share": 0.523,
+          "item": "Focus Sash",
+          "ability": "Transistor",
+          "moves": ["Electroweb", "Volt Switch", "Protect", "Thunderbolt"]
+        },
+        {
+          "share": 0.073,
+          "item": "Magnet",
+          "ability": "Transistor",
+          "moves": ["Electroweb", "Volt Switch", "Protect", "Thunderbolt"]
+        },
+        {
+          "share": 0.063,
+          "item": "Life Orb",
+          "ability": "Transistor",
+          "moves": ["Electroweb", "Volt Switch", "Protect", "Thunderbolt"]
+        }
+      ]
+    },
+    "raichu": {
+      "moves": {
+        "fakeout": 0.928,
+        "protect": 0.881,
+        "zapcannon": 0.855,
+        "focusblast": 0.85,
+        "volttackle": 0.106,
+        "voltswitch": 0.1,
+        "feint": 0.07,
+        "encore": 0.064
+      },
+      "abilities": { "lightningrod": 0.974 },
+      "items": { "raichunitey": 0.856, "raichunitex": 0.129 },
+      "builds": [
+        {
+          "share": 0.831,
+          "item": "Raichunite Y",
+          "ability": "Lightning Rod",
+          "moves": ["Focus Blast", "Zap Cannon", "Protect", "Fake Out"]
+        },
+        {
+          "share": 0.035,
+          "item": "Raichunite X",
+          "ability": "Lightning Rod",
+          "moves": ["Fake Out", "Volt Tackle", "Volt Switch", "Feint"]
+        },
+        {
+          "share": 0.026,
+          "item": "Raichunite Y",
+          "ability": "Lightning Rod",
+          "moves": ["Focus Blast", "Zap Cannon", "Protect", "Encore"]
+        }
+      ]
+    },
+    "primarina": {
+      "moves": {
+        "hypervoice": 0.987,
+        "moonblast": 0.976,
+        "protect": 0.9,
+        "calmmind": 0.497,
+        "haze": 0.307,
+        "dazzlinggleam": 0.081,
+        "aquajet": 0.053,
+        "energyball": 0.034,
+        "icebeam": 0.029,
+        "flipturn": 0.021
+      },
+      "abilities": { "liquidvoice": 0.987 },
+      "items": {
+        "leftovers": 0.537,
+        "lifeorb": 0.145,
+        "sitrusberry": 0.129,
+        "choicespecs": 0.055,
+        "mysticwater": 0.043,
+        "assaultvest": 0.027,
+        "grassyseed": 0.023
+      },
+      "builds": [
+        {
+          "share": 0.439,
+          "item": "Leftovers",
+          "ability": "Liquid Voice",
+          "moves": ["Hyper Voice", "Moonblast", "Protect", "Calm Mind"]
+        },
+        {
+          "share": 0.104,
+          "item": "Leftovers",
+          "ability": "Liquid Voice",
+          "moves": ["Hyper Voice", "Moonblast", "Protect", "Haze"]
+        },
+        {
+          "share": 0.082,
+          "item": "Sitrus Berry",
+          "ability": "Liquid Voice",
+          "moves": ["Hyper Voice", "Moonblast", "Protect", "Haze"]
+        }
+      ]
     },
     "kingambit": {
       "moves": {
-        "suckerpunch": 0.599,
-        "kowtowcleave": 0.494,
-        "ironhead": 0.204,
-        "protect": 0.188,
-        "swordsdance": 0.083,
-        "lowkick": 0.083
+        "suckerpunch": 0.992,
+        "kowtowcleave": 0.981,
+        "ironhead": 0.72,
+        "protect": 0.533,
+        "lowkick": 0.46,
+        "swordsdance": 0.264,
+        "brickbreak": 0.022
       },
-      "abilities": { "defiant": 0.903, "hospitality": 0.054, "trace": 0.043 },
+      "abilities": { "defiant": 0.975, "supremeoverlord": 0.021 },
       "items": {
-        "lifeorb": 0.521,
-        "chopleberry": 0.249,
-        "rockyhelmet": 0.095,
-        "focussash": 0.036,
-        "leftovers": 0.03,
-        "choicespecs": 0.03
-      }
-    },
-    "terrakion": {
-      "moves": {
-        "rockslide": 0.55,
-        "protect": 0.353,
-        "closecombat": 0.288,
-        "sacredsword": 0.076,
-        "earthquake": 0.061,
-        "highhorsepower": 0.053
+        "lifeorb": 0.321,
+        "assaultvest": 0.263,
+        "chopleberry": 0.167,
+        "blackglasses": 0.117,
+        "focussash": 0.073,
+        "occaberry": 0.027
       },
-      "abilities": { "justified": 0.961 },
-      "items": {
-        "lifeorb": 0.743,
-        "sitrusberry": 0.109,
-        "lumberry": 0.03,
-        "chopleberry": 0.03,
-        "leftovers": 0.025,
-        "focussash": 0.025
-      }
-    },
-    "latios": {
-      "moves": {
-        "dracometeor": 0.414,
-        "lusterpurge": 0.317,
-        "protect": 0.236,
-        "tailwind": 0.091,
-        "aurasphere": 0.056,
-        "flipturn": 0.056,
-        "dragonpulse": 0.046,
-        "psychic": 0.045,
-        "simplebeam": 0.035,
-        "icywind": 0.035
-      },
-      "abilities": { "levitate": 0.86, "hospitality": 0.07, "trace": 0.07 },
-      "items": { "latiosite": 0.872, "lifeorb": 0.081 }
-    },
-    "sinistcha": {
-      "moves": {
-        "matchagotcha": 0.442,
-        "ragepowder": 0.405,
-        "trickroom": 0.19,
-        "protect": 0.127,
-        "lifedew": 0.112,
-        "shadowball": 0.068,
-        "strengthsap": 0.047
-      },
-      "abilities": {
-        "hospitality": 0.333,
-        "trace": 0.333,
-        "noguard": 0.167,
-        "intimidate": 0.167
-      },
-      "items": {
-        "sitrusberry": 0.57,
-        "leftovers": 0.163,
-        "kasibberry": 0.081,
-        "ejectbutton": 0.044,
-        "occaberry": 0.03,
-        "lifeorb": 0.03,
-        "colburberry": 0.03,
-        "focussash": 0.022
-      }
-    },
-    "grimmsnarl": {
-      "moves": {
-        "lightscreen": 0.853,
-        "reflect": 0.822,
-        "spiritbreak": 0.593,
-        "partingshot": 0.431,
-        "fakeout": 0.031
-      },
-      "abilities": { "hospitality": 0.5, "trace": 0.4, "frisk": 0.1 },
-      "items": {
-        "rockyhelmet": 0.435,
-        "lightclay": 0.174,
-        "sitrusberry": 0.13,
-        "redcard": 0.13,
-        "ejectbutton": 0.043,
-        "leftovers": 0.043,
-        "choicescarf": 0.043
-      }
+      "builds": [
+        {
+          "share": 0.249,
+          "item": "Life Orb",
+          "ability": "Defiant",
+          "moves": ["Sucker Punch", "Kowtow Cleave", "Protect", "Swords Dance"]
+        },
+        {
+          "share": 0.245,
+          "item": "Assault Vest",
+          "ability": "Defiant",
+          "moves": ["Sucker Punch", "Kowtow Cleave", "Iron Head", "Low Kick"]
+        },
+        {
+          "share": 0.095,
+          "item": "Life Orb",
+          "ability": "Defiant",
+          "moves": ["Sucker Punch", "Kowtow Cleave", "Iron Head", "Protect"]
+        }
+      ]
     },
     "salamence": {
       "moves": {
-        "hypervoice": 0.556,
-        "tailwind": 0.439,
-        "dracometeor": 0.358,
-        "protect": 0.352,
-        "flamethrower": 0.03,
+        "protect": 0.977,
+        "hypervoice": 0.929,
+        "tailwind": 0.862,
+        "dracometeor": 0.809,
+        "doubleedge": 0.1,
+        "flamethrower": 0.081,
+        "dragonpulse": 0.06,
+        "earthquake": 0.036,
         "dragonclaw": 0.022
       },
-      "abilities": { "intimidate": 0.997 },
-      "items": { "salamencite": 0.941, "habanberry": 0.04 }
+      "abilities": { "intimidate": 0.988 },
+      "items": { "salamencite": 0.989 },
+      "builds": [
+        {
+          "share": 0.766,
+          "item": "Salamencite",
+          "ability": "Intimidate",
+          "moves": ["Protect", "Hyper Voice", "Tailwind", "Draco Meteor"]
+        },
+        {
+          "share": 0.045,
+          "item": "Salamencite",
+          "ability": "Intimidate",
+          "moves": ["Protect", "Hyper Voice", "Tailwind", "Dragon Pulse"]
+        },
+        {
+          "share": 0.038,
+          "item": "Salamencite",
+          "ability": "Intimidate",
+          "moves": ["Protect", "Hyper Voice", "Tailwind", "Double-Edge"]
+        }
+      ]
     },
-    "staraptor": {
+    "gholdengo": {
       "moves": {
-        "closecombat": 0.534,
-        "protect": 0.408,
-        "bravebird": 0.388,
-        "tailwind": 0.289,
-        "roost": 0.052,
-        "finalgambit": 0.034,
-        "dualwingbeat": 0.022
+        "makeitrain": 0.997,
+        "shadowball": 0.995,
+        "protect": 0.478,
+        "powergem": 0.471,
+        "nastyplot": 0.438,
+        "trick": 0.353,
+        "thunderbolt": 0.127,
+        "dazzlinggleam": 0.034,
+        "steelbeam": 0.026,
+        "focusblast": 0.02
       },
-      "abilities": { "intimidate": 0.989 },
-      "items": { "staraptite": 0.978, "rockyhelmet": 0.02 }
+      "abilities": { "goodasgold": 1 },
+      "items": {
+        "choicespecs": 0.469,
+        "lifeorb": 0.373,
+        "metalcoat": 0.062,
+        "choicescarf": 0.05
+      },
+      "builds": [
+        {
+          "share": 0.382,
+          "item": "Life Orb",
+          "ability": "Good as Gold",
+          "moves": ["Make It Rain", "Shadow Ball", "Protect", "Nasty Plot"]
+        },
+        {
+          "share": 0.328,
+          "item": "Choice Specs",
+          "ability": "Good as Gold",
+          "moves": ["Make It Rain", "Shadow Ball", "Power Gem", "Trick"]
+        },
+        {
+          "share": 0.075,
+          "item": "Metal Coat",
+          "ability": "Good as Gold",
+          "moves": ["Make It Rain", "Shadow Ball", "Protect", "Nasty Plot"]
+        }
+      ]
     },
     "floetteeternal": {
       "moves": {
-        "dazzlinggleam": 0.522,
-        "protect": 0.401,
-        "moonblast": 0.355,
-        "calmmind": 0.231,
-        "lightofruin": 0.1,
-        "drainingkiss": 0.067
+        "protect": 0.987,
+        "dazzlinggleam": 0.844,
+        "moonblast": 0.766,
+        "calmmind": 0.749,
+        "drainingkiss": 0.358,
+        "lightofruin": 0.248
       },
-      "abilities": { "fairyaura": 0.982 },
-      "items": { "floettite": 0.989 }
+      "abilities": { "flowerveil": 0.98 },
+      "items": { "floettite": 0.992 },
+      "builds": [
+        {
+          "share": 0.435,
+          "item": "Floettite",
+          "ability": "Flower Veil",
+          "moves": ["Protect", "Dazzling Gleam", "Calm Mind", "Moonblast"]
+        },
+        {
+          "share": 0.206,
+          "item": "Floettite",
+          "ability": "Flower Veil",
+          "moves": ["Protect", "Dazzling Gleam", "Calm Mind", "Draining Kiss"]
+        },
+        {
+          "share": 0.168,
+          "item": "Floettite",
+          "ability": "Flower Veil",
+          "moves": ["Protect", "Dazzling Gleam", "Moonblast", "Light of Ruin"]
+        }
+      ]
     },
-    "zangoose": {
+    "charizard": {
       "moves": {
-        "fakeout": 0.616,
-        "facade": 0.467,
-        "protect": 0.176,
-        "knockoff": 0.151,
-        "closecombat": 0.121,
-        "quickattack": 0.053,
-        "detect": 0.04
+        "protect": 0.981,
+        "heatwave": 0.967,
+        "weatherball": 0.858,
+        "solarbeam": 0.494,
+        "scorchingsands": 0.412,
+        "ancientpower": 0.088,
+        "hurricane": 0.047,
+        "dragonpulse": 0.022
       },
-      "abilities": {
-        "hospitality": 0.444,
-        "trace": 0.222,
-        "insomnia": 0.222,
-        "intimidate": 0.111
-      },
-      "items": { "toxicorb": 0.939, "rockyhelmet": 0.027 }
+      "abilities": { "blaze": 0.835, "solarpower": 0.143, "drought": 0.022 },
+      "items": { "charizarditey": 0.973, "charizarditex": 0.02 },
+      "builds": [
+        {
+          "share": 0.358,
+          "item": "Charizardite Y",
+          "ability": "Blaze",
+          "moves": ["Protect", "Heat Wave", "Weather Ball", "Solar Beam"]
+        },
+        {
+          "share": 0.312,
+          "item": "Charizardite Y",
+          "ability": "Blaze",
+          "moves": ["Protect", "Heat Wave", "Weather Ball", "Scorching Sands"]
+        },
+        {
+          "share": 0.059,
+          "item": "Charizardite Y",
+          "ability": "Blaze",
+          "moves": ["Protect", "Heat Wave", "Weather Ball", "Hurricane"]
+        }
+      ]
     },
-    "milotic": {
+    "farigiraf": {
       "moves": {
-        "scald": 0.467,
-        "icywind": 0.247,
-        "icebeam": 0.213,
-        "muddywater": 0.203,
-        "protect": 0.2,
-        "coil": 0.123,
-        "haze": 0.093,
-        "hypnosis": 0.093,
-        "recover": 0.087,
-        "lifedew": 0.023
+        "trickroom": 0.965,
+        "helpinghand": 0.759,
+        "psychic": 0.705,
+        "protect": 0.64,
+        "thunderbolt": 0.193,
+        "hypervoice": 0.11,
+        "imprison": 0.108,
+        "expandingforce": 0.093,
+        "twinbeam": 0.085,
+        "allyswitch": 0.049
       },
-      "abilities": { "competitive": 0.965, "hospitality": 0.035 },
+      "abilities": { "armortail": 0.993 },
       "items": {
-        "leftovers": 0.641,
-        "sitrusberry": 0.147,
-        "flameorb": 0.071,
-        "grassyseed": 0.065,
-        "adrenalineorb": 0.027,
-        "psychicseed": 0.022
-      }
+        "sitrusberry": 0.825,
+        "colburberry": 0.077,
+        "grassyseed": 0.026
+      },
+      "builds": [
+        {
+          "share": 0.459,
+          "item": "Sitrus Berry",
+          "ability": "Armor Tail",
+          "moves": ["Trick Room", "Helping Hand", "Psychic", "Protect"]
+        },
+        {
+          "share": 0.073,
+          "item": "Sitrus Berry",
+          "ability": "Armor Tail",
+          "moves": ["Trick Room", "Helping Hand", "Psychic", "Thunderbolt"]
+        },
+        {
+          "share": 0.03,
+          "item": "Sitrus Berry",
+          "ability": "Armor Tail",
+          "moves": ["Trick Room", "Psychic", "Protect", "Thunderbolt"]
+        }
+      ]
     },
-    "latias": {
+    "archaludon": {
       "moves": {
-        "mistball": 0.35,
-        "tailwind": 0.266,
-        "protect": 0.219,
-        "dragonpulse": 0.175,
-        "dracometeor": 0.156,
-        "calmmind": 0.138,
-        "recover": 0.075,
-        "psychup": 0.069,
-        "icywind": 0.059,
-        "storedpower": 0.053
+        "electroshot": 0.957,
+        "flashcannon": 0.742,
+        "dragonpulse": 0.741,
+        "snarl": 0.567,
+        "protect": 0.407,
+        "aurasphere": 0.283,
+        "dracometeor": 0.219,
+        "thunderbolt": 0.021
       },
-      "abilities": {
-        "levitate": 0.771,
-        "hospitality": 0.143,
-        "trace": 0.057,
-        "dragonsmaw": 0.029
-      },
-      "items": { "latiasite": 0.829, "sitrusberry": 0.066, "leftovers": 0.052 }
+      "abilities": { "stamina": 0.965, "sturdy": 0.022 },
+      "items": { "assaultvest": 0.576, "leftovers": 0.358 },
+      "builds": [
+        {
+          "share": 0.305,
+          "item": "Assault Vest",
+          "ability": "Stamina",
+          "moves": ["Electro Shot", "Flash Cannon", "Dragon Pulse", "Snarl"]
+        },
+        {
+          "share": 0.118,
+          "item": "Leftovers",
+          "ability": "Stamina",
+          "moves": ["Electro Shot", "Flash Cannon", "Dragon Pulse", "Protect"]
+        },
+        {
+          "share": 0.104,
+          "item": "Assault Vest",
+          "ability": "Stamina",
+          "moves": ["Electro Shot", "Flash Cannon", "Snarl", "Draco Meteor"]
+        }
+      ]
     },
-    "gengar": {
+    "indeedeef": {
       "moves": {
-        "protect": 0.69,
-        "perishsong": 0.548,
-        "sludgebomb": 0.298,
-        "shadowball": 0.259,
-        "icywind": 0.033,
-        "disable": 0.03,
-        "substitute": 0.021
+        "followme": 0.985,
+        "helpinghand": 0.842,
+        "psychic": 0.822,
+        "trickroom": 0.768,
+        "protect": 0.232,
+        "imprison": 0.07,
+        "healpulse": 0.046,
+        "terrainpulse": 0.044,
+        "psyshock": 0.029,
+        "mysticalfire": 0.022
       },
-      "abilities": {
-        "cursedbody": 0.476,
-        "trace": 0.429,
-        "hospitality": 0.095
-      },
-      "items": { "gengarite": 0.975 }
-    },
-    "gardevoir": {
-      "moves": {
-        "hypervoice": 0.577,
-        "protect": 0.434,
-        "expandingforce": 0.408,
-        "thunderbolt": 0.049,
-        "trickroom": 0.045,
-        "moonblast": 0.037,
-        "focusblast": 0.034
-      },
-      "abilities": {
-        "dragonsmaw": 0.113,
-        "intimidate": 0.092,
-        "prankster": 0.077,
-        "drought": 0.062,
-        "cursedbody": 0.051,
-        "psychicsurge": 0.041,
-        "drizzle": 0.041,
-        "unburden": 0.041,
-        "grassysurge": 0.041,
-        "armortail": 0.031,
-        "liquidvoice": 0.031,
-        "unaware": 0.026,
-        "adaptability": 0.021,
-        "swiftswim": 0.021,
-        "goodasgold": 0.021,
-        "levitate": 0.021,
-        "roughskin": 0.021
-      },
-      "items": { "gardevoirite": 0.991 }
-    },
-    "armarouge": {
-      "moves": {
-        "expandingforce": 0.502,
-        "heatwave": 0.226,
-        "protect": 0.195,
-        "armorcannon": 0.153,
-        "endure": 0.101,
-        "wideguard": 0.087,
-        "aurasphere": 0.066,
-        "storedpower": 0.038
-      },
-      "abilities": { "weakarmor": 0.888, "flashfire": 0.092 },
-      "items": { "weaknesspolicy": 0.763, "focussash": 0.11, "lifeorb": 0.093 }
-    },
-    "regigigas": {
-      "moves": {
-        "protect": 0.379,
-        "drainpunch": 0.263,
-        "bodyslam": 0.177,
-        "knockoff": 0.168,
-        "crushgrip": 0.138,
-        "doubleedge": 0.135,
-        "highhorsepower": 0.107,
-        "darkestlariat": 0.07,
-        "wideguard": 0.052,
-        "rockslide": 0.052
-      },
-      "abilities": {
-        "insomnia": 0.223,
-        "hospitality": 0.116,
-        "hugepower": 0.05,
-        "noguard": 0.05,
-        "simple": 0.041,
-        "unaware": 0.041,
-        "speedboost": 0.041,
-        "intimidate": 0.033,
-        "prankster": 0.033,
-        "unburden": 0.025
-      },
+      "abilities": { "psychicsurge": 0.995 },
       "items": {
-        "lifeorb": 0.328,
-        "leftovers": 0.269,
-        "sitrusberry": 0.177,
-        "rockyhelmet": 0.048,
-        "lumberry": 0.038,
-        "chopleberry": 0.027,
-        "choicescarf": 0.022,
-        "mirrorherb": 0.022,
-        "whiteherb": 0.022
-      }
-    },
-    "dragonite": {
-      "moves": {
-        "dragonpulse": 0.412,
-        "protect": 0.286,
-        "tailwind": 0.181,
-        "flamethrower": 0.146,
-        "extremespeed": 0.116,
-        "dragonclaw": 0.09,
-        "hurricane": 0.075,
-        "dracometeor": 0.06,
-        "icespinner": 0.055,
-        "haze": 0.05
+        "rockyhelmet": 0.451,
+        "sitrusberry": 0.241,
+        "psychicseed": 0.18,
+        "colburberry": 0.069
       },
-      "abilities": { "innerfocus": 0.667, "trace": 0.25, "hospitality": 0.083 },
+      "builds": [
+        {
+          "share": 0.28,
+          "item": "Rocky Helmet",
+          "ability": "Psychic Surge",
+          "moves": ["Follow Me", "Helping Hand", "Psychic", "Trick Room"]
+        },
+        {
+          "share": 0.125,
+          "item": "Rocky Helmet",
+          "ability": "Psychic Surge",
+          "moves": ["Follow Me", "Helping Hand", "Psychic", "Protect"]
+        },
+        {
+          "share": 0.114,
+          "item": "Sitrus Berry",
+          "ability": "Psychic Surge",
+          "moves": ["Follow Me", "Helping Hand", "Psychic", "Trick Room"]
+        }
+      ]
+    },
+    "staraptor": {
+      "moves": {
+        "closecombat": 0.993,
+        "protect": 0.946,
+        "bravebird": 0.928,
+        "tailwind": 0.546,
+        "roost": 0.411,
+        "dualwingbeat": 0.073,
+        "finalgambit": 0.035,
+        "uturn": 0.024,
+        "blazekick": 0.021
+      },
+      "abilities": { "intimidate": 0.975 },
+      "items": { "staraptite": 0.964, "choicescarf": 0.025 },
+      "builds": [
+        {
+          "share": 0.613,
+          "item": "Staraptite",
+          "ability": "Intimidate",
+          "moves": ["Close Combat", "Protect", "Brave Bird", "Tailwind"]
+        },
+        {
+          "share": 0.258,
+          "item": "Staraptite",
+          "ability": "Intimidate",
+          "moves": ["Close Combat", "Protect", "Brave Bird", "Roost"]
+        },
+        {
+          "share": 0.026,
+          "item": "Staraptite",
+          "ability": "Intimidate",
+          "moves": ["Close Combat", "Protect", "Roost", "Dual Wingbeat"]
+        }
+      ]
+    },
+    "pelipper": {
+      "moves": {
+        "hurricane": 0.982,
+        "weatherball": 0.862,
+        "tailwind": 0.706,
+        "wideguard": 0.703,
+        "protect": 0.279,
+        "helpinghand": 0.133,
+        "muddywater": 0.11,
+        "icebeam": 0.061,
+        "uturn": 0.027,
+        "raindance": 0.027
+      },
+      "abilities": { "drizzle": 0.994 },
       "items": {
-        "dragoninite": 0.731,
-        "lifeorb": 0.135,
-        "focussash": 0.035,
-        "weaknesspolicy": 0.021,
-        "yacheberry": 0.021,
-        "leftovers": 0.021
-      }
-    },
-    "swampert": {
-      "moves": {
-        "icepunch": 0.373,
-        "highhorsepower": 0.361,
-        "protect": 0.361,
-        "wavecrash": 0.345,
-        "earthquake": 0.149
+        "focussash": 0.352,
+        "sitrusberry": 0.261,
+        "damprock": 0.253,
+        "choicescarf": 0.041,
+        "lifeorb": 0.024
       },
-      "abilities": { "trace": 0.4, "hospitality": 0.4, "insomnia": 0.2 },
-      "items": { "swampertite": 0.952, "rockyhelmet": 0.045 }
-    },
-    "sylveon": {
-      "moves": {
-        "hypervoice": 0.671,
-        "detect": 0.243,
-        "hyperbeam": 0.161,
-        "quickattack": 0.082,
-        "protect": 0.071,
-        "moonblast": 0.051,
-        "yawn": 0.035,
-        "mysticalfire": 0.031,
-        "calmmind": 0.024
-      },
-      "abilities": { "insomnia": 0.5, "intimidate": 0.5 },
-      "items": {
-        "leftovers": 0.364,
-        "sitrusberry": 0.182,
-        "grassyseed": 0.182,
-        "lifeorb": 0.182,
-        "fairyfeather": 0.091
-      }
-    },
-    "golisopod": {
-      "moves": {
-        "leechlife": 0.672,
-        "suckerpunch": 0.354,
-        "ironhead": 0.323,
-        "protect": 0.251,
-        "swordsdance": 0.092,
-        "drillrun": 0.072,
-        "liquidation": 0.062,
-        "firstimpression": 0.056,
-        "aquajet": 0.026
-      },
-      "abilities": { "trace": 0.5, "hospitality": 0.5 },
-      "items": { "golisopite": 0.971, "rockyhelmet": 0.029 }
-    },
-    "flamigo": {
-      "moves": {
-        "closecombat": 0.396,
-        "bravebird": 0.325,
-        "tailwind": 0.112,
-        "dualwingbeat": 0.112,
-        "detect": 0.112,
-        "wideguard": 0.066,
-        "feint": 0.056,
-        "protect": 0.056,
-        "acrobatics": 0.046,
-        "uturn": 0.03
-      },
-      "abilities": { "costar": 0.949, "scrappy": 0.044 },
-      "items": {
-        "lifeorb": 0.386,
-        "focussash": 0.289,
-        "sitrusberry": 0.108,
-        "whiteherb": 0.06,
-        "shellbell": 0.036,
-        "grassyseed": 0.024,
-        "psychicseed": 0.024,
-        "kingsrock": 0.024,
-        "rockyhelmet": 0.024
-      }
-    },
-    "arcaninehisui": {
-      "moves": {
-        "flareblitz": 0.606,
-        "protect": 0.354,
-        "headsmash": 0.261,
-        "extremespeed": 0.248,
-        "rockslide": 0.071
-      },
-      "abilities": { "intimidate": 0.973, "hospitality": 0.027 },
-      "items": { "focussash": 0.831, "lifeorb": 0.084, "rockyhelmet": 0.06 }
-    },
-    "greninja": {
-      "moves": {
-        "watershuriken": 0.387,
-        "protect": 0.235,
-        "darkpulse": 0.221,
-        "icebeam": 0.157,
-        "hydropump": 0.083,
-        "flipturn": 0.078,
-        "surf": 0.055,
-        "icywind": 0.041,
-        "uturn": 0.032,
-        "haze": 0.032
-      },
-      "abilities": {
-        "protean": 0.74,
-        "battlebond": 0.236,
-        "hospitality": 0.024
-      },
-      "items": {
-        "greninjite": 0.519,
-        "focussash": 0.284,
-        "lifeorb": 0.086,
-        "sitrusberry": 0.037,
-        "ejectbutton": 0.025
-      }
-    },
-    "basculegionf": {
-      "moves": {
-        "protect": 0.546,
-        "muddywater": 0.542,
-        "icebeam": 0.44,
-        "shadowball": 0.292
-      },
-      "abilities": { "trace": 0.667, "moldbreaker": 0.333 },
-      "items": { "focussash": 0.667, "lifeorb": 0.295, "choicescarf": 0.026 }
-    },
-    "glimmora": {
-      "moves": {
-        "spikyshield": 0.4,
-        "sludgebomb": 0.376,
-        "earthpower": 0.321,
-        "powergem": 0.303,
-        "mortalspin": 0.2,
-        "protect": 0.024
-      },
-      "abilities": { "hospitality": 1 },
-      "items": {
-        "glimmoranite": 0.522,
-        "focussash": 0.267,
-        "lifeorb": 0.167,
-        "airballoon": 0.033
-      }
-    },
-    "politoed": {
-      "moves": {
-        "protect": 0.51,
-        "weatherball": 0.395,
-        "perishsong": 0.305,
-        "icebeam": 0.157,
-        "muddywater": 0.09,
-        "hypnosis": 0.024
-      },
-      "abilities": { "drizzle": 1 },
-      "items": {
-        "sitrusberry": 0.885,
-        "leftovers": 0.066,
-        "ejectbutton": 0.025,
-        "lifeorb": 0.025
-      }
-    },
-    "tyranitar": {
-      "moves": {
-        "rockslide": 0.445,
-        "knockoff": 0.427,
-        "protect": 0.366,
-        "dragondance": 0.098,
-        "lowkick": 0.073,
-        "highhorsepower": 0.03,
-        "earthquake": 0.03,
-        "icepunch": 0.024
-      },
-      "abilities": { "sandstream": 0.988 },
-      "items": {
-        "tyranitarite": 0.877,
-        "lifeorb": 0.041,
-        "weaknesspolicy": 0.027,
-        "chopleberry": 0.027
-      }
-    },
-    "talonflame": {
-      "moves": {
-        "tailwind": 0.711,
-        "bravebird": 0.224,
-        "protect": 0.224,
-        "flareblitz": 0.211,
-        "dualwingbeat": 0.191,
-        "quickguard": 0.105,
-        "acrobatics": 0.092,
-        "willowisp": 0.039,
-        "taunt": 0.02,
-        "feint": 0.02
-      },
-      "abilities": { "trace": 0.5, "hospitality": 0.5 },
-      "items": {
-        "lifeorb": 0.519,
-        "focussash": 0.148,
-        "psychicseed": 0.111,
-        "rockyhelmet": 0.074,
-        "widelens": 0.037,
-        "grassyseed": 0.037,
-        "ejectbutton": 0.037,
-        "leftovers": 0.037
-      }
+      "builds": [
+        {
+          "share": 0.221,
+          "item": "Sitrus Berry",
+          "ability": "Drizzle",
+          "moves": ["Hurricane", "Weather Ball", "Tailwind", "Wide Guard"]
+        },
+        {
+          "share": 0.142,
+          "item": "Damp Rock",
+          "ability": "Drizzle",
+          "moves": ["Hurricane", "Weather Ball", "Tailwind", "Wide Guard"]
+        },
+        {
+          "share": 0.095,
+          "item": "Focus Sash",
+          "ability": "Drizzle",
+          "moves": ["Hurricane", "Weather Ball", "Tailwind", "Wide Guard"]
+        }
+      ]
     },
     "ninetalesalola": {
       "moves": {
-        "blizzard": 0.42,
-        "auroraveil": 0.371,
-        "freezedry": 0.259,
-        "protect": 0.147,
-        "encore": 0.105,
-        "moonblast": 0.105,
-        "dazzlinggleam": 0.063,
-        "icywind": 0.049
+        "blizzard": 0.968,
+        "auroraveil": 0.882,
+        "protect": 0.699,
+        "encore": 0.556,
+        "freezedry": 0.327,
+        "moonblast": 0.247,
+        "disable": 0.109,
+        "icywind": 0.076,
+        "dazzlinggleam": 0.034,
+        "hypnosis": 0.031
       },
-      "abilities": { "snowwarning": 1 },
+      "abilities": { "snowwarning": 0.984 },
       "items": {
-        "focussash": 0.438,
-        "lifeorb": 0.313,
-        "ejectbutton": 0.125,
-        "choicescarf": 0.063,
-        "lightclay": 0.063
-      }
-    },
-    "tsareena": {
-      "moves": {
-        "tripleaxel": 0.291,
-        "powerwhip": 0.291,
-        "protect": 0.215,
-        "uturn": 0.152,
-        "highjumpkick": 0.114,
-        "tropkick": 0.076,
-        "taunt": 0.038,
-        "zenheadbutt": 0.025,
-        "petalblizzard": 0.025,
-        "lowkick": 0.025
+        "lightclay": 0.711,
+        "focussash": 0.148,
+        "choicescarf": 0.052,
+        "nevermeltice": 0.044
       },
-      "abilities": {},
-      "items": { "rockyhelmet": 1 }
+      "builds": [
+        {
+          "share": 0.307,
+          "item": "Light Clay",
+          "ability": "Snow Warning",
+          "moves": ["Blizzard", "Aurora Veil", "Protect", "Encore"]
+        },
+        {
+          "share": 0.098,
+          "item": "Light Clay",
+          "ability": "Snow Warning",
+          "moves": ["Blizzard", "Aurora Veil", "Encore", "Disable"]
+        },
+        {
+          "share": 0.077,
+          "item": "Light Clay",
+          "ability": "Snow Warning",
+          "moves": ["Blizzard", "Aurora Veil", "Protect", "Freeze-Dry"]
+        }
+      ]
+    },
+    "latias": {
+      "moves": {
+        "mistball": 0.954,
+        "tailwind": 0.618,
+        "protect": 0.594,
+        "dracometeor": 0.507,
+        "dragonpulse": 0.37,
+        "recover": 0.297,
+        "calmmind": 0.286,
+        "aurasphere": 0.084,
+        "icywind": 0.044,
+        "psychup": 0.027
+      },
+      "abilities": { "levitate": 1 },
+      "items": {
+        "latiasite": 0.593,
+        "habanberry": 0.151,
+        "sitrusberry": 0.096,
+        "rockyhelmet": 0.044,
+        "leftovers": 0.033
+      },
+      "builds": [
+        {
+          "share": 0.189,
+          "item": "Latiasite",
+          "ability": "Levitate",
+          "moves": ["Mist Ball", "Protect", "Tailwind", "Draco Meteor"]
+        },
+        {
+          "share": 0.129,
+          "item": "Latiasite",
+          "ability": "Levitate",
+          "moves": ["Mist Ball", "Dragon Pulse", "Calm Mind", "Recover"]
+        },
+        {
+          "share": 0.117,
+          "item": "Haban Berry",
+          "ability": "Levitate",
+          "moves": ["Mist Ball", "Tailwind", "Draco Meteor", "Protect"]
+        }
+      ]
+    },
+    "dondozo": {
+      "moves": {
+        "orderup": 0.923,
+        "protect": 0.86,
+        "wavecrash": 0.822,
+        "earthquake": 0.721,
+        "bodypress": 0.167,
+        "liquidation": 0.094,
+        "rockslide": 0.078,
+        "avalanche": 0.059,
+        "heavyslam": 0.033,
+        "icefang": 0.032
+      },
+      "abilities": { "unaware": 0.814, "oblivious": 0.166, "waterveil": 0.02 },
+      "items": {
+        "leftovers": 0.811,
+        "assaultvest": 0.074,
+        "sitrusberry": 0.039,
+        "lifeorb": 0.032
+      },
+      "builds": [
+        {
+          "share": 0.372,
+          "item": "Leftovers",
+          "ability": "Unaware",
+          "moves": ["Order Up", "Protect", "Wave Crash", "Earthquake"]
+        },
+        {
+          "share": 0.087,
+          "item": "Leftovers",
+          "ability": "Unaware",
+          "moves": ["Order Up", "Protect", "Wave Crash", "Body Press"]
+        },
+        {
+          "share": 0.079,
+          "item": "Leftovers",
+          "ability": "Oblivious",
+          "moves": ["Order Up", "Protect", "Wave Crash", "Earthquake"]
+        }
+      ]
+    },
+    "tatsugiri": {
+      "moves": {
+        "protect": 0.866,
+        "muddywater": 0.851,
+        "dracometeor": 0.714,
+        "icywind": 0.538,
+        "dragonpulse": 0.448,
+        "hydropump": 0.133,
+        "nastyplot": 0.128,
+        "endure": 0.058,
+        "surf": 0.056,
+        "taunt": 0.046
+      },
+      "abilities": { "commander": 0.755, "stormdrain": 0.242 },
+      "items": {
+        "tatsugirinite": 0.79,
+        "choicescarf": 0.06,
+        "toxicorb": 0.056,
+        "focussash": 0.053
+      },
+      "builds": [
+        {
+          "share": 0.206,
+          "item": "Tatsugirinite",
+          "ability": "Commander",
+          "moves": ["Protect", "Muddy Water", "Draco Meteor", "Icy Wind"]
+        },
+        {
+          "share": 0.119,
+          "item": "Tatsugirinite",
+          "ability": "Commander",
+          "moves": ["Protect", "Muddy Water", "Draco Meteor", "Dragon Pulse"]
+        },
+        {
+          "share": 0.052,
+          "item": "Tatsugirinite",
+          "ability": "Storm Drain",
+          "moves": ["Protect", "Muddy Water", "Dragon Pulse", "Nasty Plot"]
+        }
+      ]
+    },
+    "grimmsnarl": {
+      "moves": {
+        "lightscreen": 0.917,
+        "partingshot": 0.896,
+        "reflect": 0.88,
+        "spiritbreak": 0.846,
+        "fakeout": 0.164,
+        "suckerpunch": 0.049,
+        "scaryface": 0.042,
+        "faketears": 0.037,
+        "foulplay": 0.032,
+        "taunt": 0.025
+      },
+      "abilities": { "prankster": 0.991 },
+      "items": { "lightclay": 0.883, "sitrusberry": 0.035 },
+      "builds": [
+        {
+          "share": 0.841,
+          "item": "Light Clay",
+          "ability": "Prankster",
+          "moves": ["Light Screen", "Reflect", "Parting Shot", "Spirit Break"]
+        },
+        {
+          "share": 0.023,
+          "item": "Light Clay",
+          "ability": "Prankster",
+          "moves": ["Light Screen", "Reflect", "Parting Shot", "Fake Out"]
+        },
+        {
+          "share": 0.017,
+          "item": "Light Clay",
+          "ability": "Prankster",
+          "moves": ["Light Screen", "Reflect", "Parting Shot", "Foul Play"]
+        }
+      ]
+    },
+    "sylveon": {
+      "moves": {
+        "hypervoice": 0.991,
+        "hyperbeam": 0.578,
+        "detect": 0.542,
+        "quickattack": 0.465,
+        "moonblast": 0.336,
+        "protect": 0.278,
+        "yawn": 0.218,
+        "calmmind": 0.162,
+        "mysticalfire": 0.147,
+        "shadowball": 0.062
+      },
+      "abilities": { "pixilate": 0.997 },
+      "items": {
+        "fairyfeather": 0.711,
+        "choicespecs": 0.171,
+        "lifeorb": 0.05,
+        "leftovers": 0.027
+      },
+      "builds": [
+        {
+          "share": 0.187,
+          "item": "Fairy Feather",
+          "ability": "Pixilate",
+          "moves": ["Hyper Voice", "Hyper Beam", "Detect", "Quick Attack"]
+        },
+        {
+          "share": 0.096,
+          "item": "Fairy Feather",
+          "ability": "Pixilate",
+          "moves": ["Hyper Voice", "Hyper Beam", "Detect", "Yawn"]
+        },
+        {
+          "share": 0.053,
+          "item": "Choice Specs",
+          "ability": "Pixilate",
+          "moves": ["Hyper Voice", "Hyper Beam", "Moonblast", "Mystical Fire"]
+        }
+      ]
+    },
+    "gengar": {
+      "moves": {
+        "shadowball": 0.974,
+        "protect": 0.957,
+        "sludgebomb": 0.85,
+        "perishsong": 0.545,
+        "disable": 0.207,
+        "icywind": 0.113,
+        "substitute": 0.088,
+        "destinybond": 0.038,
+        "sludgewave": 0.022
+      },
+      "abilities": { "cursedbody": 0.991 },
+      "items": { "gengarite": 0.942, "focussash": 0.037 },
+      "builds": [
+        {
+          "share": 0.396,
+          "item": "Gengarite",
+          "ability": "Cursed Body",
+          "moves": ["Shadow Ball", "Protect", "Sludge Bomb", "Perish Song"]
+        },
+        {
+          "share": 0.18,
+          "item": "Gengarite",
+          "ability": "Cursed Body",
+          "moves": ["Shadow Ball", "Protect", "Sludge Bomb", "Disable"]
+        },
+        {
+          "share": 0.078,
+          "item": "Gengarite",
+          "ability": "Cursed Body",
+          "moves": ["Shadow Ball", "Protect", "Sludge Bomb", "Icy Wind"]
+        }
+      ]
+    },
+    "sinistcha": {
+      "moves": {
+        "matchagotcha": 0.984,
+        "ragepowder": 0.957,
+        "protect": 0.566,
+        "trickroom": 0.544,
+        "lifedew": 0.395,
+        "strengthsap": 0.325,
+        "shadowball": 0.128
+      },
+      "abilities": { "hospitality": 0.984 },
+      "items": {
+        "sitrusberry": 0.333,
+        "rockyhelmet": 0.212,
+        "occaberry": 0.094,
+        "kasibberry": 0.088,
+        "leftovers": 0.076,
+        "colburberry": 0.069,
+        "focussash": 0.027
+      },
+      "builds": [
+        {
+          "share": 0.181,
+          "item": "Rocky Helmet",
+          "ability": "Hospitality",
+          "moves": ["Matcha Gotcha", "Rage Powder", "Protect", "Strength Sap"]
+        },
+        {
+          "share": 0.085,
+          "item": "Sitrus Berry",
+          "ability": "Hospitality",
+          "moves": ["Matcha Gotcha", "Rage Powder", "Trick Room", "Life Dew"]
+        },
+        {
+          "share": 0.064,
+          "item": "Sitrus Berry",
+          "ability": "Hospitality",
+          "moves": ["Matcha Gotcha", "Rage Powder", "Protect", "Trick Room"]
+        }
+      ]
+    },
+    "metagross": {
+      "moves": {
+        "psychicfangs": 0.946,
+        "stompingtantrum": 0.774,
+        "protect": 0.732,
+        "ironhead": 0.539,
+        "steelroller": 0.303,
+        "bulletpunch": 0.275,
+        "icepunch": 0.113,
+        "meteormash": 0.089,
+        "bodypress": 0.045,
+        "earthquake": 0.032
+      },
+      "abilities": { "clearbody": 0.978, "toughclaws": 0.02 },
+      "items": { "metagrossite": 0.905, "assaultvest": 0.047 },
+      "builds": [
+        {
+          "share": 0.491,
+          "item": "Metagrossite",
+          "ability": "Clear Body",
+          "moves": ["Psychic Fangs", "Protect", "Stomping Tantrum", "Iron Head"]
+        },
+        {
+          "share": 0.167,
+          "item": "Metagrossite",
+          "ability": "Clear Body",
+          "moves": [
+            "Psychic Fangs",
+            "Protect",
+            "Stomping Tantrum",
+            "Steel Roller"
+          ]
+        },
+        {
+          "share": 0.054,
+          "item": "Metagrossite",
+          "ability": "Clear Body",
+          "moves": [
+            "Psychic Fangs",
+            "Stomping Tantrum",
+            "Steel Roller",
+            "Bullet Punch"
+          ]
+        }
+      ]
+    },
+    "golisopod": {
+      "moves": {
+        "leechlife": 0.971,
+        "ironhead": 0.817,
+        "protect": 0.764,
+        "suckerpunch": 0.582,
+        "drillrun": 0.291,
+        "swordsdance": 0.187,
+        "firstimpression": 0.109,
+        "liquidation": 0.082,
+        "aquajet": 0.045,
+        "wideguard": 0.032
+      },
+      "abilities": { "emergencyexit": 0.983 },
+      "items": { "golisopite": 0.972 },
+      "builds": [
+        {
+          "share": 0.398,
+          "item": "Golisopite",
+          "ability": "Emergency Exit",
+          "moves": ["Leech Life", "Protect", "Iron Head", "Sucker Punch"]
+        },
+        {
+          "share": 0.238,
+          "item": "Golisopite",
+          "ability": "Emergency Exit",
+          "moves": ["Leech Life", "Protect", "Iron Head", "Drill Run"]
+        },
+        {
+          "share": 0.063,
+          "item": "Golisopite",
+          "ability": "Emergency Exit",
+          "moves": ["Leech Life", "Protect", "Iron Head", "Swords Dance"]
+        }
+      ]
+    },
+    "latios": {
+      "moves": {
+        "lusterpurge": 0.959,
+        "dracometeor": 0.768,
+        "protect": 0.591,
+        "tailwind": 0.467,
+        "aurasphere": 0.33,
+        "dragonpulse": 0.193,
+        "flipturn": 0.121,
+        "trick": 0.101,
+        "icebeam": 0.096,
+        "simplebeam": 0.059
+      },
+      "abilities": { "levitate": 1 },
+      "items": {
+        "lifeorb": 0.299,
+        "latiosite": 0.283,
+        "choicescarf": 0.227,
+        "choicespecs": 0.055,
+        "focussash": 0.049,
+        "habanberry": 0.022
+      },
+      "builds": [
+        {
+          "share": 0.288,
+          "item": "Life Orb",
+          "ability": "Levitate",
+          "moves": ["Luster Purge", "Draco Meteor", "Protect", "Tailwind"]
+        },
+        {
+          "share": 0.069,
+          "item": "Choice Scarf",
+          "ability": "Levitate",
+          "moves": ["Luster Purge", "Draco Meteor", "Aura Sphere", "Trick"]
+        },
+        {
+          "share": 0.058,
+          "item": "Latiosite",
+          "ability": "Levitate",
+          "moves": ["Luster Purge", "Protect", "Draco Meteor", "Tailwind"]
+        }
+      ]
+    },
+    "milotic": {
+      "moves": {
+        "protect": 0.78,
+        "scald": 0.733,
+        "icebeam": 0.582,
+        "icywind": 0.429,
+        "haze": 0.413,
+        "muddywater": 0.273,
+        "coil": 0.209,
+        "hypnosis": 0.198,
+        "recover": 0.164,
+        "lifedew": 0.084
+      },
+      "abilities": { "competitive": 0.969, "marvelscale": 0.03 },
+      "items": {
+        "leftovers": 0.517,
+        "sitrusberry": 0.267,
+        "rindoberry": 0.093,
+        "flameorb": 0.023,
+        "adrenalineorb": 0.023
+      },
+      "builds": [
+        {
+          "share": 0.14,
+          "item": "Sitrus Berry",
+          "ability": "Competitive",
+          "moves": ["Protect", "Scald", "Ice Beam", "Icy Wind"]
+        },
+        {
+          "share": 0.109,
+          "item": "Sitrus Berry",
+          "ability": "Competitive",
+          "moves": ["Protect", "Scald", "Ice Beam", "Haze"]
+        },
+        {
+          "share": 0.101,
+          "item": "Leftovers",
+          "ability": "Competitive",
+          "moves": ["Protect", "Muddy Water", "Coil", "Hypnosis"]
+        }
+      ]
+    },
+    "gardevoir": {
+      "moves": {
+        "protect": 0.952,
+        "hypervoice": 0.94,
+        "expandingforce": 0.873,
+        "thunderbolt": 0.254,
+        "trickroom": 0.144,
+        "aurasphere": 0.137,
+        "moonblast": 0.128,
+        "calmmind": 0.127,
+        "mysticalfire": 0.113,
+        "psychic": 0.081
+      },
+      "abilities": { "trace": 0.704, "synchronize": 0.176, "telepathy": 0.11 },
+      "items": { "gardevoirite": 0.956 },
+      "builds": [
+        {
+          "share": 0.111,
+          "item": "Gardevoirite",
+          "ability": "Trace",
+          "moves": ["Protect", "Hyper Voice", "Expanding Force", "Thunderbolt"]
+        },
+        {
+          "share": 0.086,
+          "item": "Gardevoirite",
+          "ability": "Synchronize",
+          "moves": ["Protect", "Hyper Voice", "Expanding Force", "Thunderbolt"]
+        },
+        {
+          "share": 0.086,
+          "item": "Gardevoirite",
+          "ability": "Trace",
+          "moves": ["Protect", "Hyper Voice", "Expanding Force", "Calm Mind"]
+        }
+      ]
+    },
+    "tyranitar": {
+      "moves": {
+        "rockslide": 0.977,
+        "knockoff": 0.961,
+        "protect": 0.839,
+        "dragondance": 0.403,
+        "lowkick": 0.369,
+        "icepunch": 0.137,
+        "highhorsepower": 0.105,
+        "crunch": 0.026,
+        "firepunch": 0.02
+      },
+      "abilities": { "sandstream": 0.997 },
+      "items": {
+        "tyranitarite": 0.764,
+        "assaultvest": 0.112,
+        "weaknesspolicy": 0.028,
+        "chopleberry": 0.024,
+        "choicescarf": 0.02
+      },
+      "builds": [
+        {
+          "share": 0.476,
+          "item": "Tyranitarite",
+          "ability": "Sand Stream",
+          "moves": ["Protect", "Rock Slide", "Knock Off", "Dragon Dance"]
+        },
+        {
+          "share": 0.256,
+          "item": "Tyranitarite",
+          "ability": "Sand Stream",
+          "moves": ["Protect", "Rock Slide", "Knock Off", "Low Kick"]
+        },
+        {
+          "share": 0.042,
+          "item": "Assault Vest",
+          "ability": "Sand Stream",
+          "moves": ["Knock Off", "Rock Slide", "Low Kick", "Ice Punch"]
+        }
+      ]
+    },
+    "armarouge": {
+      "moves": {
+        "expandingforce": 0.938,
+        "armorcannon": 0.694,
+        "protect": 0.552,
+        "wideguard": 0.449,
+        "heatwave": 0.352,
+        "aurasphere": 0.238,
+        "trickroom": 0.216,
+        "endure": 0.214,
+        "storedpower": 0.139,
+        "scorchingsands": 0.046
+      },
+      "abilities": { "weakarmor": 0.616, "flashfire": 0.384 },
+      "items": {
+        "weaknesspolicy": 0.529,
+        "focussash": 0.193,
+        "lifeorb": 0.19,
+        "psychicseed": 0.022
+      },
+      "builds": [
+        {
+          "share": 0.104,
+          "item": "Focus Sash",
+          "ability": "Flash Fire",
+          "moves": [
+            "Expanding Force",
+            "Armor Cannon",
+            "Wide Guard",
+            "Trick Room"
+          ]
+        },
+        {
+          "share": 0.08,
+          "item": "Weakness Policy",
+          "ability": "Weak Armor",
+          "moves": ["Expanding Force", "Armor Cannon", "Protect", "Wide Guard"]
+        },
+        {
+          "share": 0.072,
+          "item": "Life Orb",
+          "ability": "Flash Fire",
+          "moves": ["Expanding Force", "Armor Cannon", "Protect", "Wide Guard"]
+        }
+      ]
+    },
+    "zangoose": {
+      "moves": {
+        "facade": 0.982,
+        "fakeout": 0.879,
+        "closecombat": 0.58,
+        "knockoff": 0.527,
+        "protect": 0.338,
+        "detect": 0.168,
+        "feint": 0.167,
+        "quickattack": 0.086,
+        "throatchop": 0.076,
+        "rockslide": 0.024
+      },
+      "abilities": { "toxicboost": 0.991 },
+      "items": { "toxicorb": 0.985 },
+      "builds": [
+        {
+          "share": 0.25,
+          "item": "Toxic Orb",
+          "ability": "Toxic Boost",
+          "moves": ["Facade", "Fake Out", "Close Combat", "Knock Off"]
+        },
+        {
+          "share": 0.125,
+          "item": "Toxic Orb",
+          "ability": "Toxic Boost",
+          "moves": ["Facade", "Fake Out", "Close Combat", "Protect"]
+        },
+        {
+          "share": 0.1,
+          "item": "Toxic Orb",
+          "ability": "Toxic Boost",
+          "moves": ["Facade", "Fake Out", "Knock Off", "Protect"]
+        }
+      ]
+    },
+    "terrakion": {
+      "moves": {
+        "rockslide": 0.963,
+        "protect": 0.764,
+        "sacredsword": 0.556,
+        "closecombat": 0.462,
+        "highhorsepower": 0.431,
+        "poisonjab": 0.183,
+        "ironhead": 0.139,
+        "earthquake": 0.12,
+        "headsmash": 0.067,
+        "upperhand": 0.065
+      },
+      "abilities": { "justified": 1 },
+      "items": {
+        "lifeorb": 0.462,
+        "choiceband": 0.109,
+        "focussash": 0.098,
+        "choicescarf": 0.072,
+        "assaultvest": 0.041,
+        "chopleberry": 0.038,
+        "expertbelt": 0.026,
+        "whiteherb": 0.023
+      },
+      "builds": [
+        {
+          "share": 0.105,
+          "item": "Life Orb",
+          "ability": "Justified",
+          "moves": ["Rock Slide", "Protect", "Close Combat", "High Horsepower"]
+        },
+        {
+          "share": 0.092,
+          "item": "Life Orb",
+          "ability": "Justified",
+          "moves": ["Rock Slide", "Protect", "Sacred Sword", "High Horsepower"]
+        },
+        {
+          "share": 0.059,
+          "item": "Focus Sash",
+          "ability": "Justified",
+          "moves": ["Rock Slide", "Protect", "Close Combat", "High Horsepower"]
+        }
+      ]
+    },
+    "glimmora": {
+      "moves": {
+        "powergem": 0.961,
+        "earthpower": 0.94,
+        "sludgebomb": 0.918,
+        "spikyshield": 0.912,
+        "mortalspin": 0.146,
+        "sludgewave": 0.032
+      },
+      "abilities": { "toxicdebris": 0.979 },
+      "items": {
+        "glimmoranite": 0.559,
+        "focussash": 0.249,
+        "lifeorb": 0.098,
+        "assaultvest": 0.044,
+        "shucaberry": 0.02
+      },
+      "builds": [
+        {
+          "share": 0.625,
+          "item": "Glimmoranite",
+          "ability": "Toxic Debris",
+          "moves": ["Power Gem", "Earth Power", "Sludge Bomb", "Spiky Shield"]
+        },
+        {
+          "share": 0.096,
+          "item": "Life Orb",
+          "ability": "Toxic Debris",
+          "moves": ["Sludge Bomb", "Earth Power", "Power Gem", "Spiky Shield"]
+        },
+        {
+          "share": 0.088,
+          "item": "Focus Sash",
+          "ability": "Toxic Debris",
+          "moves": ["Sludge Bomb", "Earth Power", "Power Gem", "Spiky Shield"]
+        }
+      ]
+    },
+    "camerupt": {
+      "moves": {
+        "earthpower": 0.995,
+        "protect": 0.97,
+        "heatwave": 0.933,
+        "ancientpower": 0.893,
+        "eruption": 0.137
+      },
+      "abilities": { "solidrock": 0.9, "magmaarmor": 0.06, "sheerforce": 0.02 },
+      "items": { "cameruptite": 0.993 },
+      "builds": [
+        {
+          "share": 0.815,
+          "item": "Cameruptite",
+          "ability": "Solid Rock",
+          "moves": ["Earth Power", "Protect", "Heat Wave", "Ancient Power"]
+        },
+        {
+          "share": 0.077,
+          "item": "Cameruptite",
+          "ability": "Magma Armor",
+          "moves": ["Earth Power", "Protect", "Heat Wave", "Ancient Power"]
+        },
+        {
+          "share": 0.036,
+          "item": "Cameruptite",
+          "ability": "Sheer Force",
+          "moves": ["Earth Power", "Protect", "Heat Wave", "Ancient Power"]
+        }
+      ]
+    },
+    "talonflame": {
+      "moves": {
+        "tailwind": 0.993,
+        "flareblitz": 0.712,
+        "protect": 0.662,
+        "dualwingbeat": 0.502,
+        "bravebird": 0.374,
+        "quickguard": 0.249,
+        "taunt": 0.089,
+        "acrobatics": 0.086,
+        "willowisp": 0.055,
+        "upperhand": 0.049
+      },
+      "abilities": { "galewings": 0.997 },
+      "items": {
+        "sharpbeak": 0.394,
+        "focussash": 0.251,
+        "lifeorb": 0.114,
+        "expertbelt": 0.101,
+        "nothing": 0.034
+      },
+      "builds": [
+        {
+          "share": 0.135,
+          "item": "Sharp Beak",
+          "ability": "Gale Wings",
+          "moves": ["Tailwind", "Protect", "Flare Blitz", "Brave Bird"]
+        },
+        {
+          "share": 0.096,
+          "item": "Sharp Beak",
+          "ability": "Gale Wings",
+          "moves": ["Tailwind", "Protect", "Flare Blitz", "Dual Wingbeat"]
+        },
+        {
+          "share": 0.077,
+          "item": "Expert Belt",
+          "ability": "Gale Wings",
+          "moves": ["Tailwind", "Protect", "Flare Blitz", "Dual Wingbeat"]
+        }
+      ]
+    },
+    "dragonite": {
+      "moves": {
+        "protect": 0.493,
+        "extremespeed": 0.471,
+        "dragonpulse": 0.377,
+        "tailwind": 0.343,
+        "dragonclaw": 0.271,
+        "heatwave": 0.255,
+        "stompingtantrum": 0.214,
+        "lowkick": 0.198,
+        "icespinner": 0.189,
+        "haze": 0.152
+      },
+      "abilities": { "innerfocus": 0.626, "multiscale": 0.374 },
+      "items": {
+        "dragoninite": 0.44,
+        "choiceband": 0.265,
+        "lifeorb": 0.129,
+        "weaknesspolicy": 0.031,
+        "assaultvest": 0.03
+      },
+      "builds": [
+        {
+          "share": 0.109,
+          "item": "Dragoninite",
+          "ability": "Multiscale",
+          "moves": ["Protect", "Dragon Pulse", "Tailwind", "Heat Wave"]
+        },
+        {
+          "share": 0.109,
+          "item": "Dragoninite",
+          "ability": "Inner Focus",
+          "moves": ["Protect", "Dragon Pulse", "Tailwind", "Heat Wave"]
+        },
+        {
+          "share": 0.059,
+          "item": "Life Orb",
+          "ability": "Inner Focus",
+          "moves": ["Low Kick", "Ice Spinner", "Haze", "Scale Shot"]
+        }
+      ]
+    },
+    "annihilape": {
+      "moves": {
+        "ragefist": 0.804,
+        "drainpunch": 0.718,
+        "protect": 0.69,
+        "bulkup": 0.583,
+        "closecombat": 0.239,
+        "icepunch": 0.163,
+        "rockslide": 0.12,
+        "phantomforce": 0.114,
+        "shadowclaw": 0.076,
+        "stormthrow": 0.076
+      },
+      "abilities": { "defiant": 0.989 },
+      "items": {
+        "sitrusberry": 0.394,
+        "leftovers": 0.184,
+        "choicescarf": 0.141,
+        "assaultvest": 0.111,
+        "lifeorb": 0.04
+      },
+      "builds": [
+        {
+          "share": 0.448,
+          "item": "Sitrus Berry",
+          "ability": "Defiant",
+          "moves": ["Rage Fist", "Protect", "Drain Punch", "Bulk Up"]
+        },
+        {
+          "share": 0.172,
+          "item": "Leftovers",
+          "ability": "Defiant",
+          "moves": ["Rage Fist", "Protect", "Drain Punch", "Bulk Up"]
+        },
+        {
+          "share": 0.017,
+          "item": "Life Orb",
+          "ability": "Defiant",
+          "moves": ["Protect", "Close Combat", "Phantom Force", "Gunk Shot"]
+        }
+      ]
+    },
+    "politoed": {
+      "moves": {
+        "protect": 0.891,
+        "weatherball": 0.802,
+        "muddywater": 0.477,
+        "icebeam": 0.435,
+        "perishsong": 0.398,
+        "haze": 0.198,
+        "encore": 0.177,
+        "icywind": 0.167,
+        "helpinghand": 0.132,
+        "hypnosis": 0.106
+      },
+      "abilities": { "drizzle": 0.991 },
+      "items": {
+        "sitrusberry": 0.463,
+        "mysticwater": 0.195,
+        "leftovers": 0.111,
+        "lifeorb": 0.044,
+        "choicespecs": 0.033,
+        "damprock": 0.03,
+        "choicescarf": 0.021
+      },
+      "builds": [
+        {
+          "share": 0.123,
+          "item": "Mystic Water",
+          "ability": "Drizzle",
+          "moves": ["Protect", "Weather Ball", "Muddy Water", "Ice Beam"]
+        },
+        {
+          "share": 0.096,
+          "item": "Sitrus Berry",
+          "ability": "Drizzle",
+          "moves": ["Protect", "Weather Ball", "Perish Song", "Encore"]
+        },
+        {
+          "share": 0.082,
+          "item": "Sitrus Berry",
+          "ability": "Drizzle",
+          "moves": ["Protect", "Weather Ball", "Ice Beam", "Haze"]
+        }
+      ]
+    },
+    "excadrill": {
+      "moves": {
+        "ironhead": 0.99,
+        "protect": 0.963,
+        "highhorsepower": 0.939,
+        "rockslide": 0.838,
+        "earthquake": 0.143,
+        "poisonjab": 0.023,
+        "megahorn": 0.022
+      },
+      "abilities": { "sandrush": 0.952, "moldbreaker": 0.032 },
+      "items": { "focussash": 0.882, "lifeorb": 0.045, "excadrite": 0.035 },
+      "builds": [
+        {
+          "share": 0.795,
+          "item": "Focus Sash",
+          "ability": "Sand Rush",
+          "moves": ["Iron Head", "Protect", "High Horsepower", "Rock Slide"]
+        },
+        {
+          "share": 0.072,
+          "item": "Focus Sash",
+          "ability": "Sand Rush",
+          "moves": ["Iron Head", "Protect", "High Horsepower", "Earthquake"]
+        },
+        {
+          "share": 0.019,
+          "item": "Excadrite",
+          "ability": "Mold Breaker",
+          "moves": ["Iron Head", "Protect", "High Horsepower", "Rock Slide"]
+        }
+      ]
+    },
+    "arcaninehisui": {
+      "moves": {
+        "flareblitz": 0.987,
+        "extremespeed": 0.862,
+        "headsmash": 0.847,
+        "protect": 0.749,
+        "rockslide": 0.321,
+        "closecombat": 0.066,
+        "wildcharge": 0.051,
+        "willowisp": 0.036
+      },
+      "abilities": { "rockhead": 0.851, "intimidate": 0.146 },
+      "items": {
+        "focussash": 0.7,
+        "choiceband": 0.142,
+        "choicescarf": 0.041,
+        "shucaberry": 0.039,
+        "lifeorb": 0.034
+      },
+      "builds": [
+        {
+          "share": 0.575,
+          "item": "Focus Sash",
+          "ability": "Rock Head",
+          "moves": ["Flare Blitz", "Extreme Speed", "Head Smash", "Protect"]
+        },
+        {
+          "share": 0.08,
+          "item": "Focus Sash",
+          "ability": "Rock Head",
+          "moves": ["Flare Blitz", "Head Smash", "Protect", "Rock Slide"]
+        },
+        {
+          "share": 0.057,
+          "item": "Choice Band",
+          "ability": "Intimidate",
+          "moves": ["Flare Blitz", "Extreme Speed", "Head Smash", "Rock Slide"]
+        }
+      ]
+    },
+    "swampert": {
+      "moves": {
+        "protect": 0.884,
+        "wavecrash": 0.824,
+        "icepunch": 0.761,
+        "highhorsepower": 0.642,
+        "earthquake": 0.35,
+        "wideguard": 0.087,
+        "liquidation": 0.077,
+        "flipturn": 0.076,
+        "yawn": 0.052,
+        "rockslide": 0.031
+      },
+      "abilities": { "torrent": 0.685, "damp": 0.303 },
+      "items": {
+        "swampertite": 0.882,
+        "leftovers": 0.042,
+        "sitrusberry": 0.031
+      },
+      "builds": [
+        {
+          "share": 0.383,
+          "item": "Swampertite",
+          "ability": "Torrent",
+          "moves": ["Protect", "Wave Crash", "Ice Punch", "High Horsepower"]
+        },
+        {
+          "share": 0.125,
+          "item": "Swampertite",
+          "ability": "Damp",
+          "moves": ["Protect", "Wave Crash", "Ice Punch", "High Horsepower"]
+        },
+        {
+          "share": 0.125,
+          "item": "Swampertite",
+          "ability": "Torrent",
+          "moves": ["Protect", "Wave Crash", "Ice Punch", "Earthquake"]
+        }
+      ]
+    },
+    "venusaur": {
+      "moves": {
+        "sludgebomb": 0.935,
+        "protect": 0.848,
+        "earthpower": 0.65,
+        "sleeppowder": 0.543,
+        "gigadrain": 0.382,
+        "leafstorm": 0.364,
+        "energyball": 0.068,
+        "solarbeam": 0.061,
+        "leechseed": 0.047,
+        "weatherball": 0.021
+      },
+      "abilities": { "chlorophyll": 0.964, "overgrow": 0.036 },
+      "items": {
+        "focussash": 0.373,
+        "venusaurite": 0.352,
+        "lifeorb": 0.142,
+        "widelens": 0.06
+      },
+      "builds": [
+        {
+          "share": 0.314,
+          "item": "Focus Sash",
+          "ability": "Chlorophyll",
+          "moves": ["Sludge Bomb", "Protect", "Sleep Powder", "Leaf Storm"]
+        },
+        {
+          "share": 0.138,
+          "item": "Venusaurite",
+          "ability": "Chlorophyll",
+          "moves": ["Sludge Bomb", "Giga Drain", "Protect", "Earth Power"]
+        },
+        {
+          "share": 0.113,
+          "item": "Focus Sash",
+          "ability": "Chlorophyll",
+          "moves": ["Sludge Bomb", "Protect", "Sleep Powder", "Earth Power"]
+        }
+      ]
+    },
+    "regigigas": {
+      "moves": {
+        "drainpunch": 0.585,
+        "protect": 0.56,
+        "crushgrip": 0.543,
+        "knockoff": 0.533,
+        "highhorsepower": 0.264,
+        "wideguard": 0.264,
+        "doubleedge": 0.141,
+        "rockslide": 0.134,
+        "bodyslam": 0.111,
+        "heavyslam": 0.1
+      },
+      "abilities": { "slowstart": 1 },
+      "items": {
+        "assaultvest": 0.222,
+        "leftovers": 0.192,
+        "sitrusberry": 0.178,
+        "lifeorb": 0.153,
+        "chopleberry": 0.126
+      },
+      "builds": [
+        {
+          "share": 0.044,
+          "item": "Chople Berry",
+          "ability": "Slow Start",
+          "moves": ["Drain Punch", "Protect", "High Horsepower", "Body Slam"]
+        },
+        {
+          "share": 0.044,
+          "item": "Leftovers",
+          "ability": "Slow Start",
+          "moves": ["Knock Off", "Drain Punch", "Protect", "Crush Grip"]
+        }
+      ]
     }
   }
 }

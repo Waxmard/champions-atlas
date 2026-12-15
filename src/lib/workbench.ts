@@ -4,7 +4,6 @@ import {
   isPasteUrl,
   megaStoneTargets,
   normalize,
-  voteWeights,
   type Member,
   type Team,
 } from './catalog.ts';
@@ -12,7 +11,7 @@ import { formId, isMegaSpecies, pokemonId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
 import type { UsageRow } from './ladder.ts';
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
-import { withRegulationFallback } from './rosters.ts';
+import { weightedSets } from './set-stats.ts';
 import { abilitiesFor, championsItemsFor, movepoolFor } from './movepools.ts';
 import {
   NATURES,
@@ -314,7 +313,7 @@ export function originalMemberFor(
 }
 
 export function catalogSuggestions(
-  target: string | Member,
+  targetMember: Member,
   teams: Team[],
   currentRegulation: string,
   teammates: Member[] = [],
@@ -323,19 +322,7 @@ export function catalogSuggestions(
   favoriteTeams: readonly FavoriteTeamSource[] = [],
   usage: readonly UsageRow[] = []
 ) {
-  const isSimple = typeof target === 'string';
-  const targetMember: Member = isSimple
-    ? {
-        pokemon: target,
-        item: null,
-        ability: null,
-        moves: [],
-        nature: null,
-        spread: null,
-      }
-    : target;
   const normTarget = formId(targetMember.pokemon);
-  const baseTarget = pokemonId(targetMember.pokemon);
   const teammateItems = new Set(
     teammates.map((member) => normalize(member.item ?? '')).filter(Boolean)
   );
@@ -368,23 +355,11 @@ export function catalogSuggestions(
   };
   const eq = (a: string | null, b: string | null) =>
     Boolean(a && b && normalize(a) === normalize(b));
-  const weight = voteWeights(teams, currentRegulation);
-  const matches: { regulation: string; team: Team; member: Member }[] = [];
-  for (const team of teams) {
-    for (const member of team.members) {
-      const match =
-        isSimple && !teammates.length
-          ? formId(member.pokemon) === normTarget
-          : pokemonId(member.pokemon) === baseTarget;
-      if (match) matches.push({ regulation: team.regulation, team, member });
-    }
-  }
-  for (const {
-    entry: { team, member },
-    weight: fallbackWeight,
-  } of withRegulationFallback(matches, currentRegulation)) {
-    const teamWeight =
-      (team.regulation === 'Unknown' ? 0 : weight(team)) * fallbackWeight;
+  for (const { team, member, weight: teamWeight } of weightedSets(
+    targetMember.pokemon,
+    teams,
+    currentRegulation
+  )) {
     const isCurrent = team.regulation === currentRegulation;
     let teamSim = 0;
     if (teammates.length) {
@@ -399,9 +374,7 @@ export function catalogSuggestions(
     }
     const normMember = formId(member.pokemon);
     const baseScore =
-      isSimple && !teammates.length
-        ? 0
-        : teamSim + (normMember === normTarget ? 2 : 1) + (isCurrent ? 2 : 1);
+      teamSim + (normMember === normTarget ? 2 : 1) + (isCurrent ? 2 : 1);
 
     const im = eq(targetMember.item, member.item) ? 4 : 0;
     const am = eq(targetMember.ability, member.ability) ? 2 : 0;
@@ -413,7 +386,7 @@ export function catalogSuggestions(
       ).length || 0;
     const mm = sharedMoves * 1.5;
     const natureScore =
-      (isSimple && !teammates.length) || teamWeight === 0
+      teamWeight === 0
         ? 0
         : 4 ** (sharedMoves + (im ? 1 : 0) + (am ? 0.5 : 0)) *
           (1 + Math.log1p(teamWeight));
@@ -487,7 +460,7 @@ export function catalogSuggestions(
     originalValues: (string | null)[] = [],
     inGameValues: (string | null)[] = [],
     favoriteValues: (string | null)[] = [],
-    field?: keyof UsageRow
+    field?: 'items' | 'abilities' | 'moves'
   ) => {
     const blend = new Map<string, number>();
     if (field && usage.length) {

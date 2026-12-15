@@ -93,6 +93,21 @@ test('Pikalytics pages reduce to shares of 2% or more and skip unreadable number
     parsePikalyticsPage('## Common Items\n- **Latiosite**: undefined%\n'),
     undefined
   );
+  const moves = ['Grassy Glide', 'Fake Out', 'Wood Hammer', 'High Horsepower'];
+  assert.deepEqual(
+    parsePikalyticsPage(
+      [
+        page,
+        '',
+        '### Build 1: 1175 of 2126 teams (55.3%)',
+        '',
+        '- **Item**: Assault Vest',
+        '- **Ability**: Grassy Surge',
+        `- **Moves**: ${moves.join(', ')}`,
+      ].join('\n')
+    ).builds,
+    [{ share: 0.553, item: 'Assault Vest', ability: 'Grassy Surge', moves }]
+  );
   const format = 'gen9championsvgc2026regmd';
   const link = (path) => `[AI](https://www.pikalytics.com/ai/pokedex/${path})`;
   assert.deepEqual(

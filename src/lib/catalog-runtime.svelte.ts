@@ -17,9 +17,11 @@ import {
   bundledTournamentUsage,
   ladderShares,
   usageRows,
+  type UsageBuild,
   type UsageSource,
 } from './ladder.ts';
 import { withPreMegaAbility } from './movepools.ts';
+import { pokemonId } from './pokemon-names.ts';
 import {
   mergeRegulationOverrides,
   readRegulationOverrides,
@@ -27,6 +29,7 @@ import {
   writeRegulationOverrides,
   type RegulationOverride,
 } from './regulation-overrides.ts';
+import { fallsBackTo } from './rosters.ts';
 
 const DB_NAME = 'champions-atlas-catalog';
 const STORE_NAME = 'bundles';
@@ -135,6 +138,12 @@ export const usageFor = (regulation: string, pokemon: string) =>
       ? catalogState.tournamentUsage
       : undefined,
   ]);
+
+export const buildsFor = (regulation: string, pokemon: string): UsageBuild[] =>
+  catalogState.format === 'doubles' &&
+  fallsBackTo(regulation, catalogState.tournamentUsage.regulation)
+    ? (catalogState.tournamentUsage.usage?.[pokemonId(pokemon)]?.builds ?? [])
+    : [];
 
 let activeBundleHash: string | undefined;
 let initPromise: Promise<void> | null = null;

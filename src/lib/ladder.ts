@@ -15,10 +15,18 @@ export interface LadderSpreads {
 
 type Shares = Record<string, number>;
 
+export interface UsageBuild {
+  share: number;
+  item: string;
+  ability: string;
+  moves: string[];
+}
+
 export interface UsageRow {
   items: Shares;
   abilities: Shares;
   moves: Shares;
+  builds?: UsageBuild[];
 }
 
 type UsageTable = Record<string, UsageRow | undefined>;

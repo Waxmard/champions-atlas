@@ -11,20 +11,18 @@ import {
   type Hit,
 } from './battle-calc.ts';
 import { resolveBattleForm } from './battle-forms.ts';
-import { voteWeights, type Member, type Team } from './catalog.ts';
-import { browsePokemon, pokemonId } from './pokemon-names.ts';
-import type { LadderShares } from './ladder.ts';
-import {
-  isRosterLegal,
-  rosterRegulations,
-  withRegulationFallback,
-} from './rosters.ts';
+import type { Member, Team } from './catalog.ts';
+import type { UsageBuild } from './ladder.ts';
+import { canonicalMember } from './member-validation.ts';
+import { pokemonId } from './pokemon-names.ts';
+import { isRosterLegal } from './rosters.ts';
+import { speciesNames, weightedSets } from './set-stats.ts';
 import {
   catalogSpreadSuggestions,
   likelyNature,
   standardSpreadSuggestion,
 } from './spread-suggestions.ts';
-import { commonSet } from './swap-suggestions.ts';
+import { commonSet, isKnownMember } from './swap-suggestions.ts';
 
 const THREATS = 20;
 
@@ -34,51 +32,50 @@ const threatCache = new WeakMap<
 >();
 
 export function opposingNames(teams: Team[], regulation: string): string[] {
-  const weight = voteWeights(teams, regulation);
-  const seen = new Map<string, { regulation: string; share: number }[]>();
-  for (const team of teams) {
-    const share = weight(team);
-    for (const member of team.members) {
-      if (team.regulation !== regulation) {
-        const form = resolveBattleForm(member);
-        if (form.error || !isRosterLegal(form.pokemon, regulation)) continue;
-      }
-      const name = browsePokemon(member.pokemon);
-      const entries = seen.get(name) ?? [];
-      entries.push({ regulation: team.regulation, share });
-      seen.set(name, entries);
-    }
-  }
-  return [...seen]
-    .flatMap(([name, entries]) => {
-      const picked = withRegulationFallback(entries, regulation, 1);
-      return picked.length
-        ? [
-            {
-              name,
-              rank: rosterRegulations.indexOf(picked[0].entry.regulation),
-              share: picked.reduce((sum, { entry }) => sum + entry.share, 0),
-            },
-          ]
-        : [];
-    })
-    .sort(
-      (a, b) =>
-        b.rank - a.rank || b.share - a.share || a.name.localeCompare(b.name)
-    )
+  const legal = (member: Member, team: Team) => {
+    const form = resolveBattleForm(member);
+    return (
+      !form.error &&
+      (team.regulation === regulation ||
+        isRosterLegal(form.pokemon, regulation))
+    );
+  };
+  return speciesNames(teams, regulation)
+    .map((name) => ({
+      name,
+      share: weightedSets(name, teams, regulation, legal).reduce(
+        (sum, set) => sum + set.weight,
+        0
+      ),
+    }))
+    .filter(({ share }) => share > 0)
+    .sort((a, b) => b.share - a.share || a.name.localeCompare(b.name))
     .map(({ name }) => name);
 }
+
+const buildMember = (pokemon: string, build: UsageBuild): Member | null => {
+  const member = {
+    pokemon,
+    item: build.item,
+    ability: build.ability,
+    moves: build.moves,
+    nature: null,
+    spread: null,
+  };
+  return isKnownMember(member) ? canonicalMember(member) : null;
+};
 
 export function likelySet(
   name: string,
   teams: Team[],
   regulation: string,
-  ladder?: LadderShares
+  build?: UsageBuild
 ): {
   member: Member;
   spreadNote: '' | 'most used spread' | 'inferred spread';
 } | null {
-  const set = commonSet(name, teams, regulation, ladder);
+  const set =
+    (build && buildMember(name, build)) ?? commonSet(name, teams, regulation);
   if (!set) return null;
   if (set.spread) return { member: set, spreadNote: '' };
   const [recorded] = catalogSpreadSuggestions(
@@ -111,7 +108,7 @@ export function likelySet(
 export function threatSets(
   teams: Team[],
   regulation: string,
-  ladder?: LadderShares
+  buildOf?: (name: string) => UsageBuild | undefined
 ): Member[] {
   const cached = threatCache.get(teams);
   if (cached && cached.regulation === regulation) return cached.sets;
@@ -119,7 +116,8 @@ export function threatSets(
   const sets = opposingNames(teams, regulation)
     .slice(0, THREATS)
     .flatMap(
-      (name) => likelySet(name, teams, regulation, ladder)?.member ?? []
+      (name) =>
+        likelySet(name, teams, regulation, buildOf?.(name))?.member ?? []
     );
   threatCache.set(teams, { regulation, sets });
   return sets;

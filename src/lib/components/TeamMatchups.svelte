@@ -17,8 +17,8 @@
     type Team,
   } from '#lib/catalog.js';
   import {
+    buildsFor,
     catalogState,
-    ladderFor,
     ladderSpreadsFor,
     usageFor,
   } from '#lib/catalog-runtime.svelte.js';
@@ -44,18 +44,25 @@
     visible = $state(20),
     itemChoice = $state<string | null>(null),
     spreadIndex = $state(0),
-    picker = $state<'item' | 'spread' | 'conditions' | null>(null),
+    buildIndex = $state(0),
+    picker = $state<'item' | 'spread' | 'build' | 'conditions' | null>(null),
     conditions = $state<MatchupConditions>({ ...off });
   const names = $derived(opposingNames(teams, currentRegulation));
   const filtered = $derived(
     names.filter((pokemon) => normalize(pokemon).includes(normalize(search)))
   );
+  const builds = $derived(name ? buildsFor(currentRegulation, name) : []);
   const likely = $derived(
-    name
-      ? likelySet(name, teams, currentRegulation, ladderFor(currentRegulation))
-      : null
+    name ? likelySet(name, teams, currentRegulation, builds[buildIndex]) : null
   );
   const base = $derived(likely?.member ?? null);
+  const build = $derived(
+    base &&
+      builds[buildIndex]?.moves.map(normalize).join() ===
+        base.moves.map(normalize).join()
+      ? builds[buildIndex]
+      : undefined
+  );
   const itemOptions = $derived.by(() => {
     if (!base) return [];
     const others = catalogSuggestions(
@@ -113,6 +120,7 @@
     search = '';
     itemChoice = null;
     spreadIndex = 0;
+    buildIndex = 0;
     conditions = { ...off };
     picker = null;
   }
@@ -237,9 +245,25 @@
           : ` · ${rows[0].opposing} Speed`} · {form.ability ?? 'No ability'} · {opponent.item ??
           'No item'}{likely?.spreadNote && spreadIndex === 0
           ? ` · ${likely.spreadNote}`
+          : ''}{build
+          ? ` · ${Math.round(build.share * 100)}% of Pikalytics team sheets`
           : ''}
       </p>
-      <p class="provenance wrap-anywhere">{opponent.moves.join(' · ')}</p>
+      {#if builds.length > 1}
+        <button
+          type="button"
+          class="w-full rounded-field px-1 py-1 text-start hover:bg-base-200/70"
+          aria-label="Change opposing build"
+          aria-expanded={picker === 'build'}
+          onclick={() => (picker = picker === 'build' ? null : 'build')}
+        >
+          <span class="provenance wrap-anywhere">
+            {opponent.moves.join(' · ')}
+          </span>
+        </button>
+      {:else}
+        <p class="provenance wrap-anywhere">{opponent.moves.join(' · ')}</p>
+      {/if}
     </div>
     {#if picker === 'item'}
       <SuggestionList
@@ -300,6 +324,34 @@
           {/each}
         </SuggestionList>
       </div>
+    {:else if picker === 'build'}
+      <SuggestionList
+        id="matchup-build"
+        label="Opposing build suggestions"
+        count={builds.length}
+      >
+        {#each builds as option, index (index)}
+          <SuggestionRow
+            label={'Use build ' + (index + 1)}
+            selected={index === buildIndex}
+            onclick={() => {
+              buildIndex = index;
+              itemChoice = null;
+              spreadIndex = 0;
+              picker = null;
+            }}
+          >
+            <span class="min-w-0 flex-1 py-1.5">
+              {option.item} · {option.ability} · {Math.round(
+                option.share * 100
+              )}%
+              <span class="provenance mt-0.5 block">
+                {option.moves.join(' · ')}
+              </span>
+            </span>
+          </SuggestionRow>
+        {/each}
+      </SuggestionList>
     {:else if picker === 'conditions' && options}
       <div role="group" aria-label="Battle conditions" class="space-y-1">
         <div class="flex flex-wrap gap-2">

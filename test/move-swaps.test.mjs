@@ -7,9 +7,12 @@ import {
   topMoveSwaps,
 } from '../src/lib/move-swaps.ts';
 import { withRegulationFallback } from '../src/lib/rosters.ts';
+import { weightedSets } from '../src/lib/set-stats.ts';
 
 const arcanine = (...moves) => ({
   regulation: 'M-D',
+  publishedAt: '2026-01-01',
+  reports: [],
   members: [{ pokemon: 'Arcanine', moves }],
 });
 const teams = [
@@ -18,6 +21,8 @@ const teams = [
   arcanine('Flare Blitz', 'Extreme Speed', 'Protect', 'Snarl'),
   {
     regulation: 'M-D',
+    publishedAt: '2026-01-01',
+    reports: [],
     members: [{ pokemon: 'Incineroar', moves: ['Heat Wave', 'Flare Blitz'] }],
   },
 ];
@@ -129,6 +134,8 @@ test('a move share counts current-regulation sets, adding earlier ones under 5',
   const sets = (regulation, count, move) =>
     Array.from({ length: count }, () => ({
       regulation,
+      publishedAt: '2026-01-01',
+      reports: [],
       members: [{ pokemon: 'Arcanine', moves: [move] }],
     }));
   const earlier = sets('M-C', 1, 'Roar');
@@ -160,6 +167,26 @@ test('a move share counts current-regulation sets, adding earlier ones under 5',
     [0.8, 0.2]
   );
   assert.deepEqual(moveShares('Garchomp', ['Earthquake'], earlier, 'M-D'), [0]);
+});
+
+test('earlier-regulation sets fill in up to five, each at a reduced weight', () => {
+  const sets = (regulation, count) =>
+    Array.from({ length: count }, () => ({
+      regulation,
+      publishedAt: '2026-01-01',
+      reports: [],
+      members: [{ pokemon: 'Garchomp', moves: ['Earthquake'] }],
+    }));
+  const weighted = weightedSets(
+    'Garchomp',
+    [...sets('M-D', 2), ...sets('M-C', 10)],
+    'M-D'
+  );
+  assert.equal(weighted.length, 12);
+  const [current, other] = [weighted[0].weight, weighted[1].weight];
+  assert.equal(current, other);
+  for (const set of weighted.slice(2))
+    assert.ok(Math.abs(set.weight - 0.3 * current) < 1e-12);
 });
 
 test('after a swap the chip offers the replaced move and the others stay', () => {

@@ -12,17 +12,13 @@ import {
 import { isCompleteSpread, parseChampionsSpread } from './paste.ts';
 import { canonicalMember } from './member-validation.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
-import {
-  browsePokemon,
-  formId,
-  isMegaSpecies,
-  pokemonId,
-} from './pokemon-names.ts';
+import { formId, isMegaSpecies, pokemonId } from './pokemon-names.ts';
 import {
   isRosterLegal,
   rosterSpecies,
   withRegulationFallback,
 } from './rosters.ts';
+import { weightedSets } from './set-stats.ts';
 
 export interface FavoriteTeamSource {
   id: string;
@@ -228,20 +224,16 @@ function mostCommonName(names: Map<string, number>, fallback: string) {
   return display;
 }
 
-function synthesize(
-  candidate: Candidate,
-  teammates: Member[],
-  currentRegulation: string
-): PokemonSuggestion | null {
-  const picked = withRegulationFallback(
-    candidate.entries.filter(({ member }) => isKnownMember(member)),
-    currentRegulation
-  );
-  if (!picked.length) return null;
+function usualMember(
+  form: string,
+  names: Map<string, number>,
+  picked: readonly { member: Member; weight: number }[],
+  teammates: Member[]
+): Member | null {
   const weights = new Map<Member, number>();
-  const canonical = picked.map(({ entry, weight }) => {
-    const member = canonicalMember(entry.member);
-    weights.set(member, entry.weight * weight);
+  const canonical = picked.map(({ member: entry, weight }) => {
+    const member = canonicalMember(entry);
+    weights.set(member, weight);
     return member;
   });
   const weightOf = (member: Member) => weights.get(member) ?? 0;
@@ -271,7 +263,7 @@ function synthesize(
   if (consensus) {
     ({ item, ability, nature, spread, moves } = signature);
   } else {
-    const stone = isMegaSpecies(candidate.form);
+    const stone = isMegaSpecies(form);
     const items = canonical.filter(
       (member) =>
         !empty(member.item) &&
@@ -279,7 +271,7 @@ function synthesize(
         (!stone ||
           Object.values(megaStoneTargets(member.item ?? '') ?? {})
             .map(normalize)
-            .includes(normalize(candidate.form)))
+            .includes(normalize(form)))
     );
     const chosen = mostCommon(
       items,
@@ -337,7 +329,7 @@ function synthesize(
   }
 
   const member: Member = {
-    pokemon: mostCommonName(candidate.names, candidate.form),
+    pokemon: mostCommonName(names, form),
     item: clean(item),
     ability: clean(ability),
     nature: clean(nature),
@@ -351,7 +343,25 @@ function synthesize(
     !member.moves.every((move) => known('move', move))
   )
     return null;
+  return member;
+}
 
+function synthesize(
+  candidate: Candidate,
+  teammates: Member[],
+  currentRegulation: string
+): PokemonSuggestion | null {
+  const picked = withRegulationFallback(
+    candidate.entries.filter(({ member }) => isKnownMember(member)),
+    currentRegulation
+  ).map(({ entry, weight }) => ({
+    member: entry.member,
+    weight: entry.weight * weight,
+  }));
+  const member =
+    picked.length &&
+    usualMember(candidate.form, candidate.names, picked, teammates);
+  if (!member) return null;
   return {
     pokemon: member.pokemon,
     member,
@@ -619,23 +629,52 @@ export function pokemonSuggestions(
 export function commonSet(
   pokemon: string,
   teams: Team[],
-  currentRegulation: string,
-  ladder?: LadderShares
+  currentRegulation: string
 ): Member | null {
-  const id = pokemonId(pokemon);
-  return (
-    pokemonSuggestions(
-      [],
-      teams,
-      currentRegulation,
-      undefined,
-      browsePokemon(pokemon),
-      { limit: SLOT_SUGGESTION_LIMIT, ladder }
-    ).find(
-      ({ member }) =>
-        member.moves.length > 0 && pokemonId(member.pokemon) === id
-    )?.member ?? null
-  );
+  const legal = (member: Member, team: Team) => {
+    const form = resolveBattleForm(member);
+    return (
+      !form.error &&
+      (team.regulation === currentRegulation ||
+        isRosterLegal(form.pokemon, currentRegulation))
+    );
+  };
+  const forms = new Map<
+    string,
+    { support: number; names: Map<string, number> }
+  >();
+  for (const { member, weight } of weightedSets(
+    pokemon,
+    teams,
+    currentRegulation,
+    legal
+  )) {
+    const form = resolveBattleForm(member).pokemon;
+    const entry = forms.get(form) ?? { support: 0, names: new Map() };
+    entry.support += weight;
+    entry.names.set(member.pokemon, (entry.names.get(member.pokemon) ?? 0) + 1);
+    forms.set(form, entry);
+  }
+  for (const [form, { names }] of [...forms].sort(
+    ([a, x], [b, y]) => y.support - x.support || a.localeCompare(b)
+  )) {
+    const member = usualMember(
+      form,
+      names,
+      weightedSets(
+        pokemon,
+        teams,
+        currentRegulation,
+        (member, team) =>
+          legal(member, team) &&
+          resolveBattleForm(member).pokemon === form &&
+          isKnownMember(member)
+      ),
+      []
+    );
+    if (member?.moves.length) return member;
+  }
+  return null;
 }
 
 export function swapSuggestions(
