@@ -10,6 +10,7 @@ const sourceNames = [
   'catalog-payloads',
   'youtube-admission',
   'youtube-priors',
+  'index-admission',
 ];
 const maxDecisions = 20000;
 const keyPattern =

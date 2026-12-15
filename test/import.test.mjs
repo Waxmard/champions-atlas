@@ -3,14 +3,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { FETCH_ATTEMPTS, fetchWithRetry } from '../scripts/catalog-sources.mjs';
-import {
-  parseCsv,
-  parseSheet,
-  deduplicate,
-  writeCatalog,
-  sheetTabGid,
-} from '../scripts/import-catalog.mjs';
+import { FETCH_ATTEMPTS, fetchWithRetry } from '../scripts/catalog-cache.mjs';
+import { deduplicate, writeCatalog } from '../scripts/import-catalog.mjs';
+import { parseCsv, parseSheet, sheetTabGid } from '../scripts/sheet-source.mjs';
 import {
   enrich,
   enrichPastes,

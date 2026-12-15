@@ -196,6 +196,26 @@ test('A saved team remembers which recorded copy each Pokémon matched', async (
   assertUnchanged(s, before);
 });
 
+test('A saved team remembers the chosen copy when several hold its set', async () => {
+  const s = await storage([snapshot('a')]);
+  const { members } = s.teams()[0];
+  const sets = members.map((member) => ({
+    id: pokemonId(member.pokemon),
+    member,
+  }));
+  sets.push({ id: 'weavilecopy2', member: members[0] });
+  const copies = () => s.teams()[0].recordedCopies;
+  await rememberRecordedCopies(s, 'a', sets);
+  assert.equal(copies().weavile, 'weavile');
+  assert.equal(
+    await rememberRecordedCopies(s, 'a', sets, { weavile: 'weavilecopy2' }),
+    true
+  );
+  assert.equal(copies().weavile, 'weavilecopy2');
+  assert.equal(await rememberRecordedCopies(s, 'a', sets), false);
+  assert.equal(copies().weavile, 'weavilecopy2');
+});
+
 test('Win rate sort ranks by rate, then games, and leaves unplayed teams last in manual order', () => {
   const teams = [
     snapshot('a'),

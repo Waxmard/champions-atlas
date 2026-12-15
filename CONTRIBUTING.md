@@ -1,7 +1,5 @@
 # Contributing to Champion's Atlas
 
-Thanks for contributing. This guide covers how a change flows from a branch to a release.
-
 ## Branching
 
 `main` is the default and target branch — branch off the latest `main`, never push to it

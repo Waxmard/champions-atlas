@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { normalize } from '../src/lib/catalog.ts';
+import { vgcPastesName } from '../src/lib/source-labels.ts';
 import { parseVrPaste } from './catalog-sources.mjs';
 import { parsePaste } from '../src/lib/paste.ts';
 import { formId, lookAlikeId, pokemonId } from '../src/lib/pokemon-names.ts';
@@ -363,7 +364,7 @@ export function mergeSources(priorSources, frozenTeams, freshSources) {
       typeof source?.name === 'string' &&
       typeof source.url === 'string' &&
       (frozenUrls.has(source.url) ||
-        (sheetHistory && source.name === 'VGCPastes'))
+        (sheetHistory && source.name === vgcPastesName))
     )
       merged.set(keyOf(source), source);
   for (const source of freshSources)

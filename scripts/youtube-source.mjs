@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { isPasteUrl } from '../src/lib/catalog.ts';
-import { fetchWithRetry } from './catalog-sources.mjs';
+import { collectionEvent, videoEvent } from '../src/lib/source-labels.ts';
+import { fetchWithRetry } from './catalog-cache.mjs';
 
 const apiBase = 'https://www.googleapis.com/youtube/v3';
 const responseLimit = 5000000;
@@ -521,7 +522,7 @@ async function writeSnapshot(directory, channels) {
 }
 
 export function youtubeCollectionTeams(teams, channel) {
-  const event = `${channel.name} collection`;
+  const event = collectionEvent(channel.name);
   return teams.filter(
     (team) =>
       Array.isArray(team.reports) &&
@@ -539,7 +540,6 @@ export function youtubeImportRows(source, previousTeams) {
     return {
       name: channel.name,
       url: channel.url,
-      youtube: true,
       source: {
         candidates: discovery?.candidates || [],
         skipped: [],
@@ -571,8 +571,8 @@ export function youtubeRetainedSourceText(rows) {
 }
 
 export function youtubePrior(candidate, teams) {
-  const collectionEvent = `${candidate.sourceName} collection`;
-  const videoEvent = `${candidate.sourceName} video`;
+  const collection = collectionEvent(candidate.sourceName);
+  const video = videoEvent(candidate.sourceName);
   const videoUrl = `https://www.youtube.com/watch?v=${candidate.video.id}`;
   return teams.find(
     (team) =>
@@ -580,12 +580,11 @@ export function youtubePrior(candidate, teams) {
       Array.isArray(team.reports) &&
       team.reports.some(
         (report) =>
-          report?.event === collectionEvent &&
+          report?.event === collection &&
           report.sourceUrl === candidate.indexUrl
       ) &&
       team.reports.some(
-        (report) =>
-          report?.event === videoEvent && report.sourceUrl === videoUrl
+        (report) => report?.event === video && report.sourceUrl === videoUrl
       )
   );
 }

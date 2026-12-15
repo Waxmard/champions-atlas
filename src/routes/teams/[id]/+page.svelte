@@ -26,6 +26,7 @@
     isPasteUrl,
     listingReason,
     regulationLabel,
+    reportUrl,
     sourceRows,
     teamHeading,
     youtubeChannelNames,
@@ -415,8 +416,8 @@
                     </p>{/if}
                 </div>
               </div>
-              {#if report.sourceUrl}<Button
-                  href={report.sourceUrl}
+              {#if reportUrl(team.id, report)}<Button
+                  href={reportUrl(team.id, report)}
                   variant="quiet"
                   target="_blank"
                   rel="external noreferrer"

@@ -125,15 +125,10 @@ signing team.
    make ios IOS_DEVICE="Gengar Phone"
    ```
 
-   This builds the shared UI, syncs Capacitor assets, builds the native app
-   in Release configuration, discovers paired devices with
-   `xcrun devicectl list devices --timeout 10`, then installs and launches the
-   app using Apple's CLI. Installation works while the iPhone screen is closed,
-   and launching prompts the phone to unlock. It does not open Xcode or attach a
-   debugger. Rebuild and reinstall to package UI updates; Firebase Hosting
-   cannot update an installed native bundle. Replace `Gengar Phone` with your
-   device name or identifier. If the name is missing or ambiguous, use the
-   identifier from the device list.
+   Replace `Gengar Phone` with your device name or identifier from
+   `xcrun devicectl list devices`. Installation works with the screen closed;
+   launching prompts the phone to unlock. Rebuild and reinstall to ship UI
+   updates.
 
    The normal build reuses a valid catalog; UI changes do not require a full
    catalog or enrichment refresh. Do not use blank Firebase variables, the
@@ -238,25 +233,17 @@ repository with **Contents: Read and write** and **Pull requests: Read and
 write**, then store it as a repository secret. The workflow needs a token other
 than `GITHUB_TOKEN` so release and merge events can trigger downstream workflows.
 
-- Merging the Release Please pull request pushes a `CHANGELOG.md` change to
-  `main`, which triggers `deploy-testflight.yml` to import, build, and deploy
-  that commit. Pushes that do not change `CHANGELOG.md` do not deploy. To run it
-  manually, select **Actions** → **Deploy TestFlight** →
+- To run it manually, select **Actions** → **Deploy TestFlight** →
   **Run workflow**, choose a branch or tag, and optionally select
-  **Rebuild all historical regulations**.
-- The workflow publishes the catalog, builds the app, deploys Firebase Hosting
-  and Firestore rules to `champions-atlas-test`, and uploads the signed iOS build
-  to TestFlight. It runs independently of CI and does not wait for CI checks.
+  **Rebuild all historical regulations**. See
+  [Deploys & Releases](../CONTRIBUTING.md#deploys--releases) for what triggers
+  and runs a deploy.
 - After upload, wait for Apple to process the build. Accept the TestFlight
   invitation if needed, open TestFlight on your iPhone, and install or update
   Champion's Atlas when the build becomes available. An upload does not install
   the build automatically.
 - A [local Xcode install](#install-updates-on-an-iphone) skips Apple processing
   and TestFlight installation but does not deploy Firestore rules.
-- A push to `main` also runs `release-please.yml`, which opens or updates a
-  release pull request that bumps `package.json` and writes `CHANGELOG.md`. The
-  workflow merges that pull request once the required status checks pass, then
-  tags the release.
 
 ### Daily catalog trigger
 

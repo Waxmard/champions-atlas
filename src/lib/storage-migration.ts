@@ -6,6 +6,7 @@ import {
   restoreStorageValue,
   type CurrentSet,
 } from './current-sets.ts';
+import { readJson, writeJson } from './storage-json.ts';
 
 export const syncOwnerKey = 'champions-atlas:sync-owner:v2';
 export const syncRecordKey = (owner: string) =>
@@ -17,12 +18,12 @@ export function readSyncLog(
   storage: Pick<Storage, 'getItem'>,
   key = syncLogKey
 ): unknown[] {
-  try {
-    const log: unknown = JSON.parse(storage.getItem(key) ?? '[]');
-    return Array.isArray(log) ? log : [];
-  } catch {
-    return [];
-  }
+  return readJson(
+    storage,
+    key,
+    (log): unknown[] => (Array.isArray(log) ? log : []),
+    []
+  );
 }
 
 export function recordSyncFailure(
@@ -31,10 +32,7 @@ export function recordSyncFailure(
   key = syncLogKey
 ): boolean {
   try {
-    storage.setItem(
-      key,
-      JSON.stringify([...readSyncLog(storage, key), entry].slice(-20))
-    );
+    writeJson(storage, key, [...readSyncLog(storage, key), entry].slice(-20));
     return true;
   } catch {
     return false;
@@ -47,12 +45,11 @@ export function dropSentSyncFailures(
 ): boolean {
   const done = new Set(sent.map((entry) => JSON.stringify(entry)));
   try {
-    storage.setItem(
+    writeJson(
+      storage,
       syncOutboxKey,
-      JSON.stringify(
-        readSyncLog(storage, syncOutboxKey).filter(
-          (entry) => !done.has(JSON.stringify(entry))
-        )
+      readSyncLog(storage, syncOutboxKey).filter(
+        (entry) => !done.has(JSON.stringify(entry))
       )
     );
     return true;

@@ -132,7 +132,7 @@
         {@render formatChoice('singles', 'Singles')}
       </fieldset>
       <p class="provenance">
-        Browse, Saved and Wishlist show this format's teams. In-game sets are
+        Browse, Saved and Wishlist show this format's teams; in-game sets are
         shared.
       </p>
     </section>

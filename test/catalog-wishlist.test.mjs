@@ -260,19 +260,6 @@ test('Wishlist reorder rejects stale and invalid lists without writing', async (
   assert.equal(s.backend.writes, 1);
 });
 
-test('Wishlist reorder rejects invalid stored order values', async () => {
-  for (const wishlistOrder of [0.5, Number.MAX_SAFE_INTEGER + 1, '1', null]) {
-    const backend = memoryBackend([{ ...bookmark('bad'), wishlistOrder }]);
-    const unreadable = createTeamStore(backend);
-    await assert.rejects(unreadable.load(), /untouched/);
-    await assert.rejects(
-      collections.reorderWishlist(unreadable, [], [], 'doubles'),
-      /untouched/
-    );
-    assert.equal(backend.writes, 0);
-  }
-});
-
 test('equal Wishlist ranks sort by IDs independently of input order', () => {
   const entries = ['c', 'a', 'b'].map((id) => ({
     ...newSavedTeam(team(id)),

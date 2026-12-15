@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
   import Modal from '#lib/components/Modal.svelte';
@@ -7,14 +8,14 @@
   import { browsePokemon } from '#lib/pokemon-names.js';
   import { notify } from '#lib/notifications.js';
   import {
+    autoTargets,
     copiesOf,
     currentSetsSnapshot,
     currentSetsWouldChange,
+    matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
-    rememberedTargets,
     saveCurrentSets,
-    singleCopyTargets,
     type CurrentSetSavePlan,
   } from '#lib/current-sets.js';
   import {
@@ -22,6 +23,7 @@
     createCurrentSetRegistry,
     currentSetOwnerMatches,
     rememberCopies,
+    severalSetsNotice,
   } from '#lib/current-set-registry.svelte.js';
   import { liveSavedTeam } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
@@ -50,11 +52,17 @@
   const uid = $props.id();
   let alertMessage = $state('');
   let pendingPlan = $state.raw<CurrentSetSavePlan | null>(null);
-  let choices = $state<Record<string, string>>({});
+  let choice = $state('');
+  let inUse = $state('');
   let dialogTrigger: HTMLButtonElement | null = null;
   let dialogTriggerWasFocused = false;
   let saving = false;
   const registry = createCurrentSetRegistry();
+  const copyCount = $derived(
+    memberIndex === undefined || !registry.sets || !members[memberIndex]
+      ? 0
+      : copiesOf(registry.sets, members[memberIndex].pokemon).length
+  );
 
   const teamError =
     'This team changed elsewhere. Reopen the team before recording its in-game sets.';
@@ -75,11 +83,6 @@
     return plan.incoming.some(
       ({ member }) => !copiesOf(plan.current, member.pokemon).length
     );
-  }
-
-  function toggle(id: string, target: string) {
-    const { [id]: picked, ...rest } = choices;
-    choices = picked === target ? rest : { ...rest, [id]: target };
   }
 
   function liveTeam() {
@@ -127,7 +130,8 @@
 
   function clearPending() {
     pendingPlan = null;
-    choices = {};
+    choice = '';
+    inUse = '';
   }
 
   function restoreFocusFallback(node: HTMLElement) {
@@ -161,7 +165,6 @@
   function record(
     plan: CurrentSetSavePlan,
     targets: ReadonlyMap<string, string>,
-    checklist: boolean,
     trigger?: HTMLButtonElement,
     triggerWasFocused = false
   ) {
@@ -180,15 +183,13 @@
         return;
       }
       const result = saveCurrentSets(localStorage, plan, targets);
-      rememberCopies(teamId, result);
+      rememberCopies(teamId, result, Object.fromEntries(targets));
       const changed = before !== currentSetsSnapshot(result);
-      const skippedConflict = plan.conflicts.some(({ id }) => !targets.has(id));
-      if (checklist && !changed) {
-        notify('No in-game sets changed.');
-      } else if (checklist && skippedConflict) {
-        notify(
-          'Recorded in-game sets on this device. Kept unselected Pokémon sets.'
-        );
+      const skipped = plan.conflicts.filter(
+        ({ id }) => !targets.has(id)
+      ).length;
+      if (skipped) {
+        notify(severalSetsNotice(skipped));
       } else if (memberIndex === undefined) {
         notify("Recorded this team's in-game sets on this device.");
       } else {
@@ -214,14 +215,10 @@
 
   function recordPending() {
     const plan = pendingPlan;
-    if (!plan || saving || !Object.keys(choices).length) return;
+    if (!plan || saving || !choice || choice === inUse) return;
     alertMessage = '';
     try {
-      record(
-        plan,
-        new Map([...singleCopyTargets(plan), ...Object.entries(choices)]),
-        memberIndex === undefined
-      );
+      record(plan, new Map([[plan.conflicts[0].id, choice]]));
     } finally {
       const error = alertMessage;
       clearPending();
@@ -232,7 +229,7 @@
     }
   }
 
-  export function save(event?: MouseEvent, quiet = false): void {
+  export function save(event?: MouseEvent, quiet = false, ask = false): void {
     alertMessage = '';
     if (saving || pendingPlan || disabled) return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
@@ -250,7 +247,7 @@
       if (memberIndex !== undefined && !member)
         throw new Error('This Pokémon is no longer on the team.');
       const selectedMembers: Member[] = member ? [member] : latest.members;
-      const plan = prepareCurrentSets(localStorage, selectedMembers);
+      const plan = prepareCurrentSets(localStorage, selectedMembers, ask);
       if (!plan.conflicts.length && !hasNewIncoming(plan)) {
         rememberCopies(teamId, plan.current);
         registry.refresh();
@@ -258,22 +255,25 @@
         if (trigger) restoreFocus(trigger, triggerWasFocused);
         return;
       }
-      const auto = rememberedTargets(plan, latest.recordedCopies);
-      const several = plan.conflicts.some(
-        ({ id, copies }) => copies.length > 1 && !auto.has(id)
-      );
-      if (!several) {
-        record(plan, auto, false, trigger, triggerWasFocused);
+      const auto = autoTargets(plan, latest.recordedCopies);
+      const conflict =
+        memberIndex === undefined
+          ? undefined
+          : plan.conflicts.find(({ copies }) => copies.length > 1);
+      if (!conflict || (!ask && auto.has(conflict.id))) {
+        record(plan, auto, trigger, triggerWasFocused);
         return;
-      }
-      if (auto.size || hasNewIncoming(plan)) {
-        record(plan, auto, false);
-        if (alertMessage) return;
       }
       dialogTrigger = trigger ?? null;
       dialogTriggerWasFocused = triggerWasFocused;
-      choices = {};
-      pendingPlan = prepareCurrentSets(localStorage, selectedMembers);
+      inUse =
+        matchingCopy(
+          plan.current,
+          conflict.member,
+          latest.recordedCopies?.[conflict.id]
+        )?.id ?? '';
+      choice = inUse || (auto.get(conflict.id) ?? '');
+      pendingPlan = plan;
     } catch (caught) {
       registry.refresh();
       reportError(caught);
@@ -300,6 +300,19 @@
       Keeps VP estimates accurate.
     </p>
   {/if}
+  {#if copyCount > 1}
+    <Button
+      variant="quiet"
+      class="w-full justify-start px-0"
+      {disabled}
+      aria-label={`${copyCount} in-game sets for ${pokemon}`}
+      onpointerdown={keepFocus}
+      onclick={(event) => save(event, false, true)}
+    >
+      <Gamepad2 class="size-4" aria-hidden="true" />
+      {copyCount} in-game sets
+    </Button>
+  {/if}
   <p
     role="alert"
     class="mt-2 text-sm {registry.error || alertMessage
@@ -311,53 +324,42 @@
   </p>
   {#if pendingPlan}
     <Modal
-      title={memberIndex === undefined
-        ? 'Choose in-game sets to replace'
-        : `Record in-game ${browsePokemon(pokemon ?? pendingPlan.incoming[0].member.pokemon)} set`}
+      title={`Record in-game ${browsePokemon(pokemon ?? pendingPlan.incoming[0].member.pokemon)} set`}
       onclose={clearPending}
     >
-      <p class="provenance">
-        {memberIndex === undefined
-          ? 'Tap the recorded set each Pokémon replaces.'
-          : 'Tap the recorded set to replace.'}
-      </p>
+      <p class="provenance">Tap the recorded set to replace.</p>
       <a
         class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
         href={resolve('in-game-sets')}
       >
         View in-game sets
       </a>
-      <div use:restoreFocusFallback class="space-y-5">
-        {#each pendingPlan.conflicts.filter(({ copies }) => copies.length > 1) as conflict (conflict.id)}
-          {@const name = browsePokemon(conflict.member.pokemon)}
-          <fieldset>
-            <legend class="sr-only">{name}</legend>
+      {@const conflict = pendingPlan.conflicts[0]}
+      {@const name = browsePokemon(conflict.member.pokemon)}
+      <div
+        use:restoreFocusFallback
+        class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
+      >
+        {#each conflict.copies as copy, index (copy.id)}
+          <label class="relative block min-w-0 cursor-pointer">
+            <input
+              type="checkbox"
+              class="peer sr-only"
+              aria-label={`Replace recorded ${name} set ${index + 1}`}
+              checked={choice === copy.id}
+              onchange={() => (choice = choice === copy.id ? '' : copy.id)}
+            />
             <div
-              class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
+              class="relative rounded-box peer-checked:ring-2 peer-checked:ring-primary after:pointer-events-none after:absolute after:inset-0 after:rounded-box peer-focus-visible:after:bg-base-content/10"
             >
-              {#each conflict.copies as copy, index (copy.id)}
-                <label class="relative block min-w-0 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    class="peer sr-only"
-                    aria-label={`Replace recorded ${name} set ${index + 1}`}
-                    checked={choices[conflict.id] === copy.id}
-                    onchange={() => toggle(conflict.id, copy.id)}
-                  />
-                  <div
-                    class="relative rounded-box peer-checked:ring-2 peer-checked:ring-primary after:pointer-events-none after:absolute after:inset-0 after:rounded-box peer-focus-visible:after:bg-base-content/10"
-                  >
-                    <MemberCard member={copy.member} />
-                  </div>
-                  <span class="provenance mt-1 block">
-                    Set {index + 1} · {formatVp(
-                      setVpCost(copy.member, conflict.member).vp
-                    )} of changes
-                  </span>
-                </label>
-              {/each}
+              <MemberCard member={copy.member} />
             </div>
-          </fieldset>
+            <span class="provenance mt-1 block">
+              Set {index + 1} · {formatVp(
+                setVpCost(copy.member, conflict.member).vp
+              )} of changes
+            </span>
+          </label>
         {/each}
       </div>
       {#snippet actions()}
@@ -372,11 +374,11 @@
         <Button
           type="button"
           variant="primary"
-          disabled={!Object.keys(choices).length}
+          disabled={!choice || choice === inUse}
           onclick={recordPending}
         >
           <Save class="size-4" aria-hidden="true" />
-          {memberIndex === undefined ? 'Record sets' : 'Record set'}
+          Record set
         </Button>
       {/snippet}
     </Modal>

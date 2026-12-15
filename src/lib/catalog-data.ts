@@ -9,6 +9,7 @@ import {
   youtubeChannelNames,
   type Team,
 } from './catalog.ts';
+import { collectionEvent, videoEvent } from './source-labels.ts';
 import { reportSchema, textSchema } from './spread-provenance.ts';
 import { originalSchema } from './workbench.ts';
 import type { LadderData, UsageSource } from './ladder.ts';
@@ -305,8 +306,8 @@ function isYoutubeCopy(team: Team): boolean {
     team.reports.every((report) =>
       channels.some(
         (name) =>
-          report.event === `${name} collection` ||
-          report.event === `${name} video`
+          report.event === collectionEvent(name) ||
+          report.event === videoEvent(name)
       )
     )
   );

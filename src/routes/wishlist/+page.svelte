@@ -7,6 +7,7 @@
   import CollectionPage from '#lib/components/CollectionPage.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import { Button } from '#lib/components/ui/button/index.js';
+  import HelpButton from '#lib/components/HelpButton.svelte';
   import {
     canonicalPokepasteUrl,
     loadPokepaste,
@@ -538,19 +539,21 @@
           Close import
         </Button>
       </div>
-      <p id="wishlist-share-hint" class="provenance mt-2">
-        From a Poképaste page or a YouTube video, use Share → Champion's Atlas,
-        then open Champion's Atlas to finish importing.
-      </p>
       <form
         aria-label="Import Poképaste"
         class="mt-2"
         novalidate
         onsubmit={submitPokepaste}
       >
-        <label for="pokepaste-link" class="term block">
-          Poképaste link or ID
-        </label>
+        <div class="flex items-center gap-1">
+          <label for="pokepaste-link" class="term block">
+            Poképaste link or ID
+          </label>
+          <HelpButton
+            topic="share-import"
+            label="About sharing to Champion's Atlas"
+          />
+        </div>
         <input
           id="pokepaste-link"
           name="pokepaste"

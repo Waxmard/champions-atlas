@@ -7,7 +7,12 @@
   import FullSetDialog from '#lib/components/FullSetDialog.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { inferenceSource, regulationLabel, type Team } from '#lib/catalog.js';
+  import {
+    inferenceSource,
+    regulationLabel,
+    reportUrl,
+    type Team,
+  } from '#lib/catalog.js';
   import { savedTeamHeading } from '#lib/team-collections.js';
   import { copyText } from '#lib/clipboard.js';
   import { notify } from '#lib/notifications.js';
@@ -68,7 +73,7 @@
       <span>Save</span>
     </Button>
     <Button
-      variant="quiet"
+      variant="danger-quiet"
       size="icon-compact"
       class="min-h-11 min-w-11"
       aria-label="Remove from Wishlist"
@@ -187,24 +192,25 @@
     {#if entry.original.reports?.length}
       <ul class="divide-y divide-base-300">
         {#each entry.original.reports as report, index (index)}
+          {@const url = reportUrl(entry.original.id, report)}
           <li class="space-y-1 py-3 wrap-anywhere">
             <p class="font-bold">{report.event || 'Event not listed'}</p>
             {#if report.rank}<p>{report.rank}</p>{/if}
             {#if report.entrants}<p class="provenance">
                 {report.entrants} players
               </p>{/if}
-            {#if report.sourceUrl}
-              {#if safeSourceUrl(report.sourceUrl)}
+            {#if url}
+              {#if safeSourceUrl(url)}
                 <a
                   class="inline-flex min-h-11 link items-center"
-                  href={report.sourceUrl}
+                  href={url}
                   target="_blank"
                   rel="external noreferrer"
                 >
                   Original source {index + 1}
                 </a>
               {:else}
-                <p class="provenance wrap-anywhere">{report.sourceUrl}</p>
+                <p class="provenance wrap-anywhere">{url}</p>
               {/if}
             {/if}
           </li>

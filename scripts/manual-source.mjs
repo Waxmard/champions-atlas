@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectionEvent, videoEvent } from '../src/lib/source-labels.ts';
 import { teamFromIndex } from './catalog-payloads.mjs';
-import {
-  admitSourceTeams,
-  supportedRegulations,
-} from './champions-eligibility.mjs';
+import { supportedRegulations } from './champions-eligibility.mjs';
 
 const manualName = 'Manual teams';
 const listPath =
@@ -38,15 +36,6 @@ for (const entry of manualEntries)
 if (new Set(manualEntries.map(({ id }) => id)).size !== manualEntries.length)
   throw new Error(`${manualName}: duplicate team id`);
 
-export const manualSources = [
-  ...new Map(
-    manualEntries.map(({ sourceName, sourceUrl }) => [
-      sourceUrl,
-      { name: sourceName, url: sourceUrl },
-    ])
-  ).values(),
-];
-
 export const manualPaste = (entry) =>
   readFileSync(
     join(dirname(listPath), 'manual-teams', `${entry.id}.txt`),
@@ -67,12 +56,14 @@ export function manualTeam(entry, paste, canonicalNames = new Map()) {
       ...(entry.format === 'singles' && { format: 'singles' }),
       reports: [
         {
-          event: `${entry.sourceName} collection`,
+          event: collectionEvent(entry.sourceName),
           rank: '',
           sourceUrl: entry.sourceUrl,
         },
         {
-          event: `${entry.sourceName} ${video ? 'video' : 'post'}`,
+          event: video
+            ? videoEvent(entry.sourceName)
+            : `${entry.sourceName} post`,
           rank: '',
           sourceUrl: entry.link,
           ...(video && { videoTitle: entry.name }),
@@ -85,15 +76,27 @@ export function manualTeam(entry, paste, canonicalNames = new Map()) {
   return { ...team, id: `manual-${entry.id}` };
 }
 
-export function admitManual(canonicalNames, options) {
-  const teams = manualEntries.map((entry) => {
-    try {
-      return manualTeam(entry, manualPaste(entry), canonicalNames);
-    } catch (error) {
-      throw new Error(`${manualName}: ${entry.id}: ${error.message}`, {
-        cause: error,
-      });
-    }
-  });
-  return admitSourceTeams(manualName, { teams, skipped: [] }, options);
-}
+export const manualSource = {
+  name: manualName,
+  kind: 'direct',
+  credits: () => [
+    ...new Map(
+      manualEntries.map(({ sourceName, sourceUrl }) => [
+        sourceUrl,
+        { name: sourceName, url: sourceUrl },
+      ])
+    ).values(),
+  ],
+  teams: (_loaded, { canonicalNames }) => ({
+    teams: manualEntries.map((entry) => {
+      try {
+        return manualTeam(entry, manualPaste(entry), canonicalNames);
+      } catch (error) {
+        throw new Error(`${manualName}: ${entry.id}: ${error.message}`, {
+          cause: error,
+        });
+      }
+    }),
+    skipped: [],
+  }),
+};

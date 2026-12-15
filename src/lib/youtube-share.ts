@@ -6,6 +6,7 @@ import {
   pasteTeamName,
   type PokepastePayload,
 } from './pokepaste.ts';
+import { videoEvent } from './source-labels.ts';
 import { later } from './timers.ts';
 
 export type ShareOption = { label: string; detail: string } & (
@@ -132,7 +133,7 @@ export async function youtubeShareOptions(
         return {
           ...teamOption(known),
           report: {
-            event: channel ? `${channel} video` : 'YouTube video',
+            event: channel ? videoEvent(channel) : 'YouTube video',
             rank: '',
             sourceUrl: `https://www.youtube.com/watch?v=${id}`,
             ...(heading && { videoTitle: heading }),
@@ -159,7 +160,7 @@ export async function youtubeShareOptions(
             title: name,
             ...(channel && {
               report: {
-                event: `${channel} video`,
+                event: videoEvent(channel),
                 rank: '',
                 sourceUrl: `https://www.youtube.com/watch?v=${id}`,
                 ...(heading && { videoTitle: heading }),

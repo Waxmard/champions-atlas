@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parsePoch, pochUrl } from '../scripts/poch-source.mjs';
+import { parsePoch } from '../scripts/poch-source.mjs';
+import { pochUrl } from '../src/lib/source-labels.ts';
 import {
   admittedTeams,
   bestEvidence,
@@ -169,7 +170,10 @@ test('Poch tournament entrants are validated', () => {
     tooManyPlaced.skipped.find((row) => row.source === 'entries').reason,
     'invalid_position'
   );
-  assert.equal(team.reports[0].sourceUrl, pochUrl);
+  assert.equal(
+    team.reports[0].sourceUrl,
+    'https://play.limitlesstcg.com/tournament/6ab431f2e905c1db68748c9c/standings'
+  );
 });
 
 test('excluded event classification matches only its event and tournament IDs', () => {

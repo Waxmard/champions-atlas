@@ -1,3 +1,5 @@
+import { readJson, writeJson } from './storage-json.ts';
+
 const notificationSettingsKey = 'champions-atlas:notifications:v1';
 
 export interface NotificationSettings {
@@ -10,18 +12,15 @@ export interface NotificationSettings {
 export function readNotificationSettings(
   storage: Pick<Storage, 'getItem'>
 ): NotificationSettings {
-  let stored: Record<string, unknown>;
-  try {
-    const value: unknown = JSON.parse(
-      storage.getItem(notificationSettingsKey) ?? ''
-    );
-    stored =
+  const stored = readJson<Record<string, unknown>>(
+    storage,
+    notificationSettingsKey,
+    (value) =>
       typeof value === 'object' && value !== null
         ? (value as Record<string, unknown>)
-        : {};
-  } catch {
-    stored = {};
-  }
+        : {},
+    {}
+  );
   return {
     newTeams: stored.newTeams !== false,
     newTeamsWithoutEvs: stored.newTeamsWithoutEvs !== false,
@@ -38,5 +37,5 @@ export function writeNotificationSettings(
   storage: Pick<Storage, 'setItem'>,
   settings: NotificationSettings
 ): void {
-  storage.setItem(notificationSettingsKey, JSON.stringify(settings));
+  writeJson(storage, notificationSettingsKey, settings);
 }

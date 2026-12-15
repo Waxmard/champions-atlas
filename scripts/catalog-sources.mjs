@@ -2,10 +2,13 @@ import { parse } from 'parse5';
 import { isPasteUrl, normalize } from '../src/lib/catalog.ts';
 import { parsePaste } from '../src/lib/paste.ts';
 import { setText } from '../src/lib/workbench.ts';
+import { collectionEvent } from '../src/lib/source-labels.ts';
 
 export const victoryRoadUrl = 'https://victoryroad.pro/champions-replica/';
 export const devonCorpUrl =
   'https://devoncorp.press/resources/38-teams-for-pokemon-champions-regulation-m-a';
+const victoryRoadName = 'Victory Road';
+const devonCorpName = 'DevonCorp';
 
 const vrHeaders = [
   'Flag',
@@ -232,7 +235,7 @@ function sourcePageError(sourceName, reason, message, skipped = []) {
 export function parseVictoryRoad(html) {
   if (typeof html !== 'string')
     throw sourcePageError(
-      'Victory Road',
+      victoryRoadName,
       'invalid_source',
       'Victory Road HTML must be a string'
     );
@@ -248,7 +251,7 @@ export function parseVictoryRoad(html) {
     )
   ) {
     throw sourcePageError(
-      'Victory Road',
+      victoryRoadName,
       'wrong_page',
       'Victory Road Champions heading was not found'
     );
@@ -353,7 +356,9 @@ export function parseVictoryRoad(html) {
         resultEvents.push(event);
         if (link?.sourceUrl) usedResultUrls.add(link.sourceUrl);
       }
-      reports.push(report('Victory Road collection', '', victoryRoadUrl));
+      reports.push(
+        report(collectionEvent(victoryRoadName), '', victoryRoadUrl)
+      );
       const creatorCell = cellFor(cells, header.columns, 'Player');
       const repCell = cellFor(cells, header.columns, 'Rep.');
       addLinkedReports(
@@ -383,7 +388,7 @@ export function parseVictoryRoad(html) {
         cleanText(cellFor(cells, header.columns, 'Code')).replace(/\s+/g, '') ||
         null;
       candidates.push({
-        sourceName: 'Victory Road',
+        sourceName: victoryRoadName,
         indexUrl: victoryRoadUrl,
         name: `${creator} — ${event || 'Victory Road team'}`,
         creator,
@@ -398,14 +403,14 @@ export function parseVictoryRoad(html) {
 
   if (!supportedTables)
     throw sourcePageError(
-      'Victory Road',
+      victoryRoadName,
       'missing_structure',
       'Victory Road team table was not found',
       skipped
     );
   if (!candidates.length)
     throw sourcePageError(
-      'Victory Road',
+      victoryRoadName,
       'no_candidates',
       'Victory Road contained no usable teams',
       skipped
@@ -513,7 +518,7 @@ function rowParagraphs(row) {
 export function parseDevonCorp(html) {
   if (typeof html !== 'string')
     throw sourcePageError(
-      'DevonCorp',
+      devonCorpName,
       'invalid_source',
       'DevonCorp HTML must be a string'
     );
@@ -537,13 +542,13 @@ export function parseDevonCorp(html) {
   }
   if (!titleFound)
     throw sourcePageError(
-      'DevonCorp',
+      devonCorpName,
       'wrong_page',
       'DevonCorp Pokémon Champions M-A article title was not found'
     );
   if (!article || !blogContent)
     throw sourcePageError(
-      'DevonCorp',
+      devonCorpName,
       'missing_structure',
       'DevonCorp article content was not found'
     );
@@ -551,7 +556,7 @@ export function parseDevonCorp(html) {
   const rows = devonRows(blogContent);
   if (!rows.length)
     throw sourcePageError(
-      'DevonCorp',
+      devonCorpName,
       'missing_structure',
       'DevonCorp team headings were not found'
     );
@@ -592,7 +597,7 @@ export function parseDevonCorp(html) {
       cleanText(codeParagraph)
         .replace(/^Replica Code\s*:\s*/i, '')
         .trim() || null;
-    const reports = [report('DevonCorp collection', '', devonCorpUrl)];
+    const reports = [report(collectionEvent(devonCorpName), '', devonCorpUrl)];
     for (const paragraph of paragraphs) {
       if (/^Pokepaste\s*:/i.test(cleanText(paragraph))) continue;
       for (const link of links(paragraph)) {
@@ -606,7 +611,7 @@ export function parseDevonCorp(html) {
     }
 
     candidates.push({
-      sourceName: 'DevonCorp',
+      sourceName: devonCorpName,
       indexUrl: devonCorpUrl,
       name: row.title,
       creator,
@@ -620,7 +625,7 @@ export function parseDevonCorp(html) {
 
   if (!candidates.length)
     throw sourcePageError(
-      'DevonCorp',
+      devonCorpName,
       'no_candidates',
       'DevonCorp contained no usable teams',
       skipped
@@ -647,6 +652,49 @@ function publishedDate(value) {
   const date = new Date(value * 1000);
   return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : '';
 }
+
+export const victoryRoadSource = {
+  name: victoryRoadName,
+  kind: 'index',
+  async fetch({ fetchCached, indexRefresh }) {
+    const html = await fetchCached(
+      'victory-road.html',
+      victoryRoadUrl,
+      parseVictoryRoad,
+      indexRefresh
+    );
+    return { html, hashTexts: [html] };
+  },
+  credits: () => [{ name: victoryRoadName, url: victoryRoadUrl }],
+  rows: ({ html }) => [
+    { name: victoryRoadName, source: parseVictoryRoad(html) },
+  ],
+};
+
+export const devonCorpSource = {
+  name: devonCorpName,
+  kind: 'index',
+  async fetch({ fetchCached, indexRefresh, fullHistory }) {
+    const html = fullHistory
+      ? await fetchCached(
+          'devoncorp-m-a.html',
+          devonCorpUrl,
+          parseDevonCorp,
+          indexRefresh
+        )
+      : '';
+    return { html, hashTexts: [html] };
+  },
+  credits: () => [{ name: devonCorpName, url: devonCorpUrl }],
+  rows: ({ html }, { fullHistory }) => [
+    {
+      name: devonCorpName,
+      source: fullHistory
+        ? parseDevonCorp(html)
+        : { candidates: [], skipped: [] },
+    },
+  ],
+};
 
 export function parseVrPaste(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data))
@@ -736,44 +784,4 @@ export function parseVrPaste(data) {
       .filter(Boolean)
       .join('\n') || null;
   return { paste, notes, publishedAt: publishedDate(data.createdAt), format };
-}
-
-export const FETCH_ATTEMPTS = 3;
-const RETRY_DELAY_MS = 500;
-
-export const isTransient = (status) => status === 429 || status >= 500;
-
-export async function fetchWithRetry(address, options, timeoutMs = 30000) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const response = await fetch(address, {
-        ...options,
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!isTransient(response.status) || attempt >= FETCH_ATTEMPTS)
-        return response;
-      throw new Error(`${response.status} fetching ${address}`);
-    } catch (error) {
-      if (attempt >= FETCH_ATTEMPTS) throw error;
-      console.warn(`${address} failed (${error.message}); retrying`);
-      await new Promise((resolve) =>
-        setTimeout(resolve, RETRY_DELAY_MS * attempt)
-      );
-    }
-  }
-}
-
-export function logSourceSummaries(sourceStats, youtubeActive) {
-  for (const { name, counts, skipReasons } of sourceStats)
-    console.log(
-      `${name}: ${skipReasons ? (youtubeActive ? `${counts.scanned} uploads scanned, ${counts.discovered} linked candidates` : 'inactive (no completed snapshot)') : `${counts.discovered} discovered`} — ${counts.accepted} accepted, ${counts.priorRetained} retained, ${counts.skipped} skipped, ${counts.merged} merged${
-        skipReasons
-          ? `; skip reasons: ${
-              Object.entries(skipReasons)
-                .map(([reason, total]) => `${reason}=${total}`)
-                .join(', ') || 'none'
-            }`
-          : ''
-      }.`
-    );
 }

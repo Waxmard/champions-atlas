@@ -161,7 +161,7 @@
             </div>
           {/each}
           <Button
-            variant="quiet"
+            variant="danger-quiet"
             class="ms-auto"
             disabled={disabled || record.wins + record.losses === 0}
             onclick={reset}

@@ -3,8 +3,10 @@ import test from 'node:test';
 import {
   addCurrentSet,
   currentSetsKey,
+  prepareCurrentSets,
   readCurrentSets,
   recordKnownCopies,
+  saveCurrentSets,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -182,6 +184,64 @@ test('recordKnownCopies replaces a remembered copy and ignores one that is gone'
       ['incineroarcopy2', 'Sitrus Berry'],
     ]
   );
+});
+
+test('recordKnownCopies replaces the only copy holding an item unless another copy is remembered', () => {
+  const oneHeld = () =>
+    memoryStorage([
+      { id: 'incineroar', member: set('Incineroar', { item: null }) },
+      {
+        id: 'incineroarcopy2',
+        member: set('Incineroar', { item: 'Sitrus Berry' }),
+      },
+    ]);
+  const incineroars = (storage) =>
+    storage.entries
+      .filter(({ id }) => id.startsWith('incineroar'))
+      .map(({ id, member }) => [id, member.item]);
+
+  const storage = oneHeld();
+  assert.deepEqual(recordKnownCopies(storage, playedMembers), {
+    changed: true,
+    skipped: 0,
+  });
+  assert.deepEqual(incineroars(storage), [
+    ['incineroar', null],
+    ['incineroarcopy2', 'Safety Goggles'],
+  ]);
+
+  const remembered = oneHeld();
+  recordKnownCopies(remembered, playedMembers, { incineroar: 'incineroar' });
+  assert.deepEqual(incineroars(remembered), [
+    ['incineroar', 'Safety Goggles'],
+    ['incineroarcopy2', 'Sitrus Berry'],
+  ]);
+});
+
+test('an offered plan records an already recorded set into another copy', () => {
+  const storage = twoIncineroars();
+  const member = set('Incineroar');
+  assert.deepEqual(prepareCurrentSets(storage, [member]).conflicts, []);
+  const plan = prepareCurrentSets(storage, [member], true);
+  assert.deepEqual(
+    plan.conflicts.map(({ id, copies }) => [id, copies.map((copy) => copy.id)]),
+    [['incineroar', ['incineroar', 'incineroarcopy2']]]
+  );
+  saveCurrentSets(storage, plan, new Map([['incineroar', 'incineroar']]));
+  assert.equal(storage.writes, 0);
+  saveCurrentSets(storage, plan, new Map([['incineroar', 'incineroarcopy2']]));
+  assert.deepEqual(
+    storage.entries.map(({ id, member }) => [id, member.item]),
+    [
+      ['weavile', 'Leftovers'],
+      ['incineroar', 'Leftovers'],
+      ['incineroarcopy2', 'Leftovers'],
+    ]
+  );
+  const single = memoryStorage([
+    { id: 'incineroar', member: set('Incineroar') },
+  ]);
+  assert.deepEqual(prepareCurrentSets(single, [member], true).conflicts, []);
 });
 
 test('commonSet returns the shared catalog set, or null without one', () => {

@@ -19,10 +19,8 @@ here; pin it with a test or a feature file.
   unknown detail never satisfies a filter. A borrowed or inferred spread stays
   labelled apart from sourced data.
 - Benchmarks and Matchups are estimates from Smogon's damage calculator against
-  each opposing Pokémon's likely set. In Doubles that is its top Pikalytics
-  build when it has one, and Matchups can switch builds; otherwise it is the
-  most common catalog set. A spread the set lacks comes from the catalog or is
-  inferred. They are never stored on a team.
+  each opposing Pokémon's likely set, inferred where the set lacks a spread, and
+  never stored on a team.
 - Suggestions and estimates prefer the current regulation and fall back to
   earlier ones only for missing data; searching for a Pokémon by name looks at
   every regulation.
@@ -32,9 +30,12 @@ here; pin it with a test or a feature file.
 - Recording in-game sets changes only Champion's Atlas, never Pokémon
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
-- The app never chooses among several recorded copies of a Pokémon unless the
-  team remembers which copy it last used. Otherwise the user chooses, and
-  canceling changes nothing.
+- The app chooses among several recorded copies of a Pokémon only when the
+  team remembers which copy it last used, or when exactly one copy holds an
+  item. Otherwise the user chooses from the Pokémon's card on the saved team,
+  and canceling changes nothing. The card offers that choice whenever the
+  Pokémon has several copies, so a recorded set can be recorded into another
+  copy; the copy it was on keeps its set.
 - Never overwrite saved data that cannot be read, and never drop teams to make
   sync fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
