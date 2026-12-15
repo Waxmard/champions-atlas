@@ -130,7 +130,7 @@ see [YouTube credentials in README](../README.md#youtube-credentials).
 ## Usage statistics
 
 The set editor orders item, ability, and move suggestions by an equal blend of
-catalog use and current-regulation usage. Two sources supply usage:
+catalog use and usage statistics. Two sources supply usage:
 
 - Smogon ladder stats, refreshed monthly by `npm run sync:ladder`, for doubles
   and singles.
@@ -138,7 +138,9 @@ catalog use and current-regulation usage. Two sources supply usage:
   once a day by `npm run sync:usage`, for doubles only. It covers the top 50
   Pokémon listed on its Markdown pages under `/ai/pokedex/`.
 
-A source counts only when its data is for the catalog's current regulation.
+A source counts when its data is for the catalog's current regulation. When no
+source has current-regulation data for a Pokémon, the newest earlier regulation
+that has it counts instead. Data for a later regulation never counts.
 Pikalytics asks for attribution and has given no reuse permission, so
 [Reuse conditions](#reuse-conditions) covers it like the other sources.
 
