@@ -35,7 +35,7 @@ import {
   enrichLinkedSpreads,
   linkedSpreadPairs,
 } from './catalog-enrichment.mjs';
-import { parsePoch, pochUrl } from './poch-source.mjs';
+import { parsePoch, pochUrl, relinkPochTeam } from './poch-source.mjs';
 import { admitSmogon, smogonSources } from './smogon-source.mjs';
 import { admitManual, manualSources } from './manual-source.mjs';
 import {
@@ -348,9 +348,9 @@ async function main() {
   } catch (error) {
     if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
   }
-  const previousTeams = Array.isArray(priorCatalog?.teams)
-    ? priorCatalog.teams
-    : [];
+  const previousTeams = (
+    Array.isArray(priorCatalog?.teams) ? priorCatalog.teams : []
+  ).map(relinkPochTeam);
   const fullHistory = process.env.REFRESH === '1' || previousTeams.length === 0;
   const activePreviousTeams = fullHistory
     ? previousTeams

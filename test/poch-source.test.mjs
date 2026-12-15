@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parsePoch, pochUrl } from '../scripts/poch-source.mjs';
-import { bestEvidence, matchesTeam } from '../src/lib/catalog.ts';
+import { parsePoch, relinkPochTeam } from '../scripts/poch-source.mjs';
+import { bestEvidence, matchesTeam, reportUrl } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 
 const decorative = {
@@ -66,7 +66,7 @@ const social = {
   ].map((name) => mon(name)),
 };
 
-const collected = { event: 'Poch.ms collection', rank: '', sourceUrl: pochUrl };
+const collected = { event: 'Poch.ms collection', rank: '', sourceUrl: '' };
 const ladder = (rank) => ({
   event: 'Champions ranked battles',
   rank,
@@ -144,7 +144,13 @@ test('chunked Flight records admit the published M-C tournament without executin
   assert.equal(team.pasteNotes, null);
   assert.ok(!Object.hasOwn(team, 'pasteError'));
   assert.deepEqual(team.reports, [
-    { event: tournament.event, rank: '2nd', sourceUrl: pochUrl, entrants: 62 },
+    {
+      event: tournament.event,
+      rank: '2nd',
+      sourceUrl:
+        'https://play.limitlesstcg.com/tournament/6aba12f1880ed327106de55b/standings',
+      entrants: 62,
+    },
     collected,
   ]);
   const raichu = team.members[0];
@@ -167,6 +173,30 @@ test('chunked Flight records admit the published M-C tournament without executin
   );
   assert.ok(!match(team, 'Espathra', { item: 'Raichunite X' }));
   assert.ok(!match(team, 'Raichu-Mega-X', { move: 'Lumina Crash' }));
+});
+
+test('stored Poch leaderboard links become Limitless standings or lose the link', () => {
+  const stored = 'https://poch.ms/en/leaderboard';
+  for (const team of parsePoch(page([tournament], [social])).teams) {
+    const old = {
+      ...team,
+      reports: team.reports.map((report) =>
+        report.sourceUrl === social.postUrl
+          ? report
+          : { ...report, sourceUrl: stored }
+      ),
+    };
+    assert.deepEqual(relinkPochTeam(old).reports, team.reports);
+    assert.deepEqual(
+      old.reports.map((report) => reportUrl(team.id, report)),
+      team.reports.map((report) => report.sourceUrl)
+    );
+  }
+  const unknownId = { event: 'Cup', rank: '1st', sourceUrl: stored };
+  assert.equal(reportUrl('poch-tournament-other-1', unknownId), '');
+  const other = { id: 'm-c-1', reports: [unknownId] };
+  assert.equal(relinkPochTeam(other), other);
+  assert.equal(relinkPochTeam(null), null);
 });
 
 test('the published rank-bearing social roster stays Unknown and keeps original post attribution', () => {

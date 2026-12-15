@@ -8,6 +8,7 @@
     evidenceGrade,
     inferenceSource,
     isPasteUrl,
+    reportUrl,
   } from '#lib/catalog.js';
   import type { SavedTeam } from '#lib/workbench.js';
 
@@ -82,6 +83,7 @@
             team.original.regulation,
             currentRegulation
           )}
+          {@const url = reportUrl(team.original.id, report)}
           <li class="space-y-1 py-3 wrap-anywhere">
             <p class="font-bold">{report.event || 'Event not listed'}</p>
             {#if !result.none}<p>
@@ -89,15 +91,15 @@
                   {result.label}
                 </span> <span class="provenance">{result.platform}</span>
               </p>{/if}
-            {#if report.sourceUrl}{#if safeUrl(report.sourceUrl)}<a
+            {#if url}{#if safeUrl(url)}<a
                   class="inline-flex min-h-11 link items-center"
-                  href={report.sourceUrl}
+                  href={url}
                   target="_blank"
                   rel="external noreferrer"
                 >
                   Original source {index + 1}
                 </a>{:else}<p class="provenance">
-                  {report.sourceUrl}
+                  {url}
                 </p>{/if}{/if}
           </li>
         {/each}

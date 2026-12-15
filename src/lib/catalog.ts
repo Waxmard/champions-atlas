@@ -243,6 +243,17 @@ export function isExcludedCatalogEvent(team: {
   );
 }
 
+export const pochStandingsUrl = (teamId: string): string => {
+  const id = /^poch-tournament-([0-9a-f]{24})-[1-9]\d*$/.exec(teamId)?.[1];
+  return id ? `https://play.limitlesstcg.com/tournament/${id}/standings` : '';
+};
+
+export function reportUrl(teamId: string, report: Report): string {
+  if (report.sourceUrl !== 'https://poch.ms/en/leaderboard')
+    return report.sourceUrl;
+  return report.event === 'Poch.ms collection' ? '' : pochStandingsUrl(teamId);
+}
+
 export function evidence(
   report: Report,
   regulation: string,

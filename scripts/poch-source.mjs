@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'parse5';
 import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { canonicalName } from '../src/lib/canonical-names.ts';
-import { normalize } from '../src/lib/catalog.ts';
+import { normalize, pochStandingsUrl, reportUrl } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 import { isObject as object, reasonError } from './catalog-sources.mjs';
 import {
@@ -234,6 +234,23 @@ function membersFrom(rows, tournament, canonicalNames) {
   return members;
 }
 
+export function relinkPochTeam(team) {
+  if (
+    typeof team?.id !== 'string' ||
+    !team.id.startsWith('poch-') ||
+    !Array.isArray(team.reports)
+  )
+    return team;
+  return {
+    ...team,
+    reports: team.reports.map((report) =>
+      typeof report?.sourceUrl === 'string'
+        ? { ...report, sourceUrl: reportUrl(team.id, report) }
+        : report
+    ),
+  };
+}
+
 function catalogTeam(row, tournament, canonicalNames) {
   const publishedAt = publishedDate(row.date);
   const members = membersFrom(
@@ -259,7 +276,7 @@ function catalogTeam(row, tournament, canonicalNames) {
     reports.push({
       event,
       rank: ordinal(placement),
-      sourceUrl: pochUrl,
+      sourceUrl: pochStandingsUrl(`poch-tournament-${row.id}`),
       ...(entrants && { entrants }),
     });
   } else {
@@ -322,7 +339,7 @@ function catalogTeam(row, tournament, canonicalNames) {
         });
     }
   }
-  reports.push({ event: 'Poch.ms collection', rank: '', sourceUrl: pochUrl });
+  reports.push({ event: 'Poch.ms collection', rank: '', sourceUrl: '' });
   return {
     id: `poch-${tournament ? 'tournament' : 'x'}-${row.id}`,
     sheetIds: [],
