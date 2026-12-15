@@ -43,11 +43,11 @@ await tab.setDialogs('accept');
 - Start every feature file from the baseline in [features/README.md](features/README.md).
 - Code edits arrive by hot reload. `tab.reload()` is the persistence round-trip.
 - Static controls: `` `aria/<label>` `` or `` `#<id>` `` exactly as the feature file writes them. Controls whose label holds a name or a count: `tab.observe()`, then `tab.id(n)` on the element whose label matches.
-- Wait with `waitForText`, `waitForSelector` or `waitForUrl`. No fixed sleeps.
+- Wait with `waitForText`, `waitForSelector` or `waitForUrl`.
 
 ## Evidence
 
-[features/README.md](features/README.md) holds the proof and skip reporting rules. Evidence goes in `.verify/evidence/<YYYYMMDD-HHMMSS>-<feature>/`, stamped in local time (`date +%Y%m%d-%H%M%S`). `tab.screenshot({ format: 'png' })` returns the path of a temporary PNG: copy it to `NN-<step>.png` in that folder. The final report lists the feature files and sub-features driven, the evidence paths, and what was not driven.
+[features/README.md](features/README.md) holds the proof and skip reporting rules. Stamp the evidence folder in local time (`date +%Y%m%d-%H%M%S`). `tab.screenshot({ format: 'png' })` returns the path of a temporary PNG: copy it to `NN-<step>.png` in that folder. The final report lists the feature files and sub-features driven, the evidence paths, and what was not driven.
 
 ## Cleanup
 
@@ -55,7 +55,7 @@ Close the tab, then run `make verify-down` after the last drive and after every 
 
 ## Feature map
 
-[features/README.md](features/README.md) indexes one file per feature area. Its Source map says which feature file a changed `.svelte` file is driven with (see When to run). Update the feature file matching a change in the same change when behavior, labels or ids move. `npm run feature-map` (also in `make ci` and the pre-commit hook) fails when a file is missing from the index, a `.svelte` file under `src/lib/components/` or `src/routes/` is missing from the Source map, or a written `` `aria/…` `` label or `` `#…` `` id is no longer in `src`.
+[features/README.md](features/README.md) indexes one file per feature area. Its Source map says which feature file a changed `.svelte` file is driven with (see When to run). Update the feature file matching a change in the same change when behavior, labels or ids move.
 
 ## Upkeep
 

@@ -2,6 +2,8 @@
 
 A user-facing sitemap of the app: what each feature is, how a user reaches it, how to drive it in the browser, and the end state that proves it works. `../SKILL.md` covers launching, evidence and cleanup; this directory says what to drive.
 
+`npm run feature-map` (also in `make ci` and the pre-commit hook) fails when a feature file is missing from the Index, a `.svelte` file under `src/lib/components/` or `src/routes/` is missing from the Source map, or a written `` `aria/…` `` label or `` `#…` `` id is no longer in `src`.
+
 ## Baseline
 
 Every feature file starts from this state unless it says otherwise:
@@ -40,7 +42,7 @@ The reset runs only before a file's first journey, never in the middle of one. A
 
 ## Selector convention
 
-- `` `aria/<label>` `` is written only for a label that appears verbatim in `src` as a whole string literal or element text. `` `#<id>` `` is written only for an `id="…"` that appears verbatim in `src`. `npm run feature-map` fails otherwise.
+- `` `aria/<label>` `` is written only for a label that appears verbatim in `src` as a whole string literal or element text. `` `#<id>` `` is written only for an `id="…"` that appears verbatim in `src`.
 - Labels that hold a name or a count ("Remove <Pokémon>", "Move <title> up", "Record 2 in-game sets"), labels that appear more than once on one screen, and browser pop-ups are never written in those two forms. Describe them in words and drive them from `tab.observe()`.
 - Wait on text, a selector or a URL appearing. No fixed sleeps.
 
@@ -60,7 +62,7 @@ Run the index top to bottom. Each file resets to the baseline first.
 
 ## Source map
 
-Which feature file to drive for a changed `.svelte` file. Names are relative to `src/lib/components/`, or to `src/` when they start with `routes/`. Each line names at most two feature files, the most direct first. `npm run feature-map` fails when a `.svelte` file under `src/lib/components/` or `src/routes/` is not named here.
+Which feature file to drive for a changed `.svelte` file. Names are relative to `src/lib/components/`, or to `src/` when they start with `routes/`. Each line names at most two feature files, the most direct first.
 
 - `routes/+layout.svelte`, `routes/login/+page.svelte`, `HelpSheet.svelte`, `HelpButton.svelte`, `AppFooter.svelte`, `Disclosure.svelte` → [shell-and-help](shell-and-help.md)
 - `routes/+page.svelte`, `WithEvsToggle.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
