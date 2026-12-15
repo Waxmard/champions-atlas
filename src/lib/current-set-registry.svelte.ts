@@ -35,9 +35,10 @@ export function announceCurrentSetsChanged(): void {
 
 export function rememberCopies(
   teamId: string,
-  sets: readonly CurrentSet[]
+  sets: readonly CurrentSet[],
+  preferred?: Readonly<Record<string, string>>
 ): void {
-  void rememberRecordedCopies(teamStore, teamId, sets).then(
+  void rememberRecordedCopies(teamStore, teamId, sets, preferred).then(
     (changed) => {
       if (changed) void pushNow();
     },

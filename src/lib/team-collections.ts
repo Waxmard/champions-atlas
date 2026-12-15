@@ -122,7 +122,8 @@ export async function applyGameResults(
 export async function rememberRecordedCopies(
   store: TeamStore,
   id: string,
-  sets: readonly CurrentSet[]
+  sets: readonly CurrentSet[],
+  preferred: Readonly<Record<string, string>> = {}
 ): Promise<boolean> {
   let changed = false;
   await store.update((saved) => {
@@ -132,7 +133,9 @@ export async function rememberRecordedCopies(
     const recordedCopies: Record<string, string> = {};
     for (const member of team.members) {
       const key = pokemonId(member.pokemon);
-      const copy = matchingCopy(sets, member)?.id ?? team.recordedCopies?.[key];
+      const previous = team.recordedCopies?.[key];
+      const copy =
+        matchingCopy(sets, member, preferred[key] ?? previous)?.id ?? previous;
       if (copy) recordedCopies[key] = copy;
     }
     if (

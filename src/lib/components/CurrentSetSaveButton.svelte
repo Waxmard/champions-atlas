@@ -12,6 +12,7 @@
     copiesOf,
     currentSetsSnapshot,
     currentSetsWouldChange,
+    matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
     saveCurrentSets,
@@ -52,6 +53,7 @@
   let alertMessage = $state('');
   let pendingPlan = $state.raw<CurrentSetSavePlan | null>(null);
   let choice = $state('');
+  let inUse = $state('');
   let dialogTrigger: HTMLButtonElement | null = null;
   let dialogTriggerWasFocused = false;
   let saving = false;
@@ -129,6 +131,7 @@
   function clearPending() {
     pendingPlan = null;
     choice = '';
+    inUse = '';
   }
 
   function restoreFocusFallback(node: HTMLElement) {
@@ -180,7 +183,7 @@
         return;
       }
       const result = saveCurrentSets(localStorage, plan, targets);
-      rememberCopies(teamId, result);
+      rememberCopies(teamId, result, Object.fromEntries(targets));
       const changed = before !== currentSetsSnapshot(result);
       const skipped = plan.conflicts.filter(
         ({ id }) => !targets.has(id)
@@ -212,7 +215,7 @@
 
   function recordPending() {
     const plan = pendingPlan;
-    if (!plan || saving || !choice) return;
+    if (!plan || saving || !choice || choice === inUse) return;
     alertMessage = '';
     try {
       record(plan, new Map([[plan.conflicts[0].id, choice]]));
@@ -244,7 +247,7 @@
       if (memberIndex !== undefined && !member)
         throw new Error('This Pokémon is no longer on the team.');
       const selectedMembers: Member[] = member ? [member] : latest.members;
-      const plan = prepareCurrentSets(localStorage, selectedMembers);
+      const plan = prepareCurrentSets(localStorage, selectedMembers, ask);
       if (!plan.conflicts.length && !hasNewIncoming(plan)) {
         rememberCopies(teamId, plan.current);
         registry.refresh();
@@ -263,7 +266,13 @@
       }
       dialogTrigger = trigger ?? null;
       dialogTriggerWasFocused = triggerWasFocused;
-      choice = auto.get(conflict.id) ?? '';
+      inUse =
+        matchingCopy(
+          plan.current,
+          conflict.member,
+          latest.recordedCopies?.[conflict.id]
+        )?.id ?? '';
+      choice = inUse || (auto.get(conflict.id) ?? '');
       pendingPlan = plan;
     } catch (caught) {
       registry.refresh();
@@ -291,10 +300,11 @@
       Keeps VP estimates accurate.
     </p>
   {/if}
-  {#if copyCount > 1 && canRecord()}
+  {#if copyCount > 1}
     <Button
       variant="quiet"
       class="w-full justify-start px-0"
+      {disabled}
       aria-label={`${copyCount} in-game sets for ${pokemon}`}
       onpointerdown={keepFocus}
       onclick={(event) => save(event, false, true)}
@@ -364,7 +374,7 @@
         <Button
           type="button"
           variant="primary"
-          disabled={!choice}
+          disabled={!choice || choice === inUse}
           onclick={recordPending}
         >
           <Save class="size-4" aria-hidden="true" />

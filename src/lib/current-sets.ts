@@ -184,11 +184,14 @@ function sameMember(a: Member, b: Member) {
 
 export const matchingCopy = (
   sets: readonly CurrentSet[],
-  member: Member
-): CurrentSet | undefined =>
-  copiesOf(sets, member.pokemon).find((copy) =>
+  member: Member,
+  preferred?: string
+): CurrentSet | undefined => {
+  const matches = copiesOf(sets, member.pokemon).filter((copy) =>
     sameMember(copy.member, member)
   );
+  return matches.find((copy) => copy.id === preferred) ?? matches[0];
+};
 
 export function currentSetsWouldChange(
   sets: CurrentSet[],
@@ -227,7 +230,8 @@ export function readCurrentSets(
 
 export function prepareCurrentSets(
   storage: Pick<Storage, 'getItem'>,
-  members: Member[]
+  members: Member[],
+  offerRecorded = false
 ): CurrentSetSavePlan {
   const current = readCurrentSets(storage);
   const incoming = members.map((member) => {
@@ -246,9 +250,14 @@ export function prepareCurrentSets(
   const conflicts: CurrentSetConflict[] = [];
   for (const entry of incoming) {
     const copies = copiesOf(current, entry.member.pokemon);
-    if (copies.some((copy) => sameMember(copy.member, entry.member))) continue;
-    const id = copies[0]?.id ?? entry.id;
-    candidate.set(id, { id, member: entry.member });
+    const recorded = copies.some((copy) =>
+      sameMember(copy.member, entry.member)
+    );
+    if (recorded && !(offerRecorded && copies.length > 1)) continue;
+    if (!recorded) {
+      const id = copies[0]?.id ?? entry.id;
+      candidate.set(id, { id, member: entry.member });
+    }
     if (copies.length === 0) continue;
     conflicts.push({
       id: entry.id,
@@ -283,7 +292,11 @@ export function saveCurrentSets(
   for (const entry of plan.incoming) {
     const before = copiesOf(plan.current, entry.member.pokemon);
     const now = copiesOf(latest, entry.member.pokemon);
-    if (now.some((copy) => sameMember(copy.member, entry.member))) continue;
+    if (
+      now.some((copy) => sameMember(copy.member, entry.member)) &&
+      !before.some((copy) => sameMember(copy.member, entry.member))
+    )
+      continue;
     const target = before.length ? targets.get(entry.id) : entry.id;
     if (target === undefined) continue;
     if (canonicalSnapshot(before) !== canonicalSnapshot(now))

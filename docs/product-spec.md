@@ -35,7 +35,9 @@ here; pin it with a test or a feature file.
 - The app chooses among several recorded copies of a Pokémon only when the
   team remembers which copy it last used, or when exactly one copy holds an
   item. Otherwise the user chooses from the Pokémon's card on the saved team,
-  and canceling changes nothing.
+  and canceling changes nothing. The card offers that choice whenever the
+  Pokémon has several copies, so a recorded set can be recorded into another
+  copy; the copy it was on keeps its set.
 - Never overwrite saved data that cannot be read, and never drop teams to make
   sync fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
