@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/Waxmard/champions-atlas/compare/v0.25.0...v0.26.0) (2026-12-10)
+
+
+### Features
+
+* add matchup benchmarks to EV editor and team Matchups panel ([#168](https://github.com/Waxmard/champions-atlas/issues/168)) ([87951b9](https://github.com/Waxmard/champions-atlas/commit/87951b91901b4a8d3036aecf30515f2006606de2))
+
 ## [0.25.0](https://github.com/Waxmard/champions-atlas/compare/v0.24.0...v0.25.0) (2026-12-08)
 
 
