@@ -1,7 +1,7 @@
 import { resolveBattleForm } from './battle-forms.ts';
 import { readBoundedJson } from './bounded-json.ts';
 import type { Member, Report } from './catalog.ts';
-import { isMegaSpecies } from './pokemon-names.ts';
+import { isMegaSpecies, megaTitle } from './pokemon-names.ts';
 import { parseCustomPaste } from './paste.ts';
 
 export type PokepastePayload = {
@@ -51,7 +51,7 @@ export function pasteTeamName(
   const rest: string[] = [];
   for (const member of members) {
     const form = resolveBattleForm(member).pokemon;
-    if (isMegaSpecies(form)) megas.push(form.replace(/-Mega(-[XYZ])?$/i, '$1'));
+    if (isMegaSpecies(form)) megas.push(megaTitle(form));
     else rest.push(member.pokemon);
   }
   const pair = [...megas, ...rest].slice(0, 2).join(' ');

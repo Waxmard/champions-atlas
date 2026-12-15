@@ -40,6 +40,9 @@ export function isMegaSpecies(name: string): boolean {
   return megaSuffix.test(name.trim());
 }
 
+export const megaTitle = (name: string): string =>
+  name.trim().replace(/[- ]mega([- ][xyz])?$/i, '$1');
+
 export function formId(name: string): string {
   return normalize(battleSpecies(name)?.name ?? name);
 }
