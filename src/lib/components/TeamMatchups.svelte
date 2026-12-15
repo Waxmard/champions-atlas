@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Filter from '@lucide/svelte/icons/filter';
   import Search from '@lucide/svelte/icons/search';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
@@ -256,14 +257,20 @@
       {#if builds.length > 1}
         <button
           type="button"
-          class="w-full rounded-field px-1 py-1 text-start hover:bg-base-200/70"
+          class="flex w-full items-center gap-1 rounded-field px-1 py-1 text-start hover:bg-base-200/70"
           aria-label="Change opposing build"
           aria-expanded={picker === 'build'}
           onclick={() => (picker = picker === 'build' ? null : 'build')}
         >
-          <span class="provenance wrap-anywhere">
+          <span class="provenance min-w-0 flex-1 wrap-anywhere">
             {opponent.moves.join(' · ')}
           </span>
+          <ChevronDown
+            class="size-4 shrink-0 transition-transform {picker === 'build'
+              ? 'rotate-180'
+              : ''}"
+            aria-hidden="true"
+          />
         </button>
       {:else}
         <p class="provenance wrap-anywhere">{opponent.moves.join(' · ')}</p>
