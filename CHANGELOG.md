@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/Waxmard/champions-atlas/compare/v0.27.0...v0.28.0) (2026-12-15)
+
+
+### Features
+
+* switch in-game set copies from the saved team card ([#177](https://github.com/Waxmard/champions-atlas/issues/177)) ([9c94a4e](https://github.com/Waxmard/champions-atlas/commit/9c94a4ee0ca31396936caf19fd118c2aed5e58dd))
+
 ## [0.27.0](https://github.com/Waxmard/champions-atlas/compare/v0.26.0...v0.27.0) (2026-12-15)
 
 
