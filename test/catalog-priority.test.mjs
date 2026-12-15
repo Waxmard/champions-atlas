@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parsePoch, pochUrl } from '../scripts/poch-source.mjs';
+import { parsePoch } from '../scripts/poch-source.mjs';
+import { pochUrl } from '../src/lib/source-labels.ts';
 import {
   admittedTeams,
   bestEvidence,

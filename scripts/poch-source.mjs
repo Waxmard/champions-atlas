@@ -3,6 +3,11 @@ import { parse } from 'parse5';
 import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { canonicalName } from '../src/lib/canonical-names.ts';
 import { normalize, pochStandingsUrl, reportUrl } from '../src/lib/catalog.ts';
+import {
+  collectionEvent,
+  pochName,
+  pochUrl,
+} from '../src/lib/source-labels.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 import { isObject as object, reasonError } from './catalog-sources.mjs';
 import {
@@ -13,8 +18,6 @@ import {
   regulationFromVideoDate,
   regulationTokens,
 } from './youtube-admission.mjs';
-
-export const pochUrl = 'https://poch.ms/en/leaderboard';
 
 const publishedAliases = Object.fromEntries(
   [
@@ -35,7 +38,23 @@ const publishedAliases = Object.fromEntries(
   ].map(([published, resolved]) => [normalize(published), resolved])
 );
 
-const fail = reasonError('Poch.ms');
+const fail = reasonError(pochName);
+
+export const pochSource = {
+  name: pochName,
+  kind: 'direct',
+  async fetch({ fetchCached, indexRefresh }) {
+    const html = await fetchCached(
+      'poch-leaderboard.html',
+      pochUrl,
+      parsePoch,
+      indexRefresh
+    );
+    return { html, hashTexts: [html] };
+  },
+  credits: () => [{ name: pochName, url: pochUrl }],
+  teams: ({ html }, { canonicalNames }) => parsePoch(html, canonicalNames),
+};
 
 function sourceData(html) {
   if (typeof html !== 'string') fail('invalid_source', 'HTML must be a string');
@@ -339,7 +358,7 @@ function catalogTeam(row, tournament, canonicalNames) {
         });
     }
   }
-  reports.push({ event: 'Poch.ms collection', rank: '', sourceUrl: '' });
+  reports.push({ event: collectionEvent(pochName), rank: '', sourceUrl: '' });
   return {
     id: `poch-${tournament ? 'tournament' : 'x'}-${row.id}`,
     sheetIds: [],

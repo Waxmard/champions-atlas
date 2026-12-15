@@ -31,7 +31,8 @@ import {
   writeCache,
   writeFetchMock,
 } from './fixtures/catalog-import.mjs';
-import { deduplicate, parseSheet } from '../scripts/import-catalog.mjs';
+import { deduplicate } from '../scripts/import-catalog.mjs';
+import { parseSheet } from '../scripts/sheet-source.mjs';
 import { teamFromIndex } from '../scripts/catalog-payloads.mjs';
 import {
   devonCorpUrl,

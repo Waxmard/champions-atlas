@@ -1,6 +1,7 @@
 import { resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { isPasteUrl, normalize } from '../src/lib/catalog.ts';
 import { parsePaste } from '../src/lib/paste.ts';
+import { collectionEvent, videoEvent } from '../src/lib/source-labels.ts';
 import { championRegulation } from './catalog-payloads.mjs';
 import {
   supportedRegulations,
@@ -392,12 +393,12 @@ export function youtubeCandidate(discoveryCandidate, payload) {
     creator: teamBy || '',
     reports: [
       {
-        event: `${discoveryCandidate.sourceName} collection`,
+        event: collectionEvent(discoveryCandidate.sourceName),
         rank: '',
         sourceUrl: discoveryCandidate.indexUrl,
       },
       {
-        event: `${discoveryCandidate.sourceName} video`,
+        event: videoEvent(discoveryCandidate.sourceName),
         rank: '',
         sourceUrl: videoUrl,
         ...(video.title.trim() ? { videoTitle: video.title.trim() } : {}),

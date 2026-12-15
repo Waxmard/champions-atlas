@@ -13,9 +13,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { fetchCached } from '../scripts/catalog-cache.mjs';
-import { parseSheet, sheet } from '../scripts/import-catalog.mjs';
+import { parseSheet, sheet } from '../scripts/sheet-source.mjs';
 import { victoryRoadUrl, devonCorpUrl } from '../scripts/catalog-sources.mjs';
-import { pochUrl } from '../scripts/poch-source.mjs';
+import { pochUrl } from '../src/lib/source-labels.ts';
 import { smogonEntries } from '../scripts/smogon-source.mjs';
 import {
   resolveItemIcon,

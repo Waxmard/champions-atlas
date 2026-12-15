@@ -3,6 +3,15 @@ import { hasCompleteEvs } from './paste.ts';
 import { recencyPeriod } from './recency.ts';
 import { splitTeamName, videoHeading, withoutDivision } from './team-name.ts';
 import { browsePokemon, pokemonId } from './pokemon-names.ts';
+import {
+  collectionEvent,
+  collectionName,
+  collections,
+  pochName,
+  pochUrl,
+  vgcPastesName,
+  videoEvent,
+} from './source-labels.ts';
 
 export interface SpreadSource {
   pasteUrl: string;
@@ -249,9 +258,10 @@ export const pochStandingsUrl = (teamId: string): string => {
 };
 
 export function reportUrl(teamId: string, report: Report): string {
-  if (report.sourceUrl !== 'https://poch.ms/en/leaderboard')
-    return report.sourceUrl;
-  return report.event === 'Poch.ms collection' ? '' : pochStandingsUrl(teamId);
+  if (report.sourceUrl !== pochUrl) return report.sourceUrl;
+  return report.event === collectionEvent(pochName)
+    ? ''
+    : pochStandingsUrl(teamId);
 }
 
 export function evidence(
@@ -499,23 +509,6 @@ export function evidenceGrade(
   return 'none';
 }
 
-const youtubeChannelUrl = 'https://www.youtube.com/@';
-
-function collections(
-  reports: readonly Report[]
-): { name: string; youtube: boolean }[] {
-  const found: { name: string; youtube: boolean }[] = [];
-  for (const report of reports) {
-    const name = /^(.+) collection$/.exec(report.event)?.[1];
-    if (name && !found.some((entry) => entry.name === name))
-      found.push({
-        name,
-        youtube: report.sourceUrl.startsWith(youtubeChannelUrl),
-      });
-  }
-  return found;
-}
-
 export function youtubeChannelNames(reports: readonly Report[]): string[] {
   return collections(reports)
     .filter((entry) => entry.youtube)
@@ -538,7 +531,7 @@ export function listingReason(
     ...collections(reports)
       .filter((entry) => !entry.youtube)
       .map((entry) => `Listed by ${entry.name}`),
-    ...(team.sheetIds?.length ? ['Listed on VGCPastes'] : []),
+    ...(team.sheetIds?.length ? [`Listed on ${vgcPastesName}`] : []),
   ];
   return {
     label: sources[0] ?? 'Listed in the catalog',
@@ -567,18 +560,18 @@ type SourceRow =
 export function sourceRows(reports: readonly Report[]): SourceRow[] {
   const channels = collections(reports).filter((entry) => entry.youtube);
   const isVideo = (report: Report) =>
-    channels.some((entry) => report.event === `${entry.name} video`);
+    channels.some((entry) => report.event === videoEvent(entry.name));
   const rows: SourceRow[] = [];
   const emitted = new Set<string>();
   const seen = new Set<string>();
   for (const report of reports) {
-    const name = /^(.+) collection$/.exec(report.event)?.[1];
+    const name = collectionName(report.event);
     const channel = channels.find((entry) => entry.name === name);
     if (channel) {
       if (seen.has(channel.name)) continue;
       seen.add(channel.name);
       const videos = reports.filter(
-        (item) => item.event === `${channel.name} video`
+        (item) => item.event === videoEvent(channel.name)
       );
       if (!videos.length)
         rows.push({

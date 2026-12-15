@@ -1,6 +1,30 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { fetchWithRetry, isTransient } from './catalog-sources.mjs';
+
+export const FETCH_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 500;
+
+const isTransient = (status) => status === 429 || status >= 500;
+
+export async function fetchWithRetry(address, options, timeoutMs = 30000) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(address, {
+        ...options,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!isTransient(response.status) || attempt >= FETCH_ATTEMPTS)
+        return response;
+      throw new Error(`${response.status} fetching ${address}`);
+    } catch (error) {
+      if (attempt >= FETCH_ATTEMPTS) throw error;
+      console.warn(`${address} failed (${error.message}); retrying`);
+      await new Promise((resolve) =>
+        setTimeout(resolve, RETRY_DELAY_MS * attempt)
+      );
+    }
+  }
+}
 
 const transientCodes = new Set([
   'UND_ERR_CONNECT_TIMEOUT',

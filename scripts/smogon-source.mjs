@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { Dex } from '@pkmn/dex';
 import { normalize } from '../src/lib/catalog.ts';
 import { CHAMPIONS_STATS } from '../src/lib/paste.ts';
+import { collectionEvent } from '../src/lib/source-labels.ts';
 import { reasonError } from './catalog-sources.mjs';
 import { championRegulation, teamFromIndex } from './catalog-payloads.mjs';
-import { admitSourceTeams } from './champions-eligibility.mjs';
 
 export const smogonName = 'Smogon sample teams';
 
@@ -13,8 +13,6 @@ const { lists } = JSON.parse(
 );
 
 const fail = reasonError(smogonName);
-
-export const smogonSources = lists.map(({ name, url }) => ({ name, url }));
 
 function entryFor(list, team) {
   const key = team.url.split('/').at(-1);
@@ -122,7 +120,7 @@ export function smogonTeam(entry, text, canonicalNames = new Map()) {
       ? [{ event: 'Pokémon Showdown team', rank: '', sourceUrl: entry.url }]
       : []),
     {
-      event: `${entry.listName} collection`,
+      event: collectionEvent(entry.listName),
       rank: '',
       sourceUrl: entry.listUrl,
     },
@@ -151,16 +149,15 @@ const validate = (value) => {
   JSON.parse(value.replace(/^\]/, ''));
 };
 
-export async function admitSmogon(fetchCached, canonicalNames, options) {
+async function smogonTeams(
+  _loaded,
+  { fetchCached, canonicalNames, fullHistory, activeRegulations }
+) {
   const teams = [];
   const skipped = [];
   let unavailable = 0;
   for (const entry of smogonEntries) {
-    if (
-      !options.fullHistory &&
-      !options.activeRegulations.has(entry.regulation)
-    )
-      continue;
+    if (!fullHistory && !activeRegulations.has(entry.regulation)) continue;
     let text;
     try {
       text = await fetchCached(
@@ -195,5 +192,12 @@ export async function admitSmogon(fetchCached, canonicalNames, options) {
   }
   if (unavailable)
     console.warn(`${smogonName}: ${unavailable} team links unavailable`);
-  return admitSourceTeams(smogonName, { teams, skipped }, options);
+  return { teams, skipped };
 }
+
+export const smogonSource = {
+  name: smogonName,
+  kind: 'direct',
+  credits: () => lists.map(({ name, url }) => ({ name, url })),
+  teams: smogonTeams,
+};
