@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/Waxmard/champions-atlas/compare/v0.26.0...v0.27.0) (2026-12-15)
+
+
+### Features
+
+* use current-regulation stats and Pikalytics builds in matchups ([#173](https://github.com/Waxmard/champions-atlas/issues/173)) ([d9be60d](https://github.com/Waxmard/champions-atlas/commit/d9be60d1ba080eb340a1ea914505e0e6d0e11421))
+
 ## [0.26.0](https://github.com/Waxmard/champions-atlas/compare/v0.25.0...v0.26.0) (2026-12-10)
 
 
