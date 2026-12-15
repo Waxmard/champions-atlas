@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readJson, writeJson } from './storage-json.ts';
 
 export const battleFormats = ['doubles', 'singles'] as const;
 export type BattleFormat = (typeof battleFormats)[number];
@@ -24,21 +25,17 @@ export function parseBattleFormat(value: unknown): BattleFormatSetting {
 export function readBattleFormat(
   storage: Pick<Storage, 'getItem'>
 ): BattleFormatSetting {
-  try {
-    const raw = storage.getItem(battleFormatKey);
-    return raw === null
-      ? { format: 'doubles', at: 0 }
-      : parseBattleFormat(JSON.parse(raw));
-  } catch {
-    return { format: 'doubles', at: 0 };
-  }
+  return readJson(storage, battleFormatKey, parseBattleFormat, {
+    format: 'doubles',
+    at: 0,
+  });
 }
 
 export function writeBattleFormat(
   storage: Pick<Storage, 'setItem'>,
   setting: BattleFormatSetting
 ): void {
-  storage.setItem(battleFormatKey, JSON.stringify(setting));
+  writeJson(storage, battleFormatKey, setting);
 }
 
 export const newestBattleFormat = (

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Team } from './catalog.ts';
 import { rosterRegulations } from './rosters.ts';
+import { readJson, writeJson } from './storage-json.ts';
 
 const regulationOverridesKey = 'champions-atlas:regulations:v1';
 
@@ -21,19 +22,20 @@ export function parseRegulationOverrides(value: unknown): RegulationOverride[] {
 export function readRegulationOverrides(
   storage: Pick<Storage, 'getItem'>
 ): RegulationOverride[] | null {
-  try {
-    const raw = storage.getItem(regulationOverridesKey);
-    return raw === null ? [] : parseRegulationOverrides(JSON.parse(raw));
-  } catch {
-    return null;
-  }
+  return readJson<RegulationOverride[] | null>(
+    storage,
+    regulationOverridesKey,
+    parseRegulationOverrides,
+    null,
+    []
+  );
 }
 
 export function writeRegulationOverrides(
   storage: Pick<Storage, 'setItem'>,
   overrides: RegulationOverride[]
 ): void {
-  storage.setItem(regulationOverridesKey, JSON.stringify(overrides));
+  writeJson(storage, regulationOverridesKey, overrides);
 }
 
 export function mergeRegulationOverrides(
