@@ -1,0 +1,41 @@
+Gliscor @ Toxic Orb
+Ability: Poison Heal
+- Earthquake
+- Protect
+- Toxic
+- Knock Off
+
+Goodra @ Assault Vest
+Ability: Gooey
+- Thunderbolt
+- Flash Cannon
+- Ice Beam
+- Flamethrower
+
+Rillaboom @ Choice Band
+Ability: Grassy Surge
+- Grassy Glide
+- Wood Hammer
+- High Horsepower
+- U-turn
+
+Primarina @ Sitrus Berry
+Ability: Torrent
+- Sparkling Aria
+- Moonblast
+- Flip Turn
+- Aqua Jet
+
+Golisopod @ Golisopite
+Ability: Emergency Exit
+- First Impression
+- Drill Run
+- Sucker Punch
+- U-turn
+
+Arcanine @ Focus Sash
+Ability: Rock Head
+- Flare Blitz
+- Head Smash
+- Extreme Speed
+- Close Combat

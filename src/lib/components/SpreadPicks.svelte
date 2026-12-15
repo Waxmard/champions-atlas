@@ -13,8 +13,8 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
   import {
+    buildsFor,
     catalogState,
-    ladderFor,
     ladderSpreadsFor,
   } from '#lib/catalog-runtime.svelte.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
@@ -109,7 +109,12 @@
     const all = teams;
     const regulation = currentRegulation;
     return later(
-      () => (threats = threatSets(all, regulation, ladderFor(regulation))),
+      () =>
+        (threats = threatSets(
+          all,
+          regulation,
+          (name) => buildsFor(regulation, name)[0]
+        )),
       0
     );
   });
@@ -149,8 +154,6 @@
     };
     if (originalMember)
       add(originalSpreadSuggestion(member, originalMember), 'original');
-    if (inGameMember)
-      add(originalSpreadSuggestion(member, inGameMember), 'inGame');
     for (const favorite of favoriteMembers)
       add(originalSpreadSuggestion(member, favorite), 'favorite');
     const own = options.length;
@@ -169,6 +172,8 @@
     for (const option of found)
       if (!options.some((row) => spreadKey(row) === spreadKey(option)))
         options.push({ spread: option.spread, nature: option.nature });
+    if (inGameMember)
+      add(originalSpreadSuggestion(member, inGameMember), 'inGame');
     const standard = options.every(
       (option) => !spreadChanges(option.spread, spread).length
     )

@@ -104,7 +104,10 @@ test('catalog suggestions are limited to the canonical current Nature', () => {
   assert.ok(modest.every(({ nature }) => nature === 'Modest'));
   assert.deepEqual(selected('mOdEsT'), modest);
 
-  const bold = selected('Bold');
+  assert.deepEqual(selected('Bold'), []);
+  const bold = selected('Bold', [
+    team('bold', 'M-B', [member('Rotom-Wash', 'Bold', boldSpread)]),
+  ]);
   assert.deepEqual(spreadList(bold), [['Bold', boldSpread]]);
   assert.equal(bold[0].currentCount, 0);
   assert.equal(bold[0].totalCount, 1);
@@ -147,9 +150,8 @@ test('any-nature suggestions list the set nature first, then the rest', () => {
     ...Array(6).fill('Modest'),
     'Timid',
     'Timid',
-    'Bold',
   ]);
-  assert.equal(natures(null).length, 9);
+  assert.equal(natures(null).length, 8);
 });
 
 test('Tatsugiri Megas share spreads across forms', () => {
@@ -604,11 +606,15 @@ test('ladder shares join the overall vote and add spreads no team recorded', () 
   ]);
   assert.deepEqual(rows([], ladderOf(shares), 'Bold'), []);
   assert.deepEqual(
+    rows([champion, plain], ladderOf(shares, 'M-D')),
+    rows([champion, plain])
+  );
+  assert.deepEqual(
     spreadList(rows([champion, plain], ladderOf(shares, 'M-B'))),
     [
       ['Modest', modestSpreads[0]],
-      ['Modest', modestSpreads[1]],
       ['Modest', modestSpreads[2]],
+      ['Modest', modestSpreads[1]],
     ]
   );
   const current = (teams, ladder) =>
@@ -627,8 +633,8 @@ test('ladder shares join the overall vote and add spreads no team recorded', () 
   ]);
   assert.deepEqual(spreadList(current(mdTeams, ladderOf(shares, 'M-B'))), [
     ['Modest', modestSpreads[0]],
-    ['Modest', modestSpreads[1]],
     ['Modest', modestSpreads[2]],
+    ['Modest', modestSpreads[1]],
   ]);
   const held = source('held', modestSpreads[1]);
   held.members[0].item = 'Leftovers';
@@ -742,6 +748,10 @@ test('likelyNature prefers the catalog, then the ladder, then base stats', () =>
   assert.equal(likelyNature(bare, [], 'M-C', ladder), 'Modest');
   assert.equal(
     likelyNature(bare, [], 'M-C', ladderOf({ [modestSpreads[0]]: 0.3 }, 'M-B')),
+    'Modest'
+  );
+  assert.equal(
+    likelyNature(bare, [], 'M-C', ladderOf({ [modestSpreads[0]]: 0.3 }, 'M-D')),
     'Timid'
   );
   assert.equal(likelyNature(bare, [], 'M-C'), 'Timid');
@@ -749,6 +759,31 @@ test('likelyNature prefers the catalog, then the ladder, then base stats', () =>
     likelyNature(member('Missingno', null), catalog, 'M-C'),
     undefined
   );
+});
+
+test('earlier-regulation spreads fill in until five current ones exist', () => {
+  const earlier = [
+    ...Array.from({ length: 3 }, (_, i) =>
+      source('b-' + i, modestSpreads[0], { regulation: 'M-B' })
+    ),
+    source('b-other', modestSpreads[1], { regulation: 'M-B' }),
+  ];
+  const run = (teams) =>
+    spreadList(catalogSpreadSuggestions(self, teams, 'M-C')).map(
+      ([, spread]) => spread
+    );
+  assert.deepEqual(run(earlier), [modestSpreads[0], modestSpreads[1]]);
+  assert.equal(
+    likelyNature(member('Rotom-Wash', null), earlier, 'M-C'),
+    'Modest'
+  );
+  const full = [
+    ...earlier,
+    ...Array.from({ length: 5 }, (_, i) =>
+      source('c-' + i, modestSpreads[2], { regulation: 'M-C' })
+    ),
+  ];
+  assert.deepEqual(run(full), [modestSpreads[2]]);
 });
 
 test('spread changes compare a row with the current spread', () => {

@@ -1,0 +1,53 @@
+Meganium @ Meganiumite
+Ability: Overgrow
+EVs: 32 HP / 32 SpA / 2 Spe
+Modest Nature
+- Synthesis
+- Solar Beam
+- Weather Ball
+- Dazzling Gleam
+
+Aegislash @ Weakness Policy
+Ability: Stance Change
+EVs: 32 HP / 1 Atk / 18 Def / 15 SpD
+Sassy Nature
+- King's Shield
+- Shadow Sneak
+- Shadow Ball
+- Flash Cannon
+
+Heatran @ Air Balloon
+Ability: Flash Fire
+EVs: 6 HP / 32 SpA / 28 Spe
+Timid Nature
+- Stealth Rock
+- Lava Plume
+- Flash Cannon
+- Earth Power
+
+Gyarados @ Leftovers
+Ability: Intimidate
+EVs: 31 HP / 3 Def / 32 SpD
+Careful Nature
+- Avalanche
+- Temper Flare
+- Power Whip
+- Thunder Wave
+
+Scizor @ Rocky Helmet
+Ability: Technician
+EVs: 32 HP / 2 Atk / 32 Def
+Impish Nature
+- Swords Dance
+- Bullet Punch
+- Roost
+- U-turn
+
+Hydreigon @ Choice Scarf
+Ability: Levitate
+EVs: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- U-turn
+- Draco Meteor
+- Dark Pulse
+- Fire Blast

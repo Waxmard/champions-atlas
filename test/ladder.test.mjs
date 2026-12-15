@@ -16,7 +16,7 @@ import {
   ladderSpreadShares,
   usageRows,
 } from '../src/lib/ladder.ts';
-import { rosterCovers } from '../src/lib/rosters.ts';
+import { fallsBackTo } from '../src/lib/rosters.ts';
 import { swapIdeas } from '../src/lib/swap-ideas.ts';
 import { pokemonSuggestions } from '../src/lib/swap-suggestions.ts';
 import { set, team } from './fixtures/swap.mjs';
@@ -93,6 +93,21 @@ test('Pikalytics pages reduce to shares of 2% or more and skip unreadable number
     parsePikalyticsPage('## Common Items\n- **Latiosite**: undefined%\n'),
     undefined
   );
+  const moves = ['Grassy Glide', 'Fake Out', 'Wood Hammer', 'High Horsepower'];
+  assert.deepEqual(
+    parsePikalyticsPage(
+      [
+        page,
+        '',
+        '### Build 1: 1175 of 2126 teams (55.3%)',
+        '',
+        '- **Item**: Assault Vest',
+        '- **Ability**: Grassy Surge',
+        `- **Moves**: ${moves.join(', ')}`,
+      ].join('\n')
+    ).builds,
+    [{ share: 0.553, item: 'Assault Vest', ability: 'Grassy Surge', moves }]
+  );
   const format = 'gen9championsvgc2026regmd';
   const link = (path) => `[AI](https://www.pikalytics.com/ai/pokedex/${path})`;
   assert.deepEqual(
@@ -108,7 +123,7 @@ test('Pikalytics pages reduce to shares of 2% or more and skip unreadable number
   );
 });
 
-test('usage rows come only from sources for the same regulation, a Mega reading its base species', () => {
+test('usage rows prefer the current regulation, then the newest earlier one, a Mega reading its base species', () => {
   const row = { items: { latiosite: 0.9 }, abilities: {}, moves: {} };
   const source = (regulation) => ({ regulation, usage: { latios: row } });
   assert.deepEqual(
@@ -124,6 +139,16 @@ test('usage rows come only from sources for the same regulation, a Mega reading 
   assert.deepEqual(
     usageRows('M-D', 'Aegislash-Shield', [
       { regulation: 'M-D', usage: { aegislash: row } },
+    ]),
+    [row]
+  );
+  assert.deepEqual(usageRows('M-D', 'Latios-Mega', [source('M-C')]), [row]);
+  assert.deepEqual(usageRows('M-C', 'Latios', [source('M-D')]), []);
+  const older = { items: { choicescarf: 0.5 }, abilities: {}, moves: {} };
+  assert.deepEqual(
+    usageRows('M-D', 'Latios', [
+      { regulation: 'M-B', usage: { latios: older } },
+      source('M-C'),
     ]),
     [row]
   );
@@ -290,11 +315,12 @@ test('ladder spreads fall back to a base species only when its stats match', () 
   assert.deepEqual(ladderSpreadShares(undefined, 'Maushold', 'Jolly'), {});
 });
 
-test('a roster covers a ladder only when it keeps every row and Mega of that roster', () => {
-  assert.equal(rosterCovers('M-D', 'M-C'), true);
-  assert.equal(rosterCovers('M-C', 'M-D'), false);
-  assert.equal(rosterCovers('M-C', 'M-B'), false);
-  assert.equal(rosterCovers('M-D', 'M-Z'), false);
+test('data from the current or an earlier regulation may be used', () => {
+  assert.equal(fallsBackTo('M-D', 'M-C'), true);
+  assert.equal(fallsBackTo('M-C', 'M-D'), false);
+  assert.equal(fallsBackTo('M-C', 'M-B'), true);
+  assert.equal(fallsBackTo('M-D', 'M-Z'), false);
+  assert.equal(fallsBackTo('M-Z', 'M-C'), true);
 });
 
 test('ladder data is overdue only after the 3rd of the month following its month', () => {

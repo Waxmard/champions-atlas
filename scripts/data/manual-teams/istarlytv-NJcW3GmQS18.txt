@@ -1,0 +1,53 @@
+Kecleon @ Assault Vest
+Ability: Protean
+EVs: 26 HP / 32 Atk / 8 Spe
+Adamant Nature
+- First Impression
+- Power Whip
+- Fire Punch
+- Drain Punch
+
+Aegislash @ Weakness Policy
+Ability: Stance Change
+EVs: 32 HP / 1 Atk / 18 Def / 15 SpD
+Sassy Nature
+- King's Shield
+- Shadow Sneak
+- Shadow Ball
+- Flash Cannon
+
+Tinkaton @ Air Balloon
+Ability: Mold Breaker
+EVs: 32 HP / 32 Atk / 2 SpD
+Adamant Nature
+- Gigaton Hammer
+- Play Rough
+- Wood Hammer
+- Encore
+
+Dondozo @ Leftovers
+Ability: Unaware
+EVs: 2 HP / 32 Atk / 32 SpD
+Adamant Nature
+- Wave Crash
+- Avalanche
+- Heavy Slam
+- Earthquake
+
+Blaziken @ Blazikenite
+Ability: Speed Boost
+EVs: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- Protect
+- High Jump Kick
+- Flare Blitz
+- U-turn
+
+Garchomp @ Focus Sash
+Ability: Rough Skin
+EVs: 3 HP / 32 Atk / 31 Spe
+Adamant Nature
+- Stealth Rock
+- Earthquake
+- Dragon Tail
+- Rock Tomb

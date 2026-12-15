@@ -97,12 +97,6 @@
       option.original ? 'Original' : '',
       option.inGame ? 'In-game' : '',
       option.favorite ? 'Favorite' : '',
-      option.totalCount === 0 &&
-      !option.original &&
-      !option.inGame &&
-      !option.favorite
-        ? 'Movepool'
-        : '',
     ].filter(Boolean);
 </script>
 

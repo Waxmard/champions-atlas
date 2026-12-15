@@ -1,0 +1,41 @@
+Meganium @ Meganiumite
+Ability: Leaf Guard
+- Solar Beam
+- Dazzling Gleam
+- Weather Ball
+- Trailblaze
+
+Dondozo @ Leftovers
+Ability: Unaware
+- Earthquake
+- Avalanche
+- Curse
+- Rest
+
+Blaziken @ Blazikenite
+Ability: Speed Boost
+- Swords Dance
+- Flare Blitz
+- Detect
+- Close Combat
+
+Slowking @ Shuca Berry
+Ability: Regenerator
+- Sludge Bomb
+- Ice Beam
+- Flamethrower
+- Chilly Reception
+
+Aegislash @ Weakness Policy
+Ability: Stance Change
+- Swords Dance
+- Poltergeist
+- Shadow Sneak
+- Sacred Sword
+
+Salamence @ Salamencite
+Ability: Moxie
+- Dragon Dance
+- Double-Edge
+- Earthquake
+- Temper Flare

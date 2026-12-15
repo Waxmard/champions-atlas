@@ -160,7 +160,7 @@ test('better-placed sets outvote a larger number of weaker ones', () => {
   assert.equal(row.support, 2.375);
 });
 
-test('teams of unknown regulation are counted but do not vote', () => {
+test('teams of unknown regulation are left out', () => {
   const unknown = dated(
     'unknown-',
     2,
@@ -173,13 +173,10 @@ test('teams of unknown regulation are counted but do not vote', () => {
     [...unknown, ...dated('plain-', 1, W, [set('Incineroar')])],
     'M-C'
   );
-  assert.deepEqual(
-    items.slice(0, 2).map(({ value, totalCount }) => [value, totalCount]),
-    [
-      ['Leftovers', 1],
-      ['Life Orb', 2],
-    ]
-  );
+  const count = (value) =>
+    items.find((item) => item.value === value)?.totalCount;
+  assert.equal(count('Leftovers'), 1);
+  assert.equal(count('Life Orb'), 0);
 });
 
 test('nature votes follow set similarity over a single top placement', () => {

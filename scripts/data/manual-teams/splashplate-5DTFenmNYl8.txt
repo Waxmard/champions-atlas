@@ -1,0 +1,53 @@
+Corviknight @ Rocky Helmet
+Ability: Mirror Armor
+EVs: 32 HP / 32 Def / 2 SpD
+Sassy Nature
+- Body Press
+- Iron Defense
+- U-turn
+- Roost
+
+Garchomp @ Focus Sash
+Ability: Rough Skin
+EVs: 2 HP / 32 Atk / 32 Spe
+Adamant Nature
+- Scale Shot
+- Earthquake
+- Rock Tomb
+- Stealth Rock
+
+Blastoise @ Blastoisinite
+Ability: Rain Dish
+EVs: 11 HP / 26 SpA / 29 Spe
+Modest Nature
+- Terrain Pulse
+- Ice Beam
+- Water Pulse
+- Shell Smash
+
+Indeedee @ Choice Specs
+Ability: Psychic Surge
+EVs: 8 HP / 32 SpA / 26 Spe
+Timid Nature
+- Expanding Force
+- Mystical Fire
+- Trick
+- Encore
+
+Dragonite @ Expert Belt
+Ability: Multiscale
+EVs: 1 HP / 32 Atk / 1 Def / 32 Spe
+Jolly Nature
+- Scale Shot
+- Earthquake
+- Thunder Punch
+- Dragon Dance
+
+Ceruledge @ Weakness Policy
+Ability: Weak Armor
+EVs: 5 HP / 32 Atk / 29 Spe
+Adamant Nature
+- Endure
+- Bitter Blade
+- Poltergeist
+- Shadow Sneak

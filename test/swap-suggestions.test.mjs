@@ -9,6 +9,7 @@ import {
 } from '../src/lib/member-validation.ts';
 import { catalogSuggestions } from '../src/lib/workbench.ts';
 import {
+  commonSet,
   pokemonSuggestions,
   SLOT_SUGGESTION_LIMIT,
   swapSuggestions,
@@ -17,6 +18,14 @@ import { swapIdeas, swapTargets } from '../src/lib/swap-ideas.ts';
 import { rosterSpecies } from '../src/lib/rosters.ts';
 import { SPREAD, set, team } from './fixtures/swap.mjs';
 
+const blank = (pokemon) => ({
+  pokemon,
+  item: null,
+  ability: null,
+  moves: [],
+  nature: null,
+  spread: null,
+});
 const core = () => [set('Sneasler'), set('Kingambit'), set('Gholdengo')];
 
 test('knownName resolves real names and rejects changed unknown ones', () => {
@@ -128,17 +137,16 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
     incineroar('Alpha'),
     incineroar('Beta'),
     incineroar('sitrus-berry', 'Blaze', ['Flare Blitz']),
-    incineroar('---', '---', ['---']),
     incineroar('Gamma', '---', ['---']),
   ]);
   current.members[3].spread = '---';
-  current.members[4].spread = '---';
   const historical = team(
     'historical',
     [
       incineroar('Beta'),
       incineroar('Beta'),
       incineroar('Sitrus Berry', 'Intimidate', ['Fake Out']),
+      incineroar('---', '---', ['---']),
     ],
     { regulation: 'M-B' }
   );
@@ -148,11 +156,17 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
   wash.members[0].pokemon = 'Rotom-Wash';
 
   const suggestions = catalogSuggestions(
-    'Incineroar',
+    blank('Incineroar'),
     [current, historical, otherForm, wash],
     'M-C'
   );
-  assert.deepEqual(suggestions.items.slice(0, 4), [
+  const counts = (list) =>
+    list.map(({ value, currentCount, totalCount }) => ({
+      value,
+      currentCount,
+      totalCount,
+    }));
+  assert.deepEqual(counts(suggestions.items.slice(0, 4)), [
     { value: 'Beta', currentCount: 1, totalCount: 3 },
     { value: 'sitrus-berry', currentCount: 1, totalCount: 2 },
     { value: 'Alpha', currentCount: 1, totalCount: 1 },
@@ -163,7 +177,7 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .slice(4)
       .every((option) => !option.totalCount && !option.currentCount)
   );
-  assert.deepEqual(suggestions.abilities.slice(0, 2), [
+  assert.deepEqual(counts(suggestions.abilities.slice(0, 2)), [
     { value: 'Intimidate', currentCount: 2, totalCount: 5 },
     { value: 'Blaze', currentCount: 1, totalCount: 1 },
   ]);
@@ -172,7 +186,7 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .slice(2)
       .every((option) => !option.totalCount && !option.currentCount)
   );
-  assert.deepEqual(suggestions.moves.slice(0, 2), [
+  assert.deepEqual(counts(suggestions.moves.slice(0, 2)), [
     { value: 'Fake Out', currentCount: 2, totalCount: 5 },
     { value: 'Flare Blitz', currentCount: 1, totalCount: 1 },
   ]);
@@ -182,11 +196,11 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .every((option) => !option.totalCount && !option.currentCount)
   );
   const washItems = catalogSuggestions(
-    'Rotom-Wash',
+    blank('Rotom-Wash'),
     [otherForm, wash],
     'M-C'
   ).items;
-  assert.deepEqual(washItems.slice(0, 1), [
+  assert.deepEqual(counts(washItems.slice(0, 1)), [
     { value: 'Wash item', currentCount: 1, totalCount: 1 },
   ]);
   assert.ok(
@@ -194,6 +208,23 @@ test('catalogSuggestions ranks current usage, merges normalized values, and isol
       .slice(1)
       .every((option) => !option.totalCount && !option.currentCount)
   );
+});
+
+test('catalogSuggestions adds earlier regulations only below five current sets', () => {
+  const incineroars = (id, items, regulation) =>
+    team(
+      id,
+      items.map((item) => set('Incineroar', { item })),
+      { regulation }
+    );
+  const betaTotal = (items) =>
+    catalogSuggestions(
+      blank('Incineroar'),
+      [incineroars('now', items, 'M-C'), incineroars('old', ['Beta'], 'M-B')],
+      'M-C'
+    ).items.find(({ value }) => value === 'Beta').totalCount;
+  assert.equal(betaTotal(['Beta', 'Alpha', 'Gamma', 'Delta']), 2);
+  assert.equal(betaTotal(['Beta', 'Alpha', 'Gamma', 'Delta', 'Zeta']), 1);
 });
 
 test('suggested sets resolve a Mega stone onto its own form', () => {
@@ -586,7 +617,15 @@ test('swap targets list current-regulation forms the team is missing', () => {
       set('Gardevoir'),
       set('Froslass', { item: 'Froslassite' }),
     ]),
-    team('old', [set('Aerodactyl'), set('Tyranitar')], { regulation: 'M-B' }),
+    team(
+      'old',
+      [
+        set('Aerodactyl'),
+        set('Tyranitar', { item: 'Tyranitarite' }),
+        set('Maushold'),
+      ],
+      { regulation: 'M-B' }
+    ),
   ];
   const oneMega = swapTargets(
     [set('Sneasler'), set('Dragonite', { item: 'Dragoninite' })],
@@ -595,6 +634,8 @@ test('swap targets list current-regulation forms the team is missing', () => {
   );
   assert.ok(oneMega.includes('Froslass-Mega'));
   assert.ok(oneMega.includes('Gardevoir'));
+  assert.ok(oneMega.includes('Tyranitar-Mega'));
+  assert.ok(!oneMega.includes('Maushold'));
   const roster = rosterSpecies('M-C');
   for (const name of roster)
     assert.equal(
@@ -755,4 +796,71 @@ test('swap ideas keep the best-backed replacement through the per-slot limit', (
     ideas.map(({ pokemon }) => pokemon),
     ['Gardevoir']
   );
+});
+
+test('teammate fit counts close and loose teams apart, current regulation first', () => {
+  const mates = ['Sneasler', 'Kingambit', 'Gholdengo', 'Incineroar'].map(
+    (name) => set(name)
+  );
+  const withSneasler = (id, others, regulation) =>
+    team(
+      id,
+      ['Sneasler', ...others].map((name) => set(name, { item: 'Life Orb' })),
+      { regulation }
+    );
+  const teams = [
+    ...[1, 2, 3, 4, 5].map((index) =>
+      withSneasler(`now-${index}`, ['Rillaboom'], 'M-C')
+    ),
+    withSneasler('old-loose', ['Garchomp'], 'M-B'),
+    withSneasler('old-close', ['Kingambit', 'Gholdengo', 'Archaludon'], 'M-B'),
+  ];
+  assert.deepEqual(
+    pokemonSuggestions(mates, teams, 'M-C').map(({ pokemon }) => pokemon),
+    ['Archaludon', 'Rillaboom']
+  );
+  const [searched] = pokemonSuggestions(
+    mates,
+    teams,
+    'M-C',
+    undefined,
+    'Garchomp'
+  );
+  assert.deepEqual(
+    [searched.pokemon, searched.source.id],
+    ['Garchomp', 'old-loose']
+  );
+  const thin = [
+    ...teams.slice(0, 4),
+    ...[1, 2, 3].map((index) =>
+      withSneasler(`old-${index}`, ['Garchomp'], 'M-B')
+    ),
+  ];
+  assert.deepEqual(
+    pokemonSuggestions(mates, thin, 'M-C').map(({ pokemon, support }) => [
+      pokemon,
+      support,
+    ]),
+    [
+      ['Rillaboom', 4],
+      ['Garchomp', 1],
+    ]
+  );
+});
+
+test('a Pokémon set comes from current-regulation teams, topped up by earlier ones', () => {
+  const garchomps = (item, count, regulation) =>
+    Array.from({ length: count }, (_, index) =>
+      team(`${item}-${index}`, [set('Garchomp', { item })], { regulation })
+    );
+  const earlier = garchomps('Choice Scarf', 8, 'M-B');
+  for (const current of [5, 4])
+    assert.equal(
+      commonSet(
+        'Garchomp',
+        [...garchomps('Life Orb', current, 'M-C'), ...earlier],
+        'M-C'
+      ).item,
+      'Life Orb'
+    );
 });

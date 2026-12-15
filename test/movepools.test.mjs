@@ -36,7 +36,9 @@ test('movepools cover the roster with Champions moves from every generation', ()
   assert.ok(!movepoolFor('Clawitzer').includes('Tera Blast'));
 });
 
-test('movepools include pre-evolution egg moves and parent form learnsets', () => {
+test('movepools use Champions learnsets, with forms falling back to their base', () => {
+  assert.ok(movepoolFor('Gholdengo').includes('Surf'));
+  assert.ok(!movepoolFor('Gholdengo').includes('Thunder Wave'));
   assert.ok(movepoolFor('Incineroar').includes('Fake Out'));
   assert.ok(movepoolFor('Incineroar').includes('Parting Shot'));
   assert.ok(movepoolFor('Kingambit').includes('Sucker Punch'));

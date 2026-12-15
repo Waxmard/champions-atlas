@@ -66,7 +66,7 @@ export function browsePokemon(name: string): string {
 export function pokemonId(name: string): string {
   let id = ids.get(name);
   if (id === undefined) {
-    id = normalize(browsePokemon(name));
+    id = lookAlikeId(normalize(browsePokemon(name)));
     ids.set(name, id);
   }
   return id;

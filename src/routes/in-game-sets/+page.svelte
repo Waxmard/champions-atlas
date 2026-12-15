@@ -15,7 +15,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import type { Member } from '#lib/catalog.js';
   import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
-  import { catalogState, ladderFor } from '#lib/catalog-runtime.svelte.js';
+  import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
     announceCurrentSetsChanged,
     createCurrentSetRegistry,
@@ -135,12 +135,7 @@
       return;
     }
     const { teams, currentRegulation } = catalogState.catalog;
-    const base = commonSet(
-      name,
-      teams,
-      currentRegulation,
-      ladderFor(currentRegulation)
-    ) ??
+    const base = commonSet(name, teams, currentRegulation) ??
       commonSet(name, catalogState.all.teams, currentRegulation) ??
       fallback ?? {
         pokemon: name,

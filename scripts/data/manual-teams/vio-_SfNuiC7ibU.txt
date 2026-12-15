@@ -1,0 +1,41 @@
+Gliscor @ Toxic Orb
+Ability: Poison Heal
+- Stealth Rock
+- High Horsepower
+- Acrobatics
+- Fling
+
+Araquanid @ Choice Specs
+Ability: Water Bubble
+- Surf
+- Bug Buzz
+- Ice Beam
+- Giga Drain
+
+Rillaboom @ Miracle Seed
+Ability: Grassy Surge
+- Taunt
+- Drum Beating
+- High Horsepower
+- U-turn
+
+Greninja @ Greninjite
+Ability: Battle Bond
+- Surf
+- Dark Pulse
+- Ice Beam
+- Sludge Wave
+
+Latios @ Life Orb
+Ability: Levitate
+- Psyshock
+- Draco Meteor
+- Thunderbolt
+- Aura Sphere
+
+Heatran @ Air Balloon
+Ability: Flame Body
+- Lava Plume
+- Flash Cannon
+- Power Gem
+- Earth Power

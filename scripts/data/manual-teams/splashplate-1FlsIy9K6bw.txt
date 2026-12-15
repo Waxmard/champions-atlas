@@ -1,0 +1,53 @@
+Corviknight @ Rocky Helmet
+Ability: Mirror Armor
+EVs: 32 HP / 32 Def / 2 SpD
+Sassy Nature
+- Body Press
+- Iron Defense
+- U-turn
+- Roost
+
+Slowking @ Shuca Berry
+Ability: Regenerator
+EVs: 32 HP / 2 Def / 32 SpD
+Calm Nature
+- Sludge Bomb
+- Ice Beam
+- Flamethrower
+- Chilly Reception
+
+Latios @ Choice Scarf
+Ability: Levitate
+EVs: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- Luster Purge
+- Draco Meteor
+- Aura Sphere
+- Flip Turn
+
+Indeedee @ Choice Specs
+Ability: Psychic Surge
+EVs: 8 HP / 32 SpA / 26 Spe
+Timid Nature
+- Expanding Force
+- Mystical Fire
+- Trick
+- Encore
+
+Dragonite @ Expert Belt
+Ability: Multiscale
+EVs: 1 HP / 32 Atk / 1 Def / 32 Spe
+Jolly Nature
+- Scale Shot
+- Earthquake
+- Thunder Punch
+- Dragon Dance
+
+Ceruledge @ Weakness Policy
+Ability: Weak Armor
+EVs: 5 HP / 32 Atk / 29 Spe
+Adamant Nature
+- Endure
+- Bitter Blade
+- Poltergeist
+- Shadow Sneak

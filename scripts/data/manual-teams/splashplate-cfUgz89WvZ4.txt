@@ -1,0 +1,53 @@
+Latias @ Latiasite
+Ability: Levitate
+EVs: 32 HP / 12 Def / 3 SpD / 19 Spe
+Calm Nature
+- Psychic
+- Mystical Fire
+- Recover
+- Calm Mind
+
+Zangoose @ Toxic Orb
+Ability: Toxic Boost
+EVs: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- Fake Out
+- Quick Attack
+- Facade
+- Close Combat
+
+Baxcalibur @ Focus Sash
+Ability: Thermal Exchange
+EVs: 2 Def / 32 Atk / 32 Spe
+Adamant Nature
+- Glaive Rush
+- Ice Shard
+- Icicle Crash
+- Earthquake
+
+Goodra @ Assault Vest
+Ability: Gooey
+EVs: 21 HP / 12 Def / 32 SpA / 1 Spe
+Modest Nature
+- Thunderbolt
+- Dragon Pulse
+- Ice Beam
+- Flamethrower
+
+Regieleki @ Life Orb
+Ability: Transistor
+EVs: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- Thunder Cage
+- Thunderbolt
+- Volt Switch
+- Explosion
+
+Starmie @ Starminite
+Ability: Natural Cure
+EVs: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- Liquidation
+- Zen Headbutt
+- Aqua Jet
+- Flip Turn

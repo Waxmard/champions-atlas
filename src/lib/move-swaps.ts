@@ -1,25 +1,14 @@
 import { normalize, type Team } from './catalog.ts';
-import { pokemonId } from './pokemon-names.ts';
-import { withRegulationFallback } from './rosters.ts';
+import { weightedSets } from './set-stats.ts';
 
-const setsOf = (
-  pokemon: string,
-  teams: readonly Team[],
-  regulation: string
-) => {
-  const base = pokemonId(pokemon);
-  return withRegulationFallback(
-    teams.flatMap((team) =>
-      team.members
-        .filter((member) => pokemonId(member.pokemon) === base)
-        .map((member) => ({
-          regulation: team.regulation,
-          moves: member.moves.map(normalize),
-        }))
-    ),
-    regulation
-  ).map((entry) => entry.moves);
-};
+const setsOf = (pokemon: string, teams: readonly Team[], regulation: string) =>
+  weightedSets(pokemon, teams, regulation).map(({ member, weight }) => ({
+    moves: member.moves.map(normalize),
+    weight,
+  }));
+
+const total = (sets: readonly { weight: number }[]) =>
+  sets.reduce((sum, set) => sum + set.weight, 0);
 
 export function moveSwapSlots(
   pokemon: string,
@@ -32,13 +21,13 @@ export function moveSwapSlots(
   if (empty >= 0) return incoming.map(() => empty);
   const sets = setsOf(pokemon, teams, regulation);
   const keys = current.map(normalize);
-  const usage = keys.map(
-    (key) => sets.filter((set) => set.includes(key)).length
+  const usage = keys.map((key) =>
+    total(sets.filter((set) => set.moves.includes(key)))
   );
   return incoming.map((move) => {
-    const withMove = sets.filter((set) => set.includes(normalize(move)));
-    const paired = keys.map(
-      (key) => withMove.filter((set) => set.includes(key)).length
+    const withMove = sets.filter((set) => set.moves.includes(normalize(move)));
+    const paired = keys.map((key) =>
+      total(withMove.filter((set) => set.moves.includes(key)))
     );
     let slot = 0;
     for (let index = 1; index < keys.length; index++)
@@ -80,7 +69,7 @@ export function moveShares(
   return moves.map((move) => {
     const key = normalize(move);
     return key && sets.length
-      ? sets.filter((set) => set.includes(key)).length / sets.length
+      ? total(sets.filter((set) => set.moves.includes(key))) / total(sets)
       : 0;
   });
 }

@@ -10,6 +10,7 @@ import {
 } from '../src/lib/battle-calc.ts';
 import {
   benchmarks,
+  opposingNames,
   conditionOptions,
   likelySet,
   matchupCells,
@@ -495,4 +496,45 @@ test('threatSets lists the most used Pokémon first and caches', () => {
     ['Garchomp', 'Rillaboom', 'Incineroar']
   );
   assert.equal(threatSets(teams, 'M-D'), sets);
+});
+
+test('opposing Pokémon rank by weighted share, earlier sets legal now included', () => {
+  const regulationTeam = (id, regulation, pokemon) => ({
+    id,
+    regulation,
+    publishedAt: '2026-01-01',
+    reports: [],
+    members: [set(pokemon)],
+  });
+  const teams = [
+    ...[1, 2, 3, 4, 5, 6].map((index) =>
+      regulationTeam(`r${index}`, 'M-D', 'Rillaboom')
+    ),
+    regulationTeam('g', 'M-D', 'Garchomp'),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((index) =>
+      regulationTeam(`i${index}`, 'M-C', 'Incineroar')
+    ),
+  ];
+  const names = opposingNames(teams, 'M-D');
+  assert.equal(names[0], 'Rillaboom');
+  assert.ok(names.includes('Incineroar'));
+});
+
+test('likelySet takes a Pikalytics build and a catalog spread', () => {
+  const recorded = catalogSet('Rillaboom', {
+    item: 'Miracle Seed',
+    ability: 'Grassy Surge',
+    moves: ['Grassy Glide', 'Fake Out', 'Wood Hammer', 'U-turn'],
+  });
+  const moves = ['Grassy Glide', 'Fake Out', 'Wood Hammer', 'High Horsepower'];
+  const likely = likelySet(
+    'Rillaboom',
+    [team('a', [recorded], { regulation: 'M-D' })],
+    'M-D',
+    { share: 0.553, item: 'Assault Vest', ability: 'Grassy Surge', moves }
+  );
+  assert.equal(likely.member.item, 'Assault Vest');
+  assert.deepEqual(likely.member.moves, moves);
+  assert.equal(likely.member.spread, SPREAD);
+  assert.equal(likely.spreadNote, 'most used spread');
 });

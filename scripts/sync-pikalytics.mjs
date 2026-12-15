@@ -45,9 +45,22 @@ export function parsePikalyticsPage(markdown) {
         .filter(([key, share]) => key && share >= MIN_SHARE)
     );
   }
-  return Object.values(row).some((shares) => Object.keys(shares).length)
-    ? row
-    : undefined;
+  const builds = [
+    ...markdown.matchAll(
+      /^### Build \d+: \d+ of \d+ teams \(([\d.]+)%\)\n+- \*\*Item\*\*: (.+)\n- \*\*Ability\*\*: (.+)\n- \*\*Moves\*\*: (.+)$/gm
+    ),
+  ]
+    .slice(0, 3)
+    .map(([, percent, item, ability, moves]) => ({
+      share: Math.round(Number(percent) * 10) / 1000,
+      item,
+      ability,
+      moves: moves.split(', '),
+    }));
+  if (!Object.values(row).some((shares) => Object.keys(shares).length))
+    return undefined;
+  if (builds.length) row.builds = builds;
+  return row;
 }
 
 async function page(url) {

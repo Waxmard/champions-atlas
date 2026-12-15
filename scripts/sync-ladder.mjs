@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { battleSpecies } from '../src/lib/battle-forms.ts';
 import { isMegaSpecies, formId, pokemonId } from '../src/lib/pokemon-names.ts';
 import { normalize } from '../src/lib/catalog.ts';
+import { rosterRegulations } from '../src/lib/rosters.ts';
 import {
   CHAMPIONS_STATS,
   NATURES,
@@ -12,7 +13,7 @@ import {
 } from '../src/lib/paste.ts';
 
 export const ladderIndex = 'https://www.smogon.com/stats/';
-export const ladderRegulations = ['M-D', 'M-C'];
+export const ladderRegulations = rosterRegulations.slice(-2).reverse();
 const ladderFiles = [
   ['vgc2026reg', 'src/lib/data/ladder-partners.json'],
   ['bssreg', 'src/lib/data/ladder-partners-singles.json'],

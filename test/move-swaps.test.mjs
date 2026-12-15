@@ -7,9 +7,12 @@ import {
   topMoveSwaps,
 } from '../src/lib/move-swaps.ts';
 import { withRegulationFallback } from '../src/lib/rosters.ts';
+import { weightedSets } from '../src/lib/set-stats.ts';
 
 const arcanine = (...moves) => ({
   regulation: 'M-D',
+  publishedAt: '2026-01-01',
+  reports: [],
   members: [{ pokemon: 'Arcanine', moves }],
 });
 const teams = [
@@ -18,6 +21,8 @@ const teams = [
   arcanine('Flare Blitz', 'Extreme Speed', 'Protect', 'Snarl'),
   {
     regulation: 'M-D',
+    publishedAt: '2026-01-01',
+    reports: [],
     members: [{ pokemon: 'Incineroar', moves: ['Heat Wave', 'Flare Blitz'] }],
   },
 ];
@@ -109,20 +114,28 @@ test('data falls back to earlier regulations, newest first, until there is enoug
       Object.entries(
         Object.groupBy(
           withRegulationFallback(entries, current, enough),
-          (entry) => entry.regulation
+          ({ entry }) => entry.regulation
         )
-      ).map(([regulation, list]) => [regulation, list.length])
+      ).map(([regulation, list]) => [regulation, [list.length, list[0].weight]])
     );
-  assert.deepEqual(counts('M-D', 3), { 'M-D': 3 });
-  assert.deepEqual(counts('M-D', 5), { 'M-D': 3, 'M-C': 4 });
-  assert.deepEqual(counts('M-C', 10), { 'M-C': 4, 'M-B': 5, 'M-A': 2 });
-  assert.equal(withRegulationFallback(entries, 'M-Z').length, 15);
+  assert.deepEqual(counts('M-D', 3), { 'M-D': [3, 1] });
+  assert.deepEqual(counts('M-D', 5), { 'M-D': [3, 1], 'M-C': [4, 0.5] });
+  assert.deepEqual(counts('M-C', 10), {
+    'M-C': [4, 1],
+    'M-B': [5, 6 / 7],
+    'M-A': [2, 6 / 7],
+  });
+  const unknown = withRegulationFallback(entries, 'M-Z');
+  assert.equal(unknown.length, 15);
+  assert.ok(unknown.every(({ weight }) => weight === 1));
 });
 
-test('a move share counts current-regulation sets, adding earlier ones under 10', () => {
+test('a move share counts current-regulation sets, adding earlier ones under 5', () => {
   const sets = (regulation, count, move) =>
     Array.from({ length: count }, () => ({
       regulation,
+      publishedAt: '2026-01-01',
+      reports: [],
       members: [{ pokemon: 'Arcanine', moves: [move] }],
     }));
   const earlier = sets('M-C', 1, 'Roar');
@@ -130,7 +143,7 @@ test('a move share counts current-regulation sets, adding earlier ones under 10'
     moveShares(
       'Arcanine',
       ['Protect', 'Roar', ''],
-      [...sets('M-D', 10, 'Protect'), ...earlier],
+      [...sets('M-D', 5, 'Protect'), ...earlier],
       'M-D'
     ),
     [1, 0, 0]
@@ -139,12 +152,41 @@ test('a move share counts current-regulation sets, adding earlier ones under 10'
     moveShares(
       'Arcanine',
       ['Protect', 'Roar'],
-      [...sets('M-D', 9, 'Protect'), ...earlier],
+      [...sets('M-D', 4, 'Protect'), ...earlier],
       'M-D'
     ),
-    [0.9, 0.1]
+    [0.8, 0.2]
+  );
+  assert.deepEqual(
+    moveShares(
+      'Arcanine',
+      ['Protect', 'Roar'],
+      [...sets('M-D', 4, 'Protect'), ...sets('M-C', 4, 'Roar')],
+      'M-D'
+    ),
+    [0.8, 0.2]
   );
   assert.deepEqual(moveShares('Garchomp', ['Earthquake'], earlier, 'M-D'), [0]);
+});
+
+test('earlier-regulation sets fill in up to five, each at a reduced weight', () => {
+  const sets = (regulation, count) =>
+    Array.from({ length: count }, () => ({
+      regulation,
+      publishedAt: '2026-01-01',
+      reports: [],
+      members: [{ pokemon: 'Garchomp', moves: ['Earthquake'] }],
+    }));
+  const weighted = weightedSets(
+    'Garchomp',
+    [...sets('M-D', 2), ...sets('M-C', 10)],
+    'M-D'
+  );
+  assert.equal(weighted.length, 12);
+  const [current, other] = [weighted[0].weight, weighted[1].weight];
+  assert.equal(current, other);
+  for (const set of weighted.slice(2))
+    assert.ok(Math.abs(set.weight - 0.3 * current) < 1e-12);
 });
 
 test('after a swap the chip offers the replaced move and the others stay', () => {

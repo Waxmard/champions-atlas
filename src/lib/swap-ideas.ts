@@ -8,7 +8,7 @@ import {
 } from './catalog.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
 import { isMegaSpecies, pokemonId } from './pokemon-names.ts';
-import { rosterSpecies } from './rosters.ts';
+import { fallsBackTo, isRosterLegal, rosterSpecies } from './rosters.ts';
 import {
   CLOSE_SHARED,
   SLOT_SUGGESTION_LIMIT,
@@ -35,10 +35,15 @@ export function swapTargets(
     if (isMegaSpecies(name)) megas++;
   }
   const names = new Set<string>();
-  const addMember = (member: Member, requireKnown: boolean) => {
+  const addMember = (
+    member: Member,
+    requireKnown: boolean,
+    earlier: boolean
+  ) => {
     if (requireKnown && !isKnownMember(member)) return;
     const form = resolveBattleForm(member);
     if (form.error) return;
+    if (earlier && !isRosterLegal(form.pokemon, currentRegulation)) return;
     if (
       present.has(pokemonId(form.pokemon)) ||
       (isMegaSpecies(form.pokemon) && megas >= MAX_TEAM_MEGAS)
@@ -47,11 +52,12 @@ export function swapTargets(
     names.add(form.pokemon);
   };
   for (const team of teams) {
-    if (team.regulation !== currentRegulation) continue;
-    for (const member of team.members) addMember(member, false);
+    if (!fallsBackTo(currentRegulation, team.regulation)) continue;
+    const earlier = team.regulation !== currentRegulation;
+    for (const member of team.members) addMember(member, false, earlier);
   }
   for (const favTeam of favoriteTeams) {
-    for (const member of favTeam.members) addMember(member, true);
+    for (const member of favTeam.members) addMember(member, true, false);
   }
   for (const pokemon of rosterSpecies(currentRegulation))
     addMember(
@@ -63,6 +69,7 @@ export function swapTargets(
         spread: null,
         moves: [],
       },
+      false,
       false
     );
   return [...names].sort();
