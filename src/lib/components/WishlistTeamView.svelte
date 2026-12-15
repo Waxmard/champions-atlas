@@ -73,7 +73,7 @@
       <span>Save</span>
     </Button>
     <Button
-      variant="quiet"
+      variant="danger-quiet"
       size="icon-compact"
       class="min-h-11 min-w-11"
       aria-label="Remove from Wishlist"

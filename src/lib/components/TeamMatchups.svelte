@@ -1,6 +1,6 @@
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
-  import Filter from '@lucide/svelte/icons/filter';
+  import CloudSun from '@lucide/svelte/icons/cloud-sun';
   import Search from '@lucide/svelte/icons/search';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
@@ -220,7 +220,7 @@
           onclick={() =>
             (picker = picker === 'conditions' ? null : 'conditions')}
         >
-          <Filter class="size-5" aria-hidden="true" />
+          <CloudSun class="size-5" aria-hidden="true" />
         </Button>
       {/if}
       <Button

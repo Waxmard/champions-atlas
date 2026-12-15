@@ -112,7 +112,7 @@
         <span
           class="line-clamp-2 min-w-0 flex-1 {size} leading-tight font-semibold wrap-break-word {name
             ? ''
-            : 'text-base-content/60'}"
+            : 'text-base-content/70'}"
         >
           {name || placeholder}
         </span>

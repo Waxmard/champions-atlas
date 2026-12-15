@@ -720,27 +720,24 @@
                     </p>
                     <DropdownMenu.Item
                       onSelect={() => void pushNow()}
-                      class="option-row min-h-9 px-2"
+                      class="option-row px-2"
                     >
                       Retry sync
                     </DropdownMenu.Item>
                   {/if}
                   <DropdownMenu.Item
                     onSelect={() => void goto(resolve('in-game-sets'))}
-                    class="option-row min-h-9 px-2"
+                    class="option-row px-2"
                   >
                     In-game sets
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => (settingsOpen = true)}
-                    class="option-row min-h-9 px-2"
+                    class="option-row px-2"
                   >
                     Settings
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    onSelect={signOut}
-                    class="option-row min-h-9 px-2"
-                  >
+                  <DropdownMenu.Item onSelect={signOut} class="option-row px-2">
                     Sign out
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>

@@ -69,6 +69,16 @@
       title: 'Replica code',
       body: 'Enter it under Replica Teams in the game to copy a team.',
     },
+    {
+      id: 'current-team',
+      title: 'Current team',
+      body: "The team you're playing now, one per format. It stays first in Saved, and its Pokémon are recorded as your in-game sets.",
+    },
+    {
+      id: 'share-import',
+      title: 'Share to Atlas',
+      body: "From a Poképaste page or a YouTube video, use Share → Champion's Atlas, then open Champion's Atlas to finish importing.",
+    },
   ];
   const tabs = [
     { icon: Search, name: 'Browse', text: 'Find teams players shared.' },

@@ -300,9 +300,9 @@
           >
             {#snippet actions()}
               <Button
-                variant="quiet"
+                variant="danger-quiet"
                 size="icon-compact"
-                class="size-7 p-0 max-md:size-7"
+                class="hit-area size-7 p-0 max-md:size-7"
                 aria-label={`Remove in-game ${group.name} set${group.copies.length > 1 ? ` ${index + 1}` : ''}`}
                 onclick={() => remove(group, copy)}
               >
@@ -353,7 +353,7 @@
           </nav>
         {/if}
         {#if fresh === current.id}
-          <Button variant="quiet" class="ms-auto" onclick={discard}>
+          <Button variant="danger-quiet" class="ms-auto" onclick={discard}>
             Discard new set
           </Button>
         {/if}

@@ -259,7 +259,7 @@
               </Button>
             {/if}
             <Button
-              variant="quiet"
+              variant="danger-quiet"
               size="icon-compact"
               class="size-11"
               aria-label={collection === 'saved'

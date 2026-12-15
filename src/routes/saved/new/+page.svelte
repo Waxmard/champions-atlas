@@ -79,9 +79,8 @@
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <Button type="submit" variant="primary">Save custom team</Button>
       <p class="provenance">
-        Saved on this device as a Regulation {catalogState.catalog
-          .currentRegulation}
-        {catalogState.format} team. The app does not check legality.
+        Saved as a Regulation {catalogState.catalog.currentRegulation}
+        {catalogState.format} team, without a legality check.
       </p>
     </div>
   </form>

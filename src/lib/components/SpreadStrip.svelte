@@ -54,7 +54,7 @@
             : ''
       ) as Tone}
       <span class="min-w-0">
-        <span class="block text-tiny leading-[1.4] font-bold {hue[tone]}">
+        <span class="block text-micro leading-[1.4] font-bold {hue[tone]}">
           {stat}{#if tone}<span class="sr-only">, {tone} by nature</span>{/if}
         </span>
         <span class="block text-detail tabular-nums">

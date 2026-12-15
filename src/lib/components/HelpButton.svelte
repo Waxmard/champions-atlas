@@ -14,7 +14,7 @@
     topic = null,
     rows = [],
     label,
-    class: className = 'size-7 p-0 max-md:size-7',
+    class: className = 'size-7 p-0 max-md:size-7 hit-area',
   }: Props = $props();
 </script>
 

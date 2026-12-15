@@ -4,6 +4,7 @@
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
+  import HelpButton from '#lib/components/HelpButton.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
@@ -444,6 +445,11 @@
         >
           <Swords class="size-4" aria-hidden="true" />
         </Button>
+        <HelpButton
+          topic="current-team"
+          label="About the current team"
+          class="mt-2 size-7 shrink-0 p-0 max-md:size-7"
+        />
         <Button
           variant="quiet"
           size="icon-compact"

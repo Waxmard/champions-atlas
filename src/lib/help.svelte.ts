@@ -7,7 +7,9 @@ export type HelpTopic =
   | 'benchmarks'
   | 'vp'
   | 'in-game'
-  | 'replica';
+  | 'replica'
+  | 'current-team'
+  | 'share-import';
 
 export interface HelpRow {
   label: string;
