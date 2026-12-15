@@ -1,8 +1,9 @@
 import { voteWeights, type Member, type Team } from './catalog.ts';
 import { browsePokemon, pokemonId } from './pokemon-names.ts';
-import { withRegulationFallback } from './rosters.ts';
+import { resolveBattleForm } from './battle-forms.ts';
+import { isRosterLegal, withRegulationFallback } from './rosters.ts';
 
-interface WeightedSet {
+export interface WeightedSet {
   team: Team;
   member: Member;
   regulation: string;
@@ -64,6 +65,17 @@ export function weightedSets(
     weight: weight(entry.team) * share,
   }));
 }
+
+export const legalIn =
+  (regulation: string) =>
+  (member: Member, team: Team): boolean => {
+    const form = resolveBattleForm(member);
+    return (
+      !form.error &&
+      (team.regulation === regulation ||
+        isRosterLegal(form.pokemon, regulation))
+    );
+  };
 
 export const speciesNames = (
   teams: readonly Team[],

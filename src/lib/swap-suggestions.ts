@@ -18,7 +18,7 @@ import {
   rosterSpecies,
   withRegulationFallback,
 } from './rosters.ts';
-import { weightedSets } from './set-stats.ts';
+import { legalIn, weightedSets, type WeightedSet } from './set-stats.ts';
 
 export interface FavoriteTeamSource {
   id: string;
@@ -631,47 +631,36 @@ export function commonSet(
   teams: Team[],
   currentRegulation: string
 ): Member | null {
-  const legal = (member: Member, team: Team) => {
-    const form = resolveBattleForm(member);
-    return (
-      !form.error &&
-      (team.regulation === currentRegulation ||
-        isRosterLegal(form.pokemon, currentRegulation))
-    );
-  };
   const forms = new Map<
     string,
-    { support: number; names: Map<string, number> }
+    {
+      support: number;
+      names: Map<string, number>;
+      sets: WeightedSet[];
+    }
   >();
-  for (const { member, weight } of weightedSets(
+  for (const set of weightedSets(
     pokemon,
     teams,
     currentRegulation,
-    legal
+    legalIn(currentRegulation)
   )) {
+    const { member, weight } = set;
     const form = resolveBattleForm(member).pokemon;
-    const entry = forms.get(form) ?? { support: 0, names: new Map() };
+    const entry = forms.get(form) ?? {
+      support: 0,
+      names: new Map(),
+      sets: [] as WeightedSet[],
+    };
     entry.support += weight;
     entry.names.set(member.pokemon, (entry.names.get(member.pokemon) ?? 0) + 1);
+    if (isKnownMember(member)) entry.sets.push(set);
     forms.set(form, entry);
   }
-  for (const [form, { names }] of [...forms].sort(
+  for (const [form, { names, sets }] of [...forms].sort(
     ([a, x], [b, y]) => y.support - x.support || a.localeCompare(b)
   )) {
-    const member = usualMember(
-      form,
-      names,
-      weightedSets(
-        pokemon,
-        teams,
-        currentRegulation,
-        (member, team) =>
-          legal(member, team) &&
-          resolveBattleForm(member).pokemon === form &&
-          isKnownMember(member)
-      ),
-      []
-    );
+    const member = usualMember(form, names, sets, []);
     if (member?.moves.length) return member;
   }
   return null;

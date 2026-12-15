@@ -15,8 +15,7 @@ import type { Member, Team } from './catalog.ts';
 import type { UsageBuild } from './ladder.ts';
 import { canonicalMember } from './member-validation.ts';
 import { pokemonId } from './pokemon-names.ts';
-import { isRosterLegal } from './rosters.ts';
-import { speciesNames, weightedSets } from './set-stats.ts';
+import { legalIn, speciesNames, weightedSets } from './set-stats.ts';
 import {
   catalogSpreadSuggestions,
   likelyNature,
@@ -32,14 +31,7 @@ const threatCache = new WeakMap<
 >();
 
 export function opposingNames(teams: Team[], regulation: string): string[] {
-  const legal = (member: Member, team: Team) => {
-    const form = resolveBattleForm(member);
-    return (
-      !form.error &&
-      (team.regulation === regulation ||
-        isRosterLegal(form.pokemon, regulation))
-    );
-  };
+  const legal = legalIn(regulation);
   return speciesNames(teams, regulation)
     .map((name) => ({
       name,
