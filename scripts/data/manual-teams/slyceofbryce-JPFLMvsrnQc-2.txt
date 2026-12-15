@@ -1,0 +1,41 @@
+Tatsugiri @ Tatsugirinite
+Ability: Storm Drain
+- Surf
+- Dragon Pulse
+- Baton Pass
+- Rapid Spin
+
+Heatran @ Heatranite
+Ability: Flash Fire
+- Lava Plume
+- Flash Cannon
+- Earth Power
+- Dragon Pulse
+
+Dondozo @ Leftovers
+Ability: Unaware
+- Wave Crash
+- Earthquake
+- Avalanche
+- Curse
+
+Regieleki @ Choice Specs
+Ability: Transistor
+- Thunderbolt
+- Volt Switch
+- Thunder Cage
+- Hyper Beam
+
+Latios @ Choice Scarf
+Ability: Levitate
+- Luster Purge
+- Ice Beam
+- Aura Sphere
+- Shadow Ball
+
+Regirock @ Weakness Policy
+Ability: Sturdy
+- Stone Edge
+- Earthquake
+- Body Press
+- Stealth Rock

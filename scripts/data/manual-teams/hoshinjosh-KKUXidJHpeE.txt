@@ -1,0 +1,53 @@
+Tatsugiri @ Tatsugirinite
+Ability: Commander
+EVs: 2 Def / 32 SpA / 32 Spe
+Timid Nature
+- Draco Meteor
+- Surf
+- Substitute
+- Baton Pass
+
+Primarina @ Assault Vest
+Ability: Torrent
+EVs: 30 HP / 32 SpA / 4 Spe
+Modest Nature
+- Sparkling Aria
+- Moonblast
+- Flip Turn
+- Aqua Jet
+
+Toxtricity @ Choice Specs
+Ability: Punk Rock
+EVs: 1 HP / 32 SpA / 1 SpD / 32 Spe
+Modest Nature
+- Overdrive
+- Sludge Wave
+- Boomburst
+- Volt Switch
+
+Meowscarada @ Choice Scarf
+Ability: Protean
+EVs: 32 Atk / 2 Def / 32 Spe
+Adamant Nature
+- Flower Trick
+- Triple Axel
+- Low Kick
+- U-turn
+
+Gliscor @ Toxic Orb
+Ability: Poison Heal
+EVs: 32 HP / 20 Def / 14 SpD
+Impish Nature
+- Earthquake
+- Fire Fang
+- Toxic
+- Protect
+
+Gholdengo @ Air Balloon
+Ability: Good as Gold
+EVs: 32 HP / 24 SpA / 8 SpD / 2 Spe
+Modest Nature
+- Make It Rain
+- Shadow Ball
+- Nasty Plot
+- Recover

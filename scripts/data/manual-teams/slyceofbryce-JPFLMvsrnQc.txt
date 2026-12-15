@@ -1,0 +1,53 @@
+Tatsugiri @ Tatsugirinite
+Ability: Storm Drain
+EVs: 2 Def / 32 SpA / 32 Spe
+Modest Nature
+- Surf
+- Dragon Pulse
+- Baton Pass
+- Rapid Spin
+
+Heatran @ Heatranite
+Ability: Flash Fire
+EVs: 32 HP / 32 SpA / 2 Spe
+Modest Nature
+- Lava Plume
+- Flash Cannon
+- Earth Power
+- Dragon Pulse
+
+Dondozo @ Leftovers
+Ability: Unaware
+EVs: 20 HP / 14 Atk / 32 SpD
+Adamant Nature
+- Wave Crash
+- Earthquake
+- Avalanche
+- Curse
+
+Regieleki @ Choice Specs
+Ability: Transistor
+EVs: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- Thunderbolt
+- Volt Switch
+- Thunder Cage
+- Hyper Beam
+
+Porygon-Z @ Choice Scarf
+Ability: Analytic
+EVs: 2 HP / 32 SpA / 32 Spe
+Modest Nature
+- Tri Attack
+- Ice Beam
+- Shadow Ball
+- Trick
+
+Regirock @ Weakness Policy
+Ability: Sturdy
+EVs: 2 HP / 32 Atk / 32 SpD
+Adamant Nature
+- Stone Edge
+- Earthquake
+- Body Press
+- Stealth Rock

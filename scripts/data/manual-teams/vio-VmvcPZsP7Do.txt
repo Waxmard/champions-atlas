@@ -1,0 +1,41 @@
+Greninja @ Greninjite
+Ability: Battle Bond
+- Surf
+- Dark Pulse
+- Ice Beam
+- Sludge Wave
+
+Latios @ Choice Specs
+Ability: Levitate
+- Luster Purge
+- Draco Meteor
+- Thunderbolt
+- Aura Sphere
+
+Regieleki @ Light Clay
+Ability: Transistor
+- Reflect
+- Light Screen
+- Hyper Beam
+- Volt Switch
+
+Mawile @ Mawilite
+Ability: Intimidate
+- Sucker Punch
+- Iron Head
+- Play Rough
+- Substitute
+
+Heatran @ Air Balloon
+Ability: Flame Body
+- Lava Plume
+- Flash Cannon
+- Power Gem
+- Earth Power
+
+Rillaboom @ Miracle Seed
+Ability: Grassy Surge
+- Taunt
+- Drum Beating
+- High Horsepower
+- U-turn

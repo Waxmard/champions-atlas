@@ -1,0 +1,41 @@
+Latias @ Rocky Helmet
+Ability: Levitate
+- Calm Mind
+- Mist Ball
+- Grass Knot
+- Recover
+
+Blastoise @ Blastoisinite
+Ability: Torrent
+- Water Pulse
+- Dark Pulse
+- Ice Beam
+- Shell Smash
+
+Mawile @ Mawilite
+Ability: Intimidate
+- Sucker Punch
+- Iron Head
+- Play Rough
+- Substitute
+
+Grimmsnarl @ Light Clay
+Ability: Prankster
+- Taunt
+- Reflect
+- Light Screen
+- Spirit Break
+
+Mamoswine @ Focus Sash
+Ability: Oblivious
+- Stealth Rock
+- Ice Shard
+- High Horsepower
+- Endeavor
+
+Heatran @ Air Balloon
+Ability: Flame Body
+- Lava Plume
+- Flash Cannon
+- Power Gem
+- Earth Power

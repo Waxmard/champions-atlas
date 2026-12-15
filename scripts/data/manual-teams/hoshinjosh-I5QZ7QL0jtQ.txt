@@ -1,0 +1,53 @@
+Golisopod @ Golisopite
+Ability: Emergency Exit
+EVs: 31 HP / 32 Atk / 3 SpD
+Brave Nature
+- First Impression
+- Close Combat
+- Sucker Punch
+- U-turn
+
+Heatran @ Air Balloon
+Ability: Flash Fire
+EVs: 32 HP / 28 SpA / 6 Spe
+Modest Nature
+- Magma Storm
+- Flash Cannon
+- Earth Power
+- Stealth Rock
+
+Latios @ Choice Scarf
+Ability: Levitate
+EVs: 2 Def / 32 SpA / 32 Spe
+Modest Nature
+- Draco Meteor
+- Luster Purge
+- Thunderbolt
+- Aura Sphere
+
+Gallade @ Scope Lens
+Ability: Sharpness
+EVs: 26 HP / 32 Atk / 8 Spe
+Adamant Nature
+- Psycho Cut
+- Sacred Sword
+- Leaf Blade
+- Shadow Sneak
+
+Gliscor @ Toxic Orb
+Ability: Poison Heal
+EVs: 32 HP / 20 Def / 14 SpD
+Impish Nature
+- Earthquake
+- Fire Fang
+- Toxic
+- Protect
+
+Empoleon @ Shuca Berry
+Ability: Competitive
+EVs: 32 HP / 32 Def / 2 SpD
+Relaxed Nature
+- Surf
+- Ice Beam
+- Flip Turn
+- Roost
