@@ -33,6 +33,7 @@ async function main() {
       Array.isArray(existing?.abilities?.abomasnow) &&
       existing.moves.clawitzer?.includes('Terrain Pulse') &&
       existing.moves.heatran?.includes('Magma Storm') &&
+      existing.moves.gholdengo?.includes('Surf') &&
       existing.abilities.gengar?.length === 1 &&
       typeof existing?.text?.protect === 'string'
     ) {
@@ -41,6 +42,7 @@ async function main() {
     }
   }
   const { Dex } = await import('@pkmn/dex');
+  const { Learnsets } = await import('@pkmn/mods/champions');
   const dex = Dex.forGen(9);
   const gen0 = Generations.get(0);
   const moves = {};
@@ -51,37 +53,23 @@ async function main() {
     const canonicalId = lookAlikeId(
       name === 'aegislashboth' ? 'aegislash' : name
     );
-    const entries = {};
     const visited = new Set();
     let cur = dex.species.get(canonicalId);
-    while (cur?.exists && !visited.has(cur.id)) {
+    while (
+      cur?.exists &&
+      !visited.has(cur.id) &&
+      !Learnsets[cur.id]?.learnset
+    ) {
       visited.add(cur.id);
-      const own = (await dex.learnsets.get(cur.id))?.learnset ?? {};
-      for (const [moveId, sources] of Object.entries(own)) {
-        if (!sources?.length) continue;
-        entries[moveId] = [...(entries[moveId] ?? []), ...sources];
-      }
-      const parentName =
-        cur.changesFrom ||
-        (Object.keys(own).length <= 1 ? cur.baseSpecies : '');
-      if (
-        parentName &&
-        parentName !== cur.name &&
-        !visited.has(dex.species.get(parentName).id)
-      ) {
-        cur = dex.species.get(parentName);
-      } else {
-        cur = cur.prevo ? dex.species.get(cur.prevo) : null;
-      }
+      cur = dex.species.get(cur.changesFrom || cur.baseSpecies);
     }
     const moveNames = [];
-    for (const [id, sources] of Object.entries(entries)) {
-      if (!sources?.length) continue;
+    for (const id of Object.keys(Learnsets[cur?.id]?.learnset ?? {})) {
       const move = gen0.moves.get(id);
       if (move) moveNames.push(move.name);
     }
     if (moveNames.length) {
-      moves[name] = [...new Set(moveNames)].sort((a, b) => a.localeCompare(b));
+      moves[name] = moveNames.sort((a, b) => a.localeCompare(b));
       moveCount += moves[name].length;
     } else {
       skipped++;
