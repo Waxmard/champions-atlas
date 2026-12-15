@@ -302,25 +302,22 @@ export function saveCurrentSets(
   return validated;
 }
 
-export function singleCopyTargets(
-  plan: CurrentSetSavePlan
-): Map<string, string> {
-  return new Map(
-    plan.conflicts
-      .filter(({ copies }) => copies.length === 1)
-      .map(({ id, copies }) => [id, copies[0].id])
-  );
-}
-
-export function rememberedTargets(
+export function autoTargets(
   plan: CurrentSetSavePlan,
   remembered: Readonly<Record<string, string>> = {}
 ): Map<string, string> {
-  const targets = singleCopyTargets(plan);
+  const targets = new Map<string, string>();
   for (const { id, copies } of plan.conflicts) {
-    const target = remembered[id];
-    if (copies.length > 1 && copies.some((copy) => copy.id === target))
-      targets.set(id, target);
+    if (copies.length === 1) {
+      targets.set(id, copies[0].id);
+      continue;
+    }
+    if (copies.some((copy) => copy.id === remembered[id])) {
+      targets.set(id, remembered[id]);
+      continue;
+    }
+    const withItem = copies.filter((copy) => copy.member.item?.trim());
+    if (withItem.length === 1) targets.set(id, withItem[0].id);
   }
   return targets;
 }
@@ -331,7 +328,7 @@ export function recordKnownCopies(
   remembered?: Readonly<Record<string, string>>
 ): { changed: boolean; skipped: number } {
   const plan = prepareCurrentSets(storage, members);
-  const targets = rememberedTargets(plan, remembered);
+  const targets = autoTargets(plan, remembered);
   const sets = saveCurrentSets(storage, plan, targets);
   return {
     changed: currentSetsSnapshot(plan.current) !== currentSetsSnapshot(sets),

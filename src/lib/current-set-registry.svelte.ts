@@ -45,6 +45,9 @@ export function rememberCopies(
   );
 }
 
+export const severalSetsNotice = (count: number) =>
+  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the in-game sets button on the team to choose.`;
+
 export function autoRecordTeam(team: SavedTeam, quiet = false): void {
   try {
     if (!currentSetOwnerMatches()) return;
@@ -57,10 +60,7 @@ export function autoRecordTeam(team: SavedTeam, quiet = false): void {
     if (changed) {
       announceCurrentSetsChanged();
     }
-    if (skipped && !quiet)
-      notify(
-        `${skipped} Pokémon ${skipped === 1 ? 'has' : 'have'} several in-game sets. Open the team and record to choose which to replace.`
-      );
+    if (skipped && !quiet) notify(severalSetsNotice(skipped));
     else if (changed)
       notify("Recorded this team's in-game sets on this device.");
   } catch (error) {

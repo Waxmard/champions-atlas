@@ -32,9 +32,10 @@ here; pin it with a test or a feature file.
 - Recording in-game sets changes only Champion's Atlas, never Pokémon
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
-- The app never chooses among several recorded copies of a Pokémon unless the
-  team remembers which copy it last used. Otherwise the user chooses, and
-  canceling changes nothing.
+- The app chooses among several recorded copies of a Pokémon only when the
+  team remembers which copy it last used, or when exactly one copy holds an
+  item. Otherwise the user chooses from the Pokémon's card on the saved team,
+  and canceling changes nothing.
 - Never overwrite saved data that cannot be read, and never drop teams to make
   sync fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
