@@ -130,7 +130,7 @@
           <Button
             {...props}
             variant="quiet"
-            class="col-start-3 h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10"
+            class="col-start-3 h-9 w-full min-w-0 justify-end p-0 max-md:h-10 max-md:min-h-10"
             aria-label={`More actions for ${member.pokemon}`}
             data-preserve-team-name
           >

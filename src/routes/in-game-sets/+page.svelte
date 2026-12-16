@@ -301,7 +301,7 @@
             {#snippet actions()}
               <Button
                 variant="danger-quiet"
-                class="col-start-3 h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10"
+                class="col-start-3 h-9 w-full min-w-0 justify-end p-0 max-md:h-10 max-md:min-h-10"
                 aria-label={`Remove in-game ${group.name} set${group.copies.length > 1 ? ` ${index + 1}` : ''}`}
                 onclick={() => remove(group, copy)}
               >
