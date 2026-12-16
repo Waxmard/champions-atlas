@@ -41,8 +41,11 @@
   let record = $state<{
     save: (event: MouseEvent) => void;
     canRecord: () => boolean;
+    choose: () => void;
+    copyChoice: () => { count: number; chosen: number };
   }>();
   const canRecord = $derived(record?.canRecord() ?? false);
+  const copies = $derived(record?.copyChoice() ?? { count: 0, chosen: 0 });
   const showActions = $derived(
     !revertDisabled || canRecord || !!spreadSource || !!revertReason
   );
@@ -85,6 +88,30 @@
   onedit={(field, moveIndex) => onedit(field, moveIndex)}
   bind:openButton={setButton}
 >
+  {#snippet badge()}
+    {#if copies.count > 1}
+      <button
+        type="button"
+        class="absolute -end-1 -bottom-1 grid size-6 place-items-center rounded-full border bg-base-100 text-xs font-bold after:absolute after:-inset-1 disabled:pointer-events-none disabled:opacity-50 {copies.chosen
+          ? 'border-base-300 text-base-content'
+          : 'border-primary'}"
+        aria-label={copies.chosen
+          ? `In-game set ${copies.chosen} of ${copies.count} for ${member.pokemon}`
+          : `Choose in-game set for ${member.pokemon}`}
+        title="In-game set"
+        disabled={disabled || editing}
+        onpointerdown={keepFocus}
+        onclick={() => record?.choose()}
+      >
+        {#if copies.chosen}
+          {copies.chosen}
+        {:else}
+          <span class="size-2 rounded-full bg-primary" aria-hidden="true"
+          ></span>
+        {/if}
+      </button>
+    {/if}
+  {/snippet}
   {#snippet actions()}
     {#if showActions}
       <div class="flex items-center gap-0.5">

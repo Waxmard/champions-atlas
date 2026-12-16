@@ -185,19 +185,38 @@ function sameMember(a: Member, b: Member) {
 export const matchingCopy = (
   sets: readonly CurrentSet[],
   member: Member,
-  preferred?: string
+  pinned?: string
 ): CurrentSet | undefined => {
-  const matches = copiesOf(sets, member.pokemon).filter((copy) =>
-    sameMember(copy.member, member)
-  );
-  return matches.find((copy) => copy.id === preferred) ?? matches[0];
+  const copies = copiesOf(sets, member.pokemon);
+  const chosen = copies.find((copy) => copy.id === pinned);
+  if (chosen) return sameMember(chosen.member, member) ? chosen : undefined;
+  return copies.find((copy) => sameMember(copy.member, member));
 };
+
+export function targetCopy(
+  sets: readonly CurrentSet[],
+  member: Member,
+  pinned?: string
+): CurrentSet | undefined {
+  const copies = copiesOf(sets, member.pokemon);
+  const chosen =
+    copies.find((copy) => copy.id === pinned) ??
+    copies.find((copy) => sameMember(copy.member, member));
+  if (chosen) return chosen;
+  if (copies.length === 1) return copies[0];
+  const withItem = copies.filter((copy) => copy.member.item?.trim());
+  return withItem.length === 1 ? withItem[0] : undefined;
+}
 
 export function currentSetsWouldChange(
   sets: CurrentSet[],
-  members: Member[]
+  members: Member[],
+  remembered: Readonly<Record<string, string>> = {}
 ): boolean {
-  return members.some((member) => !matchingCopy(sets, member));
+  return members.some(
+    (member) =>
+      !matchingCopy(sets, member, remembered[pokemonId(member.pokemon)])
+  );
 }
 
 export function unrecordedMembers(
@@ -231,7 +250,7 @@ export function readCurrentSets(
 export function prepareCurrentSets(
   storage: Pick<Storage, 'getItem'>,
   members: Member[],
-  offerRecorded = false
+  remembered: Readonly<Record<string, string>> = {}
 ): CurrentSetSavePlan {
   const current = readCurrentSets(storage);
   const incoming = members.map((member) => {
@@ -249,15 +268,10 @@ export function prepareCurrentSets(
   const candidate = new Map(current.map((entry) => [entry.id, entry]));
   const conflicts: CurrentSetConflict[] = [];
   for (const entry of incoming) {
+    if (matchingCopy(current, entry.member, remembered[entry.id])) continue;
     const copies = copiesOf(current, entry.member.pokemon);
-    const recorded = copies.some((copy) =>
-      sameMember(copy.member, entry.member)
-    );
-    if (recorded && !(offerRecorded && copies.length > 1)) continue;
-    if (!recorded) {
-      const id = copies[0]?.id ?? entry.id;
-      candidate.set(id, { id, member: entry.member });
-    }
+    const id = copies[0]?.id ?? entry.id;
+    candidate.set(id, { id, member: entry.member });
     if (copies.length === 0) continue;
     conflicts.push({
       id: entry.id,
@@ -320,17 +334,9 @@ export function autoTargets(
   remembered: Readonly<Record<string, string>> = {}
 ): Map<string, string> {
   const targets = new Map<string, string>();
-  for (const { id, copies } of plan.conflicts) {
-    if (copies.length === 1) {
-      targets.set(id, copies[0].id);
-      continue;
-    }
-    if (copies.some((copy) => copy.id === remembered[id])) {
-      targets.set(id, remembered[id]);
-      continue;
-    }
-    const withItem = copies.filter((copy) => copy.member.item?.trim());
-    if (withItem.length === 1) targets.set(id, withItem[0].id);
+  for (const { id, member, copies } of plan.conflicts) {
+    const copy = targetCopy(copies, member, remembered[id]);
+    if (copy) targets.set(id, copy.id);
   }
   return targets;
 }
@@ -338,9 +344,9 @@ export function autoTargets(
 export function recordKnownCopies(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   members: Member[],
-  remembered?: Readonly<Record<string, string>>
+  remembered: Readonly<Record<string, string>> = {}
 ): { changed: boolean; skipped: number } {
-  const plan = prepareCurrentSets(storage, members);
+  const plan = prepareCurrentSets(storage, members, remembered);
   const targets = autoTargets(plan, remembered);
   const sets = saveCurrentSets(storage, plan, targets);
   return {

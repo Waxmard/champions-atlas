@@ -21,6 +21,7 @@
     onopen?: () => void;
     onedit?: (field: EditableSetField, moveIndex?: number) => void;
     actions?: Snippet;
+    badge?: Snippet;
     disabled?: boolean;
     openButton?: HTMLButtonElement | null;
   }
@@ -30,6 +31,7 @@
     onopen,
     onedit,
     actions,
+    badge,
     disabled = false,
     openButton = $bindable(null),
   }: Props = $props();
@@ -154,15 +156,18 @@
       class="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2"
     >
       {#if onedit}
-        <button
-          type="button"
-          class="grid size-14 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
-          aria-label={`Change ${member.pokemon}`}
-          {disabled}
-          onclick={() => onedit('pokemon')}
-        >
-          <PokemonSprite pokemon={member.pokemon} size={56} />
-        </button>
+        <span class="relative grid size-14">
+          <button
+            type="button"
+            class="grid size-14 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
+            aria-label={`Change ${member.pokemon}`}
+            {disabled}
+            onclick={() => onedit('pokemon')}
+          >
+            <PokemonSprite pokemon={member.pokemon} size={56} />
+          </button>
+          {#if badge}{@render badge()}{/if}
+        </span>
         <button
           type="button"
           data-set-field="ability"

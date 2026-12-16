@@ -3,10 +3,11 @@ import test from 'node:test';
 import {
   addCurrentSet,
   currentSetsKey,
+  currentSetsWouldChange,
   prepareCurrentSets,
   readCurrentSets,
   recordKnownCopies,
-  saveCurrentSets,
+  targetCopy,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -218,18 +219,19 @@ test('recordKnownCopies replaces the only copy holding an item unless another co
   ]);
 });
 
-test('an offered plan records an already recorded set into another copy', () => {
+test('a team that uses another copy records its set there', () => {
   const storage = twoIncineroars();
   const member = set('Incineroar');
   assert.deepEqual(prepareCurrentSets(storage, [member]).conflicts, []);
-  const plan = prepareCurrentSets(storage, [member], true);
   assert.deepEqual(
-    plan.conflicts.map(({ id, copies }) => [id, copies.map((copy) => copy.id)]),
-    [['incineroar', ['incineroar', 'incineroarcopy2']]]
+    prepareCurrentSets(storage, [member], { incineroar: 'incineroar' })
+      .conflicts,
+    []
   );
-  saveCurrentSets(storage, plan, new Map([['incineroar', 'incineroar']]));
-  assert.equal(storage.writes, 0);
-  saveCurrentSets(storage, plan, new Map([['incineroar', 'incineroarcopy2']]));
+  assert.deepEqual(
+    recordKnownCopies(storage, [member], { incineroar: 'incineroarcopy2' }),
+    { changed: true, skipped: 0 }
+  );
   assert.deepEqual(
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
@@ -238,10 +240,30 @@ test('an offered plan records an already recorded set into another copy', () => 
       ['incineroarcopy2', 'Leftovers'],
     ]
   );
-  const single = memoryStorage([
-    { id: 'incineroar', member: set('Incineroar') },
-  ]);
-  assert.deepEqual(prepareCurrentSets(single, [member], true).conflicts, []);
+  assert.deepEqual(
+    recordKnownCopies(twoIncineroars(), [member], {
+      incineroar: 'incineroarcopy9',
+    }),
+    { changed: false, skipped: 0 }
+  );
+
+  const { entries } = twoIncineroars();
+  assert.equal(currentSetsWouldChange(entries, [member]), false);
+  assert.equal(
+    currentSetsWouldChange(entries, [member], {
+      incineroar: 'incineroarcopy2',
+    }),
+    true
+  );
+
+  const other = set('Incineroar', { item: 'Safety Goggles' });
+  assert.equal(targetCopy(entries, other, 'incineroar')?.id, 'incineroar');
+  assert.equal(targetCopy(entries, other), undefined);
+  const oneHeld = [
+    { id: 'incineroar', member: set('Incineroar', { item: null }) },
+    entries[2],
+  ];
+  assert.equal(targetCopy(oneHeld, other)?.id, 'incineroarcopy2');
 });
 
 test('commonSet returns the shared catalog set, or null without one', () => {

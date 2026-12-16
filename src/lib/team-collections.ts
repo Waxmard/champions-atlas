@@ -135,7 +135,7 @@ export async function rememberRecordedCopies(
       const key = pokemonId(member.pokemon);
       const previous = team.recordedCopies?.[key];
       const copy =
-        matchingCopy(sets, member, preferred[key] ?? previous)?.id ?? previous;
+        preferred[key] ?? matchingCopy(sets, member, previous)?.id ?? previous;
       if (copy) recordedCopies[key] = copy;
     }
     if (

@@ -30,12 +30,11 @@ here; pin it with a test or a feature file.
 - Recording in-game sets changes only Champion's Atlas, never Pokémon
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
-- The app chooses among several recorded copies of a Pokémon only when the
-  team remembers which copy it last used, or when exactly one copy holds an
-  item. Otherwise the user chooses from the Pokémon's card on the saved team,
-  and canceling changes nothing. The card offers that choice whenever the
-  Pokémon has several copies, so a recorded set can be recorded into another
-  copy; the copy it was on keeps its set.
+- A saved team uses one recorded copy per Pokémon: the one chosen from the
+  badge on its card, or the one last recorded into. Without either, the app
+  uses a copy already holding the team's set, else the only copy holding an
+  item, else skips the Pokémon until the user chooses. Choosing never changes
+  a recorded set, and recording replaces only the chosen copy.
 - Never overwrite saved data that cannot be read, and never drop teams to make
   sync fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
@@ -70,7 +69,7 @@ an X in its header; the X icon only clears a field or removes a chip or row.
   closes it with nothing changed: the set editor and any pop-up whose primary
   button is a named action.
 - A named action (primary) replaces Done when nothing happens until it is
-  pressed: **Apply swap**, **Save team text**, **Record set**.
+  pressed: **Apply swap**, **Save team text**, **Use set**.
 - **Close** (quiet) is the only button on a pop-up with nothing to change:
   help, a full set, published paste text.
 - **Back** (quiet) sits at the top of a view inside a pop-up and returns to the

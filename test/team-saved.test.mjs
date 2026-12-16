@@ -184,10 +184,21 @@ test('A saved team remembers which recorded copy each Pokémon matched', async (
     });
     return rememberRecordedCopies(s, 'a', sets);
   };
-  assert.equal(await edit(0, { item: 'Other' }), true);
+  assert.equal(await edit(0, { item: 'Other' }), false);
+  assert.equal(copies().weavile, 'weavile');
+  assert.equal(
+    await rememberRecordedCopies(s, 'a', sets, { weavile: 'weavilecopy2' }),
+    true
+  );
   assert.equal(copies().weavile, 'weavilecopy2');
-  assert.equal(await edit(0, { item: 'Changed' }), false);
+  assert.equal(await rememberRecordedCopies(s, 'a', sets), false);
   assert.equal(copies().weavile, 'weavilecopy2');
+  const withoutCopy = [
+    { id: 'weavile', member: s.teams()[0].members[0] },
+    ...sets.slice(1, 6),
+  ];
+  assert.equal(await rememberRecordedCopies(s, 'a', withoutCopy), true);
+  assert.equal(copies().weavile, 'weavile');
   assert.equal(await edit(1, { pokemon: 'Ditto' }), true);
   assert.equal(copies()[sets[1].id], undefined);
   assert.equal(copies().ditto, undefined);

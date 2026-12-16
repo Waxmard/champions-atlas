@@ -40,14 +40,16 @@ export function rememberCopies(
 ): void {
   void rememberRecordedCopies(teamStore, teamId, sets, preferred).then(
     (changed) => {
-      if (changed) void pushNow();
+      if (!changed) return;
+      void pushNow();
+      window.dispatchEvent(new Event(currentSetsChangedEvent));
     },
-    () => notify('Could not remember which in-game set this team replaced.')
+    () => notify('Could not remember which in-game set this team uses.')
   );
 }
 
 export const severalSetsNotice = (count: number) =>
-  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the in-game sets button on the team to choose.`;
+  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the badge on the Pokémon to choose.`;
 
 export function autoRecordTeam(team: SavedTeam, quiet = false): void {
   try {
