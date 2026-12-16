@@ -187,7 +187,7 @@
       <button
         type="button"
         data-set-field="spread"
-        class="flex min-h-9 w-full min-w-0 flex-col justify-center gap-0.5 rounded-field px-1 py-1 text-start hover:bg-base-200/70 disabled:pointer-events-none disabled:opacity-50"
+        class="flex min-h-9 w-full min-w-0 flex-col justify-center gap-0.5 rounded-field border border-base-300 bg-base-200 px-1 py-1 text-start hover:bg-base-200/70 disabled:pointer-events-none disabled:opacity-50"
         aria-label={`Edit ${member.pokemon} EV spread and nature`}
         {disabled}
         onclick={() => onedit('spread')}
@@ -195,7 +195,9 @@
         <SpreadStrip spread={member.spread} nature={member.nature} />
       </button>
     {:else}
-      <div class="flex min-h-9 min-w-0 flex-col justify-center gap-0.5 py-1">
+      <div
+        class="flex min-h-9 min-w-0 flex-col justify-center gap-0.5 rounded-field border border-base-300 bg-base-200 px-1 py-1"
+      >
         <SpreadStrip spread={member.spread} nature={member.nature} />
       </div>
     {/if}
@@ -211,7 +213,7 @@
               data-set-field={index === 0 ? 'moves' : undefined}
               data-move-slot={index}
               class="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content disabled:pointer-events-none disabled:opacity-50"
-              style={typeFill(type)}
+              style={typeFill(type, true)}
               aria-label={`Edit ${member.pokemon} move ${index + 1}: ${move || (member.moves.length ? 'Empty' : 'Unknown')}`}
               {disabled}
               onclick={() => onedit('moves', index)}
@@ -221,7 +223,7 @@
           {:else}
             <div
               class="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content"
-              style={typeFill(type)}
+              style={typeFill(type, true)}
             >
               {@render moveContent(move, type)}
             </div>
