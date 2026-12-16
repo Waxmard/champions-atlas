@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   addCurrentSet,
+  canAddCopy,
   currentSetsKey,
   currentSetsWouldChange,
   prepareCurrentSets,
@@ -44,6 +45,14 @@ const weavileIds = [
 ];
 const recorded = (count) =>
   weavileIds.slice(0, count).map((id) => ({ id, member: set('Weavile') }));
+
+test('canAddCopy needs a recorded copy, room for another, and a set no copy holds', () => {
+  const other = set('Weavile', { item: 'Focus Sash' });
+  assert.equal(canAddCopy(recorded(1), other), true);
+  assert.equal(canAddCopy(recorded(1), set('Weavile')), false);
+  assert.equal(canAddCopy([], other), false);
+  assert.equal(canAddCopy(recorded(6), other), false);
+});
 
 test('addCurrentSet takes the next free copy id', () => {
   const storage = memoryStorage(recorded(1));

@@ -302,7 +302,7 @@
               <Button
                 variant="danger-quiet"
                 size="icon-compact"
-                class="hit-area size-7 p-0 max-md:size-7"
+                class="size-9 p-0 max-md:size-10"
                 aria-label={`Remove in-game ${group.name} set${group.copies.length > 1 ? ` ${index + 1}` : ''}`}
                 onclick={() => remove(group, copy)}
               >

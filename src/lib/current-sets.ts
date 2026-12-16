@@ -219,6 +219,14 @@ export function currentSetsWouldChange(
   );
 }
 
+export function canAddCopy(
+  sets: readonly CurrentSet[],
+  member: Member
+): boolean {
+  const count = copiesOf(sets, member.pokemon).length;
+  return count > 0 && count < maxCopies && !matchingCopy(sets, member);
+}
+
 export function unrecordedMembers(
   sets: readonly CurrentSet[],
   teams: readonly { members: readonly Member[] }[]

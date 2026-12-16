@@ -49,7 +49,7 @@ export function rememberCopies(
 }
 
 export const severalSetsNotice = (count: number) =>
-  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the badge on the Pokémon to choose.`;
+  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the layers icon on the Pokémon's card to choose.`;
 
 export function autoRecordTeam(team: SavedTeam, quiet = false): void {
   try {

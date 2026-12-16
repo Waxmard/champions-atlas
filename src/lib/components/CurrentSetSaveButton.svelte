@@ -7,7 +7,9 @@
   import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
   import { notify } from '#lib/notifications.js';
   import {
+    addCurrentSet,
     autoTargets,
+    canAddCopy,
     copiesOf,
     currentSetsSnapshot,
     currentSetsWouldChange,
@@ -83,6 +85,16 @@
       );
     }
     return currentSetsWouldChange(registry.sets, members, pins());
+  }
+
+  export function canRecordNew(): boolean {
+    const member = memberIndex === undefined ? undefined : members[memberIndex];
+    return (
+      !disabled &&
+      !!member &&
+      !!registry.sets &&
+      canAddCopy(registry.sets, member)
+    );
   }
 
   export function copyChoice(): { count: number; chosen: number } {
@@ -299,6 +311,37 @@
     } catch (caught) {
       registry.refresh();
       reportError(caught);
+    }
+  }
+
+  export function saveAsNew(event?: MouseEvent): void {
+    alertMessage = '';
+    if (saving || chooser || disabled || memberIndex === undefined) return;
+    const trigger = event?.currentTarget as HTMLButtonElement | undefined;
+    const triggerWasFocused = !!trigger && document.activeElement === trigger;
+    saving = true;
+    try {
+      if (!currentSetOwnerMatches()) {
+        registry.refresh();
+        alertMessage = registry.error;
+        return;
+      }
+      const member = liveTeam()?.members[memberIndex];
+      if (!member) return;
+      const entry = addCurrentSet(localStorage, member);
+      rememberCopies(teamId, readCurrentSets(localStorage), {
+        [pokemonId(member.pokemon)]: entry.id,
+      });
+      notify(
+        `Recorded a new in-game ${browsePokemon(member.pokemon)} set on this device.`
+      );
+      announceCurrentSetsChanged();
+    } catch (caught) {
+      registry.refresh();
+      reportError(caught);
+    } finally {
+      saving = false;
+      if (trigger) restoreFocus(trigger, triggerWasFocused);
     }
   }
 </script>

@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Pencil from '@lucide/svelte/icons/pencil';
   import type { Member } from '#lib/catalog.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SpreadStrip from '#lib/components/SpreadStrip.svelte';
   import TypeBadge from '#lib/components/TypeBadge.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
   import {
     getMoveType,
     getPokemonTypes,
@@ -21,7 +23,6 @@
     onopen?: () => void;
     onedit?: (field: EditableSetField, moveIndex?: number) => void;
     actions?: Snippet;
-    badge?: Snippet;
     disabled?: boolean;
     openButton?: HTMLButtonElement | null;
   }
@@ -31,7 +32,6 @@
     onopen,
     onedit,
     actions,
-    badge,
     disabled = false,
     openButton = $bindable(null),
   }: Props = $props();
@@ -83,7 +83,9 @@
 
 <div
   use:clickablePlate
-  class="plate flex h-[21rem] min-h-max min-w-0 flex-col leading-[1.4] text-base-content {!onedit &&
+  class="plate flex {onedit || actions
+    ? 'h-[23.8125rem]'
+    : 'h-[21rem]'} min-h-max min-w-0 flex-col leading-[1.4] text-base-content {!onedit &&
   onopen &&
   !disabled
     ? 'cursor-pointer'
@@ -146,28 +148,20 @@
           </span>
         {/if}
       {/if}
-      {#if actions}
-        <div class="shrink-0">
-          {@render actions()}
-        </div>
-      {/if}
     </div>
     <div
       class="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2"
     >
       {#if onedit}
-        <span class="relative grid size-14">
-          <button
-            type="button"
-            class="grid size-14 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
-            aria-label={`Change ${member.pokemon}`}
-            {disabled}
-            onclick={() => onedit('pokemon')}
-          >
-            <PokemonSprite pokemon={member.pokemon} size={56} />
-          </button>
-          {#if badge}{@render badge()}{/if}
-        </span>
+        <button
+          type="button"
+          class="grid size-14 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
+          aria-label={`Change ${member.pokemon}`}
+          {disabled}
+          onclick={() => onedit('pokemon')}
+        >
+          <PokemonSprite pokemon={member.pokemon} size={56} />
+        </button>
         <button
           type="button"
           data-set-field="ability"
@@ -235,4 +229,28 @@
       {/each}
     </ol>
   </div>
+
+  {#if onedit || actions}
+    <div
+      class="flex min-h-11 min-w-0 items-center gap-0.5 border-t border-base-300 px-1"
+    >
+      {#if onedit}
+        <Button
+          variant="quiet"
+          class="px-2"
+          aria-label={`Edit ${member.pokemon} set`}
+          {disabled}
+          onclick={() => onedit('ability')}
+        >
+          <Pencil class="size-4" aria-hidden="true" />
+          Edit
+        </Button>
+      {/if}
+      {#if actions}
+        <div class="ms-auto flex shrink-0 items-center gap-0.5">
+          {@render actions()}
+        </div>
+      {/if}
+    </div>
+  {/if}
 </div>

@@ -31,7 +31,7 @@ here; pin it with a test or a feature file.
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
 - A saved team uses one recorded copy per Pokémon: the one chosen from the
-  badge on its card, or the one last recorded into. Without either, the app
+  layers button on its card, or the one last recorded into. Without either, the app
   uses a copy already holding the team's set, else the only copy holding an
   item, else skips the Pokémon until the user chooses. Choosing never changes
   a recorded set, and recording replaces only the chosen copy.
