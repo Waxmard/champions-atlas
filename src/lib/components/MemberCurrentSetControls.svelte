@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { Popover } from 'bits-ui';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import Layers from '@lucide/svelte/icons/layers';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Save from '@lucide/svelte/icons/save';
   import type { Member } from '#lib/catalog.js';
@@ -92,9 +93,9 @@
     {#if copies.count > 1}
       <button
         type="button"
-        class="absolute -end-1 -bottom-1 grid size-6 place-items-center rounded-full border bg-base-100 text-xs font-bold after:absolute after:-inset-1 disabled:pointer-events-none disabled:opacity-50 {copies.chosen
-          ? 'border-base-300 text-base-content'
-          : 'border-primary'}"
+        class="absolute -end-1 -bottom-1 grid size-5 place-items-center rounded-full after:absolute after:-inset-1.5 disabled:pointer-events-none disabled:opacity-50 {copies.chosen
+          ? 'text-base-content/50'
+          : 'text-primary'}"
         aria-label={copies.chosen
           ? `In-game set ${copies.chosen} of ${copies.count} for ${member.pokemon}`
           : `Choose in-game set for ${member.pokemon}`}
@@ -103,12 +104,7 @@
         onpointerdown={keepFocus}
         onclick={() => record?.choose()}
       >
-        {#if copies.chosen}
-          {copies.chosen}
-        {:else}
-          <span class="size-2 rounded-full bg-primary" aria-hidden="true"
-          ></span>
-        {/if}
+        <Layers class="size-3.5" aria-hidden="true" />
       </button>
     {/if}
   {/snippet}
