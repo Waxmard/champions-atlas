@@ -246,6 +246,10 @@
       const latest = sets && liveTeam();
       if (!latest) return;
       const member = latest.members[memberIndex];
+      if (!copiesOf(sets, member.pokemon).length) {
+        saveAsNew();
+        return;
+      }
       const pin = latest.recordedCopies?.[pokemonId(member.pokemon)];
       choice = targetCopy(sets, member, pin)?.id ?? '';
       inUse =

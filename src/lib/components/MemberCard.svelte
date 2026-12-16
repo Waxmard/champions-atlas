@@ -90,8 +90,9 @@
   !disabled
     ? 'cursor-pointer'
     : ''}"
+  style:background={band}
 >
-  <div class="min-w-0 rounded-t-box px-2.5 pt-1 pb-2" style:background={band}>
+  <div class="min-w-0 px-2.5 pt-1 pb-2">
     <div class="flex min-h-7 min-w-0 items-center justify-between gap-1.5">
       {#if onedit}
         <button
@@ -230,10 +231,7 @@
     </ol>
   </div>
   {#if onedit || actions}
-    <div
-      class="grid min-w-0 grid-cols-3 gap-1 rounded-b-box px-2.5 py-1"
-      style:background={band}
-    >
+    <div class="grid min-w-0 grid-cols-3 gap-1 px-2.5 py-1">
       {#if onedit}
         <Button
           variant="quiet"

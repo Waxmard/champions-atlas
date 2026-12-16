@@ -99,26 +99,31 @@
   bind:openButton={setButton}
 >
   {#snippet actions()}
-    {#if copies.count > 1}
-      <Button
-        variant="quiet"
-        class="h-9 w-full min-w-0 gap-1 p-0 max-md:h-10 max-md:min-h-10 {copies.chosen
-          ? ''
-          : 'text-primary hover:text-primary'}"
-        aria-label={copies.chosen
-          ? `In-game set ${copies.chosen} of ${copies.count} for ${member.pokemon}`
-          : `Choose in-game set for ${member.pokemon}`}
-        title="In-game set"
-        disabled={disabled || editing}
-        onpointerdown={keepFocus}
-        onclick={() => record?.choose()}
-      >
-        <Gamepad2 class="size-4" aria-hidden="true" />
+    <Button
+      variant="quiet"
+      class="h-9 w-full min-w-0 gap-1 p-0 max-md:h-10 max-md:min-h-10 {copies.count >
+        1 && !copies.chosen
+        ? 'text-primary hover:text-primary'
+        : ''}"
+      aria-label={copies.count === 0
+        ? `Add in-game set for ${member.pokemon}`
+        : copies.count === 1
+          ? `In-game set for ${member.pokemon}`
+          : copies.chosen
+            ? `In-game set ${copies.chosen} of ${copies.count} for ${member.pokemon}`
+            : `Choose in-game set for ${member.pokemon}`}
+      title="In-game set"
+      disabled={disabled || editing}
+      onpointerdown={keepFocus}
+      onclick={() => record?.choose()}
+    >
+      <Gamepad2 class="size-4" aria-hidden="true" />
+      {#if copies.count > 1}
         <span class="text-xs font-semibold tabular-nums" aria-hidden="true">
           {copies.count}
         </span>
-      </Button>
-    {/if}
+      {/if}
+    </Button>
     <Popover.Root bind:open={actionsOpen}>
       <Popover.Trigger onclick={focusActionTrigger}>
         {#snippet child({ props })}
