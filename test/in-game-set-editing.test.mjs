@@ -46,10 +46,11 @@ const weavileIds = [
 const recorded = (count) =>
   weavileIds.slice(0, count).map((id) => ({ id, member: set('Weavile') }));
 
-test('canAddCopy needs a recorded copy, room for another, and a set no copy holds', () => {
+test('canAddCopy needs a recorded copy and room for another', () => {
   const other = set('Weavile', { item: 'Focus Sash' });
   assert.equal(canAddCopy(recorded(1), other), true);
-  assert.equal(canAddCopy(recorded(1), set('Weavile')), false);
+  assert.equal(canAddCopy(recorded(1), set('Weavile')), true);
+  assert.equal(canAddCopy(recorded(5), other), true);
   assert.equal(canAddCopy([], other), false);
   assert.equal(canAddCopy(recorded(6), other), false);
 });

@@ -84,7 +84,7 @@
 <div
   use:clickablePlate
   class="plate flex {onedit || actions
-    ? 'h-[23.8125rem]'
+    ? 'h-[23.875rem]'
     : 'h-[21rem]'} min-h-max min-w-0 flex-col leading-[1.4] text-base-content {!onedit &&
   onopen &&
   !disabled
@@ -228,29 +228,22 @@
         </li>
       {/each}
     </ol>
+    {#if onedit || actions}
+      <div class="grid min-w-0 auto-cols-fr grid-flow-col gap-1">
+        {#if onedit}
+          <Button
+            variant="quiet"
+            class="h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10"
+            aria-label={`Edit ${member.pokemon} set`}
+            title="Edit set"
+            {disabled}
+            onclick={() => onedit('ability')}
+          >
+            <Pencil class="size-4" aria-hidden="true" />
+          </Button>
+        {/if}
+        {#if actions}{@render actions()}{/if}
+      </div>
+    {/if}
   </div>
-
-  {#if onedit || actions}
-    <div
-      class="flex min-h-11 min-w-0 items-center gap-0.5 border-t border-base-300 px-1"
-    >
-      {#if onedit}
-        <Button
-          variant="quiet"
-          class="px-2"
-          aria-label={`Edit ${member.pokemon} set`}
-          {disabled}
-          onclick={() => onedit('ability')}
-        >
-          <Pencil class="size-4" aria-hidden="true" />
-          Edit
-        </Button>
-      {/if}
-      {#if actions}
-        <div class="ms-auto flex shrink-0 items-center gap-0.5">
-          {@render actions()}
-        </div>
-      {/if}
-    </div>
-  {/if}
 </div>

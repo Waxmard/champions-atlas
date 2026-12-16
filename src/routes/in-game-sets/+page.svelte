@@ -301,12 +301,11 @@
             {#snippet actions()}
               <Button
                 variant="danger-quiet"
-                size="icon-compact"
-                class="size-9 p-0 max-md:size-10"
+                class="h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10"
                 aria-label={`Remove in-game ${group.name} set${group.copies.length > 1 ? ` ${index + 1}` : ''}`}
                 onclick={() => remove(group, copy)}
               >
-                <Trash2 class="size-3.5" aria-hidden="true" />
+                <Trash2 class="size-4" aria-hidden="true" />
               </Button>
             {/snippet}
           </MemberCard>

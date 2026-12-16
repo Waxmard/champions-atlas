@@ -224,7 +224,7 @@ export function canAddCopy(
   member: Member
 ): boolean {
   const count = copiesOf(sets, member.pokemon).length;
-  return count > 0 && count < maxCopies && !matchingCopy(sets, member);
+  return count > 0 && count < maxCopies;
 }
 
 export function unrecordedMembers(
