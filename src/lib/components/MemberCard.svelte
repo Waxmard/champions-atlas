@@ -237,7 +237,7 @@
       {#if onedit}
         <Button
           variant="quiet"
-          class="h-9 w-full min-w-0 justify-start p-0 max-md:h-10 max-md:min-h-10"
+          class="h-9 w-full min-w-0 justify-start p-0 px-1 max-md:h-10 max-md:min-h-10"
           aria-label={`Edit ${member.pokemon} set`}
           title="Edit set"
           {disabled}
