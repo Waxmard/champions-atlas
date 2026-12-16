@@ -120,7 +120,13 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
     ['mawile']
   );
   let sets = saveCurrentSets(store.storage, plan, pick('mawile'));
-  assert.deepEqual(sets, [entry(mega)]);
+  assert.deepEqual(sets, [
+    entry({
+      ...mega,
+      pokemon: 'Mawile',
+      set: 'Mawile @ Mawilite\nCustom line\nAbility: Ability\nEVs: 32 HP / 2 Atk / 32 Spe\nAdamant Nature\n- Protect\n- Fake Out',
+    }),
+  ]);
 
   const second = member('Pikachu');
   plan = prepareCurrentSets(store.storage, [second]);
@@ -144,7 +150,9 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
   saveCurrentSets(store.storage, plan, pick());
   plan = prepareCurrentSets(store.storage, [member('Floette-Eternal')]);
   saveCurrentSets(store.storage, plan, pick());
-  plan = prepareCurrentSets(store.storage, [member('Floette-Eternal-Mega')]);
+  plan = prepareCurrentSets(store.storage, [
+    member('Floette-Eternal-Mega', { item: 'Floettite' }),
+  ]);
   assert.deepEqual(
     plan.conflicts.map(({ id }) => id),
     ['floetteeternal']
@@ -156,7 +164,7 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
       .map(({ id, member }) => [id, member.pokemon]),
     [
       ['floette', 'Floette'],
-      ['floetteeternal', 'Floette-Eternal-Mega'],
+      ['floetteeternal', 'Floette-Eternal'],
     ]
   );
   const writes = store.writes;

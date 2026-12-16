@@ -1,5 +1,6 @@
 import { onMount } from 'svelte';
 import {
+  baseFormMember,
   currentSetsChangedEvent,
   readCurrentSets,
   recordKnownCopies,
@@ -11,6 +12,7 @@ import {
   applyGameResults,
   isSavedTeam,
   rememberRecordedCopies,
+  savedFormat,
   type GameTally,
 } from './team-collections.ts';
 import { teamStore } from './team-db.ts';
@@ -57,7 +59,8 @@ export function autoRecordTeam(team: SavedTeam, quiet = false): void {
     const { changed, skipped } = recordKnownCopies(
       localStorage,
       team.members,
-      team.recordedCopies
+      team.recordedCopies,
+      { members: team.members, format: savedFormat(team) }
     );
     rememberCopies(team.id, readCurrentSets(localStorage));
     if (changed) {
@@ -100,7 +103,10 @@ export function createCurrentSetRegistry() {
         error = ownershipError;
         return null;
       }
-      const latest = readCurrentSets(localStorage);
+      const latest = readCurrentSets(localStorage).map((entry) => {
+        const member = baseFormMember(entry.member);
+        return member === entry.member ? entry : { id: entry.id, member };
+      });
       sets = latest;
       error = '';
       return latest;

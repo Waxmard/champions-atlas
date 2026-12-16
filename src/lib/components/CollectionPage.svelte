@@ -41,6 +41,7 @@
     currentFirst,
     displaySavedTeam,
     resolveCatalogTeam,
+    savedFormat,
     savedTeamHeading,
     sortByWinRate,
   } from '#lib/team-collections.js';
@@ -166,7 +167,12 @@
       sort === 'record'
         ? sortByWinRate(matching)
         : sort === 'vp'
-          ? sortByVpCost(matching, currentSets.sets, catalogState.vpCatalog)
+          ? sortByVpCost(
+              matching,
+              currentSets.sets,
+              catalogState.vpCatalog,
+              savedFormat
+            )
           : matching
     );
   });

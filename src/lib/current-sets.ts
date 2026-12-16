@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import type { BattleFormat } from './battle-format.ts';
 import { normalize, type Member } from './catalog.ts';
-import { pokemonId } from './pokemon-names.ts';
+import { baseForm, pokemonId } from './pokemon-names.ts';
 import { canonicalMember } from './member-validation.ts';
 import { updateSetText } from './paste.ts';
-import { memberSetSignature } from './spread-provenance.ts';
+import { memberSetSignature, resolvedForm } from './spread-provenance.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import { memberSchema } from './workbench.ts';
 
@@ -28,6 +29,12 @@ export interface CurrentSetSavePlan {
   current: CurrentSet[];
   incoming: CurrentSet[];
   conflicts: CurrentSetConflict[];
+  scope?: TeamScope;
+}
+
+export interface TeamScope {
+  members: readonly Member[];
+  format: BattleFormat;
 }
 
 export type CurrentSetChoice =
@@ -87,6 +94,40 @@ export function copiesOf(
     copyIndex.set(sets, index);
   }
   return index.get(pokemonId(pokemon)) ?? [];
+}
+
+const formLocked = (member: Member, scope?: TeamScope) =>
+  scope?.format === 'doubles' &&
+  pokemonId(member.pokemon) === 'tatsugiri' &&
+  normalize(member.ability ?? '') === 'commander' &&
+  scope.members.some(({ pokemon }) => pokemonId(pokemon) === 'dondozo');
+
+export function copiesFor(
+  sets: readonly CurrentSet[],
+  member: Member,
+  scope?: TeamScope
+): readonly CurrentSet[] {
+  const copies = copiesOf(sets, member.pokemon);
+  if (!formLocked(member, scope)) return copies;
+  const form = normalize(baseForm(member.pokemon));
+  return copies.filter(
+    (copy) => normalize(baseForm(copy.member.pokemon)) === form
+  );
+}
+
+function freeCopyId(sets: readonly CurrentSet[], pokemon: string): string {
+  const taken = copiesOf(sets, pokemon).map(({ id }) => id);
+  const id = copyIds(pokemonId(pokemon)).find((copy) => !taken.includes(copy));
+  if (!id) throw new Error('Six copies of this Pokémon are already recorded.');
+  return id;
+}
+
+export function baseFormMember(member: Member): Member {
+  const pokemon = baseForm(member.pokemon);
+  if (pokemon === member.pokemon) return member;
+  const next: Member = { ...member, pokemon };
+  if (typeof member.set === 'string') next.set = updateSetText(member, next);
+  return next;
 }
 
 export function inspectRawCurrentSet(value: unknown): CurrentSetCandidate {
@@ -179,15 +220,19 @@ function sameSet(a: Member, b: Member) {
 }
 
 function sameMember(a: Member, b: Member) {
-  return canonicalSnapshot(a) === canonicalSnapshot(b) || sameSet(a, b);
+  return (
+    canonicalSnapshot(baseFormMember(a)) ===
+      canonicalSnapshot(baseFormMember(b)) || sameSet(a, b)
+  );
 }
 
 export const matchingCopy = (
   sets: readonly CurrentSet[],
   member: Member,
-  pinned?: string
+  pinned?: string,
+  scope?: TeamScope
 ): CurrentSet | undefined => {
-  const copies = copiesOf(sets, member.pokemon);
+  const copies = copiesFor(sets, member, scope);
   const chosen = copies.find((copy) => copy.id === pinned);
   if (chosen) return sameMember(chosen.member, member) ? chosen : undefined;
   return copies.find((copy) => sameMember(copy.member, member));
@@ -196,9 +241,10 @@ export const matchingCopy = (
 export function targetCopy(
   sets: readonly CurrentSet[],
   member: Member,
-  pinned?: string
+  pinned?: string,
+  scope?: TeamScope
 ): CurrentSet | undefined {
-  const copies = copiesOf(sets, member.pokemon);
+  const copies = copiesFor(sets, member, scope);
   const chosen =
     copies.find((copy) => copy.id === pinned) ??
     copies.find((copy) => sameMember(copy.member, member));
@@ -211,20 +257,24 @@ export function targetCopy(
 export function currentSetsWouldChange(
   sets: CurrentSet[],
   members: Member[],
-  remembered: Readonly<Record<string, string>> = {}
+  remembered: Readonly<Record<string, string>> = {},
+  scope?: TeamScope
 ): boolean {
   return members.some(
     (member) =>
-      !matchingCopy(sets, member, remembered[pokemonId(member.pokemon)])
+      !matchingCopy(sets, member, remembered[pokemonId(member.pokemon)], scope)
   );
 }
 
 export function canAddCopy(
   sets: readonly CurrentSet[],
-  member: Member
+  member: Member,
+  scope?: TeamScope
 ): boolean {
-  const count = copiesOf(sets, member.pokemon).length;
-  return count > 0 && count < maxCopies;
+  return (
+    copiesFor(sets, member, scope).length > 0 &&
+    copiesOf(sets, member.pokemon).length < maxCopies
+  );
 }
 
 export function unrecordedMembers(
@@ -258,11 +308,12 @@ export function readCurrentSets(
 export function prepareCurrentSets(
   storage: Pick<Storage, 'getItem'>,
   members: Member[],
-  remembered: Readonly<Record<string, string>> = {}
+  remembered: Readonly<Record<string, string>> = {},
+  scope?: TeamScope
 ): CurrentSetSavePlan {
   const current = readCurrentSets(storage);
   const incoming = members.map((member) => {
-    const snapshot = canonicalMember(structuredClone(member));
+    const snapshot = canonicalMember(baseFormMember(structuredClone(member)));
     if (typeof snapshot?.pokemon !== 'string') throw new Error(readError);
     return { id: pokemonId(snapshot.pokemon), member: snapshot };
   });
@@ -276,9 +327,10 @@ export function prepareCurrentSets(
   const candidate = new Map(current.map((entry) => [entry.id, entry]));
   const conflicts: CurrentSetConflict[] = [];
   for (const entry of incoming) {
-    if (matchingCopy(current, entry.member, remembered[entry.id])) continue;
-    const copies = copiesOf(current, entry.member.pokemon);
-    const id = copies[0]?.id ?? entry.id;
+    if (matchingCopy(current, entry.member, remembered[entry.id], scope))
+      continue;
+    const copies = copiesFor(current, entry.member, scope);
+    const id = copies[0]?.id ?? freeCopyId(current, entry.member.pokemon);
     candidate.set(id, { id, member: entry.member });
     if (copies.length === 0) continue;
     conflicts.push({
@@ -289,7 +341,7 @@ export function prepareCurrentSets(
   }
   serializeCurrentSets([...candidate.values()]);
   conflicts.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { current, incoming, conflicts };
+  return { current, incoming, conflicts, scope };
 }
 
 export function saveCurrentSets(
@@ -312,14 +364,16 @@ export function saveCurrentSets(
   const merged = new Map(latest.map((entry) => [entry.id, entry]));
   let changed = false;
   for (const entry of plan.incoming) {
-    const before = copiesOf(plan.current, entry.member.pokemon);
-    const now = copiesOf(latest, entry.member.pokemon);
+    const before = copiesFor(plan.current, entry.member, plan.scope);
+    const now = copiesFor(latest, entry.member, plan.scope);
     if (
       now.some((copy) => sameMember(copy.member, entry.member)) &&
       !before.some((copy) => sameMember(copy.member, entry.member))
     )
       continue;
-    const target = before.length ? targets.get(entry.id) : entry.id;
+    const target = before.length
+      ? targets.get(entry.id)
+      : freeCopyId(latest, entry.member.pokemon);
     if (target === undefined) continue;
     if (canonicalSnapshot(before) !== canonicalSnapshot(now))
       throw new Error(
@@ -352,9 +406,10 @@ export function autoTargets(
 export function recordKnownCopies(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   members: Member[],
-  remembered: Readonly<Record<string, string>> = {}
+  remembered: Readonly<Record<string, string>> = {},
+  scope?: TeamScope
 ): { changed: boolean; skipped: number } {
-  const plan = prepareCurrentSets(storage, members, remembered);
+  const plan = prepareCurrentSets(storage, members, remembered, scope);
   const targets = autoTargets(plan, remembered);
   const sets = saveCurrentSets(storage, plan, targets);
   return {
@@ -381,13 +436,8 @@ export function addCurrentSet(
   member: Member
 ): CurrentSet {
   const sets = readCurrentSets(storage);
-  const snapshot = canonicalMember(structuredClone(member));
-  const taken = copiesOf(sets, snapshot.pokemon).map(({ id }) => id);
-  const id = copyIds(pokemonId(snapshot.pokemon)).find(
-    (copyId) => !taken.includes(copyId)
-  );
-  if (!id) throw new Error('Six copies of this Pokémon are already recorded.');
-  const entry = { id, member: snapshot };
+  const snapshot = canonicalMember(baseFormMember(structuredClone(member)));
+  const entry = { id: freeCopyId(sets, snapshot.pokemon), member: snapshot };
   storage.setItem(
     currentSetsKey,
     serializeCurrentSets([...sets, entry]).serialized
@@ -402,7 +452,7 @@ export function updateCurrentSet(
 ): CurrentSet[] {
   const sets = readCurrentSets(storage);
   const index = sets.findIndex((entry) => entry.id === id);
-  const snapshot = canonicalMember(structuredClone(member));
+  const snapshot = canonicalMember(baseFormMember(structuredClone(member)));
   if (
     index < 0 ||
     pokemonId(snapshot.pokemon) !== pokemonId(sets[index].member.pokemon)
@@ -425,7 +475,18 @@ export function reuseCurrentSet(
 ): Member {
   if (pokemonId(current.pokemon) !== pokemonId(saved.pokemon))
     throw new Error('Current set Pokémon does not match the selected Pokémon.');
-  if (choice.kind === 'set') return structuredClone(saved);
+  if (choice.kind === 'set') {
+    const next = structuredClone(saved);
+    const form = resolvedForm(saved);
+    if (
+      form === null ||
+      resolvedForm({ ...saved, pokemon: current.pokemon }) !== form
+    )
+      return next;
+    next.pokemon = current.pokemon;
+    if (typeof saved.set === 'string') next.set = updateSetText(saved, next);
+    return next;
+  }
 
   const next = structuredClone(current);
   if (choice.kind === 'item') next.item = saved.item;

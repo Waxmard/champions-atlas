@@ -14,11 +14,13 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import SetVpCost from '#lib/components/SetVpCost.svelte';
   import { activeSpreadSource } from '#lib/spread-provenance.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
 
   let {
     teamId,
     baseline,
     members,
+    format,
     memberIndex,
     disabled = false,
     editing = false,
@@ -30,6 +32,7 @@
     teamId: string;
     baseline: string;
     members: Member[];
+    format: BattleFormat;
     memberIndex: number;
     disabled?: boolean;
     editing?: boolean;
@@ -149,7 +152,11 @@
           onCloseAutoFocus={restoreSetFocus}
           class="popover-motion surface z-50 flex max-h-[calc(100dvh-1rem)] w-64 max-w-[calc(100vw-1rem)] min-w-0 flex-col gap-1 overflow-y-auto overscroll-contain p-2 text-base-content shadow-lg"
         >
-          <SetVpCost {member} class="min-w-0 px-1 wrap-anywhere" />
+          <SetVpCost
+            {member}
+            scope={{ members, format }}
+            class="min-w-0 px-1 wrap-anywhere"
+          />
           {#if canRecord}
             <Button
               variant="quiet"
@@ -237,6 +244,7 @@
     pokemon={member.pokemon}
     {disabled}
     {members}
+    {format}
   />
 </div>
 

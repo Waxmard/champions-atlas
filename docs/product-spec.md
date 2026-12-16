@@ -35,6 +35,13 @@ here; pin it with a test or a feature file.
   uses a copy already holding the team's set, else the only copy holding an
   item, else skips the Pokémon until the user chooses. Choosing never changes
   a recorded set, and recording replaces only the chosen copy.
+- Recorded sets are named and shown under the base form (Charizard, not
+  Charizard-Mega-Y) and keep whatever item they hold; a Mega team member still
+  matches its base-form recorded set.
+- Tatsugiri forms share recorded copies, except on a doubles team that has
+  Dondozo and a Tatsugiri with Commander: there only copies of that Tatsugiri's
+  form count for it, and recording adds a new copy instead of replacing another
+  form's.
 - Never overwrite saved data that cannot be read, and never drop teams to make
   sync fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.

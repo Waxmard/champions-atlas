@@ -10,7 +10,7 @@
     addCurrentSet,
     autoTargets,
     canAddCopy,
-    copiesOf,
+    copiesFor,
     currentSetsSnapshot,
     currentSetsWouldChange,
     matchingCopy,
@@ -22,7 +22,9 @@
     updateCurrentSet,
     type CurrentSet,
     type CurrentSetSavePlan,
+    type TeamScope,
   } from '#lib/current-sets.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
   import {
     announceCurrentSetsChanged,
     createCurrentSetRegistry,
@@ -47,12 +49,14 @@
     pokemon?: string;
     memberIndex?: number;
     disabled?: boolean;
+    format: BattleFormat;
   }
 
   let {
     teamId,
     baseline,
     members,
+    format,
     pokemon,
     memberIndex,
     disabled = false,
@@ -62,6 +66,7 @@
   let chooser = $state.raw<{
     member: Member;
     sets: readonly CurrentSet[];
+    scope: TeamScope;
   } | null>(null);
   let choice = $state('');
   let inUse = $state('');
@@ -90,13 +95,15 @@
 
   export function canRecord(): boolean {
     if (disabled || registry.sets === null) return false;
+    const scope = { members, format };
     if (memberIndex !== undefined) {
       const member = members[memberIndex];
       return (
-        !!member && currentSetsWouldChange(registry.sets, [member], pins())
+        !!member &&
+        currentSetsWouldChange(registry.sets, [member], pins(), scope)
       );
     }
-    return currentSetsWouldChange(registry.sets, members, pins());
+    return currentSetsWouldChange(registry.sets, members, pins(), scope);
   }
 
   export function canRecordNew(): boolean {
@@ -105,18 +112,20 @@
       !disabled &&
       !!member &&
       !!registry.sets &&
-      canAddCopy(registry.sets, member)
+      canAddCopy(registry.sets, member, { members, format })
     );
   }
 
   export function copyChoice(): { count: number; chosen: number } {
     const member = memberIndex === undefined ? undefined : members[memberIndex];
     if (!member || !registry.sets) return { count: 0, chosen: 0 };
-    const copies = copiesOf(registry.sets, member.pokemon);
+    const scope = { members, format };
+    const copies = copiesFor(registry.sets, member, scope);
     const target = targetCopy(
       registry.sets,
       member,
-      pins()?.[pokemonId(member.pokemon)]
+      pins()?.[pokemonId(member.pokemon)],
+      scope
     );
     return {
       count: copies.length,
@@ -126,7 +135,7 @@
 
   function hasNewIncoming(plan: CurrentSetSavePlan): boolean {
     return plan.incoming.some(
-      ({ member }) => !copiesOf(plan.current, member.pokemon).length
+      ({ member }) => !copiesFor(plan.current, member, plan.scope).length
     );
   }
 
@@ -246,17 +255,19 @@
       const latest = sets && liveTeam();
       if (!latest) return;
       const member = latest.members[memberIndex];
-      if (!copiesOf(sets, member.pokemon).length) {
+      const scope = { members: latest.members, format };
+      const copies = copiesFor(sets, member, scope);
+      if (!copies.length) {
         saveAsNew();
         return;
       }
       const pin = latest.recordedCopies?.[pokemonId(member.pokemon)];
-      choice = targetCopy(sets, member, pin)?.id ?? '';
+      choice = targetCopy(sets, member, pin, scope)?.id ?? '';
       inUse =
-        copiesOf(sets, member.pokemon).find((copy) => copy.id === pin)?.id ??
-        matchingCopy(sets, member)?.id ??
+        copies.find((copy) => copy.id === pin)?.id ??
+        matchingCopy(sets, member, undefined, scope)?.id ??
         '';
-      chooser = { member, sets };
+      chooser = { member, sets, scope };
     } catch (caught) {
       reportError(caught);
     }
@@ -269,7 +280,7 @@
       if (!liveTeam()) return;
       const name = browsePokemon(open.member.pokemon);
       const position =
-        copiesOf(open.sets, open.member.pokemon).findIndex(
+        copiesFor(open.sets, open.member, open.scope).findIndex(
           (copy) => copy.id === choice
         ) + 1;
       rememberCopies(teamId, open.sets, {
@@ -309,7 +320,8 @@
       const plan = prepareCurrentSets(
         localStorage,
         selectedMembers,
-        latest.recordedCopies
+        latest.recordedCopies,
+        { members: latest.members, format }
       );
       if (!plan.conflicts.length && !hasNewIncoming(plan)) {
         rememberCopies(teamId, plan.current);
@@ -436,7 +448,7 @@
       <div
         class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
       >
-        {#each copiesOf(chooser.sets, chooser.member.pokemon) as copy, index (copy.id)}
+        {#each copiesFor(chooser.sets, chooser.member, chooser.scope) as copy, index (copy.id)}
           <label class="relative block min-w-0 cursor-pointer">
             <input
               type="checkbox"

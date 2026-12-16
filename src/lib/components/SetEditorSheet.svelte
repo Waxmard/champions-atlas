@@ -29,6 +29,7 @@
   } from '#lib/swap-suggestions.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { closestCopy } from '#lib/vp-cost.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
   import { getMoveType, TYPE_COLORS, type PokemonType } from '#lib/types.js';
   import {
     catalogSuggestions,
@@ -46,6 +47,7 @@
     teammates?: Member[];
     originalMembers?: Member[];
     favoriteTeams?: SavedTeam[];
+    format?: BattleFormat;
     onchange: (member: Member) => boolean | Promise<boolean>;
     onclose: () => void;
     onpendingchange: (pending: boolean) => void;
@@ -59,6 +61,7 @@
     teammates = [],
     originalMembers = [],
     favoriteTeams = [],
+    format,
     onchange,
     onclose,
     onpendingchange,
@@ -118,9 +121,12 @@
   const originalMember = $derived(
     originalMemberFor(draftMember, originalMembers)
   );
+  const scope = $derived(
+    format ? { members: [draftMember, ...teammates], format } : undefined
+  );
   const inGameMember = $derived(
     currentSets.sets
-      ? closestCopy(currentSets.sets, draftMember)?.member
+      ? closestCopy(currentSets.sets, draftMember, scope)?.member
       : undefined
   );
   const favoriteEntries = $derived(
@@ -744,6 +750,7 @@
     <SetEditorFooter
       pokemon={accepted.pokemon}
       member={draftMember}
+      {scope}
       {pending}
       swap={stagedFrom !== null}
       oncancel={requestClose}

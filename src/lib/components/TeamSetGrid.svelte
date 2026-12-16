@@ -7,20 +7,23 @@
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import type { HelpRow } from '#lib/help.svelte.js';
   import { formatVp, teamVpCost, VP_COSTS } from '#lib/vp-cost.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
 
   let {
     members,
+    format,
     renderMember,
     onopen,
   }: {
     members: Member[];
+    format: BattleFormat;
     renderMember?: Snippet<[number]>;
     onopen?: (index: number) => void;
   } = $props();
   const currentSets = createCurrentSetRegistry();
   const cost = $derived(
     currentSets.sets
-      ? teamVpCost(currentSets.sets, members, catalogState.vpCatalog)
+      ? teamVpCost(currentSets.sets, members, catalogState.vpCatalog, format)
       : null
   );
   const rows: HelpRow[] = $derived(

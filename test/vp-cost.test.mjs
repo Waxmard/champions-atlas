@@ -111,7 +111,8 @@ test('team VP cost looks up in-game sets by Browse identity', () => {
       { ...garchomp, pokemon: 'Garchomp-Mega' },
       pikachu,
     ],
-    emptyCatalog
+    emptyCatalog,
+    'doubles'
   );
   assert.equal(cost.total, 1750);
   assert.deepEqual(cost.members, [
@@ -140,13 +141,18 @@ test('team VP cost prices each member from its cheapest recorded copy', () => {
       { id: 'weavilecopy2', member: copy },
     ],
     [target],
-    emptyCatalog
+    emptyCatalog,
+    'doubles'
   );
   assert.equal(cost.total, 250);
   assert.equal(cost.members[0].recorded, true);
   assert.equal(
-    teamVpCost([{ id: 'weavile', member: weavile }], [target], emptyCatalog)
-      .total,
+    teamVpCost(
+      [{ id: 'weavile', member: weavile }],
+      [target],
+      emptyCatalog,
+      'doubles'
+    ).total,
     1250
   );
 });
@@ -158,12 +164,16 @@ test('VP sort orders teams cheapest first and keeps ties in order', () => {
   const c = { id: 'c', members: [{ ...weavile, pokemon: 'Pikachu' }] };
   const teams = [a, b, c];
   assert.deepEqual(
-    sortByVpCost(teams, sets, emptyCatalog).map(({ id }) => id),
+    sortByVpCost(teams, sets, emptyCatalog, () => 'doubles').map(
+      ({ id }) => id
+    ),
     ['b', 'a', 'c']
   );
   assert.deepEqual(teams, [a, b, c]);
   assert.deepEqual(
-    sortByVpCost(teams, null, emptyCatalog).map(({ id }) => id),
+    sortByVpCost(teams, null, emptyCatalog, () => 'doubles').map(
+      ({ id }) => id
+    ),
     ['a', 'b', 'c']
   );
 });
@@ -194,10 +204,12 @@ test('VP sort uses the estimated total shown on the card', () => {
       { ...weavile, nature: 'Adamant', spread: '32 Atk / 12 Spe / 22 HP' },
     ],
   };
-  assert.equal(teamVpCost(sets, noEvs.members, catalog).total, 650);
-  assert.equal(teamVpCost(sets, listed.members, catalog).total, 600);
+  assert.equal(teamVpCost(sets, noEvs.members, catalog, 'doubles').total, 650);
+  assert.equal(teamVpCost(sets, listed.members, catalog, 'doubles').total, 600);
   assert.deepEqual(
-    sortByVpCost([noEvs, listed], sets, catalog).map(({ id }) => id),
+    sortByVpCost([noEvs, listed], sets, catalog, () => 'doubles').map(
+      ({ id }) => id
+    ),
     ['listed', 'no-evs']
   );
 });
@@ -219,7 +231,8 @@ test('team VP cost estimates stats for a new nature with no EVs listed', () => {
     currentRegulation: 'M-C',
   };
   const cost = (nature) =>
-    teamVpCost(sets, [{ ...weavile, nature, spread: null }], catalog).total;
+    teamVpCost(sets, [{ ...weavile, nature, spread: null }], catalog, 'doubles')
+      .total;
   assert.equal(cost('Adamant'), 650);
   assert.equal(cost('Jolly'), 0);
   assert.equal(cost(null), 650);
@@ -245,24 +258,38 @@ test('team VP cost fills a roster-only member from catalog sets', () => {
     }),
   ]);
   assert.equal(
-    teamVpCost(sets, [bare], { teams: [source], currentRegulation: 'M-C' })
-      .total,
+    teamVpCost(
+      sets,
+      [bare],
+      { teams: [source], currentRegulation: 'M-C' },
+      'doubles'
+    ).total,
     1400
   );
   assert.equal(
-    teamVpCost(sets, [bare], {
-      teams: [],
-      allTeams: [source],
-      currentRegulation: 'M-C',
-    }).total,
+    teamVpCost(
+      sets,
+      [bare],
+      {
+        teams: [],
+        allTeams: [source],
+        currentRegulation: 'M-C',
+      },
+      'doubles'
+    ).total,
     1400
   );
-  assert.equal(teamVpCost(sets, [bare], emptyCatalog).total, 0);
+  assert.equal(teamVpCost(sets, [bare], emptyCatalog, 'doubles').total, 0);
   assert.equal(
-    teamVpCost(sets, [bare], {
-      teams: [team('same', [structuredClone(weavile)])],
-      currentRegulation: 'M-C',
-    }).total,
+    teamVpCost(
+      sets,
+      [bare],
+      {
+        teams: [team('same', [structuredClone(weavile)])],
+        currentRegulation: 'M-C',
+      },
+      'doubles'
+    ).total,
     0
   );
 });
@@ -286,4 +313,18 @@ test('unrecorded members skip recorded Pokémon and take the first team', () => 
     ),
     [pikachu, garchomp]
   );
+});
+
+test('team VP cost prices a locked Commander Tatsugiri from its own form', () => {
+  const curly = set('Tatsugiri', { ability: 'Commander' });
+  const droopy = { ...curly, pokemon: 'Tatsugiri-Droopy' };
+  const sets = [{ id: 'tatsugiri', member: curly }];
+  const members = [droopy, set('Dondozo')];
+  assert.deepEqual(
+    teamVpCost(sets, members, emptyCatalog, 'doubles').members[0],
+    { pokemon: 'Tatsugiri-Droopy', vp: 1500, parts: [], recorded: false }
+  );
+  const singles = teamVpCost(sets, members, emptyCatalog, 'singles').members[0];
+  assert.equal(singles.recorded, true);
+  assert.equal(singles.vp, 0);
 });

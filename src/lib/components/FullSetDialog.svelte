@@ -3,11 +3,16 @@
   import Modal from '#lib/components/Modal.svelte';
   import SetDetails from '#lib/components/SetDetails.svelte';
   import SetVpCost from '#lib/components/SetVpCost.svelte';
+  import type { TeamScope } from '#lib/current-sets.js';
 
-  let { member, onclose }: { member: Member; onclose: () => void } = $props();
+  let {
+    member,
+    scope,
+    onclose,
+  }: { member: Member; scope?: TeamScope; onclose: () => void } = $props();
 </script>
 
 <Modal title={`${member.pokemon} set`} closeLabel="Close" {onclose}>
   <SetDetails {member} />
-  <SetVpCost {member} class="mt-3" />
+  <SetVpCost {member} {scope} class="mt-3" />
 </Modal>

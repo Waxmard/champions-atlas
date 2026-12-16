@@ -6,6 +6,7 @@
   import type { CurrentSet } from '#lib/current-sets.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { formatVp, teamVpCost } from '#lib/vp-cost.js';
+  import { teamFormat } from '#lib/battle-format.js';
   import TeamSummary from './TeamSummary.svelte';
 
   let {
@@ -39,7 +40,12 @@
   const destination = $derived(href ?? (`teams/${team.id}${query}` as const));
   const cost = $derived(
     currentSets
-      ? teamVpCost(currentSets, team.members, catalogState.vpCatalog)
+      ? teamVpCost(
+          currentSets,
+          team.members,
+          catalogState.vpCatalog,
+          teamFormat(team)
+        )
       : null
   );
   function open(event: MouseEvent) {

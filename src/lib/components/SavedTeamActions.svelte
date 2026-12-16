@@ -11,12 +11,14 @@
   import { moveSavedTeamToWishlist } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { SavedTeamError } from '#lib/team-store.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
 
   interface Props {
     teamId: string;
     name: string;
     baseline: string;
     members: Member[];
+    format: BattleFormat;
     disabled: boolean;
     dirty: boolean;
     deleteDisabled: boolean;
@@ -28,6 +30,7 @@
     name,
     baseline,
     members,
+    format,
     disabled,
     dirty,
     deleteDisabled,
@@ -105,6 +108,7 @@
     {teamId}
     {baseline}
     {members}
+    {format}
     {disabled}
   />
   <p

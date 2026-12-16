@@ -33,6 +33,7 @@
     type Member,
     type Team,
   } from '#lib/catalog.js';
+  import { teamFormat } from '#lib/battle-format.js';
   import { activeSpreadSource } from '#lib/spread-provenance.js';
   import { exportPaste, type SavedTeam } from '#lib/workbench.js';
   import { normalizeSet } from '#lib/paste.js';
@@ -352,6 +353,7 @@
 
       <TeamSetGrid
         members={team.members}
+        format={teamFormat(team)}
         onopen={ready
           ? (index) => (selectedMember = team.members[index])
           : undefined}
@@ -468,6 +470,7 @@
     {#if selectedMember}
       <FullSetDialog
         member={selectedMember}
+        scope={{ members: team.members, format: teamFormat(team) }}
         onclose={() => (selectedMember = null)}
       />
     {/if}

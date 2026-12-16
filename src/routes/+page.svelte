@@ -43,6 +43,7 @@
     type Team,
   } from '#lib/catalog.js';
   import { sortByVpCost } from '#lib/vp-cost.js';
+  import { teamFormat } from '#lib/battle-format.js';
   const browseSortOptions = [
     ['default', 'Best results'],
     ['vp', 'VP spend'],
@@ -99,7 +100,12 @@
       )
       .sort((a, b) => compareBrowseTeams(a, b, current));
     return sortByVp
-      ? sortByVpCost(ranked, currentSets.sets, catalogState.vpCatalog)
+      ? sortByVpCost(
+          ranked,
+          currentSets.sets,
+          catalogState.vpCatalog,
+          teamFormat
+        )
       : ranked;
   });
   const pageSize = 6;
