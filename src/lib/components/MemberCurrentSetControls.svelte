@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import { Popover } from 'bits-ui';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import Layers from '@lucide/svelte/icons/layers';
+  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import Plus from '@lucide/svelte/icons/plus';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Save from '@lucide/svelte/icons/save';
@@ -102,7 +102,7 @@
     {#if copies.count > 1}
       <Button
         variant="quiet"
-        class="h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10 {copies.chosen
+        class="h-9 w-full min-w-0 gap-1 p-0 max-md:h-10 max-md:min-h-10 {copies.chosen
           ? ''
           : 'text-primary hover:text-primary'}"
         aria-label={copies.chosen
@@ -113,7 +113,10 @@
         onpointerdown={keepFocus}
         onclick={() => record?.choose()}
       >
-        <Layers class="size-4" aria-hidden="true" />
+        <Gamepad2 class="size-4" aria-hidden="true" />
+        <span class="text-xs font-semibold tabular-nums" aria-hidden="true">
+          {copies.count}
+        </span>
       </Button>
     {/if}
     <Popover.Root bind:open={actionsOpen}>
@@ -122,7 +125,7 @@
           <Button
             {...props}
             variant="quiet"
-            class="h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10"
+            class="col-start-3 h-9 w-full min-w-0 p-0 max-md:h-10 max-md:min-h-10"
             aria-label={`More actions for ${member.pokemon}`}
             data-preserve-team-name
           >
@@ -160,12 +163,12 @@
               variant="quiet"
               class="h-auto min-h-11 w-full justify-start text-start whitespace-normal"
               disabled={disabled || editing}
-              aria-label={`Record as a new in-game set for ${member.pokemon}`}
+              aria-label={`Add new in-game set for ${member.pokemon}`}
               onpointerdown={keepFocus}
               onclick={recordNewSet}
             >
               <Plus class="size-4" aria-hidden="true" />
-              <span>Record as a new in-game set</span>
+              <span>Add new in-game set</span>
             </Button>
           {/if}
           {#if !revertDisabled}
@@ -233,7 +236,7 @@
 </div>
 
 <style>
-  .record-status :global(p[role='alert']:not(.sr-only)) {
+  .record-status > :global(div > p[role='alert']:not(.sr-only)) {
     padding: 0.5rem;
     border: 1px solid var(--color-base-300);
     border-radius: var(--radius-field);

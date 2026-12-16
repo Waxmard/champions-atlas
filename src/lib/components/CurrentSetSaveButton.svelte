@@ -16,8 +16,10 @@
     matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
+    removeCurrentSet,
     saveCurrentSets,
     targetCopy,
+    updateCurrentSet,
     type CurrentSet,
     type CurrentSetSavePlan,
   } from '#lib/current-sets.js';
@@ -34,6 +36,9 @@
   import { formatVp, setVpCost } from '#lib/vp-cost.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import MemberCard from '#lib/components/MemberCard.svelte';
+  import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
+  import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
+  import { catalogState } from '#lib/catalog-runtime.svelte.js';
 
   interface Props {
     teamId: string;
@@ -60,6 +65,13 @@
   } | null>(null);
   let choice = $state('');
   let inUse = $state('');
+  let added = $state<{ id: string; member: Member; fresh: boolean } | null>(
+    null
+  );
+  let editorRef = $state<{
+    focusInitialSection: () => void;
+    dismiss: () => Promise<void>;
+  }>();
   let saving = false;
   const registry = createCurrentSetRegistry();
   const pins = () => {
@@ -316,7 +328,8 @@
 
   export function saveAsNew(event?: MouseEvent): void {
     alertMessage = '';
-    if (saving || chooser || disabled || memberIndex === undefined) return;
+    if (saving || chooser || added || disabled || memberIndex === undefined)
+      return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
     const triggerWasFocused = !!trigger && document.activeElement === trigger;
     saving = true;
@@ -332,10 +345,12 @@
       rememberCopies(teamId, readCurrentSets(localStorage), {
         [pokemonId(member.pokemon)]: entry.id,
       });
-      notify(
-        `Recorded a new in-game ${browsePokemon(member.pokemon)} set on this device.`
-      );
       announceCurrentSetsChanged();
+      added = {
+        id: entry.id,
+        member: structuredClone(entry.member),
+        fresh: true,
+      };
     } catch (caught) {
       registry.refresh();
       reportError(caught);
@@ -343,6 +358,36 @@
       saving = false;
       if (trigger) restoreFocus(trigger, triggerWasFocused);
     }
+  }
+
+  function saveAdded(next: Member): boolean {
+    if (!added) return false;
+    if (!currentSetOwnerMatches()) {
+      registry.refresh();
+      alertMessage = registry.error;
+      return false;
+    }
+    try {
+      updateCurrentSet(localStorage, added.id, next);
+      announceCurrentSetsChanged();
+      added.fresh = false;
+      return true;
+    } catch (caught) {
+      reportError(caught);
+      return false;
+    }
+  }
+
+  function discardAdded() {
+    if (!added) return;
+    try {
+      removeCurrentSet(localStorage, added.id);
+      announceCurrentSetsChanged();
+      notify('Discarded the new in-game set.');
+    } catch (caught) {
+      reportError(caught);
+    }
+    added = null;
   }
 </script>
 
@@ -428,5 +473,34 @@
         </Button>
       {/snippet}
     </Modal>
+  {/if}
+  {#if added}
+    {@const current = added}
+    <SetEditorDialog
+      label={`Edit in-game ${current.member.pokemon} set`}
+      ondismiss={() => editorRef?.dismiss()}
+      onopen={() => editorRef?.focusInitialSection()}
+    >
+      {#if current.fresh}
+        <div
+          class="flex shrink-0 items-center border-b border-base-300 px-5 py-2 sm:px-6 phone-landscape:py-0.5"
+        >
+          <Button variant="danger-quiet" class="ms-auto" onclick={discardAdded}>
+            Discard new set
+          </Button>
+        </div>
+      {/if}
+      <SetEditorSheet
+        bind:this={editorRef}
+        member={current.member}
+        teams={catalogState.catalog.teams}
+        currentRegulation={catalogState.catalog.currentRegulation}
+        initialField="item"
+        lockPokemon
+        onchange={saveAdded}
+        onclose={() => (added = null)}
+        onpendingchange={() => {}}
+      />
+    </SetEditorDialog>
   {/if}
 </div>
