@@ -192,10 +192,15 @@ export function updateSetText(previous: Member, next: Member): string {
   const [header, ...lines] = normalizeSet(
     previous.set || previous.pokemon
   ).split('\n');
-  const name =
-    normalize(previous.pokemon) === normalize(next.pokemon)
-      ? header.split(' @ ')[0]
-      : next.pokemon;
+  const head = header.split(' @ ')[0];
+  let name = head;
+  if (normalize(previous.pokemon) !== normalize(next.pokemon)) {
+    const gender = / \([MF]\)$/.exec(head)?.[0] ?? '';
+    const nickname = /^(.*) \([^)]+\)$/.exec(
+      head.slice(0, head.length - gender.length)
+    )?.[1];
+    name = (nickname ? `${nickname} (${next.pokemon})` : next.pokemon) + gender;
+  }
   return normalizeSet(
     [
       name + (next.item ? ` @ ${next.item}` : ''),

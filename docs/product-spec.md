@@ -41,7 +41,7 @@ here; pin it with a test or a feature file.
 - Tatsugiri forms share recorded copies, except on a doubles team that has
   Dondozo and a Tatsugiri with Commander: there only copies of that Tatsugiri's
   form count for it, and recording adds a new copy instead of replacing another
-  form's.
+  form's. The set editor's Form list picks a Tatsugiri's form.
 - Never overwrite saved data that cannot be read, and never drop teams to make
   sync fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.

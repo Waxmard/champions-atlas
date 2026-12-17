@@ -15,6 +15,7 @@ import {
 import {
   balanceChampionsStat,
   championsSpreadTotal,
+  updateSetText,
 } from '../src/lib/paste.ts';
 
 const pick = (...ids) => new Map(ids.map((id) => [id, id]));
@@ -872,4 +873,30 @@ test('removing a current set deletes only that copy and skips unknown ids', () =
     { id: 'incineroarcopy2', member: b },
   ]);
   assert.equal(store.writes, 1);
+});
+
+test('updateSetText keeps nickname and gender when the form changes', () => {
+  const a = {
+    pokemon: 'Tatsugiri',
+    item: 'Focus Sash',
+    ability: 'Commander',
+    nature: null,
+    spread: null,
+    moves: ['Protect'],
+    set: 'Fishy (Tatsugiri) (F) @ Focus Sash\nShiny: Yes\nAbility: Commander\n- Protect',
+  };
+  const b = { ...a, pokemon: 'Tatsugiri-Droopy' };
+  assert.equal(
+    updateSetText(a, b),
+    'Fishy (Tatsugiri-Droopy) (F) @ Focus Sash\nShiny: Yes\nAbility: Commander\n- Protect'
+  );
+  const plain = {
+    ...a,
+    set: 'Tatsugiri @ Focus Sash\nAbility: Commander\n- Protect',
+  };
+  assert.ok(
+    updateSetText(plain, { ...plain, pokemon: 'Tatsugiri-Droopy' }).startsWith(
+      'Tatsugiri-Droopy @ Focus Sash'
+    )
+  );
 });

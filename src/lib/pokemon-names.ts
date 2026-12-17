@@ -61,6 +61,29 @@ export function baseForm(name: string): string {
   return megaHolders.get(formId(name)) ?? name.replace(megaSuffix, '');
 }
 
+const tatsugiriForms = [
+  ['Curly', 'Tatsugiri', 'Tatsugiri-Curly-Mega'],
+  ['Droopy', 'Tatsugiri-Droopy', 'Tatsugiri-Droopy-Mega'],
+  ['Stretchy', 'Tatsugiri-Stretchy', 'Tatsugiri-Stretchy-Mega'],
+] as const;
+
+export interface FormChoice {
+  label: string;
+  pokemon: string;
+  selected: boolean;
+}
+
+export function formChoices(name: string): FormChoice[] {
+  if (pokemonId(name) !== 'tatsugiri') return [];
+  const mega = isMegaSpecies(name);
+  const current = normalize(baseForm(name));
+  return tatsugiriForms.map(([label, base, megaName]) => ({
+    label,
+    pokemon: mega ? megaName : base,
+    selected: normalize(base) === current,
+  }));
+}
+
 export function browsePokemon(name: string): string {
   const base = baseForm(name);
   return browseForms.get(normalize(base)) ?? base;

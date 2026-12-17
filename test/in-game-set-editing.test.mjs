@@ -384,3 +384,9 @@ test('other Tatsugiri teams pool every form', () => {
     assert.equal(currentSetsWouldChange(sets, [member], {}, scope), false);
   }
 });
+
+test('updateCurrentSet switches a copy to another form under the same id', () => {
+  const storage = memoryStorage([{ id: 'tatsugiri', member: curly }]);
+  updateCurrentSet(storage, 'tatsugiri', droopy);
+  assert.deepEqual(storage.entries, [{ id: 'tatsugiri', member: droopy }]);
+});
