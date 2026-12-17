@@ -4,12 +4,14 @@ import {
   currentSetsChangedEvent,
   readCurrentSets,
   recordKnownCopies,
+  removeCurrentSet,
   type CurrentSet,
 } from './current-sets.ts';
 import { notify } from './notifications.ts';
 import { pushNow, sync } from './sync.svelte';
 import {
   applyGameResults,
+  forgetRecordedCopy,
   isSavedTeam,
   rememberRecordedCopies,
   savedFormat,
@@ -40,7 +42,18 @@ export function rememberCopies(
   sets: readonly CurrentSet[],
   preferred?: Readonly<Record<string, string>>
 ): void {
-  void rememberRecordedCopies(teamStore, teamId, sets, preferred).then(
+  pinsWritten(rememberRecordedCopies(teamStore, teamId, sets, preferred));
+}
+
+export function removeCopy(id: string): CurrentSet[] {
+  const sets = removeCurrentSet(localStorage, id);
+  announceCurrentSetsChanged();
+  pinsWritten(forgetRecordedCopy(teamStore, id));
+  return sets;
+}
+
+function pinsWritten(task: Promise<boolean>): void {
+  void task.then(
     (changed) => {
       if (!changed) return;
       void pushNow();

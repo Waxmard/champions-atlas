@@ -16,7 +16,6 @@
     matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
-    removeCurrentSet,
     saveCurrentSets,
     targetCopy,
     updateCurrentSet,
@@ -30,6 +29,7 @@
     createCurrentSetRegistry,
     currentSetOwnerMatches,
     rememberCopies,
+    removeCopy,
     severalSetsNotice,
   } from '#lib/current-set-registry.svelte.js';
   import { liveSavedTeam } from '#lib/team-collections.js';
@@ -70,9 +70,13 @@
   } | null>(null);
   let choice = $state('');
   let inUse = $state('');
-  let added = $state<{ id: string; member: Member; fresh: boolean } | null>(
-    null
-  );
+  let added = $state<{
+    id: string;
+    member: Member;
+    fresh: boolean;
+    key: string;
+    pin: string | undefined;
+  } | null>(null);
   let editorRef = $state<{
     focusInitialSection: () => void;
     dismiss: () => Promise<void>;
@@ -357,15 +361,19 @@
       }
       const member = liveTeam()?.members[memberIndex];
       if (!member) return;
+      const key = pokemonId(member.pokemon);
+      const pin = pins()?.[key];
       const entry = addCurrentSet(localStorage, member);
       rememberCopies(teamId, readCurrentSets(localStorage), {
-        [pokemonId(member.pokemon)]: entry.id,
+        [key]: entry.id,
       });
       announceCurrentSetsChanged();
       added = {
         id: entry.id,
         member: structuredClone(entry.member),
         fresh: true,
+        key,
+        pin,
       };
     } catch (caught) {
       registry.refresh();
@@ -397,8 +405,10 @@
   function discardAdded() {
     if (!added) return;
     try {
-      removeCurrentSet(localStorage, added.id);
-      announceCurrentSetsChanged();
+      const { id, key, pin } = added;
+      const sets = removeCopy(id);
+      if (pin && sets.some((copy) => copy.id === pin))
+        rememberCopies(teamId, sets, { [key]: pin });
       notify('Discarded the new in-game set.');
     } catch (caught) {
       reportError(caught);

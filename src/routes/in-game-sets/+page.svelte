@@ -20,11 +20,11 @@
     announceCurrentSetsChanged,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
+    removeCopy,
   } from '#lib/current-set-registry.svelte.js';
   import {
     addCurrentSet,
     maxCopies,
-    removeCurrentSet,
     updateCurrentSet,
     type CurrentSet,
   } from '#lib/current-sets.js';
@@ -95,8 +95,7 @@
     }
     if (!window.confirm(`Remove this in-game ${group.name} set?`)) return;
     try {
-      removeCurrentSet(localStorage, copy.id);
-      announceCurrentSetsChanged();
+      removeCopy(copy.id);
       notify(`Removed the in-game ${group.name} set on this device.`);
       message = '';
     } catch (error) {
@@ -182,8 +181,7 @@
   function discard(): void {
     if (!fresh) return;
     try {
-      removeCurrentSet(localStorage, fresh);
-      announceCurrentSetsChanged();
+      removeCopy(fresh);
       notify('Discarded the new in-game set.');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);

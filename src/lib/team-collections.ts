@@ -158,6 +158,34 @@ export async function rememberRecordedCopies(
   return changed;
 }
 
+export async function forgetRecordedCopy(
+  store: TeamStore,
+  copy: string
+): Promise<boolean> {
+  let changed = false;
+  await store.update((saved) => {
+    const uses = (team: SavedTeam) =>
+      Object.values(team.recordedCopies ?? {}).includes(copy);
+    changed = saved.some(uses);
+    if (!changed) return null;
+    return {
+      teams: saved.map((team) =>
+        uses(team)
+          ? {
+              ...team,
+              recordedCopies: Object.fromEntries(
+                Object.entries(team.recordedCopies ?? {}).filter(
+                  ([, id]) => id !== copy
+                )
+              ),
+            }
+          : team
+      ),
+    };
+  });
+  return changed;
+}
+
 export function shortcutTeam(
   store: TeamStore,
   format: BattleFormat
