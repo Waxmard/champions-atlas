@@ -38,9 +38,9 @@ export const youtubeChannels = Object.freeze([
     url: 'https://www.youtube.com/@CloverBells',
   }),
   Object.freeze({
-    handle: 'PokemaineEvent',
-    name: 'PokemaineEvent',
-    url: 'https://www.youtube.com/@PokemaineEvent',
+    handle: 'MainerGold',
+    name: 'MainerGold',
+    url: 'https://www.youtube.com/@MainerGold',
   }),
   Object.freeze({
     handle: 'jameswbaekpkmn',
@@ -59,6 +59,42 @@ export const youtubeChannels = Object.freeze([
     url: 'https://www.youtube.com/@unironicpanda-vgc',
   }),
 ]);
+
+const renamedChannels = [
+  {
+    name: 'PokemaineEvent',
+    url: 'https://www.youtube.com/@PokemaineEvent',
+    to: 'MainerGold',
+  },
+];
+
+export function relinkYoutubeTeam(team) {
+  if (!Array.isArray(team?.reports)) return team;
+  let changed = false;
+  let reports = team.reports;
+  for (const entry of renamedChannels) {
+    const current = youtubeChannels.find(({ handle }) => handle === entry.to);
+    reports = reports.map((report) => {
+      if (
+        report?.event === collectionEvent(entry.name) &&
+        report.sourceUrl === entry.url
+      ) {
+        changed = true;
+        return {
+          ...report,
+          event: collectionEvent(current.name),
+          sourceUrl: current.url,
+        };
+      }
+      if (report?.event === videoEvent(entry.name)) {
+        changed = true;
+        return { ...report, event: videoEvent(current.name) };
+      }
+      return report;
+    });
+  }
+  return changed ? { ...team, reports } : team;
+}
 
 const object = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);

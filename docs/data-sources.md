@@ -55,7 +55,7 @@ Sources:
   [CybertronVGC](https://www.youtube.com/@CybertronVGC),
   [PokeRoy](https://www.youtube.com/@PokeRoyVGC),
   [CloverBells](https://www.youtube.com/@CloverBells),
-  [PokemaineEvent](https://www.youtube.com/@PokemaineEvent),
+  [MainerGold](https://www.youtube.com/@MainerGold),
   [James Baek](https://www.youtube.com/@jameswbaekpkmn),
   [Vio](https://www.youtube.com/@viosworld), and
   [Justin Tang](https://www.youtube.com/@unironicpanda-vgc) are scanned through

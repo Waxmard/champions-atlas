@@ -30,6 +30,7 @@ import { admitIndexRows, logSourceSummaries } from './index-admission.mjs';
 import { smogonSource } from './smogon-source.mjs';
 import { manualSource } from './manual-source.mjs';
 import { youtubeSource } from './youtube-priors.mjs';
+import { relinkYoutubeTeam } from './youtube-source.mjs';
 import { fetchCached as fetchCachedSource } from './catalog-cache.mjs';
 import { writeYoutubeDecisions } from './youtube-decisions.mjs';
 const currentRegulation = process.env.CURRENT_REGULATION || 'M-D';
@@ -149,7 +150,9 @@ async function main() {
   }
   const previousTeams = (
     Array.isArray(priorCatalog?.teams) ? priorCatalog.teams : []
-  ).map(relinkPochTeam);
+  )
+    .map(relinkPochTeam)
+    .map(relinkYoutubeTeam);
   const fullHistory = process.env.REFRESH === '1' || previousTeams.length === 0;
   const activePreviousTeams = fullHistory
     ? previousTeams

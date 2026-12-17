@@ -37,7 +37,48 @@ import {
   youtubeSnapshot,
 } from './fixtures/catalog-import.mjs';
 import { smogonEntries } from '../scripts/smogon-source.mjs';
-import { youtubeChannels } from '../scripts/youtube-source.mjs';
+import {
+  relinkYoutubeTeam,
+  youtubeChannels,
+} from '../scripts/youtube-source.mjs';
+
+test('renamed channel reports relink to the current channel', () => {
+  const unrelated = {
+    event: 'Baltimore Regional 2027',
+    rank: '5th',
+    sourceUrl: 'https://x.com/a',
+  };
+  const video = {
+    event: 'PokemaineEvent video',
+    rank: '',
+    sourceUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
+    videoTitle: 'Best team',
+  };
+  const team = {
+    id: 'm-c-1',
+    reports: [
+      {
+        event: 'PokemaineEvent collection',
+        rank: '',
+        sourceUrl: 'https://www.youtube.com/@PokemaineEvent',
+      },
+      video,
+      unrelated,
+    ],
+  };
+  assert.deepEqual(relinkYoutubeTeam(team).reports, [
+    {
+      event: 'MainerGold collection',
+      rank: '',
+      sourceUrl: 'https://www.youtube.com/@MainerGold',
+    },
+    { ...video, event: 'MainerGold video' },
+    unrelated,
+  ]);
+  const other = { id: 'm-c-2', reports: [unrelated] };
+  assert.equal(relinkYoutubeTeam(other), other);
+  assert.equal(relinkYoutubeTeam(null), null);
+});
 
 test('discovers both complete multi-page upload histories and canonical direct paste links', async (t) => {
   const main = youtubeChannels[0].handle;
