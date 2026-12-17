@@ -11,6 +11,7 @@ The Wishlist page (`/wishlist`): bookmarked teams, the empty state, adding a tea
 - Wishlist team view (`/wishlist?team=<id>`): "Back to Wishlist", the team title, Save, a remove button, "Pokémon sets" with "Copy team text", a full-set pop-up per Pokémon, and an "Original evidence" section with "Open original paste".
 - Remove: from a card or from the team view, after a confirm pop-up, "Removed from Wishlist.".
 - Regulation filter: the Filters pop-up has the same "Regulation" checkboxes as Browse, listing the regulations of the teams in the Wishlist (hidden when they all share one). The choice is saved on the device and comes back after a reload.
+- Pokémon filter memory: the Pokémon chips are saved on the device and come back after leaving the page or a reload. Switching Battle format clears them (iPhone app only).
 - Save moves a team to Saved (covered in `saved-collection.md`). Filters, Sort and "With EVs only" on this page are the same controls as on Browse and Saved and are not covered here.
 - Shared video picker, shared-link recovery and Poképaste/YouTube share intake ("Share → Champion's Atlas") (iPhone app only).
 - Hint "To see your … teams, set Battle format to … in Settings" (the Battle format switch in Settings is iPhone app only).
@@ -43,6 +44,7 @@ Start from the baseline in `README.md`. Every pop-up `confirm()` is accepted by 
 - Open the imported team again, then the remove button in the team view (by `tab.observe()`, see Gotchas) → notice "Removed from Wishlist.", URL is `${url}/wishlist`, only the first card is left; `tab.reload()` → still only that card.
 - The remaining card's remove button (the only button named "Remove from Wishlist" on the page) → "No teams in Wishlist yet" shows again; `tab.reload()` → still empty.
 - Regulation filter: in Browse open Filters, check `M-C` in the "Regulation" group (from `tab.observe()`), `aria/Done`, and click the first card's Wishlist button; then switch the checkboxes to `M-D` only and click the first card's Wishlist button. Open Wishlist → "2 matching doubles teams". Open Filters, check `M-C`, `aria/Done` → "1 matching doubles team", a chip `Remove Regulation M-C`, no move buttons, and the line "Remove the regulation filter to reorder Wishlist." `tab.reload()` → the chip and count hold, and `localStorage['champions-atlas:wishlist-regulations:v1']` reads `reg=M-C`. Remove the chip from `tab.observe()` → both teams show and the stored value is an empty string.
+- Pokémon filter memory: with two teams in the Wishlist (click the Wishlist button on the first two Browse cards) → "2 matching doubles teams". Fill `aria/Add Pokémon filter` with a Pokémon only one of the two teams has and pick the option → a chip "Remove <name>" and "1 matching doubles team". The Browse link in the bottom navigation, then the Wishlist link → the chip and count hold, and `localStorage['champions-atlas:wishlist-filters:v1']` starts with `format=doubles&member=`. `tab.reload()` → the chip and count hold. `aria/Clear filters` → "2 matching doubles teams" and the stored value is `format=doubles`; leave and return → still no chip.
 
 ## Gotchas
 

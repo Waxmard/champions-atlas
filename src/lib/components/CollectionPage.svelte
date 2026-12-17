@@ -34,6 +34,7 @@
     saveCurrentSets,
     unrecordedMembers,
   } from '#lib/current-sets.js';
+  import { storedFilters, storeFilters } from '#lib/list-filters.js';
   import { hasCompleteEvs } from '#lib/paste.js';
   import { notify } from '#lib/notifications.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
@@ -306,8 +307,13 @@
     writeWishlistRegulations(localStorage, next);
   }
 
+  function setFilters(next: MemberFilter[]) {
+    filters = next;
+    storeFilters(localStorage, collection, catalogState.format, next);
+  }
+
   function clearFilters() {
-    filters = [];
+    setFilters([]);
     if (regulations.length) setRegulations([]);
     if (withEvsOnly) setWithEvsOnly(false);
   }
@@ -330,8 +336,8 @@
   });
 
   $effect(() => {
-    void catalogState.format;
-    untrack(() => (filters = []));
+    const format = catalogState.format;
+    untrack(() => setFilters(storedFilters(localStorage, collection, format)));
   });
 
   async function reorder(
@@ -608,7 +614,7 @@
           teams={pickerTeams}
           {filters}
           {toggles}
-          onchange={(next) => (filters = next)}
+          onchange={setFilters}
           onclear={clearFilters}
           actions={listActions}
           controls={collection === 'wishlist' ? evControls : undefined}
