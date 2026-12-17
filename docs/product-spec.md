@@ -1,8 +1,8 @@
 # Product specification
 
 Champion's Atlas is an iOS app that helps you choose Pokémon Champions doubles
-and singles teams. Browser development, preview, and tests are local tools, not
-a supported website or PWA.
+and singles teams. The browser is a local development tool, not a supported
+website or PWA.
 
 This document holds only what the code cannot show: things the app must never
 do, conventions for screens not yet written, and scope. Current behavior is
@@ -42,8 +42,8 @@ here; pin it with a test or a feature file.
   Dondozo and a Tatsugiri with Commander: there only copies of that Tatsugiri's
   form count for it, and recording adds a new copy instead of replacing another
   form's. The set editor's Form list picks a Tatsugiri's form.
-- Never overwrite saved data that cannot be read, and never drop teams to make
-  sync fit. Separate copies of a team are never merged.
+- Never overwrite unreadable saved data, and never drop teams to make sync
+  fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
 - Opening a team and returning keeps Browse filters, sort, and scroll position.
   Browse filters live in the URL.
@@ -84,7 +84,7 @@ an X in its header; the X icon only clears a field or removes a chip or row.
 - Swiping down, tapping outside, and Escape do what Done does. Where the
   primary button is a named action they do what Cancel does.
 - Destructive actions use the red quiet style and confirm with the system
-  prompt.
+  prompt, except Discard new set (a one-tap undo).
 
 ## Scope
 
