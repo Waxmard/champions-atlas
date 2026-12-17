@@ -204,8 +204,7 @@ export function matchesTeam(
 const majorEventTier = (key: string) => {
   if (['worlds', 'worlds2026', 'worlds2026sanfrancisco'].includes(key))
     return 0;
-  if (['baltimoreregional2027', 'frankfurtregionalchampionships'].includes(key))
-    return 1;
+  if (/regional(?:championships|20\d{2})$/.test(key)) return 1;
   return null;
 };
 
@@ -357,7 +356,7 @@ export function evidence(
       level: 3,
       label: rank,
       platform,
-      priority: [7, 0, 0, 0, 0],
+      priority: [7, 0, position ?? Infinity, 0, 0],
       entrants,
     };
   }
@@ -434,7 +433,7 @@ export function evidence(
     level: 3,
     label: rank,
     platform: 'Tournament',
-    priority: [7, 0, 0, 0, 0],
+    priority: [7, 0, placing ?? Infinity, 0, 0],
     entrants,
   };
 }
@@ -730,12 +729,12 @@ export function compareBrowseTeams(a: Team, b: Team, current: string): number {
     Number(a.regulation === 'Unknown') - Number(b.regulation === 'Unknown') ||
     Number(b.regulation === current) - Number(a.regulation === current) ||
     b.regulation.localeCompare(a.regulation) ||
-    Number(rb.completeEvs) - Number(ra.completeEvs) ||
     scalarCompare(
       ra.priority[0] - recencyPeriod(a.publishedAt),
       rb.priority[0] - recencyPeriod(b.publishedAt)
     ) ||
     priorityCompare(ra.priority, rb.priority) ||
+    Number(rb.completeEvs) - Number(ra.completeEvs) ||
     Number(rb.hasVideo) - Number(ra.hasVideo) ||
     b.publishedAt.localeCompare(a.publishedAt) ||
     a.id.localeCompare(b.id)

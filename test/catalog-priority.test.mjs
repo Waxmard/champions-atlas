@@ -319,6 +319,9 @@ test('achievement bands are observable through grades and platform', () => {
   assert.equal(grade('Baltimore Regional 2027', '9th'), 'reported');
   assert.equal(grade('Baltimore Regional Challenge', 'Champion'), 'reported');
   assert.equal(grade('Frankfurt Regional Championships', 'Top cut'), 'strong');
+  assert.equal(grade('Louisville Regional 2027', 'Champion'), 'strong');
+  assert.equal(grade('Frankfurt Regional 2027', '8th'), 'strong');
+  assert.equal(grade('Gdańsk Regional 2027', '9th'), 'reported');
   assert.equal(grade('Event', '8th', 32), 'strong');
   assert.equal(grade('Event', '9th', 32), 'reported');
   assert.equal(grade('Event', '8th', 8), 'reported');

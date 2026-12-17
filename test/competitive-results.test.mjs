@@ -416,20 +416,20 @@ test('current regulation, placement, date, and ID remain tie breakers', () => {
   assert.ok(compareTeams(idZ, idA, 'M-C', -1) < 0);
 });
 
-test('Browse ranks complete EVs, then results, then video', () => {
+test('Browse ranks results, then complete EVs, then video', () => {
   const video = 'https://www.youtube.com/watch?v=abcdefghijk';
   const noEvs = pokemon.map((species) => ({ pokemon: species, spread: null }));
-  const both = team('both', [report('', '', undefined, video)]);
-  const evOnly = team('ev-only', [gc('100th')]);
+  const better = team('better-result', [gc('1st')], { members: noEvs });
+  const evs = team('evs', [gc('100th')]);
   const videoOnly = team(
     'video-only',
-    [report('2027 Global Challenge I', '1st', undefined, video)],
+    [report('2027 Global Challenge I', '100th', undefined, video)],
     { members: noEvs }
   );
-  const neither = team('neither', [gc('1st')], { members: noEvs });
+  const neither = team('neither', [gc('100th')], { members: noEvs });
+  const unranked = team('unranked', [report('', '', undefined, video)]);
   assert.deepEqual(
-    order([neither, videoOnly, evOnly, both], compareBrowseTeams),
-    ['ev-only', 'both', 'video-only', 'neither']
+    order([unranked, neither, videoOnly, evs, better], compareBrowseTeams),
+    ['better-result', 'evs', 'video-only', 'neither', 'unranked']
   );
-  assert.ok(compareTeams(neither, both, 'M-C') < 0);
 });
