@@ -68,9 +68,9 @@ export function newTeamsAlert(
   const regulations = new Set(teams.map((team) => team.regulation));
   const label = regulations.size === 1 ? ` Reg ${[...regulations][0]}` : '';
   return {
-    title: `${teams.length} new${label}${format === 'singles' ? ' singles' : ''} ${teams.length === 1 ? 'team' : 'teams'}`,
+    title: `${teams.length} new${label} ${format} ${teams.length === 1 ? 'team' : 'teams'}`,
     body: sourcesBody(teams, current),
-    path: '?new=1',
+    path: `?new=1&format=${format}`,
   };
 }
 
@@ -97,14 +97,14 @@ export function pokemonAlert(
   const shown = names.slice(0, 2);
   if (names.length > 2) shown.push(`${names.length - 2} more`);
   return {
-    title: `${teams.length} new${format === 'singles' ? ' singles' : ''} ${teams.length === 1 ? 'team' : 'teams'} with ${listFormat.format(shown)}`,
+    title: `${teams.length} new ${format} ${teams.length === 1 ? 'team' : 'teams'} with ${listFormat.format(shown)}`,
     body: sourcesBody(teams, bundle.currentRegulation),
     path:
       names.length === 1
-        ? `?${writeFilters(new URLSearchParams({ new: '1' }), [
+        ? `?${writeFilters(new URLSearchParams({ new: '1', format }), [
             { pokemon: names[0], item: '', ability: '', move: '' },
           ])}`
-        : '?new=1',
+        : `?new=1&format=${format}`,
   };
 }
 
@@ -126,7 +126,9 @@ export function devicePrefs(fields = {}) {
       .map((value) => value.stringValue)
       .filter(Boolean),
     pokemonWithoutEvs: fields.pokemonWithoutEvs?.booleanValue !== false,
-    format: fields.format?.stringValue === 'singles' ? 'singles' : 'doubles',
+    formats: battleFormats.filter(
+      (format) => fields[format]?.booleanValue !== false
+    ),
   };
 }
 
@@ -235,6 +237,25 @@ export async function deliver(
   return 'dead';
 }
 
+export function devicePushes(bundle, prefs, due) {
+  return due
+    .filter((format) => prefs.formats.includes(format))
+    .flatMap((format) => {
+      const suffix = format === 'singles' ? '-singles' : '';
+      return [
+        prefs.newTeams && [
+          `${COLLAPSE_ID}${suffix}`,
+          newTeamsAlert(bundle, prefs.newTeamsWithoutEvs, format),
+        ],
+        prefs.pokemon.length > 0 && [
+          `${POKEMON_COLLAPSE_ID}${suffix}`,
+          pokemonAlert(bundle, prefs.pokemon, prefs.pokemonWithoutEvs, format),
+        ],
+      ];
+    })
+    .filter((push) => push?.[1]);
+}
+
 export async function notifyNewTeams({
   hostingDir = '.cache/hosting',
   env = process.env,
@@ -289,7 +310,7 @@ export async function notifyNewTeams({
     do {
       const page = await firestore(
         accessToken,
-        `${documents}/pushTokens?pageSize=300&mask.fieldPaths=newTeams&mask.fieldPaths=newTeamsWithoutEvs&mask.fieldPaths=pokemon&mask.fieldPaths=pokemonWithoutEvs&mask.fieldPaths=format&pageToken=${encodeURIComponent(pageToken)}`
+        `${documents}/pushTokens?pageSize=300&mask.fieldPaths=newTeams&mask.fieldPaths=newTeamsWithoutEvs&mask.fieldPaths=pokemon&mask.fieldPaths=pokemonWithoutEvs&mask.fieldPaths=doubles&mask.fieldPaths=singles&pageToken=${encodeURIComponent(pageToken)}`
       );
       devices.push(
         ...(page?.documents ?? []).map((document) => ({
@@ -324,22 +345,7 @@ export async function notifyNewTeams({
     try {
       for (const { name, prefs } of devices) {
         if (onlyDevice && !name.endsWith(`/${onlyDevice}`)) continue;
-        if (!due.includes(prefs.format)) continue;
-        const pushes = [
-          prefs.newTeams && [
-            COLLAPSE_ID,
-            newTeamsAlert(bundle, prefs.newTeamsWithoutEvs, prefs.format),
-          ],
-          prefs.pokemon.length > 0 && [
-            POKEMON_COLLAPSE_ID,
-            pokemonAlert(
-              bundle,
-              prefs.pokemon,
-              prefs.pokemonWithoutEvs,
-              prefs.format
-            ),
-          ],
-        ].filter((push) => push?.[1]);
+        const pushes = devicePushes(bundle, prefs, due);
         for (const [collapseId, { path, ...alert }] of pushes) {
           const outcome = await deliver(
             sessions,

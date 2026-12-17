@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readNotificationSettings } from '../src/lib/catalog-news.ts';
+import {
+  readNotificationSettings,
+  tappedDestination,
+} from '../src/lib/catalog-news.ts';
 import { notifiablePokemon } from '../src/lib/rosters.ts';
 
 const stored = (value) => ({ getItem: () => value });
@@ -10,6 +13,8 @@ const defaults = {
   newTeamsWithoutEvs: true,
   pokemon: [],
   pokemonWithoutEvs: true,
+  doubles: true,
+  singles: true,
 };
 
 test('readNotificationSettings decodes stored settings with safe defaults', () => {
@@ -33,12 +38,37 @@ test('readNotificationSettings decodes stored settings with safe defaults', () =
       newTeamsWithoutEvs: false,
       pokemon: ['Incineroar'],
       pokemonWithoutEvs: false,
+      doubles: true,
+      singles: true,
     }
   );
+  assert.deepEqual(readNotificationSettings(stored('{"singles":false}')), {
+    ...defaults,
+    singles: false,
+  });
   assert.deepEqual(
     readNotificationSettings(stored('{"pokemon":"Incineroar"}')),
     defaults
   );
+});
+
+test('tappedDestination splits the format off a notification path', () => {
+  assert.deepEqual(tappedDestination('?new=1&format=singles'), {
+    path: '?new=1',
+    format: 'singles',
+  });
+  assert.deepEqual(tappedDestination('?new=1'), {
+    path: '?new=1',
+    format: null,
+  });
+  assert.deepEqual(tappedDestination('?new=1&format=triples'), {
+    path: '?new=1',
+    format: null,
+  });
+  assert.deepEqual(tappedDestination('saved?team=x'), {
+    path: 'saved?team=x',
+    format: null,
+  });
 });
 
 test('notifiablePokemon offers the current roster and Browse names once each', () => {

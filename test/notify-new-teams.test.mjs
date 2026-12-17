@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import {
   deliver,
   devicePrefs,
+  devicePushes,
   dueFormats,
   newTeamsAlert,
   pokemonAlert,
@@ -40,7 +41,11 @@ test('newTeamsAlert counts the latest batch in the current regulation and names 
   assert.equal(newTeamsAlert(bundle([team('old', [regional], 'M-B')])), null);
   assert.deepEqual(
     newTeamsAlert(bundle([team('a', [report('Poch.ms collection')])])),
-    { title: '1 new Reg M-C team', body: 'Tap to see them', path: '?new=1' }
+    {
+      title: '1 new Reg M-C doubles team',
+      body: 'Tap to see them',
+      path: '?new=1&format=doubles',
+    }
   );
   assert.deepEqual(
     newTeamsAlert(
@@ -59,9 +64,9 @@ test('newTeamsAlert counts the latest batch in the current regulation and names 
       )
     ),
     {
-      title: '6 new Reg M-C teams',
+      title: '6 new Reg M-C doubles teams',
       body: 'Louisville Regional 2027, CybertronVGC, Nice Regional 2027 and 1 more',
-      path: '?new=1',
+      path: '?new=1&format=doubles',
     }
   );
 });
@@ -71,7 +76,7 @@ test('newTeamsAlert covers open regulations and names the teams own regulation',
   const old = [team('a', [], 'M-C'), team('b', [], 'M-C')];
   assert.equal(
     newTeamsAlert(batch(old), true, 'doubles', ['M-C']).title,
-    '2 new Reg M-C teams'
+    '2 new Reg M-C doubles teams'
   );
   assert.equal(newTeamsAlert(batch(old), true, 'doubles', []), null);
   assert.equal(
@@ -81,7 +86,7 @@ test('newTeamsAlert covers open regulations and names the teams own regulation',
       'doubles',
       ['M-C']
     ).title,
-    '2 new teams'
+    '2 new doubles teams'
   );
 });
 
@@ -111,32 +116,33 @@ test('pokemonAlert, the EV toggle and devicePrefs work per device', () => {
   const batch = bundle(teams, ['a', 'b', 'c']);
   const watched = ['Charizard', 'Incineroar', 'Rillaboom', 'Tornadus'];
   assert.deepEqual(pokemonAlert(batch, watched), {
-    title: '2 new teams with Charizard, Incineroar and 1 more',
+    title: '2 new doubles teams with Charizard, Incineroar and 1 more',
     body: 'Louisville Regional 2027 and CybertronVGC',
-    path: '?new=1',
+    path: '?new=1&format=doubles',
   });
   assert.deepEqual(pokemonAlert(batch, watched, false), {
-    title: '1 new team with Incineroar and Rillaboom',
+    title: '1 new doubles team with Incineroar and Rillaboom',
     body: 'Louisville Regional 2027',
-    path: '?new=1',
+    path: '?new=1&format=doubles',
   });
   assert.equal(pokemonAlert(batch, ['Tornadus']), null);
   const single = new URLSearchParams(
     pokemonAlert(batch, ['Charizard']).path.slice(1)
   );
   assert.equal(single.get('new'), '1');
+  assert.equal(single.get('format'), 'doubles');
   assert.deepEqual(single.getAll('member'), ['["Charizard","","",""]']);
   assert.deepEqual(newTeamsAlert(batch, false), {
-    title: '1 new Reg M-C team',
+    title: '1 new Reg M-C doubles team',
     body: 'Louisville Regional 2027',
-    path: '?new=1',
+    path: '?new=1&format=doubles',
   });
   assert.deepEqual(devicePrefs(), {
     newTeams: true,
     newTeamsWithoutEvs: true,
     pokemon: [],
     pokemonWithoutEvs: true,
-    format: 'doubles',
+    formats: ['doubles', 'singles'],
   });
   assert.deepEqual(
     devicePrefs({
@@ -153,13 +159,12 @@ test('pokemonAlert, the EV toggle and devicePrefs work per device', () => {
       newTeamsWithoutEvs: true,
       pokemon: ['Incineroar'],
       pokemonWithoutEvs: false,
-      format: 'doubles',
+      formats: ['doubles', 'singles'],
     }
   );
-  assert.equal(
-    devicePrefs({ format: { stringValue: 'singles' } }).format,
-    'singles'
-  );
+  assert.deepEqual(devicePrefs({ doubles: { booleanValue: false } }).formats, [
+    'singles',
+  ]);
 });
 
 test('dueFormats announces each format batch once', () => {
@@ -189,33 +194,78 @@ test('dueFormats announces each format batch once', () => {
   );
 });
 
-test('singles alerts read the singles batch and leave doubles titles unchanged', () => {
-  const doubles = team('d', [regional], 'M-C', members(['Incineroar'], null));
-  const singles = {
-    ...team(
-      's',
-      [report('Poch.ms collection')],
-      'M-C',
-      members(['Incineroar'], null)
-    ),
-    format: 'singles',
-  };
-  const both = {
-    ...bundle([doubles, singles], ['d']),
-    singlesBatch: { addedAt: '2026-11-14T00:00:00.000Z', ids: ['s'] },
-  };
+const both = {
+  ...bundle(
+    [
+      team('d', [regional], 'M-C', members(['Incineroar'], null)),
+      {
+        ...team(
+          's',
+          [report('Poch.ms collection')],
+          'M-C',
+          members(['Incineroar'], null)
+        ),
+        format: 'singles',
+      },
+    ],
+    ['d']
+  ),
+  singlesBatch: { addedAt: '2026-11-14T00:00:00.000Z', ids: ['s'] },
+};
+
+test('alerts read their own format batch and name the format', () => {
   assert.equal(
     newTeamsAlert(both, true, 'singles').title,
     '1 new Reg M-C singles team'
   );
-  assert.equal(newTeamsAlert(both).title, '1 new Reg M-C team');
+  assert.equal(newTeamsAlert(both).title, '1 new Reg M-C doubles team');
   assert.equal(
     pokemonAlert(both, ['Incineroar'], true, 'singles').title,
     '1 new singles team with Incineroar'
   );
   assert.equal(
     pokemonAlert(both, ['Incineroar']).title,
-    '1 new team with Incineroar'
+    '1 new doubles team with Incineroar'
+  );
+});
+
+test('devicePushes sends every due format the device has on, whatever its battle format', () => {
+  const collapseIds = (pushes) => pushes.map(([collapseId]) => collapseId);
+  const pushes = devicePushes(both, devicePrefs(), ['doubles', 'singles']);
+  assert.deepEqual(collapseIds(pushes), [
+    'catalog-new-teams',
+    'catalog-new-teams-singles',
+  ]);
+  assert.deepEqual(
+    pushes.map(([, alert]) => alert.title),
+    ['1 new Reg M-C doubles team', '1 new Reg M-C singles team']
+  );
+  assert.deepEqual(
+    collapseIds(
+      devicePushes(both, devicePrefs({ format: { stringValue: 'singles' } }), [
+        'doubles',
+      ])
+    ),
+    ['catalog-new-teams']
+  );
+  assert.deepEqual(
+    collapseIds(
+      devicePushes(both, devicePrefs({ doubles: { booleanValue: false } }), [
+        'doubles',
+        'singles',
+      ])
+    ),
+    ['catalog-new-teams-singles']
+  );
+  assert.deepEqual(
+    collapseIds(
+      devicePushes(
+        both,
+        { ...devicePrefs(), newTeams: false, pokemon: ['Incineroar'] },
+        ['doubles', 'singles']
+      )
+    ),
+    ['catalog-pokemon-teams', 'catalog-pokemon-teams-singles']
   );
 });
 

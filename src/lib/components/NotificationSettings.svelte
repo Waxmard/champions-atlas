@@ -6,6 +6,7 @@
   import { notifiablePokemon } from '#lib/rosters.js';
   import { pokemonId } from '#lib/pokemon-names.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
+  import { teamFormat, type BattleFormat } from '#lib/battle-format.js';
   import {
     readNotificationSettings,
     writeNotificationSettings,
@@ -20,7 +21,7 @@
   const available = $derived.by(() => {
     const chosen = new Set(settings.pokemon.map(pokemonId));
     return notifiablePokemon(
-      catalogState.catalog.teams,
+      catalogState.all.teams.filter((team) => settings[teamFormat(team)]),
       catalogState.catalog.currentRegulation
     ).filter((name) => !chosen.has(pokemonId(name)));
   });
@@ -55,13 +56,16 @@
   }
 </script>
 
-{#snippet withoutEvs(
-  key: 'newTeamsWithoutEvs' | 'pokemonWithoutEvs',
-  off: boolean
+{#snippet option(
+  key: 'newTeamsWithoutEvs' | 'pokemonWithoutEvs' | BattleFormat,
+  label: string,
+  off: boolean,
+  inset: boolean
 )}
   <label
     class={[
-      'flex min-h-11 items-center gap-3 ps-8',
+      'flex min-h-11 items-center gap-3',
+      inset && 'ps-8',
       busy || off
         ? 'cursor-not-allowed text-base-content/60'
         : 'cursor-pointer',
@@ -75,7 +79,7 @@
       onchange={(event) =>
         void save({ ...settings, [key]: event.currentTarget.checked })}
     />
-    <span>Include teams without EV spreads</span>
+    <span>{label}</span>
   </label>
 {/snippet}
 
@@ -107,7 +111,12 @@
           </span>
         </span>
       </label>
-      {@render withoutEvs('newTeamsWithoutEvs', !settings.newTeams)}
+      {@render option(
+        'newTeamsWithoutEvs',
+        'Include teams without EV spreads',
+        !settings.newTeams,
+        true
+      )}
     </div>
   </Disclosure>
   <Disclosure
@@ -151,7 +160,36 @@
           {/each}
         </ul>
       {/if}
-      {@render withoutEvs('pokemonWithoutEvs', settings.pokemon.length === 0)}
+      {@render option(
+        'pokemonWithoutEvs',
+        'Include teams without EV spreads',
+        settings.pokemon.length === 0,
+        true
+      )}
+    </div>
+  </Disclosure>
+  <Disclosure
+    label="Formats"
+    status={[settings.doubles && 'Doubles', settings.singles && 'Singles']
+      .filter(Boolean)
+      .join(' and ') || 'None'}
+  >
+    <div class="pb-2">
+      <p class="provenance">
+        Applies to both kinds of notification. One format always stays on.
+      </p>
+      {@render option(
+        'doubles',
+        'Doubles',
+        settings.doubles && !settings.singles,
+        false
+      )}
+      {@render option(
+        'singles',
+        'Singles',
+        settings.singles && !settings.doubles,
+        false
+      )}
     </div>
   </Disclosure>
 </div>
