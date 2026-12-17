@@ -27,6 +27,11 @@
       body: "The season's rules. They decide which Pokémon are allowed.",
     },
     {
+      id: 'custom-rules',
+      title: 'Possible custom rules',
+      body: "Some tournaments set their own rules: top Pokémon banned, one Pokémon required, Megas only. Atlas leaves those teams out. This tournament's rules page has wording like that, but nobody has checked it yet, so its teams stay listed with this mark. Open the team and tap Tournament rules to judge for yourself.",
+    },
+    {
       id: 'evs',
       title: 'EVs',
       body: 'Stat points: 66 per Pokémon, up to 32 in one stat.',

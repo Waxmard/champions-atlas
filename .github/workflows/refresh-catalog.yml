@@ -56,25 +56,8 @@ jobs:
           REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_history && '1' || '0' }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Check new tournaments for custom rules
-        id: custom-rules
         continue-on-error: true
         run: node scripts/flag-custom-rules.mjs
-      - name: Report possible custom-rule tournaments
-        if: steps.custom-rules.outputs.flags
-        continue-on-error: true
-        run: |
-          jq -c '.[]' <<<"$FLAGS" | while read -r flag; do
-            id="$(jq -r .id <<<"$flag")"
-            if [ -z "$(gh issue list --state all --search "in:title $id" --json number --jq '.[].number')" ]; then
-              gh issue create \
-                --title "Possible custom rules: $(jq -r .name <<<"$flag") ($id)" \
-                --body "$(jq -r '"Rules page: \(.url)\n\n> \(.excerpt)\n\nIf the rules are custom, add this tournament to src/lib/custom-rules.ts. If they are standard, close this issue; it is not reopened."' <<<"$flag")"
-            fi
-          done
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          FLAGS: ${{ steps.custom-rules.outputs.flags }}
       - uses: actions/cache@v6
         with:
           path: |

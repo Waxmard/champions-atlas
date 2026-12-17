@@ -9,3 +9,13 @@ export const customRuleEvents: Record<string, string> = {
 };
 
 export const customRuleSeries = ['Off Meta Fight Club'];
+
+export const standardRuleEvents: Record<string, string> = {};
+
+export const tournamentRulesUrl = (id: string): string =>
+  `https://play.limitlesstcg.com/tournament/${id}/details`;
+
+export const standingsTournamentId = (url: string): string | undefined =>
+  /^https:\/\/play\.limitlesstcg\.com\/tournament\/([0-9a-f]{24})\/standings$/.exec(
+    url
+  )?.[1];

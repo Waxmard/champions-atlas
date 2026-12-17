@@ -11,7 +11,8 @@ import bundledCatalog, {
   type CatalogBundle,
   type CatalogData,
 } from './catalog-data.ts';
-import { admittedTeams, type Team } from './catalog.ts';
+import { admittedTeams, reportUrl, type Report, type Team } from './catalog.ts';
+import { standingsTournamentId, tournamentRulesUrl } from './custom-rules.ts';
 import {
   bundledLadder,
   bundledTournamentUsage,
@@ -85,6 +86,8 @@ class CatalogRuntimeState {
   ladder = $state.raw(bundledLadder);
   tournamentUsage = $state.raw<UsageSource>(bundledTournamentUsage);
   freshIds = $derived(new Set(this.batchIds[this.format]));
+  customRuleFlags = $state.raw<readonly string[]>([]);
+  flaggedTournaments = $derived(new Set(this.customRuleFlags));
 }
 
 export const catalogState = new CatalogRuntimeState();
@@ -144,6 +147,13 @@ export const buildsFor = (regulation: string, pokemon: string): UsageBuild[] =>
   fallsBackTo(regulation, catalogState.tournamentUsage.regulation)
     ? (catalogState.tournamentUsage.usage?.[pokemonId(pokemon)]?.builds ?? [])
     : [];
+
+export const flaggedRulesUrl = (teamId: string, report: Report): string => {
+  const id = standingsTournamentId(reportUrl(teamId, report));
+  return id && catalogState.flaggedTournaments.has(id)
+    ? tournamentRulesUrl(id)
+    : '';
+};
 
 let activeBundleHash: string | undefined;
 let initPromise: Promise<void> | null = null;
@@ -231,6 +241,7 @@ function applyValidatedBundle(
   catalogState.ladder = bundle.ladder ?? bundledLadder;
   catalogState.tournamentUsage =
     bundle.tournamentUsage ?? bundledTournamentUsage;
+  catalogState.customRuleFlags = bundle.customRuleFlags ?? [];
   activeBundleHash = bundleHash ?? bundle.bundleHash;
   catalogState.batchIds = {
     doubles: bundle.latestBatch?.ids ?? [],

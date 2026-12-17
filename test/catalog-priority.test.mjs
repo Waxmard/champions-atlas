@@ -10,6 +10,7 @@ import {
   evidenceGrade,
   isExcludedCatalogEvent,
   listingReason,
+  reportUrl,
   sourceName,
   sourceRows,
   youtubeChannelNames,
@@ -21,6 +22,7 @@ import {
 } from '../src/lib/workbench.ts';
 import { catalogSpreadSuggestions } from '../src/lib/spread-suggestions.ts';
 import { createTeamStore } from '../src/lib/team-store.ts';
+import { standingsTournamentId } from '../src/lib/custom-rules.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
 
 const roster = [
@@ -743,4 +745,24 @@ test('listing reasons name the source and YouTube rows collapse to one watch lin
     [[report('Mudkip’s Marsh Pit #6', '1st', 40)], 'Mudkip’s Marsh Pit #6'],
   ])
     assert.equal(sourceName({ reports, regulation: 'M-C' }, 'M-C'), expected);
+});
+
+test('report tournament ids come from Limitless standings links, including Poch reports', () => {
+  const id = '6af80e81ee43ef78914743d7';
+  const reportId = (teamId, sourceUrl) =>
+    standingsTournamentId(
+      reportUrl(teamId, { event: 'Cup', rank: '1st', sourceUrl })
+    );
+  assert.equal(
+    reportId(
+      'm-c-1',
+      `https://play.limitlesstcg.com/tournament/${id}/standings`
+    ),
+    id
+  );
+  assert.equal(reportId(`poch-tournament-${id}-1`, pochUrl), id);
+  assert.equal(
+    reportId('m-c-1', 'https://example.com/tournament/x/standings'),
+    undefined
+  );
 });

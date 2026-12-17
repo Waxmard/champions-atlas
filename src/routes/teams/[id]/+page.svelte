@@ -46,6 +46,7 @@
   import { legalRegulations } from '#lib/rosters.js';
   import {
     catalogState,
+    flaggedRulesUrl,
     setRegulationOverride,
   } from '#lib/catalog-runtime.svelte.js';
   import { sync, syncRegulations } from '#lib/sync.svelte.js';
@@ -394,6 +395,8 @@
               team.regulation,
               currentRegulation
             )}
+            {@const url = reportUrl(team.id, report)}
+            {@const rulesUrl = flaggedRulesUrl(team.id, report)}
             <li
               class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
@@ -416,16 +419,32 @@
                   {#if report.entrants !== undefined}<p class="provenance">
                       {report.entrants} players
                     </p>{/if}
+                  {#if rulesUrl}<HelpButton
+                      warning
+                      topic="custom-rules"
+                      label="About possible custom rules"
+                      class="hit-area size-7 self-center p-0 max-md:size-7"
+                    />{/if}
                 </div>
               </div>
-              {#if reportUrl(team.id, report)}<Button
-                  href={reportUrl(team.id, report)}
-                  variant="quiet"
-                  target="_blank"
-                  rel="external noreferrer"
-                >
-                  <ExternalLink aria-hidden="true" />Original source
-                </Button>{/if}
+              {#if url}<div class="flex flex-wrap items-center gap-1">
+                  {#if rulesUrl}<Button
+                      href={rulesUrl}
+                      variant="quiet"
+                      target="_blank"
+                      rel="external noreferrer"
+                    >
+                      <ExternalLink aria-hidden="true" />Tournament rules
+                    </Button>{/if}
+                  <Button
+                    href={url}
+                    variant="quiet"
+                    target="_blank"
+                    rel="external noreferrer"
+                  >
+                    <ExternalLink aria-hidden="true" />Original source
+                  </Button>
+                </div>{/if}
             </li>
           {/if}
         {/each}

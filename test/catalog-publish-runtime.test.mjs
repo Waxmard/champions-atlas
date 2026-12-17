@@ -594,3 +594,38 @@ test('YouTube copies fold only into the single earlier original with identical s
   assert.deepEqual(original.reports, [result]);
   assert.deepEqual(merged.slice(1), kept.slice(1));
 });
+
+test('buildCatalogRelease ships flagged custom-rule tournaments only when there are any', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'catalog-custom-rules-'));
+  try {
+    const { catalog } = sampleFixture();
+    const catalogPath = join(dir, 'catalog.json');
+    await writeFile(catalogPath, JSON.stringify(catalog), 'utf8');
+    const id = '6af80e81ee43ef78914743d7';
+    const customRulesPath = join(dir, 'custom-rules.json');
+    await writeFile(
+      customRulesPath,
+      JSON.stringify({ [id]: true, '6b0000000000000000000000': false })
+    );
+    const { bundle, bundleFilePath } = await buildCatalogRelease({
+      catalogPath,
+      outDir: join(dir, 'out'),
+      customRulesPath,
+    });
+    assert.deepEqual(bundle.customRuleFlags, [id]);
+    assert.deepEqual(
+      validateCatalogBundle(JSON.parse(await readFile(bundleFilePath, 'utf8')))
+        .customRuleFlags,
+      [id]
+    );
+
+    const { bundle: clean } = await buildCatalogRelease({
+      catalogPath,
+      outDir: join(dir, 'out'),
+      customRulesPath: join(dir, 'missing.json'),
+    });
+    assert.equal('customRuleFlags' in clean, false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

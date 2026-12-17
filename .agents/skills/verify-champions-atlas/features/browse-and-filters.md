@@ -4,7 +4,7 @@ Browse (`/`): team cards, the Pokémon picker and chips, the Filters pop-up, sor
 
 ## Sub-features
 
-- Team list: heading "Explore teams", a live count (`<N> doubles teams`, or `1 doubles team`), and six team cards per page. Each card links to the team page (see `catalog-team-detail.md`).
+- Team list: heading "Explore teams", a live count (`<N> doubles teams`, or `1 doubles team`), and six team cards per page. Each card links to the team page (see `catalog-team-detail.md`). A card with a result from a tournament flagged for possible custom rules shows a warning icon button (`aria/About possible custom rules`) after its regulation line; tapping it opens the Help pop-up "Possible custom rules" and does not open the team. Flags come only from a fetched catalog bundle.
 - Pokémon picker: the combobox `Add Pokémon filter` (placeholder "Find a Pokémon…") lists Pokémon as you type. Choosing one adds a chip and the URL gains `member`. After six it is disabled and reads "Six Pokémon selected".
 - Chips: one per Pokémon (button `Remove <Pokémon>`) and one per switched-on toggle (`Remove New teams only`, `Remove Regulation M-D`, `Remove With EVs only`).
 - Filters pop-up (title "Filters"): opens from the `Filters` button, which shows a number badge counting held item, ability and move constraints plus switched-on toggles. It holds the toggles, a "Regulation" group and, for each chosen Pokémon, a group with a `Remove <Pokémon>` button and the type-to-find boxes "Held item" ("Any item"), "Ability" ("Any ability") and "Move" ("Any move"); a chosen value shows as a chip with a `Remove <value>` button in place of its box. With no Pokémon chosen it says "Add a Pokémon filter first to filter by its item, ability, or move." `Done` closes it.

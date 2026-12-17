@@ -6,6 +6,7 @@ import { validateCatalogBundle } from '../src/lib/catalog-data.ts';
 import { teamFormat } from '../src/lib/battle-format.ts';
 import { admittedTeams, catalogManifestPath } from '../src/lib/catalog.ts';
 import { teamEligibilityError } from './champions-eligibility.mjs';
+import { flaggedTournaments } from './flag-custom-rules.mjs';
 
 const previousManifestPath = '/catalog/manifest-v2.json';
 
@@ -63,6 +64,7 @@ export async function buildCatalogRelease({
     singles: 'src/lib/data/ladder-partners-singles.json',
   },
   usagePath = 'src/lib/data/usage-pikalytics.json',
+  customRulesPath,
 } = {}) {
   const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 
@@ -112,6 +114,7 @@ export async function buildCatalogRelease({
     'singles',
     'singlesBatch'
   );
+  const customRuleFlags = await flaggedTournaments(customRulesPath);
   const bundle = {
     schemaVersion: 1,
     updatedAt: catalog.updatedAt,
@@ -126,6 +129,7 @@ export async function buildCatalogRelease({
       singles: JSON.parse(await readFile(ladderPaths.singles, 'utf8')),
     },
     tournamentUsage: JSON.parse(await readFile(usagePath, 'utf8')),
+    ...(customRuleFlags.length > 0 && { customRuleFlags }),
   };
   validateCatalogBundle(bundle);
   const json = JSON.stringify(bundle);

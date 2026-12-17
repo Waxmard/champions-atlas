@@ -1,10 +1,15 @@
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pochStandingsUrl } from '../src/lib/catalog.ts';
+import { reportUrl } from '../src/lib/catalog.ts';
+import {
+  standardRuleEvents,
+  standingsTournamentId,
+  tournamentRulesUrl,
+} from '../src/lib/custom-rules.ts';
 import { fetchWithRetry } from './catalog-cache.mjs';
 
-const cleanFile = '.cache/catalog/custom-rules-clean.json';
+const checkedFile = '.cache/catalog/custom-rules.json';
 const phrases =
   /special (?:rule|ruleset|restriction)s?|restricting|"restricted"|(?:is|are) needed in core four|(?:can|may) only use|(?:will be banned|not be allowed) in this tournament/i;
 
@@ -27,13 +32,25 @@ export function customRulesExcerpt(html) {
     : null;
 }
 
-async function readClean() {
+async function readChecked(path) {
   try {
-    const clean = JSON.parse(await readFile(cleanFile, 'utf8'));
-    return Array.isArray(clean) ? clean : [];
+    const checked = JSON.parse(await readFile(path, 'utf8'));
+    return checked && typeof checked === 'object' && !Array.isArray(checked)
+      ? checked
+      : {};
   } catch {
-    return [];
+    return {};
   }
+}
+
+export async function flaggedTournaments(
+  path = checkedFile,
+  standard = standardRuleEvents
+) {
+  const checked = await readChecked(path);
+  return Object.keys(checked)
+    .filter((id) => checked[id] === true && !Object.hasOwn(standard, id))
+    .sort();
 }
 
 async function main() {
@@ -42,22 +59,22 @@ async function main() {
   );
   const tournaments = new Map();
   for (const team of teams) {
-    const url = pochStandingsUrl(team.id);
-    if (!url) continue;
-    const id = url.split('/').at(-2);
-    if (!tournaments.has(id))
-      tournaments.set(id, {
-        id,
-        name: team.reports[0]?.event ?? id,
-        url: url.replace(/standings$/, 'details'),
-      });
+    for (const report of team.reports) {
+      const id = standingsTournamentId(reportUrl(team.id, report));
+      if (id && !tournaments.has(id))
+        tournaments.set(id, {
+          id,
+          name: report.event || id,
+          url: tournamentRulesUrl(id),
+        });
+    }
   }
-  const clean = await readClean();
-  const flags = [];
+  const checked = await readChecked(checkedFile);
   let read = 0;
+  let flagged = 0;
   let failed = 0;
   for (const { id, name, url } of tournaments.values()) {
-    if (clean.includes(id)) continue;
+    if (Object.hasOwn(checked, id)) continue;
     let response;
     try {
       response = await fetchWithRetry(url, {});
@@ -73,24 +90,17 @@ async function main() {
     }
     read++;
     const excerpt = customRulesExcerpt(await response.text());
-    if (!excerpt) {
-      clean.push(id);
-      continue;
-    }
-    flags.push({ id, name, url, excerpt });
+    checked[id] = Boolean(excerpt);
+    if (!excerpt) continue;
+    flagged++;
     console.log(
       `::warning::Possible custom rules: ${name} ${url} — ${excerpt}`
     );
   }
   await mkdir('.cache/catalog', { recursive: true });
-  await writeFile(cleanFile, JSON.stringify(clean));
-  if (flags.length && process.env.GITHUB_OUTPUT)
-    await appendFile(
-      process.env.GITHUB_OUTPUT,
-      `flags=${JSON.stringify(flags)}\n`
-    );
+  await writeFile(checkedFile, JSON.stringify(checked));
   console.log(
-    `Custom-rules check: ${read} read, ${flags.length} flagged, ${failed} failed`
+    `Custom-rules check: ${read} read, ${flagged} flagged, ${failed} failed`
   );
 }
 
