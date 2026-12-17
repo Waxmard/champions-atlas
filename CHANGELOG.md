@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/Waxmard/champions-atlas/compare/v0.28.0...v0.29.0) (2026-12-17)
+
+
+### Features
+
+* pick a team's in-game set from each Pokémon card ([#180](https://github.com/Waxmard/champions-atlas/issues/180)) ([74e4a5e](https://github.com/Waxmard/champions-atlas/commit/74e4a5e50691b6106c23603c1321b56087b03254))
+
 ## [0.28.0](https://github.com/Waxmard/champions-atlas/compare/v0.27.0...v0.28.0) (2026-12-15)
 
 
