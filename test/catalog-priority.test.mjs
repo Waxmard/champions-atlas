@@ -191,6 +191,12 @@ test('excluded event classification matches only its event and tournament IDs', 
     false
   );
   assert.equal(isExcludedCatalogEvent({}), false);
+  assert.equal(
+    isExcludedCatalogEvent({
+      id: 'poch-tournament-6b0a4d9ae0b5cca158bbf4aa-3',
+    }),
+    true
+  );
 
   for (const event of ["Mudkip's Marsh Pit #6", 'Mudkip’s Marsh Pit #6'])
     assert.equal(
@@ -202,6 +208,26 @@ test('excluded event classification matches only its event and tournament IDs', 
     'Mudkip’s Marsh Pit #5',
     'Mudkip’s Marsh Pit #60',
     'Marsh Pit #6 Open',
+  ])
+    assert.equal(
+      isExcludedCatalogEvent({ reports: [report(event, '')] }),
+      false,
+      event
+    );
+  for (const event of [
+    'Off Meta Fight Club #15 (NEW RULES!)',
+    "Veteran's Cup - S1",
+    '⛩️Chadweezy95 VGC|Battle of Regidrago! TM Ep44!⛩️',
+  ])
+    assert.equal(
+      isExcludedCatalogEvent({ reports: [report(event, '')] }),
+      true,
+      event
+    );
+  for (const event of [
+    "Talon's Fight Club #102",
+    'Circuito VGC #10 REG MD | Z2 Gaming',
+    '⛩️Chadweezy95 VGC Champions Tournament Ep 41!⛩️',
   ])
     assert.equal(
       isExcludedCatalogEvent({ reports: [report(event, '')] }),
