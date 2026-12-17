@@ -459,7 +459,6 @@ export async function syncProfile(): Promise<void> {
     if (next.at <= local.at) return;
     writeBattleFormat(localStorage, next);
     reloadBattleFormat();
-    if (next.format !== local.format) void syncPushToken();
   } catch (error) {
     if (generation === session) fail(error, 'profile');
   }
@@ -665,7 +664,6 @@ export async function syncPushToken(): Promise<PushRegistration | null> {
         ? setDoc(ref, {
             uid: owner,
             ...settings,
-            format: readBattleFormat(localStorage).format,
             updatedAt: serverTimestamp(),
           })
         : deleteDoc(ref));

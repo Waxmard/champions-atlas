@@ -13,7 +13,7 @@
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
   import { normalize, type Member, type Team } from '../catalog.js';
-  import { formId, pokemonId } from '../pokemon-names.js';
+  import { formChoices, formId, pokemonId } from '../pokemon-names.js';
   import { knownName } from '#lib/canonical-names.js';
   import { parseSetBlock, updateSetText } from '#lib/paste.js';
   import {
@@ -29,6 +29,7 @@
   } from '#lib/swap-suggestions.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { closestCopy } from '#lib/vp-cost.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
   import { getMoveType, TYPE_COLORS, type PokemonType } from '#lib/types.js';
   import {
     catalogSuggestions,
@@ -46,6 +47,7 @@
     teammates?: Member[];
     originalMembers?: Member[];
     favoriteTeams?: SavedTeam[];
+    format?: BattleFormat;
     onchange: (member: Member) => boolean | Promise<boolean>;
     onclose: () => void;
     onpendingchange: (pending: boolean) => void;
@@ -59,6 +61,7 @@
     teammates = [],
     originalMembers = [],
     favoriteTeams = [],
+    format,
     onchange,
     onclose,
     onpendingchange,
@@ -118,9 +121,12 @@
   const originalMember = $derived(
     originalMemberFor(draftMember, originalMembers)
   );
+  const scope = $derived(
+    format ? { members: [draftMember, ...teammates], format } : undefined
+  );
   const inGameMember = $derived(
     currentSets.sets
-      ? closestCopy(currentSets.sets, draftMember)?.member
+      ? closestCopy(currentSets.sets, draftMember, scope)?.member
       : undefined
   );
   const favoriteEntries = $derived(
@@ -306,6 +312,13 @@
         caught instanceof Error ? caught.message : 'Invalid in-game choice.'
       );
     }
+  }
+  async function chooseForm(pokemon: string) {
+    if (!(await flush())) return focusError();
+    if (normalize(pokemon) === normalize(accepted.pokemon)) return;
+    const next = { ...$state.snapshot(accepted), pokemon };
+    if (typeof next.set === 'string') next.set = updateSetText(accepted, next);
+    await chooseSet(next, true);
   }
   async function chooseMove(index: number, value: string) {
     form.moves[index] = value;
@@ -667,6 +680,8 @@
           clearError();
         }}
         oncommit={finishInput}
+        forms={formChoices(accepted.pokemon)}
+        onformchange={chooseForm}
       />
     {:else if currentView === 'spread'}
       <section aria-label="EV spread" class="grid gap-4 phone-landscape:gap-2">
@@ -744,6 +759,7 @@
     <SetEditorFooter
       pokemon={accepted.pokemon}
       member={draftMember}
+      {scope}
       {pending}
       swap={stagedFrom !== null}
       oncancel={requestClose}

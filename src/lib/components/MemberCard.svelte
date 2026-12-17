@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Pencil from '@lucide/svelte/icons/pencil';
   import type { Member } from '#lib/catalog.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SpreadStrip from '#lib/components/SpreadStrip.svelte';
   import TypeBadge from '#lib/components/TypeBadge.svelte';
+  import { Button } from '#lib/components/ui/button/index.js';
   import {
     getMoveType,
     getPokemonTypes,
@@ -81,13 +83,16 @@
 
 <div
   use:clickablePlate
-  class="plate flex h-[21rem] min-h-max min-w-0 flex-col leading-[1.4] text-base-content {!onedit &&
+  class="plate flex {onedit || actions
+    ? 'h-[24rem]'
+    : 'h-[21rem]'} min-h-max min-w-0 flex-col leading-[1.4] text-base-content {!onedit &&
   onopen &&
   !disabled
     ? 'cursor-pointer'
     : ''}"
+  style:background={band}
 >
-  <div class="min-w-0 rounded-t-box px-2.5 pt-1 pb-2" style:background={band}>
+  <div class="min-w-0 px-2.5 pt-1 pb-2">
     <div class="flex min-h-7 min-w-0 items-center justify-between gap-1.5">
       {#if onedit}
         <button
@@ -144,11 +149,6 @@
           </span>
         {/if}
       {/if}
-      {#if actions}
-        <div class="shrink-0">
-          {@render actions()}
-        </div>
-      {/if}
     </div>
     <div
       class="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-2"
@@ -187,7 +187,7 @@
       <button
         type="button"
         data-set-field="spread"
-        class="flex min-h-9 w-full min-w-0 flex-col justify-center gap-0.5 rounded-field px-1 py-1 text-start hover:bg-base-200/70 disabled:pointer-events-none disabled:opacity-50"
+        class="flex min-h-9 w-full min-w-0 flex-col justify-center gap-0.5 rounded-field border border-base-300 bg-base-200 px-1 py-1 text-start hover:bg-base-200/70 disabled:pointer-events-none disabled:opacity-50"
         aria-label={`Edit ${member.pokemon} EV spread and nature`}
         {disabled}
         onclick={() => onedit('spread')}
@@ -195,7 +195,9 @@
         <SpreadStrip spread={member.spread} nature={member.nature} />
       </button>
     {:else}
-      <div class="flex min-h-9 min-w-0 flex-col justify-center gap-0.5 py-1">
+      <div
+        class="flex min-h-9 min-w-0 flex-col justify-center gap-0.5 rounded-field border border-base-300 bg-base-200 px-1 py-1"
+      >
         <SpreadStrip spread={member.spread} nature={member.nature} />
       </div>
     {/if}
@@ -211,7 +213,7 @@
               data-set-field={index === 0 ? 'moves' : undefined}
               data-move-slot={index}
               class="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content disabled:pointer-events-none disabled:opacity-50"
-              style={typeFill(type)}
+              style={typeFill(type, true)}
               aria-label={`Edit ${member.pokemon} move ${index + 1}: ${move || (member.moves.length ? 'Empty' : 'Unknown')}`}
               {disabled}
               onclick={() => onedit('moves', index)}
@@ -221,7 +223,7 @@
           {:else}
             <div
               class="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content"
-              style={typeFill(type)}
+              style={typeFill(type, true)}
             >
               {@render moveContent(move, type)}
             </div>
@@ -230,4 +232,21 @@
       {/each}
     </ol>
   </div>
+  {#if onedit || actions}
+    <div class="grid min-w-0 grid-cols-3 gap-1 px-2.5 py-1">
+      {#if onedit}
+        <Button
+          variant="quiet"
+          class="h-9 w-full min-w-0 justify-start p-0 px-1 max-md:h-10 max-md:min-h-10"
+          aria-label={`Edit ${member.pokemon} set`}
+          title="Edit set"
+          {disabled}
+          onclick={() => onedit('ability')}
+        >
+          <Pencil class="size-4" aria-hidden="true" />
+        </Button>
+      {/if}
+      {#if actions}{@render actions()}{/if}
+    </div>
+  {/if}
 </div>

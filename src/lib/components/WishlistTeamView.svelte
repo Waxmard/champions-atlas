@@ -13,7 +13,7 @@
     reportUrl,
     type Team,
   } from '#lib/catalog.js';
-  import { savedTeamHeading } from '#lib/team-collections.js';
+  import { savedFormat, savedTeamHeading } from '#lib/team-collections.js';
   import { copyText } from '#lib/clipboard.js';
   import { notify } from '#lib/notifications.js';
   import { exportPaste, type SavedTeam } from '#lib/workbench.js';
@@ -110,6 +110,7 @@
   {/if}
   <TeamSetGrid
     members={entry.members}
+    format={savedFormat(entry)}
     onopen={(index) => (selectedIndex = index)}
   />
 </section>
@@ -242,6 +243,7 @@
 {#if selectedMember}
   <FullSetDialog
     member={selectedMember}
+    scope={{ members: entry.members, format: savedFormat(entry) }}
     onclose={() => (selectedIndex = null)}
   />
 {/if}

@@ -1,5 +1,6 @@
 export type HelpTopic =
   | 'regulation'
+  | 'custom-rules'
   | 'evs'
   | 'ev-spreads'
   | 'nature'

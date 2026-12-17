@@ -492,6 +492,7 @@
           {baseline}
           {dirty}
           members={draft.members}
+          format={collections.savedFormat(draft)}
           disabled={changed || editing || busy || stale}
           deleteDisabled={editing || busy}
           {ondelete}
@@ -503,12 +504,16 @@
     {@const activeTeam = draft}
     {#key draft.id}
       <section aria-label="Your team" class="enter-fade team-sheet min-w-0">
-        <TeamSetGrid members={draft.members}>
+        <TeamSetGrid
+          members={draft.members}
+          format={collections.savedFormat(activeTeam)}
+        >
           {#snippet renderMember(index)}
             <MemberCurrentSetControls
               teamId={activeTeam.id}
               {baseline}
               members={activeTeam.members}
+              format={collections.savedFormat(activeTeam)}
               memberIndex={index}
               disabled={changed || editing || busy || stale}
               {editing}
@@ -695,6 +700,7 @@
       initialField={activeEditField}
       teammates={draft.members.filter((_, i) => i !== editIndex)}
       favoriteTeams={favoriteSources}
+      format={collections.savedFormat(draft)}
       onchange={(next) => saveMember(editIndex, next)}
       onclose={closeSetEdit}
       onpendingchange={(value) => (editorPending = value)}

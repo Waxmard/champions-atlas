@@ -3,10 +3,12 @@
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { Member } from '#lib/catalog.js';
+  import type { TeamScope } from '#lib/current-sets.js';
 
   let {
     pokemon,
     member,
+    scope,
     pending,
     swap,
     oncancel,
@@ -14,6 +16,7 @@
   }: {
     pokemon: string;
     member: Member;
+    scope?: TeamScope;
     pending: boolean;
     swap: boolean;
     oncancel: () => void;
@@ -31,7 +34,7 @@
   <span class="hidden min-w-0 phone-landscape:flex">
     <SpeciesLabel {pokemon} spriteSize={20} textClass="provenance truncate" />
   </span>
-  <SetVpCost {member} class="mb-1 phone-landscape:mb-0" />
+  <SetVpCost {member} {scope} class="mb-1 phone-landscape:mb-0" />
   <p
     role="status"
     aria-live="polite"

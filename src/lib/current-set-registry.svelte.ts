@@ -1,16 +1,20 @@
 import { onMount } from 'svelte';
 import {
+  baseFormMember,
   currentSetsChangedEvent,
   readCurrentSets,
   recordKnownCopies,
+  removeCurrentSet,
   type CurrentSet,
 } from './current-sets.ts';
 import { notify } from './notifications.ts';
 import { pushNow, sync } from './sync.svelte';
 import {
   applyGameResults,
+  forgetRecordedCopy,
   isSavedTeam,
   rememberRecordedCopies,
+  savedFormat,
   type GameTally,
 } from './team-collections.ts';
 import { teamStore } from './team-db.ts';
@@ -38,16 +42,29 @@ export function rememberCopies(
   sets: readonly CurrentSet[],
   preferred?: Readonly<Record<string, string>>
 ): void {
-  void rememberRecordedCopies(teamStore, teamId, sets, preferred).then(
+  pinsWritten(rememberRecordedCopies(teamStore, teamId, sets, preferred));
+}
+
+export function removeCopy(id: string): CurrentSet[] {
+  const sets = removeCurrentSet(localStorage, id);
+  announceCurrentSetsChanged();
+  pinsWritten(forgetRecordedCopy(teamStore, id));
+  return sets;
+}
+
+function pinsWritten(task: Promise<boolean>): void {
+  void task.then(
     (changed) => {
-      if (changed) void pushNow();
+      if (!changed) return;
+      void pushNow();
+      window.dispatchEvent(new Event(currentSetsChangedEvent));
     },
-    () => notify('Could not remember which in-game set this team replaced.')
+    () => notify('Could not remember which in-game set this team uses.')
   );
 }
 
 export const severalSetsNotice = (count: number) =>
-  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the in-game sets button on the team to choose.`;
+  `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the controller icon on the Pokémon's card to choose.`;
 
 export function autoRecordTeam(team: SavedTeam, quiet = false): void {
   try {
@@ -55,7 +72,8 @@ export function autoRecordTeam(team: SavedTeam, quiet = false): void {
     const { changed, skipped } = recordKnownCopies(
       localStorage,
       team.members,
-      team.recordedCopies
+      team.recordedCopies,
+      { members: team.members, format: savedFormat(team) }
     );
     rememberCopies(team.id, readCurrentSets(localStorage));
     if (changed) {
@@ -98,7 +116,10 @@ export function createCurrentSetRegistry() {
         error = ownershipError;
         return null;
       }
-      const latest = readCurrentSets(localStorage);
+      const latest = readCurrentSets(localStorage).map((entry) => {
+        const member = baseFormMember(entry.member);
+        return member === entry.member ? entry : { id: entry.id, member };
+      });
       sets = latest;
       error = '';
       return latest;

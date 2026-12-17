@@ -1,4 +1,5 @@
 import { championsItem } from './battle-forms.ts';
+import { customRuleEvents, customRuleSeries } from './custom-rules.ts';
 import { hasCompleteEvs } from './paste.ts';
 import { recencyPeriod } from './recency.ts';
 import { splitTeamName, videoHeading, withoutDivision } from './team-name.ts';
@@ -203,8 +204,7 @@ export function matchesTeam(
 const majorEventTier = (key: string) => {
   if (['worlds', 'worlds2026', 'worlds2026sanfrancisco'].includes(key))
     return 0;
-  if (['baltimoreregional2027', 'frankfurtregionalchampionships'].includes(key))
-    return 1;
+  if (/regional(?:championships|20\d{2})$/.test(key)) return 1;
   return null;
 };
 
@@ -234,26 +234,30 @@ const priorityCompare = (a: Priority, b: Priority) => {
   return 0;
 };
 
+const pochTournamentId = (teamId: string) =>
+  /^poch-tournament-([0-9a-f]{24})-[1-9]\d*$/.exec(teamId)?.[1];
+const customRuleNames = Object.values(customRuleEvents).map(normalize);
+const customRulePrefixes = customRuleSeries.map(normalize);
+
 export function isExcludedCatalogEvent(team: {
   id?: string;
   reports?: readonly Report[];
 }): boolean {
-  return (
-    Boolean(
-      team.id &&
-      /^poch-tournament-6ab431f2e905c1db68748c9c-[1-9]\d*$/.test(team.id)
-    ) ||
-    Boolean(
-      team.reports?.some(
-        (report) =>
-          normalize(report.event) === normalize('Mudkip’s Marsh Pit #6')
-      )
-    )
+  const id = team.id && pochTournamentId(team.id);
+  if (id && Object.hasOwn(customRuleEvents, id)) return true;
+  return Boolean(
+    team.reports?.some(({ event }) => {
+      const name = normalize(event);
+      return (
+        customRuleNames.includes(name) ||
+        customRulePrefixes.some((prefix) => name.startsWith(prefix))
+      );
+    })
   );
 }
 
 export const pochStandingsUrl = (teamId: string): string => {
-  const id = /^poch-tournament-([0-9a-f]{24})-[1-9]\d*$/.exec(teamId)?.[1];
+  const id = pochTournamentId(teamId);
   return id ? `https://play.limitlesstcg.com/tournament/${id}/standings` : '';
 };
 
@@ -352,7 +356,7 @@ export function evidence(
       level: 3,
       label: rank,
       platform,
-      priority: [7, 0, 0, 0, 0],
+      priority: [7, 0, position ?? Infinity, 0, 0],
       entrants,
     };
   }
@@ -429,7 +433,7 @@ export function evidence(
     level: 3,
     label: rank,
     platform: 'Tournament',
-    priority: [7, 0, 0, 0, 0],
+    priority: [7, 0, placing ?? Infinity, 0, 0],
     entrants,
   };
 }
@@ -725,12 +729,12 @@ export function compareBrowseTeams(a: Team, b: Team, current: string): number {
     Number(a.regulation === 'Unknown') - Number(b.regulation === 'Unknown') ||
     Number(b.regulation === current) - Number(a.regulation === current) ||
     b.regulation.localeCompare(a.regulation) ||
-    Number(rb.completeEvs) - Number(ra.completeEvs) ||
     scalarCompare(
       ra.priority[0] - recencyPeriod(a.publishedAt),
       rb.priority[0] - recencyPeriod(b.publishedAt)
     ) ||
     priorityCompare(ra.priority, rb.priority) ||
+    Number(rb.completeEvs) - Number(ra.completeEvs) ||
     Number(rb.hasVideo) - Number(ra.hasVideo) ||
     b.publishedAt.localeCompare(a.publishedAt) ||
     a.id.localeCompare(b.id)

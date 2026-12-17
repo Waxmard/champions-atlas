@@ -55,6 +55,9 @@ jobs:
           YOUTUBE_REFRESH: '1'
           REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_history && '1' || '0' }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: Check new tournaments for custom rules
+        continue-on-error: true
+        run: node scripts/flag-custom-rules.mjs
       - uses: actions/cache@v6
         with:
           path: |

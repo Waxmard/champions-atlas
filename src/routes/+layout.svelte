@@ -44,6 +44,8 @@
   import { normalizeInitialUrl } from '#lib/initial-url.js';
   import { AtlasNative, isNativeApp } from '#lib/native.js';
   import { clearNotification } from '#lib/notifications.js';
+  import { tappedDestination } from '#lib/catalog-news.js';
+  import { switchBattleFormat } from '#lib/format-switch.js';
   import { pageTransition } from '#lib/motion.js';
   import { swipe, swipeReset } from '#lib/swipe.js';
 
@@ -491,7 +493,7 @@
 
   async function openTapped() {
     if (tappedPath === null || !startupSettled) return;
-    const path = tappedPath;
+    const { path, format } = tappedDestination(tappedPath);
     tappedPath = null;
     if (sync.configured && !sync.user) return;
     if (path.startsWith('?')) {
@@ -501,7 +503,8 @@
         new Promise<void>((done) => later(() => done(), 5000)),
       ]);
     }
-    void goto(resolve(path as PathnameWithSearchOrHash));
+    await goto(resolve(path as PathnameWithSearchOrHash));
+    if (format && format !== catalogState.format) switchBattleFormat(format);
   }
 
   onMount(() => {

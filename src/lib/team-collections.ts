@@ -135,7 +135,12 @@ export async function rememberRecordedCopies(
       const key = pokemonId(member.pokemon);
       const previous = team.recordedCopies?.[key];
       const copy =
-        matchingCopy(sets, member, preferred[key] ?? previous)?.id ?? previous;
+        preferred[key] ??
+        matchingCopy(sets, member, previous, {
+          members: team.members,
+          format: savedFormat(team),
+        })?.id ??
+        previous;
       if (copy) recordedCopies[key] = copy;
     }
     if (
@@ -147,6 +152,34 @@ export async function rememberRecordedCopies(
     return {
       teams: saved.map((entry) =>
         entry === team ? { ...team, recordedCopies } : entry
+      ),
+    };
+  });
+  return changed;
+}
+
+export async function forgetRecordedCopy(
+  store: TeamStore,
+  copy: string
+): Promise<boolean> {
+  let changed = false;
+  await store.update((saved) => {
+    const uses = (team: SavedTeam) =>
+      Object.values(team.recordedCopies ?? {}).includes(copy);
+    changed = saved.some(uses);
+    if (!changed) return null;
+    return {
+      teams: saved.map((team) =>
+        uses(team)
+          ? {
+              ...team,
+              recordedCopies: Object.fromEntries(
+                Object.entries(team.recordedCopies ?? {}).filter(
+                  ([, id]) => id !== copy
+                )
+              ),
+            }
+          : team
       ),
     };
   });

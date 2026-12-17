@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   addCurrentSet,
+  canAddCopy,
+  copiesFor,
   currentSetsKey,
+  currentSetsWouldChange,
   prepareCurrentSets,
   readCurrentSets,
   recordKnownCopies,
-  saveCurrentSets,
+  reuseCurrentSet,
+  targetCopy,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -43,6 +47,15 @@ const weavileIds = [
 ];
 const recorded = (count) =>
   weavileIds.slice(0, count).map((id) => ({ id, member: set('Weavile') }));
+
+test('canAddCopy needs a recorded copy and room for another', () => {
+  const other = set('Weavile', { item: 'Focus Sash' });
+  assert.equal(canAddCopy(recorded(1), other), true);
+  assert.equal(canAddCopy(recorded(1), set('Weavile')), true);
+  assert.equal(canAddCopy(recorded(5), other), true);
+  assert.equal(canAddCopy([], other), false);
+  assert.equal(canAddCopy(recorded(6), other), false);
+});
 
 test('addCurrentSet takes the next free copy id', () => {
   const storage = memoryStorage(recorded(1));
@@ -218,18 +231,19 @@ test('recordKnownCopies replaces the only copy holding an item unless another co
   ]);
 });
 
-test('an offered plan records an already recorded set into another copy', () => {
+test('a team that uses another copy records its set there', () => {
   const storage = twoIncineroars();
   const member = set('Incineroar');
   assert.deepEqual(prepareCurrentSets(storage, [member]).conflicts, []);
-  const plan = prepareCurrentSets(storage, [member], true);
   assert.deepEqual(
-    plan.conflicts.map(({ id, copies }) => [id, copies.map((copy) => copy.id)]),
-    [['incineroar', ['incineroar', 'incineroarcopy2']]]
+    prepareCurrentSets(storage, [member], { incineroar: 'incineroar' })
+      .conflicts,
+    []
   );
-  saveCurrentSets(storage, plan, new Map([['incineroar', 'incineroar']]));
-  assert.equal(storage.writes, 0);
-  saveCurrentSets(storage, plan, new Map([['incineroar', 'incineroarcopy2']]));
+  assert.deepEqual(
+    recordKnownCopies(storage, [member], { incineroar: 'incineroarcopy2' }),
+    { changed: true, skipped: 0 }
+  );
   assert.deepEqual(
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
@@ -238,10 +252,30 @@ test('an offered plan records an already recorded set into another copy', () => 
       ['incineroarcopy2', 'Leftovers'],
     ]
   );
-  const single = memoryStorage([
-    { id: 'incineroar', member: set('Incineroar') },
-  ]);
-  assert.deepEqual(prepareCurrentSets(single, [member], true).conflicts, []);
+  assert.deepEqual(
+    recordKnownCopies(twoIncineroars(), [member], {
+      incineroar: 'incineroarcopy9',
+    }),
+    { changed: false, skipped: 0 }
+  );
+
+  const { entries } = twoIncineroars();
+  assert.equal(currentSetsWouldChange(entries, [member]), false);
+  assert.equal(
+    currentSetsWouldChange(entries, [member], {
+      incineroar: 'incineroarcopy2',
+    }),
+    true
+  );
+
+  const other = set('Incineroar', { item: 'Safety Goggles' });
+  assert.equal(targetCopy(entries, other, 'incineroar')?.id, 'incineroar');
+  assert.equal(targetCopy(entries, other), undefined);
+  const oneHeld = [
+    { id: 'incineroar', member: set('Incineroar', { item: null }) },
+    entries[2],
+  ];
+  assert.equal(targetCopy(oneHeld, other)?.id, 'incineroarcopy2');
 });
 
 test('commonSet returns the shared catalog set, or null without one', () => {
@@ -272,4 +306,87 @@ test('commonSet finds Mega Floette sets under the Browse name', () => {
     ]),
   ];
   assert.equal(commonSet('Floette-Eternal', teams, 'M-C').item, 'Floettite');
+});
+
+test('in-game sets are stored under the base form and keep their item', () => {
+  const storage = memoryStorage([]);
+  const tatsugiri = addCurrentSet(
+    storage,
+    set('Tatsugiri-Droopy-Mega', { item: null })
+  );
+  assert.equal(tatsugiri.id, 'tatsugiri');
+  assert.equal(tatsugiri.member.pokemon, 'Tatsugiri-Droopy');
+  assert.equal(tatsugiri.member.item, null);
+  const charizard = addCurrentSet(
+    storage,
+    set('Charizard-Mega-Y', { item: 'Charizardite Y' })
+  );
+  assert.equal(charizard.member.pokemon, 'Charizard');
+  assert.equal(charizard.member.item, 'Charizardite Y');
+  assert.equal(
+    addCurrentSet(storage, set('Floette-Eternal-Mega')).member.pokemon,
+    'Floette-Eternal'
+  );
+});
+
+test('a Mega team member matches its base-form in-game set', () => {
+  const mega = set('Charizard-Mega-Y', { item: 'Charizardite Y' });
+  const storage = memoryStorage([]);
+  recordKnownCopies(storage, [mega]);
+  assert.equal(storage.entries[0].member.pokemon, 'Charizard');
+  assert.equal(currentSetsWouldChange(readCurrentSets(storage), [mega]), false);
+  assert.equal(
+    currentSetsWouldChange(
+      readCurrentSets(memoryStorage([{ id: 'charizard', member: mega }])),
+      [mega]
+    ),
+    false
+  );
+});
+
+test('reusing a whole in-game set keeps the team member Mega name', () => {
+  const mega = set('Charizard-Mega-Y', { item: 'Charizardite Y' });
+  const saved = set('Charizard', { item: 'Charizardite Y', ability: 'Blaze' });
+  const next = reuseCurrentSet(mega, saved, { kind: 'set' });
+  assert.equal(next.pokemon, 'Charizard-Mega-Y');
+  assert.equal(next.ability, 'Blaze');
+});
+
+const curly = set('Tatsugiri', { ability: 'Commander' });
+const droopy = { ...curly, pokemon: 'Tatsugiri-Droopy' };
+const commanderTeam = [droopy, set('Dondozo')];
+
+test('doubles Commander Tatsugiri with Dondozo only uses its own form', () => {
+  const sets = [{ id: 'tatsugiri', member: curly }];
+  const scope = { members: commanderTeam, format: 'doubles' };
+  assert.deepEqual(copiesFor(sets, droopy, scope), []);
+  assert.equal(currentSetsWouldChange(sets, [droopy], {}, scope), true);
+  const storage = memoryStorage(sets);
+  recordKnownCopies(storage, commanderTeam, {}, scope);
+  const stored = storage.entries.filter(({ id }) => id.startsWith('tatsugiri'));
+  assert.deepEqual(stored, [
+    { id: 'tatsugiri', member: curly },
+    { id: 'tatsugiricopy2', member: droopy },
+  ]);
+});
+
+test('other Tatsugiri teams pool every form', () => {
+  const stormDrain = { ...droopy, ability: 'Storm Drain' };
+  for (const [member, scope] of [
+    [droopy, { members: commanderTeam, format: 'singles' }],
+    [droopy, { members: [droopy, set('Weavile')], format: 'doubles' }],
+    [stormDrain, { members: [stormDrain, set('Dondozo')], format: 'doubles' }],
+  ]) {
+    const sets = [
+      { id: 'tatsugiri', member: { ...curly, ability: member.ability } },
+    ];
+    assert.deepEqual(copiesFor(sets, member, scope), sets);
+    assert.equal(currentSetsWouldChange(sets, [member], {}, scope), false);
+  }
+});
+
+test('updateCurrentSet switches a copy to another form under the same id', () => {
+  const storage = memoryStorage([{ id: 'tatsugiri', member: curly }]);
+  updateCurrentSet(storage, 'tatsugiri', droopy);
+  assert.deepEqual(storage.entries, [{ id: 'tatsugiri', member: droopy }]);
 });

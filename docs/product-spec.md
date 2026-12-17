@@ -1,8 +1,8 @@
 # Product specification
 
 Champion's Atlas is an iOS app that helps you choose Pokémon Champions doubles
-and singles teams. Browser development, preview, and tests are local tools, not
-a supported website or PWA.
+and singles teams. The browser is a local development tool, not a supported
+website or PWA.
 
 This document holds only what the code cannot show: things the app must never
 do, conventions for screens not yet written, and scope. Current behavior is
@@ -30,14 +30,20 @@ here; pin it with a test or a feature file.
 - Recording in-game sets changes only Champion's Atlas, never Pokémon
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
-- The app chooses among several recorded copies of a Pokémon only when the
-  team remembers which copy it last used, or when exactly one copy holds an
-  item. Otherwise the user chooses from the Pokémon's card on the saved team,
-  and canceling changes nothing. The card offers that choice whenever the
-  Pokémon has several copies, so a recorded set can be recorded into another
-  copy; the copy it was on keeps its set.
-- Never overwrite saved data that cannot be read, and never drop teams to make
-  sync fit. Separate copies of a team are never merged.
+- A saved team uses one recorded copy per Pokémon: the one chosen from the
+  controller button on its card, or the one last recorded into. Without either, the app
+  uses a copy already holding the team's set, else the only copy holding an
+  item, else skips the Pokémon until the user chooses. Choosing never changes
+  a recorded set, and recording replaces only the chosen copy.
+- Recorded sets are named and shown under the base form (Charizard, not
+  Charizard-Mega-Y) and keep whatever item they hold; a Mega team member still
+  matches its base-form recorded set.
+- Tatsugiri forms share recorded copies, except on a doubles team that has
+  Dondozo and a Tatsugiri with Commander: there only copies of that Tatsugiri's
+  form count for it, and recording adds a new copy instead of replacing another
+  form's. The set editor's Form list picks a Tatsugiri's form.
+- Never overwrite unreadable saved data, and never drop teams to make sync
+  fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
 - Opening a team and returning keeps Browse filters, sort, and scroll position.
   Browse filters live in the URL.
@@ -70,7 +76,7 @@ an X in its header; the X icon only clears a field or removes a chip or row.
   closes it with nothing changed: the set editor and any pop-up whose primary
   button is a named action.
 - A named action (primary) replaces Done when nothing happens until it is
-  pressed: **Apply swap**, **Save team text**, **Record set**.
+  pressed: **Apply swap**, **Save team text**, **Use set**.
 - **Close** (quiet) is the only button on a pop-up with nothing to change:
   help, a full set, published paste text.
 - **Back** (quiet) sits at the top of a view inside a pop-up and returns to the
@@ -78,7 +84,7 @@ an X in its header; the X icon only clears a field or removes a chip or row.
 - Swiping down, tapping outside, and Escape do what Done does. Where the
   primary button is a named action they do what Cancel does.
 - Destructive actions use the red quiet style and confirm with the system
-  prompt.
+  prompt, except Discard new set (a one-tap undo).
 
 ## Scope
 

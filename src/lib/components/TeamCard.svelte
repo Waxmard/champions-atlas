@@ -4,9 +4,14 @@
   import { resolve } from '$app/paths';
   import { regulationLabel, teamHeading, type Team } from '#lib/catalog.js';
   import type { CurrentSet } from '#lib/current-sets.js';
-  import { catalogState } from '#lib/catalog-runtime.svelte.js';
+  import {
+    catalogState,
+    flaggedRulesUrl,
+  } from '#lib/catalog-runtime.svelte.js';
   import { formatVp, teamVpCost } from '#lib/vp-cost.js';
+  import { teamFormat } from '#lib/battle-format.js';
   import TeamSummary from './TeamSummary.svelte';
+  import HelpButton from './HelpButton.svelte';
 
   let {
     team,
@@ -37,9 +42,18 @@
   } = $props();
   const resolvedHeading = $derived(heading ?? teamHeading(team.name, team));
   const destination = $derived(href ?? (`teams/${team.id}${query}` as const));
+  const flagged = $derived(
+    fromCatalog &&
+      team.reports.some((report) => flaggedRulesUrl(team.id, report))
+  );
   const cost = $derived(
     currentSets
-      ? teamVpCost(currentSets, team.members, catalogState.vpCatalog)
+      ? teamVpCost(
+          currentSets,
+          team.members,
+          catalogState.vpCatalog,
+          teamFormat(team)
+        )
       : null
   );
   function open(event: MouseEvent) {
@@ -106,6 +120,12 @@
         {#if team.publishedAt}<span class="provenance">
             {team.publishedAt}
           </span>{/if}
+        {#if flagged}<HelpButton
+            warning
+            topic="custom-rules"
+            label="About possible custom rules"
+            class="hit-area size-7 self-center p-0 max-md:size-7"
+          />{/if}
       </div>
       {#if trailingActions}
         <div class="col-start-3 justify-self-end">

@@ -292,11 +292,31 @@ test('qualifying tournament aliases and boundaries beat only qualifying communit
     'community-second',
     'community',
     'event-no-entrants',
+    'unsupported-event',
     'event-small-field',
     'regional-too-low',
-    'unsupported-event',
     'worlds-too-low',
   ]);
+});
+
+test('reported results order by placement before share date', () => {
+  const champion = team('champion', {
+    reports: [report('Local Cup', 'Champion')],
+  });
+  const newerLow = team('newer-low', {
+    publishedAt: '2026-01-02',
+    reports: [report('Local Cup', '35th')],
+  });
+  const unplaced = team('unplaced', {
+    publishedAt: '2026-01-03',
+    reports: [report('Local Cup', 'Day 2')],
+  });
+  assert.deepEqual(order([unplaced, newerLow, champion]), [
+    'champion',
+    'newer-low',
+    'unplaced',
+  ]);
+  assert.ok(compareTeams(champion, newerLow, 'M-C') < 0);
 });
 
 test('best Browse report is selected across reports independent of input order', () => {
@@ -360,16 +380,4 @@ test('cache recomputes unspecified Master Ball qualification for a changed curre
   const other = team('other', { reports: [report('Local event', 'Champion')] });
   assert.ok(compareBrowseTeams(unspecified, other, 'M-C') < 0);
   assert.ok(compareBrowseTeams(unspecified, other, 'M-B') > 0);
-});
-
-test('resource-first ranking is Browse-only', () => {
-  const evRichLowResult = team('ev-rich', {
-    reports: [report('Other event', 'result')],
-  });
-  const credentialRichNoEv = team('credential-rich', {
-    members: pokemon.map(() => member(null)),
-    reports: [report('Champions ranked battles', 'Master Ball 1')],
-  });
-  assert.ok(compareTeams(credentialRichNoEv, evRichLowResult, 'M-C') < 0);
-  assert.ok(compareBrowseTeams(evRichLowResult, credentialRichNoEv, 'M-C') < 0);
 });

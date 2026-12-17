@@ -52,10 +52,14 @@ export function typeBand(types: readonly PokemonType[]): string {
   return `linear-gradient(135deg, color-mix(in oklab, ${TYPE_COLORS[first]} 24%, var(--color-base-100)), color-mix(in oklab, ${TYPE_COLORS[last]} 24%, var(--color-base-100)))`;
 }
 
-export function typeFill(type: PokemonType | null): string {
-  return type
-    ? `background: linear-gradient(135deg, color-mix(in oklab, ${TYPE_COLORS[type]} 28%, var(--color-base-100)) 0%, color-mix(in oklab, ${TYPE_COLORS[type]} 16%, var(--color-base-100)) 100%); border: 1px solid color-mix(in oklab, ${TYPE_COLORS[type]} 38%, var(--color-base-300));`
-    : 'background: var(--color-base-200); border: 1px solid var(--color-base-300);';
+export function typeFill(type: PokemonType | null, onTint = false): string {
+  if (!type)
+    return 'background: var(--color-base-200); border: 1px solid var(--color-base-300);';
+  const color = TYPE_COLORS[type];
+  const [from, to, base] = onTint
+    ? [16, 8, 'var(--color-base-200)']
+    : [28, 16, 'var(--color-base-100)'];
+  return `background: linear-gradient(135deg, color-mix(in oklab, ${color} ${from}%, ${base}) 0%, color-mix(in oklab, ${color} ${to}%, ${base}) 100%); border: 1px solid color-mix(in oklab, ${color} 38%, var(--color-base-300));`;
 }
 
 export function typeRowWash(type: PokemonType | null): string {

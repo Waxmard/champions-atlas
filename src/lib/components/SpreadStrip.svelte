@@ -69,7 +69,7 @@
         </span>
         <span
           aria-hidden="true"
-          class="mx-auto mt-0.5 block h-1 w-full rounded-full bg-base-200"
+          class="mx-auto mt-0.5 block h-1 w-full rounded-full bg-base-300"
         >
           <span
             class="block h-full rounded-full {bg[tone]}"

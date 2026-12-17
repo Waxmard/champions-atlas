@@ -10,6 +10,7 @@ import {
   evidenceGrade,
   isExcludedCatalogEvent,
   listingReason,
+  reportUrl,
   sourceName,
   sourceRows,
   youtubeChannelNames,
@@ -21,6 +22,7 @@ import {
 } from '../src/lib/workbench.ts';
 import { catalogSpreadSuggestions } from '../src/lib/spread-suggestions.ts';
 import { createTeamStore } from '../src/lib/team-store.ts';
+import { standingsTournamentId } from '../src/lib/custom-rules.ts';
 import { memoryBackend } from './fixtures/memory-backend.mjs';
 
 const roster = [
@@ -191,6 +193,12 @@ test('excluded event classification matches only its event and tournament IDs', 
     false
   );
   assert.equal(isExcludedCatalogEvent({}), false);
+  assert.equal(
+    isExcludedCatalogEvent({
+      id: 'poch-tournament-6b0a4d9ae0b5cca158bbf4aa-3',
+    }),
+    true
+  );
 
   for (const event of ["Mudkip's Marsh Pit #6", 'Mudkip’s Marsh Pit #6'])
     assert.equal(
@@ -202,6 +210,26 @@ test('excluded event classification matches only its event and tournament IDs', 
     'Mudkip’s Marsh Pit #5',
     'Mudkip’s Marsh Pit #60',
     'Marsh Pit #6 Open',
+  ])
+    assert.equal(
+      isExcludedCatalogEvent({ reports: [report(event, '')] }),
+      false,
+      event
+    );
+  for (const event of [
+    'Off Meta Fight Club #15 (NEW RULES!)',
+    "Veteran's Cup - S1",
+    '⛩️Chadweezy95 VGC|Battle of Regidrago! TM Ep44!⛩️',
+  ])
+    assert.equal(
+      isExcludedCatalogEvent({ reports: [report(event, '')] }),
+      true,
+      event
+    );
+  for (const event of [
+    "Talon's Fight Club #102",
+    'Circuito VGC #10 REG MD | Z2 Gaming',
+    '⛩️Chadweezy95 VGC Champions Tournament Ep 41!⛩️',
   ])
     assert.equal(
       isExcludedCatalogEvent({ reports: [report(event, '')] }),
@@ -293,6 +321,9 @@ test('achievement bands are observable through grades and platform', () => {
   assert.equal(grade('Baltimore Regional 2027', '9th'), 'reported');
   assert.equal(grade('Baltimore Regional Challenge', 'Champion'), 'reported');
   assert.equal(grade('Frankfurt Regional Championships', 'Top cut'), 'strong');
+  assert.equal(grade('Louisville Regional 2027', 'Champion'), 'strong');
+  assert.equal(grade('Frankfurt Regional 2027', '8th'), 'strong');
+  assert.equal(grade('Gdańsk Regional 2027', '9th'), 'reported');
   assert.equal(grade('Event', '8th', 32), 'strong');
   assert.equal(grade('Event', '9th', 32), 'reported');
   assert.equal(grade('Event', '8th', 8), 'reported');
@@ -714,4 +745,24 @@ test('listing reasons name the source and YouTube rows collapse to one watch lin
     [[report('Mudkip’s Marsh Pit #6', '1st', 40)], 'Mudkip’s Marsh Pit #6'],
   ])
     assert.equal(sourceName({ reports, regulation: 'M-C' }, 'M-C'), expected);
+});
+
+test('report tournament ids come from Limitless standings links, including Poch reports', () => {
+  const id = '6af80e81ee43ef78914743d7';
+  const reportId = (teamId, sourceUrl) =>
+    standingsTournamentId(
+      reportUrl(teamId, { event: 'Cup', rank: '1st', sourceUrl })
+    );
+  assert.equal(
+    reportId(
+      'm-c-1',
+      `https://play.limitlesstcg.com/tournament/${id}/standings`
+    ),
+    id
+  );
+  assert.equal(reportId(`poch-tournament-${id}-1`, pochUrl), id);
+  assert.equal(
+    reportId('m-c-1', 'https://example.com/tournament/x/standings'),
+    undefined
+  );
 });

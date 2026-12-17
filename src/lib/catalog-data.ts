@@ -44,6 +44,7 @@ export interface CatalogBundle extends CatalogData {
   singlesBatch?: { addedAt: string; ids: string[] };
   ladder?: { doubles: LadderData; singles: LadderData };
   tournamentUsage?: UsageSource;
+  customRuleFlags?: string[];
 }
 
 const bundledCatalog = rawCatalog as CatalogData;
@@ -145,6 +146,7 @@ const bundleSchema = z
       .object({ regulation: textSchema, usage: usageTableSchema.optional() })
       .loose()
       .optional(),
+    customRuleFlags: z.array(textSchema).optional(),
     sources: z.array(catalogSourceSchema).min(1),
     teams: z.array(catalogTeamSchema).min(1),
   })

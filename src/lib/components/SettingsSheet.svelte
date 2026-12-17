@@ -7,18 +7,10 @@
   import NotificationSettings from '#lib/components/NotificationSettings.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { BattleFormat } from '#lib/battle-format.js';
-  import {
-    catalogState,
-    setBattleFormat,
-  } from '#lib/catalog-runtime.svelte.js';
+  import { catalogState } from '#lib/catalog-runtime.svelte.js';
+  import { switchBattleFormat } from '#lib/format-switch.js';
   import { isNativeApp } from '#lib/native.js';
-  import { notify } from '#lib/notifications.js';
-  import {
-    copySyncLog,
-    deleteAccount,
-    syncProfile,
-    syncPushToken,
-  } from '#lib/sync.svelte.js';
+  import { copySyncLog, deleteAccount } from '#lib/sync.svelte.js';
   import { savedOpenTeam, savedOpenTeamKey } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { browseStorageKey } from '#lib/workbench.js';
@@ -96,17 +88,11 @@
       restoreBrowseFilters(filters);
       return;
     }
-    if (!setBattleFormat(format)) {
+    if (!switchBattleFormat(format)) {
       restoreBrowseFilters(filters);
-      notify('Battle format could not be saved on this device.');
       return;
     }
     if (open) rememberOpenTeam(previous, open);
-    void syncProfile();
-    void syncPushToken();
-    notify(
-      format === 'singles' ? 'Switched to Singles.' : 'Switched to Doubles.'
-    );
   }
 </script>
 

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   baseForm,
   browsePokemon,
+  formChoices,
   formId,
   isMegaSpecies,
   pokemonId,
@@ -44,4 +45,24 @@ test('display, holder and look-alike names', () => {
   assert.equal(isMegaSpecies('Charizard Mega Y'), true);
   assert.equal(isRosterLegal('Meowstic-M-Mega', 'M-D'), true);
   assert.equal(isRosterLegal('Meowstic-F-Mega', 'M-D'), true);
+});
+
+test('formChoices lists Tatsugiri forms and keeps a Mega a Mega', () => {
+  assert.deepEqual(formChoices('Tatsugiri-Droopy'), [
+    { label: 'Curly', pokemon: 'Tatsugiri', selected: false },
+    { label: 'Droopy', pokemon: 'Tatsugiri-Droopy', selected: true },
+    { label: 'Stretchy', pokemon: 'Tatsugiri-Stretchy', selected: false },
+  ]);
+  assert.deepEqual(
+    formChoices('Tatsugiri-Curly-Mega').map(({ pokemon, selected }) => [
+      pokemon,
+      selected,
+    ]),
+    [
+      ['Tatsugiri-Curly-Mega', true],
+      ['Tatsugiri-Droopy-Mega', false],
+      ['Tatsugiri-Stretchy-Mega', false],
+    ]
+  );
+  assert.deepEqual(formChoices('Charizard'), []);
 });

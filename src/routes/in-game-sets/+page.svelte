@@ -20,11 +20,11 @@
     announceCurrentSetsChanged,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
+    removeCopy,
   } from '#lib/current-set-registry.svelte.js';
   import {
     addCurrentSet,
     maxCopies,
-    removeCurrentSet,
     updateCurrentSet,
     type CurrentSet,
   } from '#lib/current-sets.js';
@@ -95,8 +95,7 @@
     }
     if (!window.confirm(`Remove this in-game ${group.name} set?`)) return;
     try {
-      removeCurrentSet(localStorage, copy.id);
-      announceCurrentSetsChanged();
+      removeCopy(copy.id);
       notify(`Removed the in-game ${group.name} set on this device.`);
       message = '';
     } catch (error) {
@@ -182,8 +181,7 @@
   function discard(): void {
     if (!fresh) return;
     try {
-      removeCurrentSet(localStorage, fresh);
-      announceCurrentSetsChanged();
+      removeCopy(fresh);
       notify('Discarded the new in-game set.');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
@@ -301,12 +299,11 @@
             {#snippet actions()}
               <Button
                 variant="danger-quiet"
-                size="icon-compact"
-                class="hit-area size-7 p-0 max-md:size-7"
+                class="col-start-3 h-9 w-full min-w-0 justify-end p-0 px-1 max-md:h-10 max-md:min-h-10"
                 aria-label={`Remove in-game ${group.name} set${group.copies.length > 1 ? ` ${index + 1}` : ''}`}
                 onclick={() => remove(group, copy)}
               >
-                <Trash2 class="size-3.5" aria-hidden="true" />
+                <Trash2 class="size-4" aria-hidden="true" />
               </Button>
             {/snippet}
           </MemberCard>

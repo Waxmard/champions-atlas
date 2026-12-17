@@ -1,3 +1,4 @@
+import { battleFormats, type BattleFormat } from './battle-format.ts';
 import { readJson, writeJson } from './storage-json.ts';
 
 const notificationSettingsKey = 'champions-atlas:notifications:v1';
@@ -7,6 +8,8 @@ export interface NotificationSettings {
   newTeamsWithoutEvs: boolean;
   pokemon: string[];
   pokemonWithoutEvs: boolean;
+  doubles: boolean;
+  singles: boolean;
 }
 
 export function readNotificationSettings(
@@ -30,7 +33,21 @@ export function readNotificationSettings(
         )
       : [],
     pokemonWithoutEvs: stored.pokemonWithoutEvs !== false,
+    doubles: stored.doubles !== false,
+    singles: stored.singles !== false,
   };
+}
+
+export function tappedDestination(path: string): {
+  path: string;
+  format: BattleFormat | null;
+} {
+  if (!path.startsWith('?')) return { path, format: null };
+  const params = new URLSearchParams(path.slice(1));
+  const format =
+    battleFormats.find((value) => value === params.get('format')) ?? null;
+  params.delete('format');
+  return { path: `?${params}`, format };
 }
 
 export function writeNotificationSettings(

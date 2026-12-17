@@ -4,7 +4,7 @@ import UserNotifications
 @MainActor
 enum NewTeamPush {
     static var launchPath: String?
-    static let bannerIds = ["catalog-new-teams", "catalog-pokemon-teams"]
+    static let bannerIds = ["catalog-new-teams", "catalog-pokemon-teams", "catalog-new-teams-singles", "catalog-pokemon-teams-singles"]
     private static var waiting: [UUID: CheckedContinuation<String?, Never>] = [:]
 
     nonisolated static func path(_ response: UNNotificationResponse) -> String {

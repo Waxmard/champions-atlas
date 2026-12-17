@@ -226,6 +226,24 @@ test('accepts only known battle formats', { skip }, async () => {
   );
 });
 
+test('push tokens accept only boolean format choices', { skip }, async () => {
+  const updatedAt = serverTimestamp();
+  const token = doc(as('judy'), 'pushTokens', tokenId('judy', 1));
+
+  await setDoc(token, {
+    uid: 'judy',
+    doubles: false,
+    singles: true,
+    updatedAt,
+  });
+  await assert.rejects(
+    setDoc(token, { uid: 'judy', doubles: 'no', updatedAt }),
+    {
+      code: 'permission-denied',
+    }
+  );
+});
+
 const ids = (count) => Array.from({ length: count }, (_, i) => `team${i}`);
 const hashes = (count) =>
   Array.from({ length: count }, (_, i) => String(i).padStart(32, '0'));

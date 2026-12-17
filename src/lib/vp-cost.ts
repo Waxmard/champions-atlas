@@ -1,5 +1,11 @@
 import { normalize, type Member, type Team } from './catalog.ts';
-import { copiesOf, type CurrentSet } from './current-sets.ts';
+import type { BattleFormat } from './battle-format.ts';
+import {
+  copiesFor,
+  copiesOf,
+  type CurrentSet,
+  type TeamScope,
+} from './current-sets.ts';
 import {
   CHAMPIONS_STATS,
   natureEffect,
@@ -174,9 +180,10 @@ function estimatedMember(
 
 export function closestCopy(
   sets: readonly CurrentSet[],
-  to: Member
+  to: Member,
+  scope?: TeamScope
 ): CurrentSet | undefined {
-  const copies = copiesOf(sets, to.pokemon);
+  const copies = copiesFor(sets, to, scope);
   if (copies.length < 2) return copies[0];
   let best = copies[0];
   let bestVp = setVpCost(best.member, to).vp;
@@ -192,20 +199,22 @@ export function closestCopy(
 
 export const copyVpCost = (
   sets: readonly CurrentSet[],
-  to: Member
-): SetVpCost => setVpCost(closestCopy(sets, to)?.member, to);
+  to: Member,
+  scope?: TeamScope
+): SetVpCost => setVpCost(closestCopy(sets, to, scope)?.member, to);
 
 export function teamVpCost(
   sets: readonly CurrentSet[],
   members: readonly Member[],
-  catalog: VpCatalog
+  catalog: VpCatalog,
+  format: BattleFormat
 ): TeamVpCost {
   const costs = members.map((member): MemberVpCost => {
     const to =
       copiesOf(sets, member.pokemon).length > 0
         ? estimatedMember(member, members, catalog)
         : member;
-    const copy = closestCopy(sets, to);
+    const copy = closestCopy(sets, to, { members, format });
     if (!copy)
       return {
         pokemon: member.pokemon,
@@ -227,13 +236,14 @@ export function teamVpCost(
 export function sortByVpCost<T extends { members: readonly Member[] }>(
   teams: readonly T[],
   sets: readonly CurrentSet[] | null,
-  catalog: VpCatalog
+  catalog: VpCatalog,
+  formatOf: (team: T) => BattleFormat
 ): T[] {
   if (!sets) return [...teams];
   return teams
     .map((team) => ({
       team,
-      total: teamVpCost(sets, team.members, catalog).total,
+      total: teamVpCost(sets, team.members, catalog, formatOf(team)).total,
     }))
     .sort((a, b) => a.total - b.total)
     .map(({ team }) => team);

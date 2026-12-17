@@ -11,6 +11,7 @@ import {
   favoriteTeams,
   recordSummary,
   applyGameResults,
+  forgetRecordedCopy,
   rememberRecordedCopies,
   shortcutTeam,
   sortByWinRate,
@@ -184,10 +185,21 @@ test('A saved team remembers which recorded copy each Pokémon matched', async (
     });
     return rememberRecordedCopies(s, 'a', sets);
   };
-  assert.equal(await edit(0, { item: 'Other' }), true);
+  assert.equal(await edit(0, { item: 'Other' }), false);
+  assert.equal(copies().weavile, 'weavile');
+  assert.equal(
+    await rememberRecordedCopies(s, 'a', sets, { weavile: 'weavilecopy2' }),
+    true
+  );
   assert.equal(copies().weavile, 'weavilecopy2');
-  assert.equal(await edit(0, { item: 'Changed' }), false);
+  assert.equal(await rememberRecordedCopies(s, 'a', sets), false);
   assert.equal(copies().weavile, 'weavilecopy2');
+  const withoutCopy = [
+    { id: 'weavile', member: s.teams()[0].members[0] },
+    ...sets.slice(1, 6),
+  ];
+  assert.equal(await rememberRecordedCopies(s, 'a', withoutCopy), true);
+  assert.equal(copies().weavile, 'weavile');
   assert.equal(await edit(1, { pokemon: 'Ditto' }), true);
   assert.equal(copies()[sets[1].id], undefined);
   assert.equal(copies().ditto, undefined);
@@ -214,6 +226,33 @@ test('A saved team remembers the chosen copy when several hold its set', async (
   assert.equal(copies().weavile, 'weavilecopy2');
   assert.equal(await rememberRecordedCopies(s, 'a', sets), false);
   assert.equal(copies().weavile, 'weavilecopy2');
+});
+
+test('Removing a recorded copy makes every team forget it', async () => {
+  const s = await storage([snapshot('a'), snapshot('b')]);
+  const team = (id) => s.teams().find((entry) => entry.id === id);
+  const { members } = team('a');
+  const sets = members.map((member) => ({
+    id: pokemonId(member.pokemon),
+    member,
+  }));
+  const other = {
+    id: 'weavilecopy2',
+    member: { ...members[0], item: 'Other' },
+  };
+  await rememberRecordedCopies(s, 'a', [...sets, other], {
+    weavile: 'weavilecopy2',
+  });
+  await rememberRecordedCopies(s, 'b', [...sets, other]);
+  assert.equal(await forgetRecordedCopy(s, 'weavilecopy2'), true);
+  assert.equal(team('a').recordedCopies.weavile, undefined);
+  assert.equal(Object.keys(team('a').recordedCopies).length, 5);
+  assert.equal(team('b').recordedCopies.weavile, 'weavile');
+  const writes = s.backend.writes;
+  assert.equal(await forgetRecordedCopy(s, 'weavilecopy2'), false);
+  assert.equal(s.backend.writes, writes);
+  await rememberRecordedCopies(s, 'a', [...sets, other]);
+  assert.equal(team('a').recordedCopies.weavile, 'weavile');
 });
 
 test('Win rate sort ranks by rate, then games, and leaves unplayed teams last in manual order', () => {

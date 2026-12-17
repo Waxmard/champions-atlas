@@ -2,6 +2,7 @@
   import X from '@lucide/svelte/icons/x';
   import { normalize, type Member } from '#lib/catalog.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
+  import { baseForm, type FormChoice } from '#lib/pokemon-names.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
@@ -27,6 +28,8 @@
     onabilitychange: (val: string) => void;
     oningame: (choice: CurrentSetChoice, displayed: Member) => void;
     oncommit: (blurOnSuccess?: boolean) => void;
+    forms: FormChoice[];
+    onformchange: (pokemon: string) => void;
   }
 
   let {
@@ -46,6 +49,8 @@
     onabilitychange,
     oningame,
     oncommit,
+    forms,
+    onformchange,
   }: Props = $props();
 
   function choose(field: 'item' | 'ability', opt: CatalogSuggestion) {
@@ -116,6 +121,26 @@
 {/snippet}
 
 <section class="enter-fade grid gap-5">
+  {#if forms.length}
+    <div class="min-w-0">
+      <p class="term">Form</p>
+      <SuggestionList
+        id="set-form-choices"
+        label="Form choices"
+        count={forms.length}
+      >
+        {#each forms as choice (choice.pokemon)}
+          <SuggestionRow
+            label={`Use ${choice.label} form`}
+            glyph={{ kind: 'pokemon', value: baseForm(choice.pokemon) }}
+            primary={choice.label}
+            selected={choice.selected}
+            onclick={() => onformchange(choice.pokemon)}
+          />
+        {/each}
+      </SuggestionList>
+    </div>
+  {/if}
   <div class="grid gap-4 sm:grid-cols-2">
     <div class="min-w-0">
       <div class="flex min-h-11 items-center gap-2">

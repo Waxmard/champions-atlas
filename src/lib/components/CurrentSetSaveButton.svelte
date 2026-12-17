@@ -1,28 +1,35 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
   import Modal from '#lib/components/Modal.svelte';
   import type { Member } from '#lib/catalog.js';
-  import { browsePokemon } from '#lib/pokemon-names.js';
+  import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
   import { notify } from '#lib/notifications.js';
   import {
+    addCurrentSet,
     autoTargets,
-    copiesOf,
+    canAddCopy,
+    copiesFor,
     currentSetsSnapshot,
     currentSetsWouldChange,
     matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
     saveCurrentSets,
+    targetCopy,
+    updateCurrentSet,
+    type CurrentSet,
     type CurrentSetSavePlan,
+    type TeamScope,
   } from '#lib/current-sets.js';
+  import type { BattleFormat } from '#lib/battle-format.js';
   import {
     announceCurrentSetsChanged,
     createCurrentSetRegistry,
     currentSetOwnerMatches,
     rememberCopies,
+    removeCopy,
     severalSetsNotice,
   } from '#lib/current-set-registry.svelte.js';
   import { liveSavedTeam } from '#lib/team-collections.js';
@@ -31,6 +38,9 @@
   import { formatVp, setVpCost } from '#lib/vp-cost.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import MemberCard from '#lib/components/MemberCard.svelte';
+  import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
+  import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
+  import { catalogState } from '#lib/catalog-runtime.svelte.js';
 
   interface Props {
     teamId: string;
@@ -39,30 +49,47 @@
     pokemon?: string;
     memberIndex?: number;
     disabled?: boolean;
+    format: BattleFormat;
   }
 
   let {
     teamId,
     baseline,
     members,
+    format,
     pokemon,
     memberIndex,
     disabled = false,
   }: Props = $props();
   const uid = $props.id();
   let alertMessage = $state('');
-  let pendingPlan = $state.raw<CurrentSetSavePlan | null>(null);
+  let chooser = $state.raw<{
+    member: Member;
+    sets: readonly CurrentSet[];
+    scope: TeamScope;
+  } | null>(null);
   let choice = $state('');
   let inUse = $state('');
-  let dialogTrigger: HTMLButtonElement | null = null;
-  let dialogTriggerWasFocused = false;
+  let added = $state<{
+    id: string;
+    member: Member;
+    fresh: boolean;
+    key: string;
+    pin: string | undefined;
+  } | null>(null);
+  let editorRef = $state<{
+    focusInitialSection: () => void;
+    dismiss: () => Promise<void>;
+  }>();
   let saving = false;
   const registry = createCurrentSetRegistry();
-  const copyCount = $derived(
-    memberIndex === undefined || !registry.sets || !members[memberIndex]
-      ? 0
-      : copiesOf(registry.sets, members[memberIndex].pokemon).length
-  );
+  const pins = () => {
+    try {
+      return liveSavedTeam(teamStore, teamId)?.recordedCopies;
+    } catch {
+      return undefined;
+    }
+  };
 
   const teamError =
     'This team changed elsewhere. Reopen the team before recording its in-game sets.';
@@ -72,16 +99,47 @@
 
   export function canRecord(): boolean {
     if (disabled || registry.sets === null) return false;
+    const scope = { members, format };
     if (memberIndex !== undefined) {
       const member = members[memberIndex];
-      return !!member && currentSetsWouldChange(registry.sets, [member]);
+      return (
+        !!member &&
+        currentSetsWouldChange(registry.sets, [member], pins(), scope)
+      );
     }
-    return currentSetsWouldChange(registry.sets, members);
+    return currentSetsWouldChange(registry.sets, members, pins(), scope);
+  }
+
+  export function canRecordNew(): boolean {
+    const member = memberIndex === undefined ? undefined : members[memberIndex];
+    return (
+      !disabled &&
+      !!member &&
+      !!registry.sets &&
+      canAddCopy(registry.sets, member, { members, format })
+    );
+  }
+
+  export function copyChoice(): { count: number; chosen: number } {
+    const member = memberIndex === undefined ? undefined : members[memberIndex];
+    if (!member || !registry.sets) return { count: 0, chosen: 0 };
+    const scope = { members, format };
+    const copies = copiesFor(registry.sets, member, scope);
+    const target = targetCopy(
+      registry.sets,
+      member,
+      pins()?.[pokemonId(member.pokemon)],
+      scope
+    );
+    return {
+      count: copies.length,
+      chosen: target ? copies.indexOf(target) + 1 : 0,
+    };
   }
 
   function hasNewIncoming(plan: CurrentSetSavePlan): boolean {
     return plan.incoming.some(
-      ({ member }) => !copiesOf(plan.current, member.pokemon).length
+      ({ member }) => !copiesFor(plan.current, member, plan.scope).length
     );
   }
 
@@ -128,30 +186,10 @@
     });
   }
 
-  function clearPending() {
-    pendingPlan = null;
+  function clearChooser() {
+    chooser = null;
     choice = '';
     inUse = '';
-  }
-
-  function restoreFocusFallback(node: HTMLElement) {
-    const opener = dialogTrigger;
-    const wasFocused = dialogTriggerWasFocused;
-    return {
-      destroy() {
-        dialogTrigger = null;
-        dialogTriggerWasFocused = false;
-        void tick().then(() => {
-          const active = node.ownerDocument.activeElement;
-          if (
-            wasFocused &&
-            !opener?.isConnected &&
-            (active === document.body || active === document.documentElement)
-          )
-            focusFallback()?.focus({ preventScroll: true });
-        });
-      },
-    };
   }
 
   function reportError(caught: unknown) {
@@ -213,15 +251,51 @@
     }
   }
 
-  function recordPending() {
-    const plan = pendingPlan;
-    if (!plan || saving || !choice || choice === inUse) return;
+  export function choose(): void {
     alertMessage = '';
+    if (saving || chooser || disabled || memberIndex === undefined) return;
     try {
-      record(plan, new Map([[plan.conflicts[0].id, choice]]));
+      const sets = registry.refresh();
+      const latest = sets && liveTeam();
+      if (!latest) return;
+      const member = latest.members[memberIndex];
+      const scope = { members: latest.members, format };
+      const copies = copiesFor(sets, member, scope);
+      if (!copies.length) {
+        saveAsNew();
+        return;
+      }
+      const pin = latest.recordedCopies?.[pokemonId(member.pokemon)];
+      choice = targetCopy(sets, member, pin, scope)?.id ?? '';
+      inUse =
+        copies.find((copy) => copy.id === pin)?.id ??
+        matchingCopy(sets, member, undefined, scope)?.id ??
+        '';
+      chooser = { member, sets, scope };
+    } catch (caught) {
+      reportError(caught);
+    }
+  }
+
+  function useChoice() {
+    const open = chooser;
+    if (!open || !choice || choice === inUse) return;
+    try {
+      if (!liveTeam()) return;
+      const name = browsePokemon(open.member.pokemon);
+      const position =
+        copiesFor(open.sets, open.member, open.scope).findIndex(
+          (copy) => copy.id === choice
+        ) + 1;
+      rememberCopies(teamId, open.sets, {
+        [pokemonId(open.member.pokemon)]: choice,
+      });
+      notify(`This team now uses in-game ${name} set ${position}.`);
+    } catch (caught) {
+      reportError(caught);
     } finally {
       const error = alertMessage;
-      clearPending();
+      clearChooser();
       if (error) {
         alertMessage = '';
         void tick().then(() => (alertMessage = error));
@@ -229,9 +303,9 @@
     }
   }
 
-  export function save(event?: MouseEvent, quiet = false, ask = false): void {
+  export function save(event?: MouseEvent, quiet = false): void {
     alertMessage = '';
-    if (saving || pendingPlan || disabled) return;
+    if (saving || chooser || disabled) return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
     const triggerWasFocused = !!trigger && document.activeElement === trigger;
     try {
@@ -247,7 +321,12 @@
       if (memberIndex !== undefined && !member)
         throw new Error('This Pokémon is no longer on the team.');
       const selectedMembers: Member[] = member ? [member] : latest.members;
-      const plan = prepareCurrentSets(localStorage, selectedMembers, ask);
+      const plan = prepareCurrentSets(
+        localStorage,
+        selectedMembers,
+        latest.recordedCopies,
+        { members: latest.members, format }
+      );
       if (!plan.conflicts.length && !hasNewIncoming(plan)) {
         rememberCopies(teamId, plan.current);
         registry.refresh();
@@ -255,29 +334,86 @@
         if (trigger) restoreFocus(trigger, triggerWasFocused);
         return;
       }
-      const auto = autoTargets(plan, latest.recordedCopies);
-      const conflict =
-        memberIndex === undefined
-          ? undefined
-          : plan.conflicts.find(({ copies }) => copies.length > 1);
-      if (!conflict || (!ask && auto.has(conflict.id))) {
-        record(plan, auto, trigger, triggerWasFocused);
-        return;
-      }
-      dialogTrigger = trigger ?? null;
-      dialogTriggerWasFocused = triggerWasFocused;
-      inUse =
-        matchingCopy(
-          plan.current,
-          conflict.member,
-          latest.recordedCopies?.[conflict.id]
-        )?.id ?? '';
-      choice = inUse || (auto.get(conflict.id) ?? '');
-      pendingPlan = plan;
+      record(
+        plan,
+        autoTargets(plan, latest.recordedCopies),
+        trigger,
+        triggerWasFocused
+      );
     } catch (caught) {
       registry.refresh();
       reportError(caught);
     }
+  }
+
+  export function saveAsNew(event?: MouseEvent): void {
+    alertMessage = '';
+    if (saving || chooser || added || disabled || memberIndex === undefined)
+      return;
+    const trigger = event?.currentTarget as HTMLButtonElement | undefined;
+    const triggerWasFocused = !!trigger && document.activeElement === trigger;
+    saving = true;
+    try {
+      if (!currentSetOwnerMatches()) {
+        registry.refresh();
+        alertMessage = registry.error;
+        return;
+      }
+      const member = liveTeam()?.members[memberIndex];
+      if (!member) return;
+      const key = pokemonId(member.pokemon);
+      const pin = pins()?.[key];
+      const entry = addCurrentSet(localStorage, member);
+      rememberCopies(teamId, readCurrentSets(localStorage), {
+        [key]: entry.id,
+      });
+      announceCurrentSetsChanged();
+      added = {
+        id: entry.id,
+        member: structuredClone(entry.member),
+        fresh: true,
+        key,
+        pin,
+      };
+    } catch (caught) {
+      registry.refresh();
+      reportError(caught);
+    } finally {
+      saving = false;
+      if (trigger) restoreFocus(trigger, triggerWasFocused);
+    }
+  }
+
+  function saveAdded(next: Member): boolean {
+    if (!added) return false;
+    if (!currentSetOwnerMatches()) {
+      registry.refresh();
+      alertMessage = registry.error;
+      return false;
+    }
+    try {
+      updateCurrentSet(localStorage, added.id, next);
+      announceCurrentSetsChanged();
+      added.fresh = false;
+      return true;
+    } catch (caught) {
+      reportError(caught);
+      return false;
+    }
+  }
+
+  function discardAdded() {
+    if (!added) return;
+    try {
+      const { id, key, pin } = added;
+      const sets = removeCopy(id);
+      if (pin && sets.some((copy) => copy.id === pin))
+        rememberCopies(teamId, sets, { [key]: pin });
+      notify('Discarded the new in-game set.');
+    } catch (caught) {
+      reportError(caught);
+    }
+    added = null;
   }
 </script>
 
@@ -300,19 +436,6 @@
       Keeps VP estimates accurate.
     </p>
   {/if}
-  {#if copyCount > 1}
-    <Button
-      variant="quiet"
-      class="w-full justify-start px-0"
-      {disabled}
-      aria-label={`${copyCount} in-game sets for ${pokemon}`}
-      onpointerdown={keepFocus}
-      onclick={(event) => save(event, false, true)}
-    >
-      <Gamepad2 class="size-4" aria-hidden="true" />
-      {copyCount} in-game sets
-    </Button>
-  {/if}
   <p
     role="alert"
     class="mt-2 text-sm {registry.error || alertMessage
@@ -322,30 +445,25 @@
   >
     {registry.error || alertMessage}
   </p>
-  {#if pendingPlan}
-    <Modal
-      title={`Record in-game ${browsePokemon(pokemon ?? pendingPlan.incoming[0].member.pokemon)} set`}
-      onclose={clearPending}
-    >
-      <p class="provenance">Tap the recorded set to replace.</p>
+  {#if chooser}
+    {@const name = browsePokemon(chooser.member.pokemon)}
+    <Modal title={`Choose in-game ${name} set`} onclose={clearChooser}>
+      <p class="provenance">Recording this team replaces the set you choose.</p>
       <a
         class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
         href={resolve('in-game-sets')}
       >
         View in-game sets
       </a>
-      {@const conflict = pendingPlan.conflicts[0]}
-      {@const name = browsePokemon(conflict.member.pokemon)}
       <div
-        use:restoreFocusFallback
         class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
       >
-        {#each conflict.copies as copy, index (copy.id)}
+        {#each copiesFor(chooser.sets, chooser.member, chooser.scope) as copy, index (copy.id)}
           <label class="relative block min-w-0 cursor-pointer">
             <input
               type="checkbox"
               class="peer sr-only"
-              aria-label={`Replace recorded ${name} set ${index + 1}`}
+              aria-label={`Use ${name} set ${index + 1}`}
               checked={choice === copy.id}
               onchange={() => (choice = choice === copy.id ? '' : copy.id)}
             />
@@ -356,7 +474,7 @@
             </div>
             <span class="provenance mt-1 block">
               Set {index + 1} · {formatVp(
-                setVpCost(copy.member, conflict.member).vp
+                setVpCost(copy.member, chooser.member).vp
               )} of changes
             </span>
           </label>
@@ -367,7 +485,7 @@
           type="button"
           variant="quiet"
           class="me-auto"
-          onclick={clearPending}
+          onclick={clearChooser}
         >
           Cancel
         </Button>
@@ -375,12 +493,40 @@
           type="button"
           variant="primary"
           disabled={!choice || choice === inUse}
-          onclick={recordPending}
+          onclick={useChoice}
         >
-          <Save class="size-4" aria-hidden="true" />
-          Record set
+          Use set
         </Button>
       {/snippet}
     </Modal>
+  {/if}
+  {#if added}
+    {@const current = added}
+    <SetEditorDialog
+      label={`Edit in-game ${current.member.pokemon} set`}
+      ondismiss={() => editorRef?.dismiss()}
+      onopen={() => editorRef?.focusInitialSection()}
+    >
+      {#if current.fresh}
+        <div
+          class="flex shrink-0 items-center border-b border-base-300 px-5 py-2 sm:px-6 phone-landscape:py-0.5"
+        >
+          <Button variant="danger-quiet" class="ms-auto" onclick={discardAdded}>
+            Discard new set
+          </Button>
+        </div>
+      {/if}
+      <SetEditorSheet
+        bind:this={editorRef}
+        member={current.member}
+        teams={catalogState.catalog.teams}
+        currentRegulation={catalogState.catalog.currentRegulation}
+        initialField="item"
+        lockPokemon
+        onchange={saveAdded}
+        onclose={() => (added = null)}
+        onpendingchange={() => {}}
+      />
+    </SetEditorDialog>
   {/if}
 </div>
