@@ -44,10 +44,6 @@
   } from '#lib/catalog.js';
   import { sortByVpCost } from '#lib/vp-cost.js';
   import { teamFormat } from '#lib/battle-format.js';
-  const browseSortOptions = [
-    ['default', 'Best results'],
-    ['vp', 'VP spend'],
-  ] as const;
   let storageError = $state(false);
   let ready = $state(false);
   let saved = $state.raw<readonly SavedTeam[]>([]);
@@ -58,6 +54,15 @@
   let pageInput = $state<HTMLInputElement>();
   const pending = new SvelteSet<string>();
   const currentSets = createCurrentSetRegistry();
+  const browseSortOptions = $derived([
+    ['default', 'Best results'],
+    [
+      'vp',
+      currentSets.sets?.length
+        ? 'VP spend'
+        : 'VP spend (record an in-game set first)',
+    ],
+  ] as const);
   const catalog = $derived(catalogState.catalog);
   const teams: Team[] = $derived(catalog.teams);
   const current = $derived(catalog.currentRegulation);

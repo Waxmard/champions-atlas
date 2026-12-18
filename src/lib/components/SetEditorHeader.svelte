@@ -70,7 +70,7 @@
       <Button
         variant={view === id ? 'primary' : 'quiet'}
         size="dense"
-        class="phone-landscape:flex-1"
+        class="max-md:h-9 max-md:min-h-9 phone-landscape:flex-1"
         aria-current={view === id ? 'page' : undefined}
         {onpointerdown}
         onclick={() => onswitch(id)}

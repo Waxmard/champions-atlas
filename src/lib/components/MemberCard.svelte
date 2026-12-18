@@ -132,7 +132,7 @@
           <button
             type="button"
             data-set-field="item"
-            class="grid size-7 shrink-0 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
+            class="hit-area grid size-7 shrink-0 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
             aria-label={`Edit ${member.pokemon} item`}
             title={member.item}
             {disabled}
