@@ -523,6 +523,22 @@ test('a failed channel keeps its last completed scan', async (t) => {
   );
 });
 
+test('a reused snapshot survives the one missing channel failing again', async (t) => {
+  const missing = youtubeChannels.at(-1).handle;
+  const ctx = api(t, { channels: { [missing]: { items: [] } } });
+  const full = snapshotData();
+  await seedSnapshot(ctx.cache, {
+    version: 1,
+    channels: full.channels.slice(0, -1),
+  });
+  const result = await ctx.load({ apiKey });
+  assert.deepEqual(
+    result.failures.map(({ handle }) => handle),
+    [missing]
+  );
+  assert.deepEqual(result.channels, full.channels.slice(0, -1));
+});
+
 test('a failed channel without a completed scan is left out', async (t) => {
   const ctx = api(t, { channels: { [mainHandle]: { items: [] } } });
   const result = await ctx.load({ apiKey });

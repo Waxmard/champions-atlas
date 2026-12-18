@@ -681,6 +681,7 @@ export async function loadYoutubeSource({
     const last = lastScans?.get(channel.handle);
     if (reuse && last) {
       channels.push(last);
+      scanned += 1;
       continue;
     }
     try {
