@@ -38,8 +38,6 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 
 - Back to teams uses browser history only when the page was opened from a card in this session. Opened directly (no query in the URL), it still lands on Browse and Browse restores its last remembered filters and page (seen driving: `/?page=2&evs=1`).
 - Save, Wishlist, and the member card buttons stay disabled until the page is ready; a click in that window does nothing. Wait for the enabled button.
-- Pop-ups here are not `role="dialog"` elements to the browser tool: `waitForSelector('[role="dialog"]')` fails. Check the pop-up heading with `tab.observe()` or `tab.text()`.
-- Notices disappear after a few seconds; wait for the text right after the click.
 - The saved id in `/saved?team=<id>` is a new UUID, not the catalog id in `/teams/<id>`.
 - The rental (replica) code is not rendered on this page. It appears only after saving, under the saved team's Details pop-up, and in the Wishlist team view (see `wishlist.md`).
 - The Regulation select shows only for a team whose regulation is "Unknown" or already set by the user. The current catalog has no such team: the "Regulation" group in Browse's Filters pop-up has no "Unknown" checkbox. It is not driven; with a catalog that has an unknown-regulation team, open it, choose a regulation, and expect "Set by you".

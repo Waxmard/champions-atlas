@@ -52,9 +52,8 @@ Start from the baseline in `README.md`. Every pop-up `confirm()` is accepted by 
 - pokepast.es answered the browser (`access-control-allow-origin: *`) when driven, so a valid import works in the browser. If it does not answer, the error is "Could not load this Poképaste. Check your connection and try again." and the import cannot be proved.
 - A paste that fetched but fails validation shows its reason as an alert above the list, not in `#wishlist-error`. `https://pokepast.es/006bc5d28252a668` gave "Talonflame is missing an item. Check the link or paste and try again.". Only an unreadable link or ID uses `#wishlist-error`.
 - The field keeps its text after an import finishes.
-- In the team view the hidden list is still in the page, so the label "Remove from Wishlist" can match a hidden card button first: a click by `aria/` selector failed with "could not confirm the click reached the element". Drive the team-view button from `tab.observe()`.
+- In the team view, drive the "Remove from Wishlist" button from `tab.observe()`.
 - After removing from the team view the page may flash "This team is no longer in Wishlist." with a "Back to Wishlist" button for a moment before the list shows.
 - The move buttons show only with two or more teams, Manual order, and no filters. A Pokémon filter, a regulation filter or "With EVs only" turns them off (read from source).
-- The remove button asks for a `confirm()` first, so the drive hangs without `tab.setDialogs('accept')`.
 - Imported teams and Browse bookmarks sit in the list for the current Battle format (doubles in the browser); the Battle format switch is iPhone app only.
 - Not driven: the shared video picker and share intake (iPhone app only), and the Poképaste timeout message (needs a request that takes over 10 seconds).

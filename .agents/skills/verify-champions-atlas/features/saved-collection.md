@@ -55,7 +55,4 @@ Storage is empty after the baseline. Open the Saved tab.
 - Reorder is not just disabled while sorting, filtering or Favorites is on: the Move buttons are not rendered, and a hint line names the fix. The current team has no Move buttons either, and the other rows cannot move above it.
 - Turning on Current team also records that team's in-game sets, which enables "VP spend" in the sort menu.
 - The Browse tab link opens the last team page you visited, not the card list; use `Back to teams` on that page to reach the list. A bare Browse load with no visited team page goes to `/?browse=all`.
-- Notices disappear after 3 seconds (read from source); take the screenshot right after the action.
-- A click made right after a page change can fail with "could not confirm the click reached the element"; wait a moment and click again.
-- Delete and Move to Wishlist ask with `confirm()`; without `tab.setDialogs('accept')` the click hangs.
 - The count line says "doubles" because the browser stays on the default battle format; the Settings switch is iPhone app only, so the Singles list is not driven.

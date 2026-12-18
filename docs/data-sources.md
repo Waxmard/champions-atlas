@@ -46,10 +46,9 @@ Sources:
   and a Showdown team whose format does not match its listed regulation is
   skipped. Add a row to that file to add a team.
 - Hand-added teams cover videos and posts that show a team without a paste
-  link. `scripts/data/manual-teams.json` lists each team's id, name, creator,
-  regulation, format, date, source, link, and optional rental code, and
-  `scripts/data/manual-teams/<id>.txt` holds its full sets. Add one with the
-  `add-manual-team` skill.
+  link. `scripts/data/manual-teams.json` lists them (see the `add-manual-team`
+  skill for the row format), and `scripts/data/manual-teams/<id>.txt` holds
+  each team's full sets.
 - [pokeaimMD](https://www.youtube.com/@pokeaimMD),
   [Pokeaim+](https://www.youtube.com/@pokeaimplus),
   [CybertronVGC](https://www.youtube.com/@CybertronVGC),
@@ -92,14 +91,8 @@ to the nearest one whose rules admit it. This gate does not validate movesets
 and does not migrate personal or synced teams.
 
 When no explicit regulation or unresolved format declaration exists, the video
-date can estimate the regulation for a doubles candidate:
-
-| Regulation | Inclusive UTC start | Exclusive UTC end |
-| ---------- | ------------------- | ----------------- |
-| M-A        | 2026-04-08 00:00    | 2026-06-17 02:00  |
-| M-B        | 2026-06-17 02:00    | 2026-09-09 02:00  |
-| M-C        | 2026-09-09 02:00    | 2026-12-02 02:00  |
-| M-D        | 2026-12-02 02:00    | 2027-03-03 02:00  |
+date can estimate the regulation for a doubles candidate, using the windows in
+`regulationWindows` (`scripts/youtube-admission.mjs`).
 
 The [Victory Road regulation calendar](https://victoryroad.pro/champions-regulations/)
 provides the outer calendar dates; those boundaries use UTC day precision, not

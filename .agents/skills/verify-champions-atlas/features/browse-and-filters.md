@@ -45,14 +45,13 @@ Start from the baseline in `README.md`. Screenshots go in `.verify/evidence/<YYY
 
 ## Gotchas
 
-- The first-run Help pop-up covers the page; close it with `aria/Close` before the first click.
 - The `Filters` button has the visible text "Filters" only on wide screens; at iPhone width the word is screen-reader-only. Its accessible name becomes "Filters 1", "Filters 3" and so on once a constraint or toggle is on, so `aria/Filters` only matches with nothing on. Use `tab.observe()` and take the button whose name starts with "Filters".
 - When no team matches, two `Clear filters` buttons are on screen (chip row and empty card), so the label is ambiguous; `tab.click('aria/Clear filters')` takes the first. An invalid filter link shows only the card's button.
-- The `Wishlist` button exists once per card and the bottom navigation also has a `Wishlist` tab. Use `.catalog-wishlist-button` or `tab.observe()`.
+- `.catalog-wishlist-button` is a card's Wishlist button.
 - "New teams only" is rendered only when the catalog has fresh teams or the toggle is already on. It showed in the bundled catalog when driven (74 new teams); report it as not driven if a later catalog has none.
 - "VP spend" is disabled until `champions-atlas:current-sets:v1` holds at least one recorded set, so on fresh storage it cannot be chosen. A team's cards show `Estimated spend` from the recorded sets afterwards. Under a team's set list, `aria/About estimated spend` opens the "VP" pop-up, whose text ends "Details a team leaves out are priced from the most common catalog set.", with a "Cost by Pokémon" list: one row per Pokémon with its VP and one line saying what makes it up; a Pokémon with no recorded set reads "1,500 VP" with "No in-game set recorded, estimated at 1,500 VP". No row mentions missing details. The six values sum to the shown total, and no note lines sit under the grid.
 - The Filters badge counts item, ability and move constraints and switched-on toggles. A Pokémon chip with no constraint does not add to it.
-- A bare `/` can go back to the last page visited; open Browse from the navigation to get the saved filters. Filters in the URL always win over the saved ones.
-- The Wishlist notice is a toast that fades after about three seconds and overlaps the pager while it shows; wait on its text straight after the click.
+- Filters in the URL always win over the saved ones.
+- The Wishlist notice overlaps the pager while it shows.
 - Switching between Doubles and Singles (the count reads `<N> doubles teams` or `singles teams`) is only possible from the signed-in Settings pop-up (iPhone app only), so every journey here runs in Doubles.
 - The page field (`aria/Go to page`) exists only after the pager text is clicked, and goes away on Enter or when it loses focus. The pager text is `nav[aria-label="Team result pages"] > button.provenance`; a plain `> button` matches `Previous` first.

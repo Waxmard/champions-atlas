@@ -70,10 +70,8 @@ Start from the baseline in `README.md`. The steps share one saved team and run i
 - Revert goes back to the set as it was when the team was opened in this visit, not to the catalog original, so `tab.reload()` or reopening the team removes the Revert row. In source it is also blocked, with the reason under `More actions for <Pokémon>`, when it would duplicate a Pokémon or keep a third Mega.
 - A card shows its item as an icon only: read the name from `tab.text()` (`Item: <name>`) or the button's `title`. The nature is `Nature: <name>` in `tab.text()` plus the arrows in the strip. The item button exists only when the set has an item.
 - Six cards never fit one row (two per row at 393 px, three from the `lg` breakpoint), so compare card positions within a row, not across the grid.
-- Notices last 3 seconds: wait for the text right after the click.
 - Turning on Current team records the team's in-game sets, and `Record in-game set` then leaves the `More actions for <Pokémon>` pop-up of cards whose sets are all recorded. Check it first.
-- The Saved list stays in the page, hidden, behind the editor: CSS selectors by label can match its rows first and `document.querySelector('h1')` finds "Saved"; `aria/` selectors and `tab.text()` skip it.
 - Team text lists a Mega Pokémon under its base species ("Gengar @ Gengarite" for the card "Gengar-Mega"). Saving keeps the card's name unless that set's Mega Stone changed.
-- Leaving the page or closing Team text with unsaved edits asks "Discard unsaved input?"; it needs `tab.setDialogs('accept')`.
+- Leaving the page or closing Team text with unsaved edits asks "Discard unsaved input?".
 - Sideways (landscape, at most 32rem tall), a type-to-find dropdown inside a pop-up opens across the whole pop-up in up to three columns and covers the section buttons while open: press Escape before switching sections. The Swaps lists sit in two columns there.
 - A row drag needs real mouse input (`tab.mouseDown`, stepped `tab.mouseMove`, `tab.mouseUp`, coordinates with `css: true`); scripted `PointerEvent`s cannot be captured, and a single jump of the whole distance changes nothing because the drag counts from where it was recognised.

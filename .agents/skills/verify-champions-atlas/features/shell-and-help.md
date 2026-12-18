@@ -40,10 +40,9 @@ Start from the baseline in `README.md`, but stop after `tab.goto(`${url}/`)`: th
 
 ## Gotchas
 
-- `aria/Wishlist` is ambiguous on Browse: every team card has its own button named "Wishlist", and the first match is a card's button, so the click adds a team to the Wishlist instead of navigating. Use the `nav[aria-label="Main"] a[href=…]` selectors for the bottom links.
-- The "Explore teams" heading is in the page behind the Help pop-up, so wait for the pop-up itself to close before screenshotting the closed state. Screenshots taken during the close or page fade look washed out; wait for the end state first.
+- The "Explore teams" heading is in the page behind the Help pop-up, so wait for the pop-up itself to close before screenshotting the closed state.
 - The Help pop-up opens on first load only. The flag `champions-atlas:help-seen:v1` is set the moment it opens, so a reload straight after never shows it again. The baseline reset clears it.
 - The last page is saved to `champions-atlas:last-page:v1` shortly after the page settles. Leaving a page immediately after arriving can keep the previous value.
 - The browser never starts Firebase (`initSync` returns unless the app runs natively), so no sign-in page, account menu or Settings exists here. `/login` redirects straight back into the app: to the remembered page, or to Browse on empty storage. The "Sign in with Google" page and the "Sign-in is not available in this build." text are in `src/routes/login/+page.svelte` but are not reachable in this setup.
-- The bare address `/` returns to the last page visited. After the baseline reset it shows Browse; afterwards the "Browse" link goes to `/?browse=all`.
+- After the baseline reset, the "Browse" link goes to `/?browse=all`.
 - Help's "About" text is "Everything you save stays on this device." here; with sign-in it reads "Your teams sync to your account. …", which only shows in the iPhone app.
