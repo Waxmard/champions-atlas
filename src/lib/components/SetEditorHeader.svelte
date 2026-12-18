@@ -17,7 +17,6 @@
 
 <script lang="ts">
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
 
   let {
     heading = $bindable(),
@@ -39,44 +38,36 @@
 </script>
 
 <header
-  class="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-base-300 px-5 pt-4 pb-3 sm:px-6 sm:pt-5 phone-landscape:flex phone-landscape:max-h-none phone-landscape:flex-col phone-landscape:border-r phone-landscape:border-b-0 phone-landscape:p-1.5"
+  class="max-h-[30dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-base-300 px-5 py-3 sm:px-6 sm:pt-4 phone-landscape:flex phone-landscape:max-h-none phone-landscape:flex-col phone-landscape:border-r phone-landscape:border-b-0 phone-landscape:p-1.5"
 >
-  <div
-    class="flex flex-wrap items-center justify-between gap-3 phone-landscape:sr-only"
+  <h2
+    bind:this={heading}
+    class="font-display text-lg leading-tight font-semibold tracking-tight wrap-anywhere sm:text-heading phone-landscape:sr-only"
+    tabindex="-1"
+    data-editor-section={section}
   >
-    <h2
-      bind:this={heading}
-      class="min-w-[min(6rem,100%)] flex-1 font-display text-lg leading-tight font-semibold tracking-tight wrap-anywhere sm:text-heading"
-      tabindex="-1"
-      data-editor-section={section}
-    >
+    <SpeciesLabel {pokemon} spriteSize={28} />
+    <span class="sr-only">
       {SECTIONS.find(({ id }) => id === view)?.title}
-    </h2>
-    <div
-      class="ms-auto flex max-w-full min-w-0 items-center gap-1.5 rounded-selector border border-base-300 px-2.5 py-1 text-xs text-base-content/70"
-    >
-      <SpeciesLabel
-        {pokemon}
-        spriteSize={20}
-        textClass="max-w-[120px] truncate text-xs font-medium"
-      />
-    </div>
-  </div>
+    </span>
+  </h2>
   <nav
     aria-label="Set sections"
-    class="mt-2.5 flex flex-wrap gap-1 phone-landscape:mt-0 phone-landscape:flex-1 phone-landscape:flex-col phone-landscape:flex-nowrap"
+    class="mt-2 flex gap-1 phone-landscape:mt-0 phone-landscape:flex-1 phone-landscape:flex-col"
   >
     {#each SECTIONS.filter(({ id }) => !lockPokemon || id !== 'pokemon') as { id, label } (id)}
-      <Button
-        variant={view === id ? 'primary' : 'quiet'}
-        size="dense"
-        class="max-md:h-9 max-md:min-h-9 phone-landscape:flex-1"
+      <button
+        type="button"
+        class="nav-pill flex-1 px-1 transition-[scale] duration-150 active:scale-95 {view ===
+        id
+          ? 'bg-info text-info-content'
+          : 'text-muted hover:bg-base-200 hover:text-base-content focus-visible:bg-base-200'}"
         aria-current={view === id ? 'page' : undefined}
         {onpointerdown}
         onclick={() => onswitch(id)}
       >
         {label}
-      </Button>
+      </button>
     {/each}
   </nav>
 </header>
