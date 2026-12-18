@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.30.0](https://github.com/Waxmard/champions-atlas/compare/v0.29.0...v0.30.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* require iOS 16 for the native app and publish despite one failed source ([#185](https://github.com/Waxmard/champions-atlas/issues/185))
+
+### Features
+
+* require iOS 16 for the native app and publish despite one failed source ([#185](https://github.com/Waxmard/champions-atlas/issues/185)) ([7aecf76](https://github.com/Waxmard/champions-atlas/commit/7aecf769c4d0db18dc4a61cbabaef72b545b2996))
+
 ## [0.29.0](https://github.com/Waxmard/champions-atlas/compare/v0.28.0...v0.29.0) (2026-12-17)
 
 
