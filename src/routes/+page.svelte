@@ -42,7 +42,7 @@
     type MemberFilter,
     type Team,
   } from '#lib/catalog.js';
-  import { sortByVpCost } from '#lib/vp-cost.js';
+  import { sortByVpCost, vpSortLabel } from '#lib/vp-cost.js';
   import { teamFormat } from '#lib/battle-format.js';
   let storageError = $state(false);
   let ready = $state(false);
@@ -57,12 +57,7 @@
   const sortByVp = $derived(page.url.searchParams.get('sort') === 'vp');
   const browseSortOptions = $derived([
     ['default', 'Best results'],
-    [
-      'vp',
-      currentSets.sets?.length || sortByVp
-        ? 'VP spend'
-        : 'VP spend (record an in-game set first)',
-    ],
+    ['vp', vpSortLabel(!!currentSets.sets?.length, sortByVp)],
   ] as const);
   const catalog = $derived(catalogState.catalog);
   const teams: Team[] = $derived(catalog.teams);

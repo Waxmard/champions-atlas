@@ -55,7 +55,7 @@
     wishlistSortKey,
     type SavedTeam,
   } from '#lib/workbench.js';
-  import { sortByVpCost } from '#lib/vp-cost.js';
+  import { sortByVpCost, vpSortLabel } from '#lib/vp-cost.js';
   import {
     matchesRegulation,
     readWishlistRegulations,
@@ -132,12 +132,13 @@
   const sortKey = $derived(
     collection === 'saved' ? savedSortKey : wishlistSortKey
   );
+  const currentSets = createCurrentSetRegistry();
   const sortOptions = $derived(
     (
       [
         ['manual', 'Manual order'],
         ['record', 'Win rate'],
-        ['vp', 'VP spend'],
+        ['vp', vpSortLabel(!!currentSets.sets?.length, sort === 'vp')],
       ] as const
     ).filter(([key]) => key !== 'record' || collection === 'saved')
   );
@@ -145,7 +146,6 @@
     value === 'vp' || (value === 'record' && collection === 'saved')
       ? value
       : 'manual';
-  const currentSets = createCurrentSetRegistry();
   const filtered = $derived(
     filters.length > 0 || favoritesOnly || withEvsOnly || regulations.length > 0
   );

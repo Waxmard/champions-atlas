@@ -14,6 +14,9 @@ import {
 import { catalogSpreadSuggestions } from './spread-suggestions.ts';
 import { catalogSuggestions, type CatalogSuggestion } from './workbench.ts';
 
+export const vpSortLabel = (hasSets: boolean, active: boolean) =>
+  hasSets || active ? 'VP spend' : 'VP spend (record an in-game set first)';
+
 export const VP_COSTS = {
   move: 250,
   nature: 500,

@@ -98,7 +98,7 @@
         <button
           bind:this={openButton}
           type="button"
-          class="min-w-0 flex-1 truncate rounded-field py-0.5 text-start text-detail font-bold text-base-content disabled:pointer-events-none disabled:opacity-50"
+          class="-my-2 h-11 min-w-0 flex-1 truncate rounded-field text-start text-detail font-bold text-base-content disabled:pointer-events-none disabled:opacity-50"
           aria-label={`Change ${member.pokemon}`}
           data-set-field="pokemon"
           title={member.pokemon}
@@ -111,7 +111,7 @@
         <button
           bind:this={openButton}
           type="button"
-          class="min-w-0 flex-1 truncate rounded-field py-0.5 text-start text-detail font-bold text-base-content disabled:pointer-events-none disabled:opacity-50"
+          class="-my-2 h-11 min-w-0 flex-1 truncate rounded-field text-start text-detail font-bold text-base-content disabled:pointer-events-none disabled:opacity-50"
           aria-label={`View full set for ${member.pokemon}`}
           data-set-field="set"
           title={member.pokemon}
@@ -187,7 +187,7 @@
       <button
         type="button"
         data-set-field="spread"
-        class="flex min-h-9 w-full min-w-0 flex-col justify-center gap-0.5 rounded-field border border-base-300 bg-base-200 px-1 py-1 text-start hover:bg-base-200/70 disabled:pointer-events-none disabled:opacity-50"
+        class="hit-area flex min-h-9 w-full min-w-0 flex-col justify-center gap-0.5 rounded-field border border-base-300 bg-base-200 px-1 py-1 text-start hover:bg-base-200/70 disabled:pointer-events-none disabled:opacity-50"
         aria-label={`Edit ${member.pokemon} EV spread and nature`}
         {disabled}
         onclick={() => onedit('spread')}
@@ -212,7 +212,7 @@
               type="button"
               data-set-field={index === 0 ? 'moves' : undefined}
               data-move-slot={index}
-              class="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content disabled:pointer-events-none disabled:opacity-50"
+              class="hit-area flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content disabled:pointer-events-none disabled:opacity-50"
               style={typeFill(type, true)}
               aria-label={`Edit ${member.pokemon} move ${index + 1}: ${move || (member.moves.length ? 'Empty' : 'Unknown')}`}
               {disabled}
