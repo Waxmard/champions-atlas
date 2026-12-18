@@ -214,6 +214,7 @@ export function runImport(directory, env = {}, args = []) {
       PASTE_LIMIT: '',
       YOUTUBE_API_KEY: '',
       MANUAL_TEAMS: '',
+      GITHUB_OUTPUT: '',
       ...env,
     },
     encoding: 'utf8',
@@ -523,7 +524,7 @@ globalThis.fetch = async (address) => {
   let value;
   if (url.pathname.endsWith('/channels')) {
     const channel = config.channels[url.searchParams.get('forHandle')];
-    value = { items: [{ id: channel.id, contentDetails: { relatedPlaylists: { uploads: channel.uploads } } }] };
+    value = channel ? { items: [{ id: channel.id, contentDetails: { relatedPlaylists: { uploads: channel.uploads } } }] } : { items: [] };
   } else if (url.pathname.endsWith('/playlistItems')) {
     const handle = Object.keys(config.channels).find((key) => config.channels[key].uploads === url.searchParams.get('playlistId'));
     const token = url.searchParams.get('pageToken') || '';

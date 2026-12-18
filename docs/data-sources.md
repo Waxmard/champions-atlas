@@ -159,9 +159,10 @@ a full-history rebuild and YouTube recrawl. To recrawl YouTube while retaining
 the routine history policy, run `YOUTUBE_REFRESH=1 npm run import:catalog`.
 
 `REFRESH=1` and `YOUTUBE_REFRESH=1` force a complete YouTube recrawl.
-`CHECK_SHEET=1` alone reuses discovery. `OFFLINE=1` never contacts YouTube. Once
-an enabled scan begins, API, quota, or structural failures abort before catalog
-replacement, even when stale source cache is allowed.
+`CHECK_SHEET=1` alone reuses discovery. `OFFLINE=1` never contacts YouTube. A
+channel whose scan fails keeps its last completed scan, or without one its teams
+from the previous catalog, and the import continues. When no channel can be
+scanned, the import aborts before catalog replacement.
 
 ## Assets and source cache
 
@@ -169,8 +170,10 @@ replacement, even when stale source cache is allowed.
 development server or rebuild after adding assets.
 
 Stale-cache fallback (`ALLOW_STALE_SOURCE_CACHE=1`) is on for Deploy TestFlight
-only. Local imports can opt in; daily catalog publication stays strict.
-Mandatory-source and YouTube crawl failures stay fatal.
+and the daily refresh; local imports can opt in. When the daily refresh used a
+cached copy or skipped a YouTube channel, it still publishes, then marks the run
+failed and comments on the "Refresh Catalog failed" issue. Deploy TestFlight
+shows a warning and passes. A source with no usable cache stays fatal.
 
 ## Reuse conditions
 

@@ -640,9 +640,13 @@ export async function loadYoutubeSource({
 
   const directory = resolve(cache || '.cache/catalog');
   const snapshotPath = join(directory, 'youtube-sources.json');
-  let cachedChannels = null;
+  const snapshot = await readSnapshot(snapshotPath);
+  const lastScans =
+    snapshot && snapshot !== invalidSnapshot
+      ? new Map(snapshot.map((entry) => [entry.handle, entry]))
+      : null;
+  let reuse = false;
   if (offline || !keyPresent || refresh !== true) {
-    const snapshot = await readSnapshot(snapshotPath);
     if (snapshot === invalidSnapshot) {
       if (!keyPresent || offline) throw fail('Cached snapshot is invalid.');
     } else if (snapshot) {
@@ -655,30 +659,46 @@ export async function loadYoutubeSource({
           active: true,
           sourceText: JSON.stringify({ version: 1, channels: snapshot }),
           channels: snapshot,
+          failures: [],
         };
       }
-      cachedChannels = new Map(snapshot.map((entry) => [entry.handle, entry]));
+      reuse = true;
     } else if (offline && keyPresent) {
       throw fail('Enabled YouTube source has no offline snapshot.');
     } else if (!keyPresent) {
       console.warn(
         'YouTube source inactive: YOUTUBE_API_KEY is not configured.'
       );
-      return { active: false, sourceText: '', channels: [] };
+      return { active: false, sourceText: '', channels: [], failures: [] };
     }
   }
 
   const channels = [];
-  for (const channel of youtubeChannels)
-    channels.push(
-      cachedChannels?.get(channel.handle) ||
-        (await scanChannel(channel, apiKey))
-    );
+  const failures = [];
+  let scanned = 0;
+  let firstError;
+  for (const channel of youtubeChannels) {
+    const last = lastScans?.get(channel.handle);
+    if (reuse && last) {
+      channels.push(last);
+      continue;
+    }
+    try {
+      channels.push(await scanChannel(channel, apiKey));
+      scanned += 1;
+    } catch (error) {
+      firstError ??= error;
+      failures.push({ handle: channel.handle, message: error.message });
+      if (last) channels.push(last);
+    }
+  }
+  if (!scanned && firstError) throw firstError;
   const validatedChannels = validateSnapshot({ version: 1, channels });
   await writeSnapshot(directory, validatedChannels);
   return {
     active: true,
     sourceText: JSON.stringify({ version: 1, channels: validatedChannels }),
     channels: validatedChannels,
+    failures,
   };
 }

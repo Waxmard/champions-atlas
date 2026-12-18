@@ -45,6 +45,7 @@ export const youtubeSource = {
     const rows = youtubeImportRows(source, activePreviousTeams);
     return {
       active: source.active,
+      failures: source.failures,
       rows,
       admitted: [],
       decisions: await readYoutubeDecisions(cache),

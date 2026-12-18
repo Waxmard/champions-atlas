@@ -59,6 +59,7 @@ export async function fetchCached(
     fetchOptions = { redirect: 'error' },
     missingMessage = `Missing cached file: ${name}`,
     optional = false,
+    onStale,
   }
 ) {
   const path = resolve(cache, name);
@@ -115,6 +116,7 @@ export async function fetchCached(
     console.warn(
       `Using validated cached source ${name} (${address}) after refresh failure: ${refreshError.cause?.code || refreshError.code || refreshError.message}`
     );
+    onStale?.(name);
     return cached;
   }
   validated(text);

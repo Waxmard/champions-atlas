@@ -457,6 +457,7 @@ async function importerFixture(
         REFRESH: '',
         PASTE_LIMIT: '1',
         ALLOW_STALE_SOURCE_CACHE: allowStale ? '1' : '',
+        GITHUB_OUTPUT: join(directory, 'github-output'),
       },
     }
   );
@@ -478,6 +479,7 @@ async function importerFixture(
     prior,
     bytes: await readFile(output, 'utf8'),
     cache,
+    directory,
   };
 }
 
@@ -490,6 +492,16 @@ for (const failedName of ['victory-road.html', 'M-C.csv']) {
       new RegExp(
         `Using validated cached source ${failedName.replaceAll('.', '\\.')} .*UND_ERR_CONNECT_TIMEOUT`
       )
+    );
+    assert.match(
+      result.stdout,
+      new RegExp(
+        `::warning::Source ${failedName.replaceAll('.', '\\.')} could not be refreshed`
+      )
+    );
+    assert.equal(
+      await readFile(join(result.directory, 'github-output'), 'utf8'),
+      `degraded=${failedName}\n`
     );
     const catalog = JSON.parse(result.bytes);
     assert.deepEqual(
