@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  rename,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { restoreCatalogAssets } from './sync-assets.mjs';
@@ -30,6 +36,7 @@ import { admitIndexRows, logSourceSummaries } from './index-admission.mjs';
 import { smogonSource } from './smogon-source.mjs';
 import { manualSource } from './manual-source.mjs';
 import { youtubeSource } from './youtube-priors.mjs';
+import { relinkYoutubeTeam } from './youtube-source.mjs';
 import { fetchCached as fetchCachedSource } from './catalog-cache.mjs';
 import { writeYoutubeDecisions } from './youtube-decisions.mjs';
 const currentRegulation = process.env.CURRENT_REGULATION || 'M-D';
@@ -105,6 +112,7 @@ async function main() {
     throw new Error('PASTE_LIMIT must be a non-negative integer');
   const checkSheet = process.env.CHECK_SHEET === '1';
   await mkdir(cache, { recursive: true });
+  const staleSources = new Set();
   function fetchCached(
     name,
     address,
@@ -121,6 +129,7 @@ async function main() {
       fetchOptions,
       missingMessage,
       optional,
+      onStale: (source) => staleSources.add(source),
     });
   }
   if (process.argv.includes('--if-missing') && !checkSheet) {
@@ -149,7 +158,9 @@ async function main() {
   }
   const previousTeams = (
     Array.isArray(priorCatalog?.teams) ? priorCatalog.teams : []
-  ).map(relinkPochTeam);
+  )
+    .map(relinkPochTeam)
+    .map(relinkYoutubeTeam);
   const fullHistory = process.env.REFRESH === '1' || previousTeams.length === 0;
   const activePreviousTeams = fullHistory
     ? previousTeams
@@ -330,6 +341,27 @@ async function main() {
   console.log(
     `Imported ${catalogTeams.length} teams; ${stats.enriched}/${stats.attempted} pastes enriched, ${stats.failed} failed. Catalog written atomically.${sprites ? ` ${sprites.wanted} sprites ready, ${sprites.failed} failed.` : ''}${items ? ` ${items.wanted} item icons ready, ${items.failed} failed.` : ''}`
   );
+  await reportDegraded(staleSources, youtube.failures);
+}
+
+async function reportDegraded(staleSources, youtubeFailures) {
+  for (const name of staleSources)
+    console.log(
+      `::warning::Source ${name} could not be refreshed; used its cached copy.`
+    );
+  for (const { handle, message } of youtubeFailures)
+    console.log(
+      `::warning::YouTube channel @${handle} was not scanned; its earlier teams stay in the catalog. ${message}`
+    );
+  const degraded = [
+    ...staleSources,
+    ...youtubeFailures.map(({ handle }) => `@${handle}`),
+  ];
+  if (degraded.length && process.env.GITHUB_OUTPUT)
+    await appendFile(
+      process.env.GITHUB_OUTPUT,
+      `degraded=${degraded.join(', ')}\n`
+    );
 }
 
 if (

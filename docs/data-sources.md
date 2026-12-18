@@ -46,16 +46,15 @@ Sources:
   and a Showdown team whose format does not match its listed regulation is
   skipped. Add a row to that file to add a team.
 - Hand-added teams cover videos and posts that show a team without a paste
-  link. `scripts/data/manual-teams.json` lists each team's id, name, creator,
-  regulation, format, date, source, link, and optional rental code, and
-  `scripts/data/manual-teams/<id>.txt` holds its full sets. Add one with the
-  `add-manual-team` skill.
+  link. `scripts/data/manual-teams.json` lists them (see the `add-manual-team`
+  skill for the row format), and `scripts/data/manual-teams/<id>.txt` holds
+  each team's full sets.
 - [pokeaimMD](https://www.youtube.com/@pokeaimMD),
   [Pokeaim+](https://www.youtube.com/@pokeaimplus),
   [CybertronVGC](https://www.youtube.com/@CybertronVGC),
   [PokeRoy](https://www.youtube.com/@PokeRoyVGC),
   [CloverBells](https://www.youtube.com/@CloverBells),
-  [PokemaineEvent](https://www.youtube.com/@PokemaineEvent),
+  [MainerGold](https://www.youtube.com/@MainerGold),
   [James Baek](https://www.youtube.com/@jameswbaekpkmn),
   [Vio](https://www.youtube.com/@viosworld), and
   [Justin Tang](https://www.youtube.com/@unironicpanda-vgc) are scanned through
@@ -92,14 +91,8 @@ to the nearest one whose rules admit it. This gate does not validate movesets
 and does not migrate personal or synced teams.
 
 When no explicit regulation or unresolved format declaration exists, the video
-date can estimate the regulation for a doubles candidate:
-
-| Regulation | Inclusive UTC start | Exclusive UTC end |
-| ---------- | ------------------- | ----------------- |
-| M-A        | 2026-04-08 00:00    | 2026-06-17 02:00  |
-| M-B        | 2026-06-17 02:00    | 2026-09-09 02:00  |
-| M-C        | 2026-09-09 02:00    | 2026-12-02 02:00  |
-| M-D        | 2026-12-02 02:00    | 2027-03-03 02:00  |
+date can estimate the regulation for a doubles candidate, using the windows in
+`regulationWindows` (`scripts/youtube-admission.mjs`).
 
 The [Victory Road regulation calendar](https://victoryroad.pro/champions-regulations/)
 provides the outer calendar dates; those boundaries use UTC day precision, not
@@ -159,9 +152,10 @@ a full-history rebuild and YouTube recrawl. To recrawl YouTube while retaining
 the routine history policy, run `YOUTUBE_REFRESH=1 npm run import:catalog`.
 
 `REFRESH=1` and `YOUTUBE_REFRESH=1` force a complete YouTube recrawl.
-`CHECK_SHEET=1` alone reuses discovery. `OFFLINE=1` never contacts YouTube. Once
-an enabled scan begins, API, quota, or structural failures abort before catalog
-replacement, even when stale source cache is allowed.
+`CHECK_SHEET=1` alone reuses discovery. `OFFLINE=1` never contacts YouTube. A
+channel whose scan fails keeps its last completed scan, or without one its teams
+from the previous catalog, and the import continues. When no channel can be
+scanned, the import aborts before catalog replacement.
 
 ## Assets and source cache
 
@@ -169,8 +163,10 @@ replacement, even when stale source cache is allowed.
 development server or rebuild after adding assets.
 
 Stale-cache fallback (`ALLOW_STALE_SOURCE_CACHE=1`) is on for Deploy TestFlight
-only. Local imports can opt in; daily catalog publication stays strict.
-Mandatory-source and YouTube crawl failures stay fatal.
+and the daily refresh; local imports can opt in. When the daily refresh used a
+cached copy or skipped a YouTube channel, it still publishes, then marks the run
+failed and comments on the "Refresh Catalog failed" issue. Deploy TestFlight
+shows a warning and passes. A source with no usable cache stays fatal.
 
 ## Reuse conditions
 

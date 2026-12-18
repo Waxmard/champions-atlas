@@ -8,7 +8,7 @@ The Saved list at `/saved`: its empty state, rows, Favorites, sort, filters, reo
 - List header: the heading "Saved" with the tagline "Edit your teams and track wins.", the `Add custom team` link beside the heading (opens `/saved/new`, covered in `saved-team-editor.md`), the Pokémon filter box ("Find a Pokémon…") with the Sort button and the `Favorites` toggle beside it (a star icon; the word is screen-reader-only at iPhone width), the live count "<N> matching doubles team(s)", and `Clear filters` at the end of the chip row once a filter is set.
 - Row: team name, event line, six Pokémon, and a footer with a Current team toggle, the regulation and date, a Favorite star, and a delete (trash) button. The newest saved team is listed first.
 - Open a team: a row opens its editor at `/saved?team=<id>` (see `saved-team-editor.md`); the editor has `Back to Saved`.
-- Sort: the button is labelled `Sort Saved: <option>` and offers "Manual order" (default), "Win rate" and "VP spend". "VP spend" is disabled until an in-game set is recorded. The choice is kept in `champions-atlas:saved-sort:v1`.
+- Sort: the button is labelled `Sort Saved: <option>` and offers "Manual order" (default), "Win rate" and "VP spend". "VP spend" is disabled until an in-game set is recorded, and reads "VP spend (record an in-game set first)" while disabled. The choice is kept in `champions-atlas:saved-sort:v1`.
 - Favorites: on by default. It shows only starred or current teams. The choice is kept in `champions-atlas:saved-favorites:v1`.
 - Reorder: each row except the current team has "Move <name> up" and "Move <name> down" buttons. Holding either for half a second opens a one-item menu, "Move to top" or "Move to bottom".
 - Current team: the swords toggle pins one team to the top, shows as pressed, and records that team's in-game sets.
@@ -55,7 +55,4 @@ Storage is empty after the baseline. Open the Saved tab.
 - Reorder is not just disabled while sorting, filtering or Favorites is on: the Move buttons are not rendered, and a hint line names the fix. The current team has no Move buttons either, and the other rows cannot move above it.
 - Turning on Current team also records that team's in-game sets, which enables "VP spend" in the sort menu.
 - The Browse tab link opens the last team page you visited, not the card list; use `Back to teams` on that page to reach the list. A bare Browse load with no visited team page goes to `/?browse=all`.
-- Notices disappear after 3 seconds (read from source); take the screenshot right after the action.
-- A click made right after a page change can fail with "could not confirm the click reached the element"; wait a moment and click again.
-- Delete and Move to Wishlist ask with `confirm()`; without `tab.setDialogs('accept')` the click hangs.
 - The count line says "doubles" because the browser stays on the default battle format; the Settings switch is iPhone app only, so the Singles list is not driven.

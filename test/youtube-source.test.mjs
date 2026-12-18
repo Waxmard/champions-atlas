@@ -37,7 +37,63 @@ import {
   youtubeSnapshot,
 } from './fixtures/catalog-import.mjs';
 import { smogonEntries } from '../scripts/smogon-source.mjs';
-import { youtubeChannels } from '../scripts/youtube-source.mjs';
+import {
+  relinkYoutubeTeam,
+  youtubeChannels,
+} from '../scripts/youtube-source.mjs';
+
+const requestsFor = (ctx, handle) =>
+  ctx.requests.filter(
+    ({ url }) =>
+      url.searchParams.get('forHandle') === handle ||
+      url.searchParams.get('playlistId') === playlistFor(handle)
+  );
+async function scanFailure(ctx, handle = youtubeChannels[0].handle) {
+  const { failures } = await ctx.load({ apiKey });
+  assert.deepEqual(
+    failures.map((failure) => failure.handle),
+    [handle]
+  );
+  return failures[0].message;
+}
+
+test('renamed channel reports relink to the current channel', () => {
+  const unrelated = {
+    event: 'Baltimore Regional 2027',
+    rank: '5th',
+    sourceUrl: 'https://x.com/a',
+  };
+  const video = {
+    event: 'PokemaineEvent video',
+    rank: '',
+    sourceUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
+    videoTitle: 'Best team',
+  };
+  const team = {
+    id: 'm-c-1',
+    reports: [
+      {
+        event: 'PokemaineEvent collection',
+        rank: '',
+        sourceUrl: 'https://www.youtube.com/@PokemaineEvent',
+      },
+      video,
+      unrelated,
+    ],
+  };
+  assert.deepEqual(relinkYoutubeTeam(team).reports, [
+    {
+      event: 'MainerGold collection',
+      rank: '',
+      sourceUrl: 'https://www.youtube.com/@MainerGold',
+    },
+    { ...video, event: 'MainerGold video' },
+    unrelated,
+  ]);
+  const other = { id: 'm-c-2', reports: [unrelated] };
+  assert.equal(relinkYoutubeTeam(other), other);
+  assert.equal(relinkYoutubeTeam(null), null);
+});
 
 test('discovers both complete multi-page upload histories and canonical direct paste links', async (t) => {
   const main = youtubeChannels[0].handle;
@@ -145,7 +201,7 @@ test('fails conflicting duplicate video IDs', async (t) => {
       },
     },
   });
-  await assert.rejects(ctx.load({ apiKey }), /conflicting duplicate videos/);
+  assert.match(await scanFailure(ctx), /conflicting duplicate videos/);
 });
 
 const mainHandle = youtubeChannels[0].handle;
@@ -169,8 +225,8 @@ for (const [label, items, expected] of [
 ]) {
   test(`rejects handle lookup with ${label}`, async (t) => {
     const ctx = api(t, { channels: { [mainHandle]: { items } } });
-    await assert.rejects(ctx.load({ apiKey }), expected);
-    assert.equal(ctx.requests.length, 1);
+    assert.match(await scanFailure(ctx), expected);
+    assert.equal(requestsFor(ctx, mainHandle).length, 1);
   });
 }
 
@@ -187,11 +243,8 @@ for (const [label, options] of [
         },
       },
     });
-    await assert.rejects(
-      ctx.load({ apiKey }),
-      /mismatched public video record/
-    );
-    assert.equal(ctx.requests.length, 2);
+    assert.match(await scanFailure(ctx), /mismatched public video record/);
+    assert.equal(requestsFor(ctx, mainHandle).length, 2);
   });
 }
 
@@ -222,10 +275,11 @@ for (const [label, pages, expected, requestCount] of [
 ]) {
   test(`fails ${label}`, async (t) => {
     const ctx = api(t, { pages });
-    await assert.rejects(ctx.load({ apiKey }), expected);
+    assert.match(await scanFailure(ctx), expected);
     assert.equal(
-      ctx.requests.filter(({ url }) => url.pathname.endsWith('/playlistItems'))
-        .length,
+      requestsFor(ctx, mainHandle).filter(({ url }) =>
+        url.pathname.endsWith('/playlistItems')
+      ).length,
       requestCount
     );
   });
@@ -238,10 +292,7 @@ for (const [label, page] of [
   test(`fails uploads page with ${label}`, async (t) => {
     const main = youtubeChannels[0].handle;
     const ctx = api(t, { pages: { [main]: { '': page } } });
-    await assert.rejects(
-      ctx.load({ apiKey }),
-      /(?:no item array|malformed JSON)/
-    );
+    assert.match(await scanFailure(ctx), /(?:no item array|malformed JSON)/);
   });
 }
 
@@ -251,8 +302,8 @@ test('rejects oversized JSON responses', async (t) => {
       [youtubeChannels[0].handle]: new Response(' '.repeat(5000001)),
     },
   });
-  await assert.rejects(ctx.load({ apiKey }), /exceeds size limit/);
-  assert.equal(ctx.requests.length, 1);
+  assert.match(await scanFailure(ctx), /exceeds size limit/);
+  assert.equal(requestsFor(ctx, youtubeChannels[0].handle).length, 1);
 });
 
 for (const [status, reason] of [
@@ -273,12 +324,12 @@ for (const [status, reason] of [
         ),
       },
     });
-    await assert.rejects(
-      ctx.load({ apiKey }),
+    assert.match(
+      await scanFailure(ctx),
       new RegExp(`API HTTP ${status} \\(${reason}\\)`)
     );
     assert.equal(ctx.warnings.join(' ').includes(apiKey), false);
-    assert.equal(ctx.requests.length, 1);
+    assert.equal(requestsFor(ctx, youtubeChannels[0].handle).length, 1);
   });
 }
 
@@ -301,13 +352,11 @@ test('keeps credentials out of retry and final API diagnostics', async (t) => {
     queueMicrotask(callback);
     return 0;
   });
-  let message = '';
-  await assert.rejects(ctx.load({ apiKey }), (error) => {
-    message = error.message;
-    return true;
-  });
+  const message = await scanFailure(ctx);
   assert.equal(
-    ctx.requests.filter(({ url }) => url.pathname.endsWith('/channels')).length,
+    requestsFor(ctx, youtubeChannels[0].handle).filter(({ url }) =>
+      url.pathname.endsWith('/channels')
+    ).length,
     3
   );
   assert.equal(ctx.warnings.length, 2);
@@ -336,6 +385,7 @@ test('returns inactive without a key and makes no API requests', async (t) => {
     active: false,
     sourceText: '',
     channels: [],
+    failures: [],
   });
   assert.equal(ctx.requests.length, 0);
   assert.deepEqual(ctx.warnings, [
@@ -445,7 +495,7 @@ test('accepts a partial cached snapshot offline/keyless and incrementally scans 
   );
 });
 
-test('a later page failure leaves the completed snapshot untouched', async (t) => {
+test('a failed channel keeps its last completed scan', async (t) => {
   const main = youtubeChannels[0].handle;
   const plus = youtubeChannels[1].handle;
   const pages = {
@@ -460,13 +510,62 @@ test('a later page failure leaves the completed snapshot untouched', async (t) =
   };
   const ctx = api(t, { pages });
   await seedSnapshot(ctx.cache);
+  const result = await ctx.load({ apiKey, refresh: true });
+  assert.deepEqual(result.failures, [
+    { handle: plus, message: 'YouTube source: API HTTP 403 (forbidden).' },
+  ]);
+  assert.deepEqual(result.channels[1], snapshotData().channels[1]);
+  assert.equal(result.channels[0].videosScanned, 2);
+  assert.equal(result.channels.length, youtubeChannels.length);
+  assert.deepEqual(
+    JSON.parse(await readFile(snapshotPath(ctx.cache), 'utf8')),
+    { version: 1, channels: result.channels }
+  );
+});
+
+test('a reused snapshot survives the one missing channel failing again', async (t) => {
+  const missing = youtubeChannels.at(-1).handle;
+  const ctx = api(t, { channels: { [missing]: { items: [] } } });
+  const full = snapshotData();
+  await seedSnapshot(ctx.cache, {
+    version: 1,
+    channels: full.channels.slice(0, -1),
+  });
+  const result = await ctx.load({ apiKey });
+  assert.deepEqual(
+    result.failures.map(({ handle }) => handle),
+    [missing]
+  );
+  assert.deepEqual(result.channels, full.channels.slice(0, -1));
+});
+
+test('a failed channel without a completed scan is left out', async (t) => {
+  const ctx = api(t, { channels: { [mainHandle]: { items: [] } } });
+  const result = await ctx.load({ apiKey });
+  assert.equal(result.channels.length, youtubeChannels.length - 1);
+  assert.equal(
+    result.channels.some(({ handle }) => handle === mainHandle),
+    false
+  );
+  assert.equal(result.failures[0].handle, mainHandle);
+});
+
+test('fails when no channel can be scanned', async (t) => {
+  const ctx = api(t, {
+    channels: Object.fromEntries(
+      youtubeChannels.map(({ handle }) => [
+        handle,
+        json({ error: { errors: [{ reason: 'keyInvalid' }] } }, 401),
+      ])
+    ),
+  });
+  await seedSnapshot(ctx.cache);
   const before = await readFile(snapshotPath(ctx.cache), 'utf8');
   await assert.rejects(
     ctx.load({ apiKey, refresh: true }),
-    /API HTTP 403 \(forbidden\)/
+    /API HTTP 401 \(keyInvalid\)/
   );
   assert.equal(await readFile(snapshotPath(ctx.cache), 'utf8'), before);
-  assert.deepEqual(await readdir(ctx.cache), ['youtube-sources.json']);
 });
 
 test('fails on malformed cached snapshot JSON', async (t) => {
@@ -680,7 +779,7 @@ test('YouTube-only refresh recrawls discovery without refreshing other sources',
   }
 });
 
-test('reuses a cached shared paste and leaves catalog and snapshot unchanged on failed crawl', async (t) => {
+test('reuses a cached shared paste, aborts when no channel scans, and keeps one failed channel on its last scan', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'atlas-youtube-refresh-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const {
@@ -728,28 +827,43 @@ test('reuses a cached shared paste and leaves catalog and snapshot unchanged on 
   const beforeCatalog = await readFile(catalogPath(directory), 'utf8');
   const discoveryPath = snapshotPath(cache);
   const beforeSnapshot = await readFile(discoveryPath, 'utf8');
-  const failedConfig = youtubeQuotaFailureConfig(
-    config,
-    main,
-    plus,
-    mainVideo,
-    plusVideo
+  const refreshEnv = {
+    OFFLINE: '0',
+    CHECK_SHEET: '1',
+    YOUTUBE_REFRESH: '1',
+    YOUTUBE_API_KEY: apiKey,
+  };
+  const noChannelsEnv = await writeFetchMock(directory, {
+    ...config,
+    channels: {},
+  });
+  assert.throws(
+    () => runImport(directory, { ...noChannelsEnv, ...refreshEnv }),
+    (error) =>
+      /did not resolve to exactly one channel/.test(error.stderr.toString())
   );
-  const failureEnv = await writeFetchMock(directory, failedConfig);
-  let failure;
-  try {
-    runImport(directory, {
-      ...failureEnv,
-      OFFLINE: '0',
-      CHECK_SHEET: '1',
-      YOUTUBE_REFRESH: '1',
-      YOUTUBE_API_KEY: apiKey,
-    });
-  } catch (error) {
-    failure = error;
-  }
-  assert.ok(failure);
-  assert.match(failure.stderr.toString(), /quotaExceeded/);
   assert.equal(await readFile(catalogPath(directory), 'utf8'), beforeCatalog);
   assert.equal(await readFile(discoveryPath, 'utf8'), beforeSnapshot);
+
+  const failureEnv = await writeFetchMock(
+    directory,
+    youtubeQuotaFailureConfig(config, main, plus, mainVideo, plusVideo)
+  );
+  const githubOutput = join(directory, 'github-output');
+  const degradedOutput = runImport(directory, {
+    ...failureEnv,
+    ...refreshEnv,
+    GITHUB_OUTPUT: githubOutput,
+  });
+  assert.match(
+    degradedOutput,
+    new RegExp(
+      `::warning::YouTube channel @${plus} was not scanned.*quotaExceeded`
+    )
+  );
+  assert.equal(await readFile(githubOutput, 'utf8'), `degraded=@${plus}\n`);
+  assert.deepEqual(
+    JSON.parse(await readFile(discoveryPath, 'utf8')).channels[1],
+    JSON.parse(beforeSnapshot).channels[1]
+  );
 });

@@ -2,7 +2,7 @@ import UIKit
 import Capacitor
 import GoogleSignIn
 
-@UIApplicationMain
+@main
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

@@ -42,12 +42,8 @@
     type MemberFilter,
     type Team,
   } from '#lib/catalog.js';
-  import { sortByVpCost } from '#lib/vp-cost.js';
+  import { sortByVpCost, vpSortLabel } from '#lib/vp-cost.js';
   import { teamFormat } from '#lib/battle-format.js';
-  const browseSortOptions = [
-    ['default', 'Best results'],
-    ['vp', 'VP spend'],
-  ] as const;
   let storageError = $state(false);
   let ready = $state(false);
   let saved = $state.raw<readonly SavedTeam[]>([]);
@@ -58,6 +54,11 @@
   let pageInput = $state<HTMLInputElement>();
   const pending = new SvelteSet<string>();
   const currentSets = createCurrentSetRegistry();
+  const sortByVp = $derived(page.url.searchParams.get('sort') === 'vp');
+  const browseSortOptions = $derived([
+    ['default', 'Best results'],
+    ['vp', vpSortLabel(!!currentSets.sets?.length, sortByVp)],
+  ] as const);
   const catalog = $derived(catalogState.catalog);
   const teams: Team[] = $derived(catalog.teams);
   const current = $derived(catalog.currentRegulation);
@@ -87,7 +88,6 @@
       ? [{ label: 'With EVs only', onremove: () => changeOption('evs', '') }]
       : []),
   ]);
-  const sortByVp = $derived(page.url.searchParams.get('sort') === 'vp');
   const results = $derived.by(() => {
     if (filterState.error) return [];
     const ranked = teams

@@ -21,6 +21,8 @@ jobs:
     name: Refresh and publish catalog
     runs-on: ubuntu-24.04
     environment: preview
+    outputs:
+      degraded: ${{ steps.import.outputs.degraded }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -49,8 +51,10 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
       - name: Import catalog
+        id: import
         run: npm run import:catalog
         env:
+          ALLOW_STALE_SOURCE_CACHE: '1'
           CHECK_SHEET: '1'
           YOUTUBE_REFRESH: '1'
           REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_history && '1' || '0' }}
@@ -96,17 +100,37 @@ jobs:
           APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
           APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+  report:
+    name: Report failed refresh
+    needs: publish-catalog
+    if: ${{ failure() || needs.publish-catalog.outputs.degraded != '' }}
+    runs-on: ubuntu-24.04
+    steps:
       - name: Report failed refresh
-        if: failure()
         run: |
           title="Refresh Catalog failed"
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$RESULT" = success ]; then
+            summary="The daily catalog refresh published without fresh data from: $DEGRADED. Run: $url"
+          else
+            summary="The daily catalog refresh failed: $url${DEGRADED:+ (no fresh data from: $DEGRADED)}"
+          fi
           number="$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')"
           if [ -n "$number" ]; then
-            gh issue comment "$number" --body "Failed again: $url"
+            gh issue comment "$number" --body "$summary"
           else
-            gh issue create --title "$title" --body "The daily catalog refresh failed: $url"
+            gh issue create --title "$title" --body "$summary"
           fi
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.publish-catalog.result }}
+          DEGRADED: ${{ needs.publish-catalog.outputs.degraded }}
+      - name: Mark the run failed
+        if: needs.publish-catalog.outputs.degraded != ''
+        run: |
+          echo "::error::Catalog refresh had no fresh data from: $DEGRADED"
+          exit 1
+        env:
+          DEGRADED: ${{ needs.publish-catalog.outputs.degraded }}

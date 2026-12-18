@@ -38,9 +38,9 @@ export const youtubeChannels = Object.freeze([
     url: 'https://www.youtube.com/@CloverBells',
   }),
   Object.freeze({
-    handle: 'PokemaineEvent',
-    name: 'PokemaineEvent',
-    url: 'https://www.youtube.com/@PokemaineEvent',
+    handle: 'MainerGold',
+    name: 'MainerGold',
+    url: 'https://www.youtube.com/@MainerGold',
   }),
   Object.freeze({
     handle: 'jameswbaekpkmn',
@@ -59,6 +59,42 @@ export const youtubeChannels = Object.freeze([
     url: 'https://www.youtube.com/@unironicpanda-vgc',
   }),
 ]);
+
+const renamedChannels = [
+  {
+    name: 'PokemaineEvent',
+    url: 'https://www.youtube.com/@PokemaineEvent',
+    to: 'MainerGold',
+  },
+];
+
+export function relinkYoutubeTeam(team) {
+  if (!Array.isArray(team?.reports)) return team;
+  let changed = false;
+  let reports = team.reports;
+  for (const entry of renamedChannels) {
+    const current = youtubeChannels.find(({ handle }) => handle === entry.to);
+    reports = reports.map((report) => {
+      if (
+        report?.event === collectionEvent(entry.name) &&
+        report.sourceUrl === entry.url
+      ) {
+        changed = true;
+        return {
+          ...report,
+          event: collectionEvent(current.name),
+          sourceUrl: current.url,
+        };
+      }
+      if (report?.event === videoEvent(entry.name)) {
+        changed = true;
+        return { ...report, event: videoEvent(current.name) };
+      }
+      return report;
+    });
+  }
+  return changed ? { ...team, reports } : team;
+}
 
 const object = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -604,9 +640,13 @@ export async function loadYoutubeSource({
 
   const directory = resolve(cache || '.cache/catalog');
   const snapshotPath = join(directory, 'youtube-sources.json');
-  let cachedChannels = null;
+  const snapshot = await readSnapshot(snapshotPath);
+  const lastScans =
+    snapshot && snapshot !== invalidSnapshot
+      ? new Map(snapshot.map((entry) => [entry.handle, entry]))
+      : null;
+  let reuse = false;
   if (offline || !keyPresent || refresh !== true) {
-    const snapshot = await readSnapshot(snapshotPath);
     if (snapshot === invalidSnapshot) {
       if (!keyPresent || offline) throw fail('Cached snapshot is invalid.');
     } else if (snapshot) {
@@ -619,30 +659,47 @@ export async function loadYoutubeSource({
           active: true,
           sourceText: JSON.stringify({ version: 1, channels: snapshot }),
           channels: snapshot,
+          failures: [],
         };
       }
-      cachedChannels = new Map(snapshot.map((entry) => [entry.handle, entry]));
+      reuse = true;
     } else if (offline && keyPresent) {
       throw fail('Enabled YouTube source has no offline snapshot.');
     } else if (!keyPresent) {
       console.warn(
         'YouTube source inactive: YOUTUBE_API_KEY is not configured.'
       );
-      return { active: false, sourceText: '', channels: [] };
+      return { active: false, sourceText: '', channels: [], failures: [] };
     }
   }
 
   const channels = [];
-  for (const channel of youtubeChannels)
-    channels.push(
-      cachedChannels?.get(channel.handle) ||
-        (await scanChannel(channel, apiKey))
-    );
+  const failures = [];
+  let scanned = 0;
+  let firstError;
+  for (const channel of youtubeChannels) {
+    const last = lastScans?.get(channel.handle);
+    if (reuse && last) {
+      channels.push(last);
+      scanned += 1;
+      continue;
+    }
+    try {
+      channels.push(await scanChannel(channel, apiKey));
+      scanned += 1;
+    } catch (error) {
+      firstError ??= error;
+      failures.push({ handle: channel.handle, message: error.message });
+      if (last) channels.push(last);
+    }
+  }
+  if (!scanned && firstError) throw firstError;
   const validatedChannels = validateSnapshot({ version: 1, channels });
   await writeSnapshot(directory, validatedChannels);
   return {
     active: true,
     sourceText: JSON.stringify({ version: 1, channels: validatedChannels }),
     channels: validatedChannels,
+    failures,
   };
 }

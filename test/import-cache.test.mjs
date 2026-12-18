@@ -202,35 +202,30 @@ for (const [label, error] of [
   });
 }
 
-for (const code of [
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_BODY_TIMEOUT',
-  'UND_ERR_SOCKET',
-  'ETIMEDOUT',
-  'ECONNRESET',
-  'ECONNREFUSED',
-  'EAI_AGAIN',
-  'ENETUNREACH',
-  'EHOSTUNREACH',
-  'EPIPE',
-]) {
-  test(`cache boundary: recognized direct ${code} permits fallback`, async (t) => {
+test('cache boundary: recognized network errors permit fallback', async (t) => {
+  for (const error of [
+    ...[
+      'UND_ERR_CONNECT_TIMEOUT',
+      'UND_ERR_HEADERS_TIMEOUT',
+      'UND_ERR_BODY_TIMEOUT',
+      'UND_ERR_SOCKET',
+      'ETIMEDOUT',
+      'ECONNRESET',
+      'ECONNREFUSED',
+      'EAI_AGAIN',
+      'ENETUNREACH',
+      'EHOSTUNREACH',
+      'EPIPE',
+    ].map(codedError),
+    new DOMException('Deadline exceeded', 'TimeoutError'),
+  ]) {
     const ctx = await boundary(t);
     ctx.install(() => {
-      throw codedError(code);
+      throw error;
     });
-    assert.equal(await ctx.load(), cached);
-    assert.equal(ctx.requests.length, 3);
-  });
-}
-
-test('cache boundary: TimeoutError permits fallback', async (t) => {
-  const ctx = await boundary(t);
-  ctx.install(() => {
-    throw new DOMException('Deadline exceeded', 'TimeoutError');
-  });
-  assert.equal(await ctx.load(), cached);
+    assert.equal(await ctx.load(), cached, error.code ?? error.name);
+    assert.equal(ctx.requests.length, 3, error.code ?? error.name);
+  }
 });
 
 for (const [label, content, refresh] of [
@@ -457,6 +452,7 @@ async function importerFixture(
         REFRESH: '',
         PASTE_LIMIT: '1',
         ALLOW_STALE_SOURCE_CACHE: allowStale ? '1' : '',
+        GITHUB_OUTPUT: join(directory, 'github-output'),
       },
     }
   );
@@ -478,6 +474,7 @@ async function importerFixture(
     prior,
     bytes: await readFile(output, 'utf8'),
     cache,
+    directory,
   };
 }
 
@@ -490,6 +487,16 @@ for (const failedName of ['victory-road.html', 'M-C.csv']) {
       new RegExp(
         `Using validated cached source ${failedName.replaceAll('.', '\\.')} .*UND_ERR_CONNECT_TIMEOUT`
       )
+    );
+    assert.match(
+      result.stdout,
+      new RegExp(
+        `::warning::Source ${failedName.replaceAll('.', '\\.')} could not be refreshed`
+      )
+    );
+    assert.equal(
+      await readFile(join(result.directory, 'github-output'), 'utf8'),
+      `degraded=${failedName}\n`
     );
     const catalog = JSON.parse(result.bytes);
     assert.deepEqual(

@@ -64,11 +64,9 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 - Visiting `/in-game-sets` does not change the remembered last page: after opening it, a bare `${url}/` still returns to `/saved` (`champions-atlas:last-page:v1` stayed `/saved`).
 - Recording is offered only when it would change something. After "Record all in-game sets" on an unchanged team the button is gone; to see it again, remove a set on `/in-game-sets` or change a member on the saved team (see `saved-team-editor`).
 - "Record all in-game sets" on the Saved list records only Pokémon with no recorded set. A saved member that differs from an existing recorded set is recorded from its own "Record in-game set" button on the saved team.
-- A notice is a short toast. Wait for its text, then take the screenshot straight away.
 - Removing the only copy of a Pokémon removes its section. The Pokémon filter chips on the page are not saved across a reload.
 - The Saved list has Favorites on by default, so a list with no starred team shows "No favorite teams yet" until `aria/Show all` is clicked (see `saved-collection`).
-- The remove and reset buttons use `confirm()`; they hang unless `tab.setDialogs('accept')` ran.
 - The "Win–loss record" row's accessible name includes the score ("Win–loss record 0 wins, 0 losses"), so `aria/Win–loss record` does not select it; use `tab.observe()`.
 - Adding a Pokémon from the search box starts it with no item, under its base form.
-- Section labels ("<Pokémon> in-game sets") and the editor title ("Edit in-game <Pokémon> set") are accessible names, not visible text: `waitForText` never matches them. Wait for `dialog[open]` or use `tab.observe()`.
+- Section labels ("<Pokémon> in-game sets") and the editor title ("Edit in-game <Pokémon> set") are accessible names, not visible text: `waitForText` never matches them; use `tab.observe()`.
 - Not driven: the account menu entry and sync are iPhone app only.
