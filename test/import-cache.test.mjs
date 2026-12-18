@@ -202,35 +202,30 @@ for (const [label, error] of [
   });
 }
 
-for (const code of [
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_BODY_TIMEOUT',
-  'UND_ERR_SOCKET',
-  'ETIMEDOUT',
-  'ECONNRESET',
-  'ECONNREFUSED',
-  'EAI_AGAIN',
-  'ENETUNREACH',
-  'EHOSTUNREACH',
-  'EPIPE',
-]) {
-  test(`cache boundary: recognized direct ${code} permits fallback`, async (t) => {
+test('cache boundary: recognized network errors permit fallback', async (t) => {
+  for (const error of [
+    ...[
+      'UND_ERR_CONNECT_TIMEOUT',
+      'UND_ERR_HEADERS_TIMEOUT',
+      'UND_ERR_BODY_TIMEOUT',
+      'UND_ERR_SOCKET',
+      'ETIMEDOUT',
+      'ECONNRESET',
+      'ECONNREFUSED',
+      'EAI_AGAIN',
+      'ENETUNREACH',
+      'EHOSTUNREACH',
+      'EPIPE',
+    ].map(codedError),
+    new DOMException('Deadline exceeded', 'TimeoutError'),
+  ]) {
     const ctx = await boundary(t);
     ctx.install(() => {
-      throw codedError(code);
+      throw error;
     });
-    assert.equal(await ctx.load(), cached);
-    assert.equal(ctx.requests.length, 3);
-  });
-}
-
-test('cache boundary: TimeoutError permits fallback', async (t) => {
-  const ctx = await boundary(t);
-  ctx.install(() => {
-    throw new DOMException('Deadline exceeded', 'TimeoutError');
-  });
-  assert.equal(await ctx.load(), cached);
+    assert.equal(await ctx.load(), cached, error.code ?? error.name);
+    assert.equal(ctx.requests.length, 3, error.code ?? error.name);
+  }
 });
 
 for (const [label, content, refresh] of [

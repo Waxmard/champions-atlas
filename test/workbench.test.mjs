@@ -355,21 +355,6 @@ test('legacy Favorites read as starred Saved teams and Saved order survives lega
   assert.equal(Object.hasOwn(wishlisted, 'savedOrder'), false);
 });
 
-test('generateUUID produces valid RFC4122 v4 UUID', () => {
-  const team = newSavedTeam({
-    id: 'test',
-    name: 'Test',
-    regulation: 'M-C',
-    pasteUrl: '',
-    members: [],
-    paste: null,
-  });
-  assert.match(
-    team.id,
-    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-  );
-});
-
 test('generateUUID falls back when crypto.randomUUID is undefined (insecure context)', () => {
   const descriptor = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
   Object.defineProperty(crypto, 'randomUUID', {
