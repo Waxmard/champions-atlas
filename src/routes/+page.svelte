@@ -54,11 +54,12 @@
   let pageInput = $state<HTMLInputElement>();
   const pending = new SvelteSet<string>();
   const currentSets = createCurrentSetRegistry();
+  const sortByVp = $derived(page.url.searchParams.get('sort') === 'vp');
   const browseSortOptions = $derived([
     ['default', 'Best results'],
     [
       'vp',
-      currentSets.sets?.length
+      currentSets.sets?.length || sortByVp
         ? 'VP spend'
         : 'VP spend (record an in-game set first)',
     ],
@@ -92,7 +93,6 @@
       ? [{ label: 'With EVs only', onremove: () => changeOption('evs', '') }]
       : []),
   ]);
-  const sortByVp = $derived(page.url.searchParams.get('sort') === 'vp');
   const results = $derived.by(() => {
     if (filterState.error) return [];
     const ranked = teams

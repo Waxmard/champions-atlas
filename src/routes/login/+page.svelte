@@ -43,7 +43,7 @@
           disabled={signingIn || deleting}
         >
           {#if signingIn}
-            <LoaderCircle class="size-5 animate-spin" aria-hidden="true" />
+            <LoaderCircle class="size-7 animate-spin p-1" aria-hidden="true" />
           {:else}
             <svg
               class="size-7 rounded-full bg-white p-1"
