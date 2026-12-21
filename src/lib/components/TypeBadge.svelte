@@ -3,19 +3,14 @@
 
   interface Props {
     type: string;
-    size?: 'sm' | 'md' | 'lg';
-    class?: string;
+    size?: 'md' | 'lg';
   }
 
-  let { type, size = 'sm', class: className = '' }: Props = $props();
+  let { type, size = 'md' }: Props = $props();
 </script>
 
 <img
   src={getTypeIcon(type)}
   alt={type}
-  class="shrink-0 object-contain {size === 'lg'
-    ? 'size-6'
-    : size === 'md'
-      ? 'size-4'
-      : 'size-3.5'} {className}"
+  class="shrink-0 object-contain {size === 'lg' ? 'size-6' : 'size-4'}"
 />

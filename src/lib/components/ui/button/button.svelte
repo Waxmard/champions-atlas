@@ -43,7 +43,6 @@
   export type ButtonProps = (HTMLButtonAttributes & HTMLAnchorAttributes) & {
     variant?: ButtonVariant;
     size?: ButtonSize;
-    ref?: HTMLElement | null;
   };
 </script>
 
@@ -52,7 +51,6 @@
     class: className = '',
     variant = 'quiet',
     size = 'compact',
-    ref = $bindable(null),
     href = undefined,
     type = 'button',
     disabled,
@@ -63,7 +61,6 @@
 
 {#if href}
   <a
-    bind:this={ref}
     data-slot="button"
     class={buttonVariants({ variant, size, class: className })}
     href={disabled ? undefined : href}
@@ -76,7 +73,6 @@
   </a>
 {:else}
   <button
-    bind:this={ref}
     data-slot="button"
     class={buttonVariants({ variant, size, class: className })}
     {type}

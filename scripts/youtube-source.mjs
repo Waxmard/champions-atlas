@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { isPasteUrl } from '../src/lib/catalog.ts';
 import { collectionEvent, videoEvent } from '../src/lib/source-labels.ts';
 import { fetchWithRetry } from './catalog-cache.mjs';
+import { isObject as object } from './catalog-sources.mjs';
 
 const apiBase = 'https://www.googleapis.com/youtube/v3';
 const responseLimit = 5000000;
@@ -96,8 +97,6 @@ export function relinkYoutubeTeam(team) {
   return changed ? { ...team, reports } : team;
 }
 
-const object = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 const fail = (message) => new Error(`YouTube source: ${message}`);
 
 function validDate(value) {

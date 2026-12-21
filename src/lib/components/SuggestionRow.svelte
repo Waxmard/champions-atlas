@@ -14,7 +14,6 @@
     secondary?: string;
     tertiary?: string;
     effect?: string;
-    prefix?: string;
     glyph?: Glyph;
     selected?: boolean;
     disabled?: boolean;
@@ -28,7 +27,6 @@
     secondary = '',
     tertiary = '',
     effect = '',
-    prefix = '',
     glyph,
     selected = false,
     disabled = false,
@@ -74,7 +72,7 @@
       {/if}
       <span class="min-w-0 flex-1">
         <span class="block truncate font-semibold">
-          {#if prefix}<span class="term me-1.5">{prefix}</span>{/if}{primary}
+          {primary}
         </span>
         {#if effect}
           <span
