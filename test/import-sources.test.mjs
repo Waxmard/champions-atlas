@@ -18,6 +18,7 @@ import {
   pochTeamRow,
   pokePasteJson,
   readCatalog,
+  standingsCache,
   reasonChecker,
   rosterHtml,
   runImport,
@@ -101,6 +102,7 @@ test('imports public index teams alongside the sheets and accounts for every row
         'Victory Road',
         'DevonCorp',
         'Poch.ms',
+        'Limitless',
         'Smogon BSS sample teams',
         'Smogon Champions OU sample teams',
       ]
@@ -645,10 +647,22 @@ test('cached import excludes the event and ineligible teams before assets', asyn
         ],
         [
           tournament('6ab431f2e905c1db68748c9c-1', 'Spring Cup'),
-          tournament('event-6', "Mudkip's Marsh Pit #6"),
-          tournament('event-5', 'Mudkip’s Marsh Pit #5'),
-          tournament('event-60', 'Mudkip’s Marsh Pit #60'),
+          tournament('6ab431f2e905c1db68748c06-1', "Mudkip's Marsh Pit #6"),
+          tournament('6ab431f2e905c1db68748c05-1', 'Mudkip’s Marsh Pit #5'),
+          tournament('6ab431f2e905c1db68748c60-1', 'Mudkip’s Marsh Pit #60'),
         ]
+      ),
+      ...Object.assign(
+        {},
+        ...['9c', '06', '05', '60'].map((suffix) =>
+          standingsCache(`6ab431f2e905c1db68748c${suffix}`, [
+            {
+              name: `6ab431f2e905c1db68748c${suffix}-1`,
+              placing: 1,
+              team: pochSets(mcPokemon),
+            },
+          ])
+        )
       ),
       [`${badSheetUrl.split('/').at(-1)}.json`]: pokePasteJson(
         pasteText(illegalPokemon, illegalItems),
@@ -684,11 +698,17 @@ test('cached import excludes the event and ineligible teams before assets', asyn
     );
     assert.ok(!catalog.teams.some(({ sheetIds }) => sheetIds.includes('MC2')));
     assert.ok(catalog.teams.some(({ id }) => id === 'poch-x-unknown-valid'));
-    for (const id of ['event-5', 'event-60'])
+    for (const id of [
+      '6ab431f2e905c1db68748c05-1',
+      '6ab431f2e905c1db68748c60-1',
+    ])
       assert.ok(
         catalog.teams.some((team) => team.id === `poch-tournament-${id}`)
       );
-    for (const id of ['6ab431f2e905c1db68748c9c-1', 'event-6'])
+    for (const id of [
+      '6ab431f2e905c1db68748c9c-1',
+      '6ab431f2e905c1db68748c06-1',
+    ])
       assert.ok(
         !catalog.teams.some((team) => team.id === `poch-tournament-${id}`)
       );

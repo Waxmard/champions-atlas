@@ -30,7 +30,12 @@ Sources:
   robots policy disallows.
 - [Poch.ms](https://poch.ms/en/leaderboard) publishes its leaderboard as inline
   structured JSON, the only part the importer reads. It imports tournament
-  entries and social teams, doubles or singles. A season number, a publication
+  entries and social teams, doubles or singles. Poch's tournament list is used
+  only to find tournaments: each tournament's top 8 teams and placings come
+  from the [Limitless](https://play.limitlesstcg.com/tournaments) standings
+  API, because Poch's own order can list dropped players as finishers. A run
+  fetches at most 40 standings, live tournaments first; the rest wait for a
+  later run. A season number, a publication
   date, or a tier claim never sets a regulation. The inference order lives in
   `scripts/poch-source.mjs`; singles ranked-ladder posts use the windows
   below.

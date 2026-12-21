@@ -234,7 +234,7 @@ const priorityCompare = (a: Priority, b: Priority) => {
   return 0;
 };
 
-const pochTournamentId = (teamId: string) =>
+export const pochTournamentId = (teamId: string) =>
   /^poch-tournament-([0-9a-f]{24})-[1-9]\d*$/.exec(teamId)?.[1];
 const customRuleNames = Object.values(customRuleEvents).map(normalize);
 const customRulePrefixes = customRuleSeries.map(normalize);

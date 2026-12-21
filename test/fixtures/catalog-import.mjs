@@ -499,6 +499,20 @@ export const pochTeamRow = (id, pokemon) => ({
   rule: 'double',
   mons: pochSets(pokemon),
 });
+export const standingsCache = (id, players) => ({
+  [`limitless-standings-${id}.json`]: JSON.stringify(
+    players.map(({ name, placing, team }) => ({
+      name,
+      placing,
+      decklist: team.map(({ name, item, ability, moves }) => ({
+        name,
+        item,
+        ability,
+        attacks: moves,
+      })),
+    }))
+  ),
+});
 export const pochPage = (rows, entries = []) =>
   `<script>self.__next_f.push([1,${JSON.stringify(
     `a:${JSON.stringify({ entries, x: rows })}`

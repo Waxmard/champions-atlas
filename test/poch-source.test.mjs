@@ -904,3 +904,49 @@ test('all-invalid supported records and malformed unsupported admissions cannot 
   ]);
   assert.equal(parsePoch(unsupported).teams.length, 0);
 });
+
+test('tournament teams and placings come from the standings, not the published order', () => {
+  const decklist = tournament.team.map(
+    ({ en, item, ability, moves, nature }) => ({
+      name: en,
+      item,
+      ability,
+      attacks: moves,
+      nature,
+    })
+  );
+  const standings = new Map([
+    [
+      '6aba12f1880ed327106de55b',
+      [
+        { name: 'Dropped', placing: null, drop: 2, decklist },
+        { name: 'Winner', placing: 1, decklist },
+        { name: 'Co-winner', placing: 1, decklist },
+        { name: 'NoList', placing: 2, decklist: null },
+        { name: 'Ninth', placing: 9, decklist },
+      ],
+    ],
+  ]);
+  const { teams, skipped } = parsePoch(
+    page([tournament, tournamentRow({ id: '6aba12f1880ed327106de55c-1' })]),
+    new Map(),
+    standings
+  );
+  const ranked = teams.filter(({ id }) => id.startsWith('poch-tournament-'));
+  assert.deepEqual(
+    ranked.map(({ id }) => id),
+    ['poch-tournament-6aba12f1880ed327106de55b-1']
+  );
+  assert.equal(ranked[0].creator, 'Winner');
+  assert.equal(ranked[0].members[0].pokemon, 'Raichu-Mega-X');
+  assert.deepEqual(ranked[0].reports[0], {
+    event: tournament.event,
+    rank: '1st',
+    sourceUrl:
+      'https://play.limitlesstcg.com/tournament/6aba12f1880ed327106de55b/standings',
+    entrants: 62,
+  });
+  assert.deepEqual(skipped, [
+    skip('6aba12f1880ed327106de55c', 'entries', 'standings_unavailable'),
+  ]);
+});
