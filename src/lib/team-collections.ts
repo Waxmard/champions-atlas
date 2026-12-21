@@ -6,8 +6,7 @@ import {
   type Report,
   type Team,
 } from './catalog.ts';
-import { pokemonId } from './pokemon-names.ts';
-import { matchingCopy, type CurrentSet } from './current-sets.ts';
+import { inGameId, matchingCopy, type CurrentSet } from './current-sets.ts';
 import type { PokepastePayload } from './pokepaste.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import {
@@ -132,7 +131,7 @@ export async function rememberRecordedCopies(
     if (!team) return null;
     const recordedCopies: Record<string, string> = {};
     for (const member of team.members) {
-      const key = pokemonId(member.pokemon);
+      const key = inGameId(member);
       const previous = team.recordedCopies?.[key];
       const copy =
         preferred[key] ??

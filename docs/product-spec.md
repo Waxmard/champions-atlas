@@ -38,10 +38,10 @@ here; pin it with a test or a feature file.
 - Recorded sets are named and shown under the base form (Charizard, not
   Charizard-Mega-Y) and keep whatever item they hold; a Mega team member still
   matches its base-form recorded set.
-- Tatsugiri forms share recorded copies, except on a doubles team that has
-  Dondozo and a Tatsugiri with Commander: there only copies of that Tatsugiri's
-  form count for it, and recording adds a new copy instead of replacing another
-  form's. The set editor's Form list picks a Tatsugiri's form.
+- Tatsugiri forms share recorded copies, except on a doubles team with Dondozo
+  and a Commander Tatsugiri, where only copies of its form count for it.
+- A Greninja with Battle Bond is its own Pokémon for recorded sets, as in the
+  game, and never shares copies with other Greninja.
 - Never overwrite unreadable saved data, and never drop teams to make sync
   fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.

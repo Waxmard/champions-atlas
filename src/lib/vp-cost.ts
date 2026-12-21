@@ -3,6 +3,7 @@ import type { BattleFormat } from './battle-format.ts';
 import {
   copiesFor,
   copiesOf,
+  inGameId,
   type CurrentSet,
   type TeamScope,
 } from './current-sets.ts';
@@ -213,10 +214,14 @@ export function teamVpCost(
   format: BattleFormat
 ): TeamVpCost {
   const costs = members.map((member): MemberVpCost => {
-    const to =
-      copiesOf(sets, member.pokemon).length > 0
+    const estimate =
+      copiesOf(sets, member).length > 0
         ? estimatedMember(member, members, catalog)
         : member;
+    const to =
+      inGameId(estimate) === inGameId(member)
+        ? estimate
+        : { ...estimate, ability: member.ability };
     const copy = closestCopy(sets, to, { members, format });
     if (!copy)
       return {

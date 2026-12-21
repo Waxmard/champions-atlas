@@ -3,7 +3,7 @@
   import { tick } from 'svelte';
   import CurrentSetChooser from '#lib/components/CurrentSetChooser.svelte';
   import type { Member } from '#lib/catalog.js';
-  import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
+  import { browsePokemon } from '#lib/pokemon-names.js';
   import { notify } from '#lib/notifications.js';
   import {
     addCurrentSet,
@@ -12,6 +12,7 @@
     copiesFor,
     currentSetsSnapshot,
     currentSetsWouldChange,
+    inGameId,
     matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
@@ -125,7 +126,7 @@
     const target = targetCopy(
       registry.sets,
       member,
-      pins()?.[pokemonId(member.pokemon)],
+      pins()?.[inGameId(member)],
       scope
     );
     return {
@@ -262,7 +263,7 @@
         saveAsNew();
         return;
       }
-      const pin = latest.recordedCopies?.[pokemonId(member.pokemon)];
+      const pin = latest.recordedCopies?.[inGameId(member)];
       choice = targetCopy(sets, member, pin, scope)?.id ?? '';
       inUse =
         copies.find((copy) => copy.id === pin)?.id ??
@@ -285,7 +286,7 @@
           (copy) => copy.id === choice
         ) + 1;
       rememberCopies(teamId, open.sets, {
-        [pokemonId(open.member.pokemon)]: choice,
+        [inGameId(open.member)]: choice,
       });
       notify(`This team now uses in-game ${name} set ${position}.`);
     } catch (caught) {
@@ -358,7 +359,7 @@
       }
       const member = liveTeam()?.members[memberIndex];
       if (!member) return;
-      const key = pokemonId(member.pokemon);
+      const key = inGameId(member);
       const pin = pins()?.[key];
       const entry = addCurrentSet(localStorage, member);
       rememberCopies(teamId, readCurrentSets(localStorage), {

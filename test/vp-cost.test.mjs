@@ -315,6 +315,25 @@ test('unrecorded members skip recorded Pokémon and take the first team', () => 
   );
 });
 
+test('a Greninja with no ability is not priced as Battle Bond', () => {
+  const protean = set('Greninja', { ability: 'Protean' });
+  const cost = teamVpCost(
+    [{ id: 'greninja', member: protean }],
+    [{ ...protean, ability: null }],
+    {
+      teams: [
+        team('bond', [set('Greninja', { ability: 'Battle Bond' })], {
+          regulation: 'M-D',
+        }),
+      ],
+      currentRegulation: 'M-D',
+    },
+    'doubles'
+  ).members[0];
+  assert.equal(cost.recorded, true);
+  assert.equal(cost.vp, 0);
+});
+
 test('team VP cost prices a locked Commander Tatsugiri from its own form', () => {
   const curly = set('Tatsugiri', { ability: 'Commander' });
   const droopy = { ...curly, pokemon: 'Tatsugiri-Droopy' };

@@ -8,9 +8,12 @@
     rememberCopies,
     severalSetsNotice,
   } from '#lib/current-set-registry.svelte.js';
-  import { readCurrentSets, recordKnownCopies } from '#lib/current-sets.js';
+  import {
+    inGameId,
+    readCurrentSets,
+    recordKnownCopies,
+  } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
-  import { pokemonId } from '#lib/pokemon-names.js';
   import { savedFormat } from '#lib/team-collections.js';
 
   const open = $derived(copyPrompt.current);
@@ -25,7 +28,7 @@
     if (!open || !member || !scope) return;
     try {
       if (!currentSetOwnerMatches()) return copyPrompt.set(null);
-      const key = pokemonId(member.pokemon);
+      const key = inGameId(member);
       recordKnownCopies(localStorage, [member], { [key]: id }, scope);
       const sets = readCurrentSets(localStorage);
       rememberCopies(open.team.id, sets, { [key]: id });

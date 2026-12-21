@@ -629,8 +629,10 @@ export function pokemonSuggestions(
 export function commonSet(
   pokemon: string,
   teams: Team[],
-  currentRegulation: string
+  currentRegulation: string,
+  keep: (member: Member) => boolean = () => true
 ): Member | null {
+  const legal = legalIn(currentRegulation);
   const forms = new Map<
     string,
     {
@@ -643,7 +645,7 @@ export function commonSet(
     pokemon,
     teams,
     currentRegulation,
-    legalIn(currentRegulation)
+    (member, team) => legal(member, team) && keep(member)
   )) {
     const { member, weight } = set;
     const form = resolveBattleForm(member).pokemon;

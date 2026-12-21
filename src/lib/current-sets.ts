@@ -8,7 +8,7 @@ import { memberSetSignature, resolvedForm } from './spread-provenance.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import { memberSchema } from './workbench.ts';
 
-export const maxCopies = 6;
+const maxCopies = 6;
 
 export const currentSetsKey = 'champions-atlas:current-sets:v1';
 
@@ -76,15 +76,27 @@ const copyIndex = new WeakMap<
   Map<string, CurrentSet[]>
 >();
 
+export const bondGreninja = 'Greninja-Bond';
+const bondId = normalize(bondGreninja);
+
+export function inGameId(member: Pick<Member, 'pokemon' | 'ability'>): string {
+  const id = pokemonId(member.pokemon);
+  return id === 'greninja' &&
+    (normalize(member.ability ?? '') === 'battlebond' ||
+      normalize(baseForm(member.pokemon)) === bondId)
+    ? bondId
+    : id;
+}
+
 export function copiesOf(
   sets: readonly CurrentSet[],
-  pokemon: string
+  member: Pick<Member, 'pokemon' | 'ability'>
 ): readonly CurrentSet[] {
   let index = copyIndex.get(sets);
   if (!index) {
     index = new Map();
     for (const entry of sets) {
-      const identity = pokemonId(entry.member.pokemon);
+      const identity = inGameId(entry.member);
       const copies = index.get(identity);
       if (copies) copies.push(entry);
       else index.set(identity, [entry]);
@@ -93,7 +105,7 @@ export function copiesOf(
       copies.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     copyIndex.set(sets, index);
   }
-  return index.get(pokemonId(pokemon)) ?? [];
+  return index.get(inGameId(member)) ?? [];
 }
 
 const formLocked = (member: Member, scope?: TeamScope) =>
@@ -107,7 +119,7 @@ export function copiesFor(
   member: Member,
   scope?: TeamScope
 ): readonly CurrentSet[] {
-  const copies = copiesOf(sets, member.pokemon);
+  const copies = copiesOf(sets, member);
   if (!formLocked(member, scope)) return copies;
   const form = normalize(baseForm(member.pokemon));
   return copies.filter(
@@ -115,17 +127,24 @@ export function copiesFor(
   );
 }
 
+const openCopyId = (sets: readonly CurrentSet[], pokemon: string) =>
+  copyIds(pokemonId(pokemon)).find(
+    (id) => !sets.some((entry) => entry.id === id)
+  );
+
 function freeCopyId(sets: readonly CurrentSet[], pokemon: string): string {
-  const taken = copiesOf(sets, pokemon).map(({ id }) => id);
-  const id = copyIds(pokemonId(pokemon)).find((copy) => !taken.includes(copy));
+  const id = openCopyId(sets, pokemon);
   if (!id) throw new Error('Six copies of this Pokémon are already recorded.');
   return id;
 }
 
 export function baseFormMember(member: Member): Member {
   const pokemon = baseForm(member.pokemon);
-  if (pokemon === member.pokemon) return member;
-  const next: Member = { ...member, pokemon };
+  const bond = normalize(pokemon) === bondId;
+  if (!bond && pokemon === member.pokemon) return member;
+  const next: Member = bond
+    ? { ...member, pokemon: 'Greninja', ability: 'Battle Bond' }
+    : { ...member, pokemon };
   if (typeof member.set === 'string') next.set = updateSetText(member, next);
   return next;
 }
@@ -220,9 +239,11 @@ function sameSet(a: Member, b: Member) {
 }
 
 function sameMember(a: Member, b: Member) {
+  const first = baseFormMember(a);
+  const second = baseFormMember(b);
   return (
-    canonicalSnapshot(baseFormMember(a)) ===
-      canonicalSnapshot(baseFormMember(b)) || sameSet(a, b)
+    canonicalSnapshot(first) === canonicalSnapshot(second) ||
+    sameSet(first, second)
   );
 }
 
@@ -263,7 +284,7 @@ export const undecidedMembers = (
   members.filter(
     (member) =>
       copiesFor(sets, member, scope).length > 1 &&
-      !targetCopy(sets, member, remembered[pokemonId(member.pokemon)], scope)
+      !targetCopy(sets, member, remembered[inGameId(member)], scope)
   );
 
 export function currentSetsWouldChange(
@@ -273,8 +294,7 @@ export function currentSetsWouldChange(
   scope?: TeamScope
 ): boolean {
   return members.some(
-    (member) =>
-      !matchingCopy(sets, member, remembered[pokemonId(member.pokemon)], scope)
+    (member) => !matchingCopy(sets, member, remembered[inGameId(member)], scope)
   );
 }
 
@@ -285,7 +305,7 @@ export function canAddCopy(
 ): boolean {
   return (
     copiesFor(sets, member, scope).length > 0 &&
-    copiesOf(sets, member.pokemon).length < maxCopies
+    !!openCopyId(sets, member.pokemon)
   );
 }
 
@@ -293,11 +313,11 @@ export function unrecordedMembers(
   sets: readonly CurrentSet[],
   teams: readonly { members: readonly Member[] }[]
 ): Member[] {
-  const seen = new Set(sets.map(({ member }) => pokemonId(member.pokemon)));
+  const seen = new Set(sets.map(({ member }) => inGameId(member)));
   const members: Member[] = [];
   for (const team of teams)
     for (const member of team.members) {
-      const id = pokemonId(member.pokemon);
+      const id = inGameId(member);
       if (seen.has(id)) continue;
       seen.add(id);
       members.push(member);
@@ -327,7 +347,7 @@ export function prepareCurrentSets(
   const incoming = members.map((member) => {
     const snapshot = canonicalMember(baseFormMember(structuredClone(member)));
     if (typeof snapshot?.pokemon !== 'string') throw new Error(readError);
-    return { id: pokemonId(snapshot.pokemon), member: snapshot };
+    return { id: inGameId(snapshot), member: snapshot };
   });
   const incomingIds = new Set<string>();
   for (const { id } of incoming) {
@@ -342,7 +362,9 @@ export function prepareCurrentSets(
     if (matchingCopy(current, entry.member, remembered[entry.id], scope))
       continue;
     const copies = copiesFor(current, entry.member, scope);
-    const id = copies[0]?.id ?? freeCopyId(current, entry.member.pokemon);
+    const id =
+      copies[0]?.id ??
+      freeCopyId([...candidate.values()], entry.member.pokemon);
     candidate.set(id, { id, member: entry.member });
     if (copies.length === 0) continue;
     conflicts.push({
@@ -385,7 +407,7 @@ export function saveCurrentSets(
       continue;
     const target = before.length
       ? targets.get(entry.id)
-      : freeCopyId(latest, entry.member.pokemon);
+      : freeCopyId([...merged.values()], entry.member.pokemon);
     if (target === undefined) continue;
     if (canonicalSnapshot(before) !== canonicalSnapshot(now))
       throw new Error(
