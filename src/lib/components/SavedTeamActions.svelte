@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Bookmark from '@lucide/svelte/icons/bookmark';
+  import Swords from '@lucide/svelte/icons/swords';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Member } from '#lib/catalog.js';
   import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
@@ -22,6 +23,8 @@
     disabled: boolean;
     dirty: boolean;
     deleteDisabled: boolean;
+    current: boolean;
+    oncurrent: () => void;
     ondelete: () => void;
   }
 
@@ -34,6 +37,8 @@
     disabled,
     dirty,
     deleteDisabled,
+    current,
+    oncurrent,
     ondelete,
   }: Props = $props();
   let pending = $state(false),
@@ -78,15 +83,21 @@
 <div
   class="flex min-w-0 flex-wrap items-center gap-x-1 [&>div>button]:order-1 [&>div>button]:h-auto [&>div>button]:min-h-11 [&>div>button]:w-full [&>div>button]:max-w-full [&>div>button]:justify-start [&>div>button]:gap-1 [&>div>button]:px-2 [&>div>button]:text-start [&>div>button]:whitespace-normal [&>div>p]:px-2"
 >
+  <Button variant="quiet" class={action} disabled={moveDisabled} onclick={move}>
+    <Bookmark class="size-4" aria-hidden="true" />
+    <span>To Wishlist</span>
+  </Button>
   <Button
     variant="quiet"
-    class={action}
-    aria-label="Move to Wishlist"
-    disabled={moveDisabled}
-    onclick={move}
+    class="{action} ms-auto {current
+      ? 'bg-primary text-primary-content hover:bg-primary hover:text-primary-content'
+      : ''}"
+    title={current ? 'Stop using as current team' : 'Use as current team'}
+    disabled={disabled || pending || movedId === teamId}
+    onclick={oncurrent}
   >
-    <Bookmark class="size-4" aria-hidden="true" />
-    <span>Move to Wishlist</span>
+    <Swords class="size-4" aria-hidden="true" />
+    <span>{current ? 'Current team' : 'Make current'}</span>
   </Button>
   <Button
     variant="danger-quiet"

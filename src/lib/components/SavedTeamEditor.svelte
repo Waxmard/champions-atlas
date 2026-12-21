@@ -4,7 +4,6 @@
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
-  import HelpButton from '#lib/components/HelpButton.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
@@ -13,7 +12,6 @@
   import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
   import TeamMatchups from '#lib/components/TeamMatchups.svelte';
   import Star from '@lucide/svelte/icons/star';
-  import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
   import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
@@ -431,27 +429,6 @@
         <Button
           variant="quiet"
           size="icon-compact"
-          class="min-h-11 min-w-11 {draft.current
-            ? 'bg-primary text-primary-content hover:bg-primary hover:text-primary-content'
-            : ''}"
-          aria-label="Current team"
-          aria-pressed={!!draft.current}
-          title={draft.current
-            ? 'Stop using as current team'
-            : 'Use as current team'}
-          disabled={changed || editing || busy || stale}
-          onclick={toggleCurrent}
-        >
-          <Swords class="size-4" aria-hidden="true" />
-        </Button>
-        <HelpButton
-          topic="current-team"
-          label="About the current team"
-          class="mt-2 size-7 shrink-0 p-0 max-md:size-7"
-        />
-        <Button
-          variant="quiet"
-          size="icon-compact"
           class="min-h-11 min-w-11"
           aria-label="Favorite"
           aria-pressed={!!draft.favorite}
@@ -493,6 +470,8 @@
           format={collections.savedFormat(draft)}
           disabled={changed || editing || busy || stale}
           deleteDisabled={editing || busy}
+          current={!!draft.current}
+          oncurrent={toggleCurrent}
           {ondelete}
         />
       {/key}
