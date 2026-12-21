@@ -35,15 +35,18 @@ async function main() {
       existing.moves.heatran?.includes('Magma Storm') &&
       existing.moves.gholdengo?.includes('Surf') &&
       existing.abilities.gengar?.length === 1 &&
-      typeof existing?.text?.protect === 'string'
+      existing?.text?.move?.ironhead?.startsWith('20%') &&
+      typeof existing.text.ability?.intimidate === 'string' &&
+      typeof existing.text.item?.lifeorb === 'string'
     ) {
       console.log('[movepools] using existing file');
       return;
     }
   }
   const { Dex } = await import('@pkmn/dex');
-  const { Learnsets } = await import('@pkmn/mods/champions');
+  const Champions = await import('@pkmn/mods/champions');
   const dex = Dex.forGen(9);
+  const champions = Dex.mod('champions', Champions);
   const gen0 = Generations.get(0);
   const moves = {};
   const abilities = {};
@@ -58,13 +61,15 @@ async function main() {
     while (
       cur?.exists &&
       !visited.has(cur.id) &&
-      !Learnsets[cur.id]?.learnset
+      !Champions.Learnsets[cur.id]?.learnset
     ) {
       visited.add(cur.id);
       cur = dex.species.get(cur.changesFrom || cur.baseSpecies);
     }
     const moveNames = [];
-    for (const id of Object.keys(Learnsets[cur?.id]?.learnset ?? {})) {
+    for (const id of Object.keys(
+      Champions.Learnsets[cur?.id]?.learnset ?? {}
+    )) {
       const move = gen0.moves.get(id);
       if (move) moveNames.push(move.name);
     }
@@ -91,11 +96,18 @@ async function main() {
       }
     }
   }
-  const text = {};
-  for (const move of gen0.moves) {
-    const found = dex.moves.get(move.id);
-    if (found.exists && found.shortDesc) text[move.id] = found.shortDesc;
-  }
+  const effects = (entries, lookup) =>
+    Object.fromEntries(
+      [...entries]
+        .map(({ id }) => [id, lookup.get(id).shortDesc])
+        .filter(([, effect]) => effect)
+        .map(([id, effect]) => [id, effect.replaceAll('Pokemon', 'Pokémon')])
+    );
+  const text = {
+    ability: effects(gen0.abilities, champions.abilities),
+    item: effects(gen0.items, champions.items),
+    move: effects(gen0.moves, champions.moves),
+  };
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, JSON.stringify({ moves, abilities, text }) + '\n');
   console.log(
