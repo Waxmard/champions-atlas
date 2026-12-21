@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import Plus from '@lucide/svelte/icons/plus';
   import CollectionPage from '#lib/components/CollectionPage.svelte';
+  import CurrentSetPrompt from '#lib/components/CurrentSetPrompt.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import {
     orderedSaved,
@@ -31,3 +32,4 @@
   emptyTitle="No saved teams yet"
   empty="Choose Save on a team in Browse or Wishlist, or add a custom team."
 />
+<CurrentSetPrompt />

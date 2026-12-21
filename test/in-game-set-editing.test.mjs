@@ -11,6 +11,7 @@ import {
   recordKnownCopies,
   reuseCurrentSet,
   targetCopy,
+  undecidedMembers,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -229,6 +230,27 @@ test('recordKnownCopies replaces the only copy holding an item unless another co
     ['incineroar', 'Safety Goggles'],
     ['incineroarcopy2', 'Sitrus Berry'],
   ]);
+});
+
+test('undecidedMembers names only Pokémon with several copies and no target', () => {
+  const blank = { item: null };
+  const incineroar = set('Incineroar', { item: 'Safety Goggles' });
+  const sets = [
+    { id: 'weavile', member: set('Weavile') },
+    { id: 'incineroar', member: set('Incineroar', blank) },
+    { id: 'incineroarcopy2', member: set('Incineroar', blank) },
+  ];
+  const members = [set('Weavile', { item: 'Focus Sash' }), incineroar];
+  assert.deepEqual(undecidedMembers(sets, members), [incineroar]);
+  assert.deepEqual(
+    undecidedMembers(sets, members, { incineroar: 'incineroarcopy2' }),
+    []
+  );
+  const oneHeld = sets.with(2, {
+    id: 'incineroarcopy2',
+    member: set('Incineroar', { item: 'Sitrus Berry' }),
+  });
+  assert.deepEqual(undecidedMembers(oneHeld, members), []);
 });
 
 test('a team that uses another copy records its set there', () => {

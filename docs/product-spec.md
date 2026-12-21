@@ -31,10 +31,10 @@ here; pin it with a test or a feature file.
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
 - A saved team uses one recorded copy per Pokémon: the one chosen from the
-  controller button on its card, or the one last recorded into. Without either, the app
-  uses a copy already holding the team's set, else the only copy holding an
-  item, else skips the Pokémon until the user chooses. Choosing never changes
-  a recorded set, and recording replaces only the chosen copy.
+  controller button on its card, or the one last recorded into. Without either,
+  it uses a copy holding the team's set, else the only copy holding an item,
+  else asks when the team becomes current and skips it otherwise. Choosing
+  never changes a recorded set, and recording replaces only the chosen copy.
 - Recorded sets are named and shown under the base form (Charizard, not
   Charizard-Mega-Y) and keep whatever item they hold; a Mega team member still
   matches its base-form recorded set.

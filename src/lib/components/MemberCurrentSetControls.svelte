@@ -123,10 +123,7 @@
       <Gamepad2 class="size-4" aria-hidden="true" />
       {#if copies.count !== 1}
         <span class="text-xs font-semibold tabular-nums" aria-hidden="true">
-          {copies.count === 0 ? '+' : copies.count}{copies.count > 1 &&
-          !copies.chosen
-            ? '?'
-            : ''}
+          {copies.count === 0 ? '+' : copies.count}
         </span>
       {/if}
     </Button>

@@ -254,6 +254,18 @@ export function targetCopy(
   return withItem.length === 1 ? withItem[0] : undefined;
 }
 
+export const undecidedMembers = (
+  sets: readonly CurrentSet[],
+  members: readonly Member[],
+  remembered: Readonly<Record<string, string>> = {},
+  scope?: TeamScope
+): Member[] =>
+  members.filter(
+    (member) =>
+      copiesFor(sets, member, scope).length > 1 &&
+      !targetCopy(sets, member, remembered[pokemonId(member.pokemon)], scope)
+  );
+
 export function currentSetsWouldChange(
   sets: CurrentSet[],
   members: Member[],

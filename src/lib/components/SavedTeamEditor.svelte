@@ -75,9 +75,6 @@
       flush: () => Promise<boolean>;
       dismiss: () => Promise<void>;
     }>(),
-    actionsRef = $state<{
-      recordSets: () => void;
-    }>(),
     swapsRef = $state<{
       previewing: () => boolean;
       applyPreview: () => void;
@@ -238,7 +235,6 @@
     saveName = false,
     savePaste = false
   ) => enqueue(() => persistNow(patch, saveName, savePaste));
-  const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
   const recordPlayed = () => {
     const team = draft?.current
       ? collections.liveSavedTeam(teamStore, draft.id)
@@ -275,7 +271,10 @@
       errorMessage = '';
       void pushNow();
       onchange();
-      if (next) recordSoon();
+      if (next) {
+        const team = collections.liveSavedTeam(teamStore, draft.id);
+        if (team) autoRecordTeam(team);
+      }
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError
@@ -486,7 +485,6 @@
           onreset={resetRecord}
         />
         <SavedTeamActions
-          bind:this={actionsRef}
           teamId={draft.id}
           name={draft.name}
           {baseline}

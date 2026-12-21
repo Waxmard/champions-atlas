@@ -78,7 +78,7 @@ Which feature file to drive for a changed `.svelte` file. Names are relative to 
 - `routes/saved/new/+page.svelte`, `SavedTeamEditor.svelte`, `TeamMatchups.svelte`, `MatchupCard.svelte`, `BenchmarkColumns.svelte`, `SpreadNumbers.svelte`, `SpreadStrip.svelte`, `SetEditorDetails.svelte`, `SetEditorHeader.svelte`, `SetEditorMoves.svelte`, `SetEditorPokemonSuggestions.svelte`, `EvEditor.svelte`, `StatRows.svelte`, `SpreadPicks.svelte`, `SourceIcons.svelte`, `SuggestionList.svelte`, `SuggestionRow.svelte`, `SwapSuggestions.svelte`, `SetPreview.svelte`, `TeamSources.svelte`, `TypeBadge.svelte`, `TypeMark.svelte` → [saved-team-editor](saved-team-editor.md)
 - `SetEditorSheet.svelte`, `SetEditorFooter.svelte`, `SetEditorDialog.svelte`, `MemberCard.svelte`, `SpreadStrip.svelte` → [saved-team-editor](saved-team-editor.md), [in-game-sets](in-game-sets.md)
 - `Modal.svelte`, `ui/button/button.svelte`, `PokemonSprite.svelte`, `ItemIcon.svelte` → [saved-team-editor](saved-team-editor.md), [browse-and-filters](browse-and-filters.md)
-- `routes/in-game-sets/+page.svelte`, `CurrentSetSaveButton.svelte`, `RecordPanel.svelte` → [in-game-sets](in-game-sets.md)
+- `routes/in-game-sets/+page.svelte`, `CurrentSetSaveButton.svelte`, `CurrentSetChooser.svelte`, `CurrentSetPrompt.svelte`, `RecordPanel.svelte` → [in-game-sets](in-game-sets.md)
 - `MemberCurrentSetControls.svelte`, `SetVpCost.svelte` → [in-game-sets](in-game-sets.md), [saved-team-editor](saved-team-editor.md)
 - `routes/wishlist/+page.svelte`, `WishlistList.svelte`, `WishlistTeamView.svelte` → [wishlist](wishlist.md)
 - `SettingsSheet.svelte`, `NotificationSettings.svelte` → not driven (iPhone app only): report the iPhone steps instead
