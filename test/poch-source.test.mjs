@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { parsePoch, relinkPochTeam } from '../scripts/poch-source.mjs';
+import {
+  parsePoch,
+  pochSource,
+  relinkPochTeam,
+} from '../scripts/poch-source.mjs';
 import { bestEvidence, matchesTeam, reportUrl } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 
@@ -903,6 +910,42 @@ test('all-invalid supported records and malformed unsupported admissions cannot 
     { id: 'unsupported', rule: 'double', format: 'M-Z' },
   ]);
   assert.equal(parsePoch(unsupported).teams.length, 0);
+});
+
+test('a failed standings download keeps the saved standings of other recent events', async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), 'poch-'));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'log', () => {});
+  const failing = '6aba12f1880ed327106de551';
+  const saved = '6aba12f1880ed327106de552';
+  const missing = '6aba12f1880ed327106de553';
+  await writeFile(join(cache, `limitless-standings-${saved}.json`), '[]');
+  const date = new Date().toISOString();
+  const html = page(
+    [failing, saved, missing].map((id) =>
+      tournamentRow({ id: `${id}-1`, date })
+    )
+  );
+  const requests = [];
+  const { standings } = await pochSource.fetch({
+    cache,
+    indexRefresh: true,
+    offline: false,
+    previousTeams: [],
+    activeRegulations: new Set(),
+    fetchCached: async (name, _url, _validate, refresh) => {
+      if (name === 'poch-leaderboard.html') return html;
+      requests.push([name, refresh]);
+      if (name.includes(failing)) throw new Error('500');
+      return '[]';
+    },
+  });
+  assert.deepEqual([...standings.keys()], [saved]);
+  assert.deepEqual(requests, [
+    [`limitless-standings-${failing}.json`, true],
+    [`limitless-standings-${saved}.json`, false],
+  ]);
 });
 
 test('tournament teams and placings come from the standings, not the published order', () => {

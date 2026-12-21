@@ -65,13 +65,15 @@ export const pochSource = {
     let budget = 40;
     for (const [id, event] of [...live, ...stored]) {
       const name = `limitless-standings-${id}.json`;
-      const refresh =
+      const missing = !existsSync(join(ctx.cache, name));
+      let refresh =
         indexRefresh &&
         live.has(id) &&
         Date.now() - Date.parse(event.date) < 3 * 86400000;
-      if (!ctx.offline && (refresh || !existsSync(join(ctx.cache, name)))) {
-        if (budget === 0) continue;
-        budget--;
+      if (!ctx.offline && (refresh || missing)) {
+        if (budget > 0) budget--;
+        else if (missing) continue;
+        else refresh = false;
       }
       try {
         const text = await fetchCached(
