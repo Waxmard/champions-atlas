@@ -3,7 +3,6 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { DropdownMenu } from 'bits-ui';
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
   import Copy from '@lucide/svelte/icons/copy';
@@ -11,6 +10,7 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import FileText from '@lucide/svelte/icons/file-text';
   import Folder from '@lucide/svelte/icons/folder';
+  import BackBar from '#lib/components/BackBar.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import FullSetDialog from '#lib/components/FullSetDialog.svelte';
   import HelpButton from '#lib/components/HelpButton.svelte';
@@ -152,19 +152,11 @@
 </svelte:head>
 
 <main id="main" class="app-container max-w-5xl pt-2 pb-6 sm:pb-10">
-  <div
-    class="bleed sticky top-[var(--app-header-height,0px)] z-30 border-b border-base-300 bg-base-200 py-1 phone-landscape:py-0"
-  >
-    <a
-      data-swipe-back
-      href={resolve(`?${page.url.searchParams}`)}
-      onclick={back}
-      class="provenance inline-flex min-h-11 items-center gap-2 text-detail outline-none hover:text-base-content phone-landscape:min-h-9"
-    >
-      <ArrowLeft class="size-4" aria-hidden="true" />
-      Back to teams
-    </a>
-  </div>
+  <BackBar
+    href={resolve(`?${page.url.searchParams}`)}
+    label="teams"
+    onclick={back}
+  />
 
   <div class="mt-4">
     <div class="min-w-0">

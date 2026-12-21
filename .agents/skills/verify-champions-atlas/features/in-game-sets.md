@@ -18,14 +18,14 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 - Set cards: each recorded set is a card. Tapping its item, ability, spread or a move opens the editor dialog "Edit in-game <Pokémon> set". Changes save as they are made ("Saved on this device."); `Done` closes it.
 - Copies: the "Add a <Pokémon> copy" button adds another copy and opens its editor with "Discard new set" and, with two or more copies, "Set N of M" with "Previous set" and "Next set". Discarding shows "Discarded the new in-game set." The button is disabled at the copy limit.
 - Remove: the trash button on a card ("Remove in-game <Pokémon> set", with a number after it when there are several copies) asks to confirm, then shows "Removed the in-game <Pokémon> set on this device."
-- Win–loss record: on a saved team, a "Win–loss record" row (reads "0W – 0L", then for example "1W – 0L · 100%") opens a pop-up with "Win", "Loss", `Edit` (steps for wins and losses with "Add a win", "Remove a win", "Add a loss", "Remove a loss", and `Reset`) and `Done`. Reset asks to confirm "Reset this record to 0W – 0L?".
+- Win–loss record: on a saved team, a "Record" button (reads "0W – 0L", then for example "1W – 0L · 100%") opens the pop-up "Win–loss record" with "Win", "Loss", `Edit` (steps for wins and losses with "Add a win", "Remove a win", "Add a loss", "Remove a loss", and `Reset`) and `Done`. Reset asks to confirm "Reset this record to 0W – 0L?".
 - Record on a result: "Win" and "Loss" never ask anything. On the current team they record its sets quietly, reusing the copy the team remembers; a Pokémon with several copies and none remembered is skipped without a message. A team that is not current records nothing on a result. The Edit steppers never record. Every Record button and Current team reuse the remembered copy, or else the only copy holding an item; a Record button skips a Pokémon still undecided with the notice "N Pokémon has/have several in-game sets. Tap the controller icon on the Pokémon's card to choose." Setting a team current (`Make current` on the open team or `Current team` on its Saved list card) instead opens "Choose in-game <Pokémon> set" for each undecided Pokémon in turn: `Use set` replaces the chosen copy with the team's set and remembers it, and `Cancel` stops asking, leaves the team current and shows the several-sets notice for the Pokémon left.
 - Account menu entry "In-game sets" (iPhone app only).
 - Sync of recorded sets across devices (iPhone app only).
 
 ## How to get to it (user POV)
 
-- Save a team (Browse → a team → Save). The saved team shows "Record all in-game sets", the per-member "More actions for <Pokémon>" pop-up and the "Win–loss record" row.
+- Save a team (Browse → a team → Save). The saved team shows "Record all in-game sets", the per-member "More actions for <Pokémon>" pop-up and the "Record" button.
 - The Saved list shows "Record N in-game set(s)" while some Pokémon on saved teams have no recorded set.
 - On the iPhone app, the signed-in account menu has an "In-game sets" entry that opens `/in-game-sets`. The empty state links back to Saved.
 
@@ -34,7 +34,7 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 - Open `${url}/in-game-sets` on empty storage → "No in-game sets recorded yet." with the search box and no sections.
 - Browse → click the first team card → click `aria/Save` → URL becomes `/saved?team=<id>` and the page shows `aria/Record all in-game sets`.
 - Click `aria/Record all in-game sets` → the notice "Recorded this team's in-game sets on this device." and the button disappears.
-- Click the "Win–loss record" row (its observed name is "Win–loss record 0 wins, 0 losses", so find it in `tab.observe()`) → the pop-up opens with "No games yet".
+- Click the "Record" button (its observed name is "Record 0 wins, 0 losses", so find it in `tab.observe()`) → the pop-up opens with "No games yet".
 - Click `aria/Win` → the score reads 1W – 0L and "100% win rate · 1 game"; click `aria/Done` → the row reads "1W – 0L · 100%". After `tab.reload()` the row still reads "1W – 0L · 100%". No confirm, notice or dialog appears after Win.
 - Reopen the pop-up, click `aria/Edit`, click the "Add a loss" button → 1W and 1L, "50% win rate"; click "Remove a loss" → back to 1W; click `aria/Reset` (accept the confirm) → "No games yet" and 0W – 0L; click `aria/Done`.
 - Open `${url}/in-game-sets` → six sections for the six team members ("Archaludon in-game sets", "Garchomp in-game sets", "Gengar in-game sets", "Incineroar in-game sets", "Politoed in-game sets", "Rillaboom in-game sets"). Gengar-Mega is listed under "Gengar" and its card is titled "Gengar".
@@ -58,7 +58,7 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 - Controller button without several copies (fresh storage): Browse → first team → `aria/Save` → every card has a controller button named "Add in-game set for <Pokémon>" with no number. Tap <Q>'s → the pop-up "Edit in-game <Q> set" with "Discard new set"; click it → the notice "Discarded the new in-game set." and the button keeps its name. Tap it again, `aria/Done` → the button is named "In-game set for <Q>", no number. Tap it → the pop-up "Choose in-game <Q> set" shows one card captioned "Set 1 · 0 VP of changes" with `aria/Use set` disabled; `aria/Cancel`.
 - Remembered copy: on the team change <P>'s item, `aria/Done`; click `aria/Win` → no pop-up, the Recorded notice shows, and `${url}/in-game-sets` shows the new item on the first card. Change the item again and click `aria/Record all in-game sets` → no pop-up, same result.
 - Item rule (fresh storage): add <P> and a copy as above, then give the second card any item (its "Edit <P> item" button, pick one, `aria/Done`). Save the first Browse team → the controller button is named "In-game set 2 of 2 for <P>". Press `aria/Make current` → no pop-up, the notice "Recorded this team's in-game sets on this device.", and `/in-game-sets` shows the team's <P> on the second card with the first card still item-less.
-- Win on a non-current team: save a second team whose sets differ from the recorded ones, open its "Win–loss record" row and click `aria/Win` → the score rises, no confirm and no notice; after `aria/Done` "Record all in-game sets" still shows.
+- Win on a non-current team: save a second team whose sets differ from the recorded ones, open its "Record" button's pop-up and click `aria/Win` → the score rises, no confirm and no notice; after `aria/Done` "Record all in-game sets" still shows.
 - Edit steppers: with a set changed again, open `aria/Edit` and click "Add a win" → the count rises with no confirm and no notice, and "Record all in-game sets" stays visible.
 
 ## Gotchas
@@ -69,7 +69,7 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 - "Record all in-game sets" on the Saved list records only Pokémon with no recorded set. A saved member that differs from an existing recorded set is recorded from its own "Record in-game set" button on the saved team.
 - Removing the only copy of a Pokémon removes its section. The Pokémon filter chips on the page are not saved across a reload.
 - The Saved list has Favorites on by default, so a list with no starred team shows "No favorite teams yet" until `aria/Show all` is clicked (see `saved-collection`).
-- The "Win–loss record" row's accessible name includes the score ("Win–loss record 0 wins, 0 losses"), so `aria/Win–loss record` does not select it; use `tab.observe()`.
+- The "Record" button's accessible name includes the score ("Record 0 wins, 0 losses"), so its visible label alone does not select it; use `tab.observe()`.
 - Adding a Pokémon from the search box starts it with no item, under its base form.
 - Section labels ("<Pokémon> in-game sets") and the editor title ("Edit in-game <Pokémon> set") are accessible names, not visible text: `waitForText` never matches them; use `tab.observe()`.
 - Not driven: the account menu entry and sync are iPhone app only.

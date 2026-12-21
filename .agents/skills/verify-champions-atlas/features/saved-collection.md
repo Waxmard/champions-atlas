@@ -13,8 +13,8 @@ The Saved list at `/saved`: its empty state, rows, Favorites, sort, filters, reo
 - Reorder: each row except the current team has "Move <name> up" and "Move <name> down" buttons. Holding either for half a second opens a one-item menu, "Move to top" or "Move to bottom".
 - Current team: the swords toggle pins one team to the top, shows as pressed, and records that team's in-game sets.
 - Record button: `Record <N> in-game sets` (`Record 1 in-game set` for one) records every unrecorded set at once; the in-game sets page is covered in `in-game-sets.md`.
-- Delete: the trash button in a row, or `Delete` in the editor, asks "Delete “<name>” and its record?" and shows "Team deleted.".
-- Move to Wishlist: `To Wishlist` in the editor asks "Move “<name>” to Wishlist?", opens `/wishlist`, and shows "Team moved to Wishlist.". Edited teams keep their edits; Browse does not treat an edited copy as a bookmark.
+- Delete: the trash button in a row, or `More actions` → "Delete team" in the editor, asks "Delete “<name>” and its record?" and shows "Team deleted.".
+- Move to Wishlist: `More actions` → "Move to Wishlist" in the editor asks "Move “<name>” to Wishlist?", opens `/wishlist`, and shows "Team moved to Wishlist.". Edited teams keep their edits; Browse does not treat an edited copy as a bookmark.
 - Swipe row actions (left for delete): iPhone touch gesture, not driven here.
 
 ## How to get to it (user POV)
@@ -29,7 +29,7 @@ Storage is empty after the baseline. Open the Saved tab.
 
 - `aria/Saved` → URL `/saved`, heading text "No saved teams yet" with `aria/Browse teams` and `aria/Add custom team`.
 - `aria/Browse teams` → URL `/?browse=all` and the heading "Explore teams".
-- Save two teams: open the first card in Browse, `aria/Save` → URL `/saved?team=<id>`. Open the Browse tab link → that team's page; `aria/Back to teams` → the card list. Open the second card (retry the click if the page is still moving), `aria/Save` → URL `/saved?team=<id>`. Then the `Back to Saved` link → `/saved`.
+- Save two teams: open the first card in Browse, `aria/Save` → URL `/saved?team=<id>`. Open the Browse tab link → that team's page; the "Back to teams" link → the card list. Open the second card (retry the click if the page is still moving), `aria/Save` → URL `/saved?team=<id>`. Then the `Back to Saved` link → `/saved`.
 - Back on `/saved` with the default Favorites on → "0 matching doubles teams", "Turn off Favorites to reorder Saved." and "No favorite teams yet" with `aria/Show all`.
 - `aria/Show all` → "2 matching doubles teams", both rows listed newest first, the `Favorites` toggle unpressed; `champions-atlas:saved-favorites:v1` reads `0`.
 - `tab.reload()` → still "2 matching doubles teams", same order, `Favorites` still unpressed.
@@ -44,15 +44,15 @@ Storage is empty after the baseline. Open the Saved tab.
 - With a set now recorded, the sort menu's "VP spend" is enabled; choosing it shows "Switch to Manual order to reorder Saved." and `champions-atlas:saved-sort:v1` reads `vp`. Choose "Manual order" again.
 - Current team toggle on the pinned row again → `pressed=false`, and the earlier manual order returns.
 - Record button: tap `Record <N> in-game sets` (observe) → the notice "Recorded <N> in-game sets on this device." and the button is gone.
-- Delete from the editor: open a row, `aria/Delete team` (one on the editor screen) with `tab.setDialogs('accept')` → the notice "Team deleted.", URL `/saved`, and that row is gone from the list; still gone after `tab.reload()`.
-- Move to Wishlist: open the remaining row, `aria/To Wishlist` → URL `/wishlist`, the notice "Team moved to Wishlist.", and the team listed there; `aria/Saved` → "No saved teams yet".
+- Delete from the editor: open a row, `aria/More actions`, then the menu item "Delete team" with `tab.setDialogs('accept')` → the notice "Team deleted.", URL `/saved`, and that row is gone from the list; still gone after `tab.reload()`.
+- Move to Wishlist: open the remaining row, `aria/More actions`, then the menu item "Move to Wishlist" → URL `/wishlist`, the notice "Team moved to Wishlist.", and the team listed there; `aria/Saved` → "No saved teams yet".
 - Delete from a row: on `/wishlist` tap the row's `aria/Save` (the team is back in Saved with the notice "Team moved to Saved."), tap the `Back to Saved` link, then the trash button in the row (name `Delete team`, observe) → the notice "Team deleted." and "No saved teams yet"; after `tab.reload()` the empty state is still there.
-- Move an edited team: on Browse open a team page, `aria/Save`, then `aria/Team text` → change one item to another known item → `aria/Save team text` → "Team text saved.". `aria/To Wishlist` → URL `/wishlist`, "Team moved to Wishlist.", the team listed; open it → the changed item shows in "Pokémon sets". Open that team's Browse page (`/teams/<id>`) → `button[aria-label="Wishlist"]` has `aria-pressed="false"`; `aria/Save` → the editor shows the original item, and `/wishlist` still lists the edited team. On `/wishlist` the edited row's `aria/Save` → "Team moved to Saved." and the editor shows the changed item.
+- Move an edited team: on Browse open a team page, `aria/Save`, then `aria/Team text` → change one item to another known item → `aria/Save team text` → "Team text saved.". `aria/More actions`, then the menu item "Move to Wishlist" → URL `/wishlist`, "Team moved to Wishlist.", the team listed; open it → the changed item shows in "Pokémon sets". Open that team's Browse page (`/teams/<id>`) → `button[aria-label="Wishlist"]` has `aria-pressed="false"`; `aria/Save` → the editor shows the original item, and `/wishlist` still lists the edited team. On `/wishlist` the edited row's `aria/Save` → "Team moved to Saved." and the editor shows the changed item.
 
 ## Gotchas
 
 - Favorites is on by default, so a list with no starred teams shows "No favorite teams yet" until `Show all` or the `Favorites` toggle turns it off. The Favorites filter also keeps the current team (read from source).
 - Reorder is not just disabled while sorting, filtering or Favorites is on: the Move buttons are not rendered, and a hint line names the fix. The current team has no Move buttons either, and the other rows cannot move above it.
 - Turning on Current team also records that team's in-game sets, which enables "VP spend" in the sort menu.
-- The Browse tab link opens the last team page you visited, not the card list; use `Back to teams` on that page to reach the list. A bare Browse load with no visited team page goes to `/?browse=all`.
+- The Browse tab link opens the last team page you visited, not the card list; use "Back to teams" on that page to reach the list. A bare Browse load with no visited team page goes to `/?browse=all`.
 - The count line says "doubles" because the browser stays on the default battle format; the Settings switch is iPhone app only, so the Singles list is not driven.
