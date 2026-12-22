@@ -1,5 +1,5 @@
-import { MAX_TEAM_MEGAS, normalize, type Member } from './catalog.ts';
-import { formId, isMegaSpecies } from './pokemon-names.ts';
+import { normalize, type Member } from './catalog.ts';
+import { formId } from './pokemon-names.ts';
 import { battleSpecies } from './battle-forms.ts';
 import { canonicalName, knownName } from './canonical-names.ts';
 import {
@@ -19,25 +19,21 @@ import {
 } from './paste.ts';
 import { resolvedForm } from './spread-provenance.ts';
 
-export function memberRosterError(
-  next: Member,
-  accepted: Member,
-  teammates: Member[]
-): string {
+export function memberRosterError(next: Member, teammates: Member[]): string {
   if (
     teammates.some(
       (teammate) => formId(teammate.pokemon) === formId(next.pokemon)
     )
   )
     return 'This Pokémon is already on the team.';
-  if (
-    normalize(next.pokemon) !== normalize(accepted.pokemon) &&
-    isMegaSpecies(next.pokemon) &&
-    teammates.filter((teammate) => isMegaSpecies(teammate.pokemon)).length >=
-      MAX_TEAM_MEGAS
-  )
-    return 'A team can include at most two Mega Pokémon.';
   return '';
+}
+
+export function repeatedItemError(next: Member, teammates: Member[]): string {
+  const item = normalize(next.item ?? '');
+  return item && teammates.some((mate) => normalize(mate.item ?? '') === item)
+    ? 'Each item can be used once per team.'
+    : '';
 }
 
 export function memberValidationError(
@@ -50,7 +46,7 @@ export function memberValidationError(
     'pokemon' | 'item' | 'ability' | 'nature' | 'spread' | 'moves' | 'text';
   message: string;
 } | null {
-  const reason = memberRosterError(next, accepted, teammates);
+  const reason = memberRosterError(next, teammates);
   if (reason)
     return {
       field: mode === 'text' ? 'text' : 'pokemon',
@@ -87,14 +83,14 @@ export function memberValidationError(
       field: mode === 'text' ? 'text' : 'item',
       message: 'Choose a known item.',
     };
+  const repeatedItem = repeatedItemError(next, teammates);
   if (
-    itemKey &&
+    repeatedItem &&
     itemKey !== normalize(accepted.item ?? '') &&
     mode === 'structured' &&
-    validSpecies &&
-    teammates.some((t) => normalize(t.item ?? '') === itemKey)
+    validSpecies
   )
-    return { field: 'item', message: 'Each item can be used once per team.' };
+    return { field: 'item', message: repeatedItem };
   const ability = next.ability ?? '';
   if (
     normalize(ability) &&
@@ -161,8 +157,6 @@ export function memberValidationError(
 }
 
 export function parseTeamPaste(text: string, current: Member[]): Member[] {
-  const megaCount = (members: Member[]) =>
-    members.filter((member) => isMegaSpecies(member.pokemon)).length;
   const matches = parsePaste(text).map((parsed) => {
     const exact = current.find(
       (candidate) => normalize(candidate.pokemon) === normalize(parsed.pokemon)
@@ -178,8 +172,6 @@ export function parseTeamPaste(text: string, current: Member[]): Member[] {
     };
   });
   const members = matches.map(({ member }) => member);
-  if (megaCount(members) > Math.max(MAX_TEAM_MEGAS, megaCount(current)))
-    throw new Error('A team can include at most two Mega Pokémon.');
   return matches.map(({ member, previous }, index) => {
     const accepted = previous ?? {
       ...member,

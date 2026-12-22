@@ -22,7 +22,7 @@ const member = (
 
 const snapshot = (...members) => structuredClone(members);
 
-test('roster validation rejects duplicate species and excess Mega Pokémon', () => {
+test('roster validation rejects duplicate species and allows a third Mega Pokémon', () => {
   const accepted = member('Pikachu');
   const teammates = [
     member('Pikachu'),
@@ -32,36 +32,24 @@ test('roster validation rejects duplicate species and excess Mega Pokémon', () 
   const before = snapshot(accepted, ...teammates);
 
   assert.equal(
-    memberRosterError(member('Pikachu'), accepted, teammates),
+    memberRosterError(member('Pikachu'), teammates),
     'This Pokémon is already on the team.'
   );
-  assert.deepEqual(
+  assert.equal(
     memberValidationError(
       member('Venusaur-Mega'),
       accepted,
       teammates,
       'structured'
     ),
-    {
-      field: 'pokemon',
-      message: 'A team can include at most two Mega Pokémon.',
-    }
+    null
   );
   assert.deepEqual(
     memberValidationError(member('Pikachu'), accepted, teammates, 'text'),
     { field: 'text', message: 'This Pokémon is already on the team.' }
   );
   assert.equal(
-    memberRosterError(member('Absol-Mega'), member('Absol-Mega'), [
-      member('Lucario-Mega-X'),
-      member('Venusaur-Mega'),
-    ]),
-    ''
-  );
-  assert.equal(
-    memberRosterError(member('Aegislash-Shield'), accepted, [
-      member('Aegislash'),
-    ]),
+    memberRosterError(member('Aegislash-Shield'), [member('Aegislash')]),
     'This Pokémon is already on the team.'
   );
   assert.deepEqual([accepted, ...teammates], before);
@@ -290,21 +278,6 @@ test('team text matches reordered sets by normalized Pokémon identity', () => {
       ),
     /duplicate Pokémon forms/
   );
-  assert.throws(
-    () =>
-      parseTeamPaste(
-        exportPaste([
-          member('Absol-Mega'),
-          member('Charizard-Mega'),
-          member('Venusaur-Mega'),
-          member('Blastoise'),
-          member('Pikachu'),
-          member('Raichu'),
-        ]),
-        current
-      ),
-    /at most two Mega Pokémon/
-  );
 });
 
 test('structured validation rejects an item a teammate already holds', () => {
@@ -415,15 +388,9 @@ test('team text keeps a Pokémon whose saved set names its base form', () => {
   assert.equal(swapped[1].marker, undefined);
   assert.equal(swapped[0].marker, 'Baxcalibur-Mega');
 
-  assert.throws(
-    () =>
-      parseTeamPaste(
-        text.replace(
-          'Incineroar @ Leftovers',
-          'Charizard-Mega-Y @ Charizardite Y'
-        ),
-        current
-      ),
-    /at most two Mega Pokémon/
+  const fourthMega = parseTeamPaste(
+    text.replace('Incineroar @ Leftovers', 'Charizard-Mega-Y @ Charizardite Y'),
+    current
   );
+  assert.equal(fourthMega[4].pokemon, 'Charizard-Mega-Y');
 });

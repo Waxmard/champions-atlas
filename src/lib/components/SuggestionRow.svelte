@@ -58,7 +58,9 @@
     {:else}
       {#if glyph}
         <span
-          class="grid size-7 shrink-0 place-items-center"
+          class="grid size-7 shrink-0 place-items-center {disabled
+            ? 'opacity-50'
+            : ''}"
           aria-hidden="true"
         >
           {#if glyph.kind === 'pokemon' && glyph.value}
@@ -71,7 +73,9 @@
         </span>
       {/if}
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-semibold">
+        <span
+          class="block truncate font-semibold {disabled ? 'opacity-50' : ''}"
+        >
           {primary}
         </span>
         {#if effect}

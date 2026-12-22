@@ -32,7 +32,7 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 - Member pop-up: tap a card's "View full set for <Pokémon>" button (read the name from `tab.observe()`) → pop-up "<Pokémon> set" showing Held item, Ability, Nature, EV spread and Moves; `aria/Close` → gone.
 - Results & sources: scroll `#results-heading` into view → the section shows the event name, "Original source", and the "Sheet entries: ..." line. Do not click "Original source" (external link).
 - Save (do this last; it leaves the page): scroll to the top, wait for Save to be enabled, `aria/Save` → URL becomes `/saved?team=<id>` and the saved team view opens with the team name. `tab.reload()` → the same saved team is still open.
-- Replica code is absent here: open a team that has a rental code (for example `/teams/m-c-1c28663a353949b6`, read the code from the saved copy) → body text has no code and no "replica" text. `aria/Save`, then the "Details" button on the saved team → the pop-up shows "Original replica code" with the code and "Copy replica code".
+- Replica code is absent here: open a team that has a rental code (for example `/teams/m-c-1c28663a353949b6`, read the code from the saved copy) → body text has no code and no "replica" text. `aria/Save`, then the "Details" button on the saved team → the pop-up shows "Original replica code" with the code and "Copy replica code"; click it → "Replica code copied." shows under the button.
 
 ## Gotchas
 

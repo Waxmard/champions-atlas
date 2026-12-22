@@ -91,7 +91,7 @@ export const megaStoneTargets = (item: string) =>
   championsItem(normalize(item))?.megaStone;
 
 export const catalogManifestPath = '/catalog/manifest-v3.json';
-export const MAX_TEAM_MEGAS = 2;
+export const SUGGESTED_TEAM_MEGAS = 2;
 export function isPasteUrl(value: string): boolean {
   return (
     value === value.trim() &&

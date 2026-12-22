@@ -19,6 +19,7 @@
   import {
     memberRosterError,
     memberValidationError,
+    repeatedItemError,
   } from '#lib/member-validation.js';
   import { ladderFor, usageFor } from '#lib/catalog-runtime.svelte.js';
   import { memberSetSignature } from '#lib/spread-provenance.js';
@@ -209,7 +210,13 @@
         continue;
       const key = setSignature(entry.member);
       if (key === currentKey || rows.some((row) => row.key === key)) continue;
-      rows.push({ ...entry, reason: rosterError(entry.member), key });
+      rows.push({
+        ...entry,
+        reason:
+          rosterError(entry.member) ||
+          repeatedItemError(entry.member, teammates),
+        key,
+      });
     }
     return rows;
   });
@@ -251,7 +258,7 @@
     return true;
   }
   function rosterError(next: Member) {
-    return memberRosterError(next, accepted, teammates);
+    return memberRosterError(next, teammates);
   }
   async function chooseSet(
     next: Member,

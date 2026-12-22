@@ -630,7 +630,10 @@
 <svelte:document use:swipe />
 
 {#if shareReadError && page.url.pathname !== resolve('wishlist')}
-  <div role="alert" class="plate mx-4 mt-4 px-4 py-3">
+  <div
+    role="alert"
+    class="plate mx-4 mt-[calc(1rem+env(safe-area-inset-top))] px-4 py-3"
+  >
     Shared links could not be read.
     <Button variant="quiet" onclick={() => checkSharedLinks()}>
       Try again

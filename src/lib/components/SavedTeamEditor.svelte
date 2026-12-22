@@ -24,13 +24,8 @@
   import { copyText } from '#lib/clipboard.js';
   import { notify } from '#lib/notifications.js';
   import { type Member } from '#lib/catalog.js';
-  import { parseTeamPaste } from '#lib/member-validation.js';
-  import {
-    exportPaste,
-    rosterConflict,
-    saveTeam,
-    type SavedTeam,
-  } from '#lib/workbench.js';
+  import { memberRosterError, parseTeamPaste } from '#lib/member-validation.js';
+  import { exportPaste, saveTeam, type SavedTeam } from '#lib/workbench.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
   import * as collections from '#lib/team-collections.js';
@@ -328,11 +323,9 @@
   function slotRevertReason(index: number): string {
     const target = visitBaseline?.members[index];
     if (!draft || !target) return '';
-    const conflict = rosterConflict(target, draft.members, index);
-    if (conflict === 'duplicate')
-      return `${target.pokemon} is already in another slot. Change that Pokémon first, then revert.`;
-    return conflict === 'mega'
-      ? 'Reverting this set would keep more than two Mega Pokémon. Change one of them first, then revert.'
+    const teammates = draft.members.filter((_, slot) => slot !== index);
+    return memberRosterError(target, teammates)
+      ? `${target.pokemon} is already in another slot. Change that Pokémon first, then revert.`
       : '';
   }
   function canRevertSlot(index: number): boolean {

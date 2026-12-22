@@ -148,6 +148,7 @@
           ]
             .filter(Boolean)
             .join(' · ')}
+          effect={fav.reason}
           disabled={!!fav.reason}
           onclick={(event) =>
             openPreview(event, fav.member, `Favorite (${fav.teamName})`)}

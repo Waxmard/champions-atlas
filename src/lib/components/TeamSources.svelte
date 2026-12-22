@@ -2,7 +2,6 @@
   import Copy from '@lucide/svelte/icons/copy';
   import { Button } from '#lib/components/ui/button/index.js';
   import { copyText } from '#lib/clipboard.js';
-  import { notify } from '#lib/notifications.js';
   import {
     evidence,
     evidenceGrade,
@@ -18,11 +17,11 @@
   }
 
   let { team, currentRegulation }: Props = $props();
-  let replicaCopyFailed = $state(false);
+  let copyStatus = $state('');
   async function copyReplica() {
-    const ok = await copyText(team.original.replicaCode ?? '');
-    replicaCopyFailed = !ok;
-    if (ok) notify('Replica code copied.');
+    copyStatus = (await copyText(team.original.replicaCode ?? ''))
+      ? 'Replica code copied.'
+      : 'Copy unavailable. Select the code above and copy it.';
   }
   const missingMetadata = $derived(
     team.origin !== 'custom' &&
@@ -133,9 +132,7 @@
       <Button variant="quiet" size="compact" onclick={copyReplica}>
         <Copy aria-hidden="true" />Copy replica code
       </Button>
-      {#if replicaCopyFailed}<p role="alert" class="provenance">
-          Copy unavailable. Select the code above and copy it.
-        </p>{/if}
+      <p role="status" class="provenance">{copyStatus}</p>
     {/if}
     {#if team.original.replicaStatus}<p class="provenance">
         Source status: {team.original.replicaStatus}
