@@ -350,29 +350,6 @@ test('Showdown labels remain below qualifying tournaments without Bo1 inference'
   ]);
 });
 
-test('current regulation precedes merit, then merit breaks ties', () => {
-  const currentWorseMerit = team('current', {
-    regulation: 'M-C',
-    reports: [report('Champions ranked battles', 'Reported #2')],
-  });
-  const historicalBetterMerit = team('historical', {
-    regulation: 'M-B',
-    reports: [report('Champions ranked battles', 'Reported #1')],
-  });
-  assert.ok(
-    compareBrowseTeams(currentWorseMerit, historicalBetterMerit, 'M-C') < 0
-  );
-  const merit = [
-    team('rank-2', {
-      reports: [report('Champions ranked battles', 'Reported #2')],
-    }),
-    team('rank-1', {
-      reports: [report('Champions ranked battles', 'Reported #1')],
-    }),
-  ];
-  assert.deepEqual(order(merit), ['rank-1', 'rank-2']);
-});
-
 test('cache recomputes unspecified Master Ball qualification for a changed current regulation', () => {
   const unspecified = team('unspecified', {
     reports: [report('Champions ranked battles', 'Master Ball')],

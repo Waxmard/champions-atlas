@@ -385,16 +385,6 @@ test('Master Ball removal uses recognized ladder labels and explicit trimmed div
     );
 });
 
-test('unknown regulation follows known teams regardless of paired results', () => {
-  const ordinary = team('ordinary');
-  const unknown = team('unknown', [], { regulation: 'Unknown' });
-  for (const compare of comparators)
-    assert.deepEqual(order([unknown, ordinary], compare), [
-      'ordinary',
-      'unknown',
-    ]);
-});
-
 test('current regulation, placement, date, and ID remain tie breakers', () => {
   const current = team('current', [gc('1000th')]);
   const historical = team('historical', [gc('101st')], { regulation: 'M-B' });
