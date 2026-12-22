@@ -30,12 +30,14 @@ interface TeamTransactionInput {
   base: TeamDigest[] | null;
   local: readonly SavedTeam[];
   recoveryIds: Map<string, string>;
+  sent: ReadonlySet<string>;
 }
 
 interface TeamStage {
   teams: SavedTeam[];
   cloud: TeamDigest[];
   pending: boolean;
+  sent: string[];
   write: () => void;
 }
 
@@ -134,7 +136,7 @@ async function heldDigests(
 export async function stageTeamsInTransaction(
   input: TeamTransactionInput
 ): Promise<TeamStage> {
-  const { transaction, firestore, uid, guard, base, local, recoveryIds } =
+  const { transaction, firestore, uid, guard, base, local, recoveryIds, sent } =
     input;
   const parentRef = doc(firestore, 'users', uid);
   const parent = readParent(
@@ -154,16 +156,18 @@ export async function stageTeamsInTransaction(
     id,
     team: bodies.get(id),
   }));
-  const merged = await mergeSavedTeams(base, local, remote, recoveryIds);
+  const merged = await mergeSavedTeams(base, local, remote, recoveryIds, sent);
   validateTeamIds(merged.map(({ id }) => id));
   const held = children ? await heldDigests(parent.ids, bodies, base) : [];
   const plan = planTeamWrites(held, merged, await digestTeams(merged));
   const rewriteParent =
     parent.kind !== 'v3' || !sameDigestList(held, plan.cloud);
+  const written = await digestTeams(plan.writes);
   return {
     teams: merged,
     cloud: plan.cloud,
     pending: plan.pending,
+    sent: written.map(({ full }) => full),
     write() {
       for (const team of plan.writes) {
         assertCurrent(guard);

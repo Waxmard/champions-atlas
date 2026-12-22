@@ -49,12 +49,13 @@ const team = (id, name = id) => ({
   changeSlot: null,
   sources: [],
 });
-const merge = async (base, local, remote, ids = new Map()) =>
+const merge = async (base, local, remote, ids = new Map(), sent = new Set()) =>
   mergeSavedTeams(
     base === null ? null : await digestTeams(base),
     local,
     remote.map((entry) => ({ id: entry.id, team: entry })),
-    ids
+    ids,
+    sent
   );
 const sameTeams = async (a, b) =>
   sameTeamDigests(await digestTeams(a), await digestTeams(b));
@@ -98,6 +99,30 @@ test('conflicting edits retain displaced exact member and raw set in one recover
   assert.equal(result[1].members[0].item, 'Life Orb');
   assert.deepEqual(await merge(base, local, remote, ids), result);
   assert.deepEqual(await merge(result, result, result), result);
+});
+
+test('an unconfirmed save from this phone is never recovered as a copy', async () => {
+  const base = [team('one')];
+  const uploaded = [{ ...team('one'), record: { wins: 1, losses: 0 } }];
+  const newer = [{ ...team('one'), record: { wins: 2, losses: 0 } }];
+  const sent = new Set([(await digestTeam(uploaded[0])).full]);
+  for (const [known, local, expected] of [
+    [base, newer, newer],
+    [base, base, base],
+    [base, [], []],
+    [null, newer, newer],
+    [null, [], uploaded],
+  ])
+    assert.deepEqual(
+      await merge(known, local, uploaded, new Map(), sent),
+      expected
+    );
+
+  const other = [team('one', 'Other device')];
+  const conflicted = await merge(base, newer, other, new Map(), sent);
+  assert.equal(conflicted.length, 2);
+  assert.deepEqual(conflicted[0], newer[0]);
+  assert.equal(conflicted[1].name, 'Other device (recovered)');
 });
 
 test('deletion versus edit respects absence and keeps displaced edits', async () => {

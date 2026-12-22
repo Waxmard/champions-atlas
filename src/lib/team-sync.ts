@@ -145,7 +145,8 @@ export async function mergeSavedTeams(
   base: readonly TeamDigest[] | null,
   local: readonly SavedTeam[],
   remote: readonly RemoteTeam[],
-  recoveryIds: Map<string, string>
+  recoveryIds: Map<string, string>,
+  sent: ReadonlySet<string> = new Set()
 ): Promise<SavedTeam[]> {
   const bases = new Map(base?.map((digest) => [digest.id, digest]));
   const [localDigests, remoteDigests] = await Promise.all([
@@ -188,12 +189,13 @@ export async function mergeSavedTeams(
   const choose = (id: string): SavedTeam | undefined => {
     const l = locals.get(id);
     const r = remotes.get(id);
-    const b = bases.get(id);
+    const own = r && (l || base) && sent.has(r.digest.full);
+    const b = own ? r.digest : bases.get(id);
     const localContent = l?.digest.content;
     const remoteContent = r?.digest.content;
     let selected: SavedTeam | undefined;
     if (localContent === remoteContent) selected = l?.team;
-    else if (base === null) {
+    else if (base === null && !b) {
       if (!l || !r) selected = l?.team ?? r?.team;
       else {
         recover(l.team, l.digest);

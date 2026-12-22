@@ -58,6 +58,32 @@ export function dropSentSyncFailures(
   }
 }
 
+export const syncSentKey = (owner: string) =>
+  `champions-atlas:sync-sent:v1:${owner}`;
+
+export function readSentTeams(
+  storage: Pick<Storage, 'getItem'>,
+  owner: string
+): string[] {
+  return readJson(
+    storage,
+    syncSentKey(owner),
+    (sent): string[] => (Array.isArray(sent) ? sent : []),
+    []
+  );
+}
+
+export function recordSentTeams(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  owner: string,
+  hashes: readonly string[]
+): void {
+  if (!hashes.length) return;
+  writeJson(storage, syncSentKey(owner), [
+    ...new Set([...readSentTeams(storage, owner), ...hashes]),
+  ]);
+}
+
 const cacheReadError =
   'Sync cache could not be read. Existing data has been left untouched.';
 

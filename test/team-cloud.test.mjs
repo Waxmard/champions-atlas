@@ -44,7 +44,7 @@ const team = (id, name = id) => {
   ])[0];
 };
 
-const sync = async (uid, state) => {
+const sync = async (uid, state, { lost = false } = {}) => {
   const db = as(uid);
   const reads = [];
   const recoveryIds = new Map();
@@ -66,10 +66,13 @@ const sync = async (uid, state) => {
       base,
       local,
       recoveryIds,
+      sent: new Set(state.sent),
     });
+    state.sent = [...(state.sent ?? []), ...stage.sent];
     stage.write();
     return stage;
   });
+  if (lost) return;
   state.local = await mergeSavedTeams(
     await digestTeams(local),
     state.local,
@@ -77,6 +80,7 @@ const sync = async (uid, state) => {
     recoveryIds
   );
   state.base = committed.cloud;
+  state.sent = [];
   return { reads, pending: committed.pending };
 };
 
@@ -132,6 +136,26 @@ test(
     assert.equal((await sync('nina', tablet)).reads.length, 1);
     assert.deepEqual(names(tablet), ['Renamed']);
     assert.deepEqual((await parentOf('nina')).teamIds, ['one']);
+  }
+);
+
+test(
+  'a save whose confirmation was lost is not recovered as a copy',
+  { skip },
+  async () => {
+    const state = { base: null, local: [team('one')] };
+    await sync('rosa', state);
+    state.local = [{ ...state.local[0], record: { wins: 1, losses: 0 } }];
+    await sync('rosa', state, { lost: true });
+    state.local = [{ ...state.local[0], record: { wins: 2, losses: 0 } }];
+    await sync('rosa', state);
+
+    assert.deepEqual(names(state), ['one']);
+    assert.deepEqual((await parentOf('rosa')).teamIds, ['one']);
+    assert.deepEqual((await childOf('rosa', 'one')).record, {
+      wins: 2,
+      losses: 0,
+    });
   }
 );
 

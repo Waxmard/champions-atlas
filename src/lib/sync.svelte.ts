@@ -50,15 +50,18 @@ import { AtlasNative, isNativeApp, type PushRegistration } from './native.ts';
 import { readNotificationSettings } from './catalog-news.ts';
 import { canonicalSnapshot } from './team-history.ts';
 import {
+  readSentTeams,
   readSyncCache,
   readSyncLog,
   dropSentSyncFailures,
+  recordSentTeams,
   recordSyncFailure,
   saveSyncRebase,
   storeCurrentSetSyncCache as store,
   syncOwnerKey,
   syncRecordKey,
   syncOutboxKey,
+  syncSentKey,
   wireCurrentSets,
 } from './storage-migration.ts';
 import { copyText } from './clipboard.ts';
@@ -292,6 +295,7 @@ async function drain(generation: number, id: string) {
       const capturedSetsBase =
         setsBase === null ? null : readCurrentSetsValue(setsBase);
       const capturedSets = readCurrentSets(localStorage);
+      const sent = new Set(readSentTeams(localStorage, owner));
       const guarded = () => valid(generation, id);
       validateTeamIds(capturedLocal.map((team) => team.id));
       sync.status = 'syncing';
@@ -305,6 +309,7 @@ async function drain(generation: number, id: string) {
           base: capturedBase,
           local: capturedLocal,
           recoveryIds,
+          sent,
         });
         const sets = await stageCurrentSetsInTransaction({
           transaction,
@@ -314,6 +319,7 @@ async function drain(generation: number, id: string) {
           base: capturedSetsBase,
           local: capturedSets,
         });
+        recordSentTeams(localStorage, owner, teams.sent);
         teams.write();
         return { teams, sets };
       });
@@ -337,6 +343,7 @@ async function drain(generation: number, id: string) {
             : { base: { owner, digests: committed.teams.cloud } }),
         };
       });
+      localStorage.removeItem(syncSentKey(owner));
       if (!valid(generation, id)) return;
       base = committed.teams.cloud;
       const localDigests = await digestTeams(updated);
