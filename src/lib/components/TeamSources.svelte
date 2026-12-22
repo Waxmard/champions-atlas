@@ -17,11 +17,10 @@
   }
 
   let { team, currentRegulation }: Props = $props();
-  let copyStatus = $state('');
+  let copied = $state<boolean>();
   async function copyReplica() {
-    copyStatus = (await copyText(team.original.replicaCode ?? ''))
-      ? 'Replica code copied.'
-      : 'Copy unavailable. Select the code above and copy it.';
+    copied = undefined;
+    copied = await copyText(team.original.replicaCode ?? '');
   }
   const missingMetadata = $derived(
     team.origin !== 'custom' &&
@@ -132,7 +131,14 @@
       <Button variant="quiet" size="compact" onclick={copyReplica}>
         <Copy aria-hidden="true" />Copy replica code
       </Button>
-      <p role="status" class="provenance">{copyStatus}</p>
+      <p role="status" class="provenance">
+        {copied ? 'Replica code copied.' : ''}
+      </p>
+      {#if copied === false}
+        <p role="alert" class="mb-2 text-sm text-error-content">
+          Copy unavailable. Select the code above and copy it.
+        </p>
+      {/if}
     {/if}
     {#if team.original.replicaStatus}<p class="provenance">
         Source status: {team.original.replicaStatus}

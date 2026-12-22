@@ -29,7 +29,13 @@
     try {
       if (!currentSetOwnerMatches()) return copyPrompt.set(null);
       const key = inGameId(member);
-      recordKnownCopies(localStorage, [member], { [key]: id }, scope);
+      recordKnownCopies(
+        localStorage,
+        [member],
+        { [key]: id },
+        scope,
+        open.sets
+      );
       const sets = readCurrentSets(localStorage);
       rememberCopies(open.team.id, sets, { [key]: id });
       announceCurrentSetsChanged();

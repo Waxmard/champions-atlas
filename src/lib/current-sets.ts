@@ -43,6 +43,8 @@ export type CurrentSetChoice =
 
 const readError =
   'In-game sets could not be read. Existing data has been left untouched.';
+const changedError =
+  'In-game sets changed while confirming. Try recording again.';
 
 const idSchema = z.string().regex(/^[a-z0-9]{1,1500}$/);
 const rawCurrentSetSchema = z.strictObject({
@@ -410,9 +412,7 @@ export function saveCurrentSets(
       : freeCopyId([...merged.values()], entry.member.pokemon);
     if (target === undefined) continue;
     if (canonicalSnapshot(before) !== canonicalSnapshot(now))
-      throw new Error(
-        'In-game sets changed while confirming. Try recording again.'
-      );
+      throw new Error(changedError);
     merged.set(target, { id: target, member: entry.member });
     changed = true;
   }
@@ -441,9 +441,19 @@ export function recordKnownCopies(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   members: Member[],
   remembered: Readonly<Record<string, string>> = {},
-  scope?: TeamScope
+  scope?: TeamScope,
+  shown?: readonly CurrentSet[]
 ): { changed: boolean; skipped: number } {
   const plan = prepareCurrentSets(storage, members, remembered, scope);
+  if (
+    shown &&
+    plan.incoming.some(
+      ({ member }) =>
+        canonicalSnapshot(copiesFor(shown, member, scope)) !==
+        canonicalSnapshot(copiesFor(plan.current, member, scope))
+    )
+  )
+    throw new Error(changedError);
   const targets = autoTargets(plan, remembered);
   const sets = saveCurrentSets(storage, plan, targets);
   return {

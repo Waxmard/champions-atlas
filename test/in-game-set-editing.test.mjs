@@ -9,6 +9,7 @@ import {
   prepareCurrentSets,
   readCurrentSets,
   recordKnownCopies,
+  removeCurrentSet,
   reuseCurrentSet,
   saveCurrentSets,
   targetCopy,
@@ -167,6 +168,53 @@ test('recordKnownCopies writes new and single-copy Pokémon and leaves several-c
     skipped: 1,
   });
   assert.equal(storage.writes, writes);
+});
+
+const recordShown = (storage, shown) =>
+  recordKnownCopies(
+    storage,
+    [playedMembers[1]],
+    { incineroar: 'incineroarcopy2' },
+    undefined,
+    shown
+  );
+
+test('recordKnownCopies refuses when the shown copies changed elsewhere', () => {
+  for (const change of [
+    (storage) => removeCurrentSet(storage, 'incineroarcopy2'),
+    (storage) =>
+      updateCurrentSet(
+        storage,
+        'incineroarcopy2',
+        set('Incineroar', { item: 'Choice Band' })
+      ),
+  ]) {
+    const storage = twoIncineroars();
+    const shown = readCurrentSets(storage);
+    change(storage);
+    const { entries, writes } = storage;
+    assert.throws(
+      () => recordShown(storage, shown),
+      new Error('In-game sets changed while confirming. Try recording again.')
+    );
+    assert.deepEqual(storage.entries, entries);
+    assert.equal(storage.writes, writes);
+  }
+});
+
+test('recordKnownCopies ignores changes to Pokémon the shown sets do not concern', () => {
+  const storage = twoIncineroars();
+  const shown = readCurrentSets(storage);
+  updateCurrentSet(storage, 'weavile', set('Weavile', { item: 'Focus Sash' }));
+  assert.deepEqual(recordShown(storage, shown), { changed: true, skipped: 0 });
+  assert.deepEqual(
+    storage.entries.map(({ id, member }) => [id, member.item]),
+    [
+      ['weavile', 'Focus Sash'],
+      ['incineroar', 'Leftovers'],
+      ['incineroarcopy2', 'Safety Goggles'],
+    ]
+  );
 });
 
 test('recordKnownCopies replaces a remembered copy and ignores one that is gone', () => {

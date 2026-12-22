@@ -948,6 +948,55 @@ test('a failed standings download keeps the saved standings of other recent even
   ]);
 });
 
+test('a failed standings refresh falls back to the saved standings when they are readable', async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), 'poch-'));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'log', () => {});
+  const readable = '6aba12f1880ed327106de551';
+  const unreadable = '6aba12f1880ed327106de552';
+  for (const id of [readable, unreadable])
+    await writeFile(join(cache, `limitless-standings-${id}.json`), '[]');
+  const date = new Date().toISOString();
+  const html = page(
+    [readable, unreadable].map((id) => tournamentRow({ id: `${id}-1`, date }))
+  );
+  const decklist = tournament.team.map(
+    ({ en, item, ability, moves, nature }) => ({
+      name: en,
+      item,
+      ability,
+      attacks: moves,
+      nature,
+    })
+  );
+  const cached = JSON.stringify([{ name: 'Winner', placing: 1, decklist }]);
+  const data = await pochSource.fetch({
+    cache,
+    indexRefresh: true,
+    offline: false,
+    previousTeams: [],
+    activeRegulations: new Set(),
+    fetchCached: async (name, _url, _validate, refresh) => {
+      if (name === 'poch-leaderboard.html') return html;
+      if (refresh) throw new Error('403');
+      if (name.includes(unreadable)) throw new Error('corrupt');
+      return cached;
+    },
+  });
+  const { teams, skipped } = pochSource.teams(data, {
+    canonicalNames: new Map(),
+  });
+  assert.deepEqual([...data.standings.keys()], [readable]);
+  assert.deepEqual(
+    teams.map(({ id }) => id).filter((id) => id.startsWith('poch-tournament-')),
+    [`poch-tournament-${readable}-1`]
+  );
+  assert.deepEqual(skipped, [
+    skip(unreadable, 'entries', 'standings_unavailable'),
+  ]);
+});
+
 test('tournament teams and placings come from the standings, not the published order', () => {
   const decklist = tournament.team.map(
     ({ en, item, ability, moves, nature }) => ({

@@ -75,21 +75,26 @@ export const pochSource = {
         else if (missing) continue;
         else refresh = false;
       }
-      try {
-        const text = await fetchCached(
-          name,
-          `https://play.limitlesstcg.com/api/tournaments/${id}/standings`,
-          parseStandings,
-          refresh,
-          { optional: true }
-        );
-        if (text !== null) standings.set(id, parseStandings(text));
-      } catch (error) {
-        console.warn(
-          `Limitless standings for ${id} unavailable: ${error.message}`
-        );
-        budget = 0;
-      }
+      const load = async (refresh) => {
+        try {
+          const text = await fetchCached(
+            name,
+            `https://play.limitlesstcg.com/api/tournaments/${id}/standings`,
+            parseStandings,
+            refresh,
+            { optional: true }
+          );
+          if (text !== null) standings.set(id, parseStandings(text));
+          return true;
+        } catch (error) {
+          console.warn(
+            `Limitless standings for ${id} unavailable: ${error.message}`
+          );
+          budget = 0;
+          return false;
+        }
+      };
+      if (!(await load(refresh)) && refresh && !missing) await load(false);
     }
     const waiting = live.size + stored.size - standings.size;
     if (waiting)
