@@ -9,6 +9,7 @@
     isPasteUrl,
     reportUrl,
   } from '#lib/catalog.js';
+  import { reportTitle } from '#lib/source-labels.js';
   import type { SavedTeam } from '#lib/workbench.js';
 
   interface Props {
@@ -83,7 +84,7 @@
           )}
           {@const url = reportUrl(team.original.id, report)}
           <li class="space-y-1 py-3 wrap-anywhere">
-            <p class="font-bold">{report.event || 'Event not listed'}</p>
+            <p class="font-bold">{reportTitle(report)}</p>
             {#if !result.none}<p>
                 <span class="stamp" data-grade={evidenceGrade(result.level)}>
                   {result.label}

@@ -13,6 +13,7 @@
     reportUrl,
     type Team,
   } from '#lib/catalog.js';
+  import { reportTitle } from '#lib/source-labels.js';
   import { savedFormat, savedTeamHeading } from '#lib/team-collections.js';
   import { copyText } from '#lib/clipboard.js';
   import { notify } from '#lib/notifications.js';
@@ -195,7 +196,7 @@
         {#each entry.original.reports as report, index (index)}
           {@const url = reportUrl(entry.original.id, report)}
           <li class="space-y-1 py-3 wrap-anywhere">
-            <p class="font-bold">{report.event || 'Event not listed'}</p>
+            <p class="font-bold">{reportTitle(report)}</p>
             {#if report.rank}<p>{report.rank}</p>{/if}
             {#if report.entrants}<p class="provenance">
                 {report.entrants} players
