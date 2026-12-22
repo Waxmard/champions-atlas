@@ -49,18 +49,18 @@
   import { teamStore } from '#lib/team-db.js';
   import { SavedTeamError, type TeamStore } from '#lib/team-store.js';
   import {
+    evsKey,
     savedFavoritesKey,
     savedSortKey,
-    wishlistEvsKey,
     wishlistSortKey,
     type SavedTeam,
   } from '#lib/workbench.js';
   import { sortByVpCost, vpSortLabel } from '#lib/vp-cost.js';
   import {
     matchesRegulation,
-    readWishlistRegulations,
+    readStoredRegulations,
     regulationChips,
-    writeWishlistRegulations,
+    writeStoredRegulations,
   } from '#lib/regulation-filter.js';
 
   let {
@@ -287,7 +287,7 @@
 
   function readWithEvsOnly(): boolean {
     try {
-      return localStorage.getItem(wishlistEvsKey) === '1';
+      return localStorage.getItem(evsKey(collection)) === '1';
     } catch {
       return false;
     }
@@ -296,7 +296,7 @@
   function setWithEvsOnly(value: boolean) {
     withEvsOnly = value;
     try {
-      localStorage.setItem(wishlistEvsKey, value ? '1' : '0');
+      localStorage.setItem(evsKey(collection), value ? '1' : '0');
     } catch {
       return;
     }
@@ -304,7 +304,7 @@
 
   function setRegulations(next: string[]) {
     regulations = next;
-    writeWishlistRegulations(localStorage, next);
+    writeStoredRegulations(localStorage, collection, next);
   }
 
   function setFilters(next: MemberFilter[]) {
@@ -322,10 +322,8 @@
     ready = true;
     sort = readSort();
     if (setFavorite) favoritesOnly = readFavoritesOnly();
-    if (collection === 'wishlist') {
-      withEvsOnly = readWithEvsOnly();
-      regulations = readWishlistRegulations(localStorage);
-    }
+    withEvsOnly = readWithEvsOnly();
+    regulations = readStoredRegulations(localStorage, collection);
     refresh();
   });
 
@@ -521,7 +519,7 @@
   >
 </svelte:head>
 
-{#snippet evControls()}
+{#snippet filterControls()}
   <RegulationFilter
     teams={pickerTeams}
     selected={regulations}
@@ -624,7 +622,7 @@
           onchange={setFilters}
           onclear={clearFilters}
           actions={listActions}
-          controls={collection === 'wishlist' ? evControls : undefined}
+          controls={filterControls}
         />
         <p
           aria-live="polite"
@@ -641,9 +639,9 @@
               : favoritesOnly
                 ? 'Turn off Favorites to reorder Saved.'
                 : withEvsOnly
-                  ? 'Turn off With EVs only to reorder Wishlist.'
+                  ? `Turn off With EVs only to reorder ${label}.`
                   : regulations.length
-                    ? 'Remove the regulation filter to reorder Wishlist.'
+                    ? `Remove the regulation filter to reorder ${label}.`
                     : `Clear filters to reorder ${label}.`}
           </p>
         {/if}
@@ -660,7 +658,7 @@
             onfavorite={setFavorite ? toggleFavorite : undefined}
             oncurrent={setCurrent ? toggleCurrent : undefined}
           />
-        {:else if favoritesOnly && !filters.length}
+        {:else if favoritesOnly && !filters.length && !toggles.length}
           <div class="plate mt-2 max-w-xl px-4 py-3">
             <h2 class="text-lg leading-tight font-extrabold">
               No favorite teams yet
@@ -677,7 +675,7 @@
               Show all
             </Button>
           </div>
-        {:else if withEvsOnly && !filters.length && !regulations.length}
+        {:else if withEvsOnly && !filters.length && !regulations.length && !favoritesOnly}
           <div class="plate mt-2 max-w-xl px-4 py-3">
             <h2 class="text-lg leading-tight font-extrabold">
               No teams with EV spreads
@@ -700,11 +698,13 @@
               No matching teams
             </h2>
             <p class="mt-2 text-body leading-relaxed">
-              {filters.length
-                ? 'Remove a Pokémon or clear filters to see more teams.'
-                : withEvsOnly
-                  ? 'Remove a regulation or turn off With EVs only to see more teams.'
-                  : 'Remove a regulation to see more teams.'}
+              {favoritesOnly
+                ? 'Clear filters or turn off Favorites to see more teams.'
+                : filters.length
+                  ? 'Remove a Pokémon or clear filters to see more teams.'
+                  : withEvsOnly
+                    ? 'Remove a regulation or turn off With EVs only to see more teams.'
+                    : 'Remove a regulation to see more teams.'}
             </p>
           </div>
         {/if}

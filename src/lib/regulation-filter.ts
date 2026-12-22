@@ -1,6 +1,9 @@
 import { regulationLabel } from './catalog.ts';
 
-const wishlistRegulationsKey = 'champions-atlas:wishlist-regulations:v1';
+type Collection = 'wishlist' | 'saved';
+
+const regulationsKey = (collection: Collection) =>
+  `champions-atlas:${collection}-regulations:v1`;
 
 const ordered = (values: readonly string[]) =>
   [...new Set(values)].sort(
@@ -41,25 +44,27 @@ export const regulationChips = (
     onremove: () => onchange(selected.filter((value) => value !== regulation)),
   }));
 
-export function readWishlistRegulations(
-  storage: Pick<Storage, 'getItem'>
+export function readStoredRegulations(
+  storage: Pick<Storage, 'getItem'>,
+  collection: Collection
 ): string[] {
   try {
     return readRegulations(
-      new URLSearchParams(storage.getItem(wishlistRegulationsKey) ?? '')
+      new URLSearchParams(storage.getItem(regulationsKey(collection)) ?? '')
     );
   } catch {
     return [];
   }
 }
 
-export function writeWishlistRegulations(
+export function writeStoredRegulations(
   storage: Pick<Storage, 'setItem'>,
+  collection: Collection,
   selected: readonly string[]
 ): void {
   try {
     storage.setItem(
-      wishlistRegulationsKey,
+      regulationsKey(collection),
       writeRegulations(new URLSearchParams(), selected).toString()
     );
   } catch {
