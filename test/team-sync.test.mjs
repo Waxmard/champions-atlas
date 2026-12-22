@@ -49,13 +49,11 @@ const team = (id, name = id) => ({
   changeSlot: null,
   sources: [],
 });
-const merge = async (base, local, remote, ids = new Map(), sent = new Set()) =>
+const merge = async (base, local, remote) =>
   mergeSavedTeams(
     base === null ? null : await digestTeams(base),
     local,
-    remote.map((entry) => ({ id: entry.id, team: entry })),
-    ids,
-    sent
+    remote.map((entry) => ({ id: entry.id, team: entry }))
   );
 const sameTeams = async (a, b) =>
   sameTeamDigests(await digestTeams(a), await digestTeams(b));
@@ -84,61 +82,7 @@ test('independent team changes compose in cloud order', async () => {
   );
 });
 
-test('conflicting edits retain displaced exact member and raw set in one recovered team', async () => {
-  const base = [team('one')];
-  const local = [team('one', 'Local')];
-  const remote = [team('one', 'Remote')];
-  remote[0].members[0].item = 'Life Orb';
-  remote[0].members[0].set = 'Exact raw text\nIVs: 0 Atk';
-  const ids = new Map();
-  const result = await merge(base, local, remote, ids);
-  assert.equal(result.length, 2);
-  assert.equal(result[0].name, 'Local');
-  assert.equal(result[1].name, 'Remote (recovered)');
-  assert.equal(result[1].members[0].set, 'Exact raw text\nIVs: 0 Atk');
-  assert.equal(result[1].members[0].item, 'Life Orb');
-  assert.deepEqual(await merge(base, local, remote, ids), result);
-  assert.deepEqual(await merge(result, result, result), result);
-});
-
-test('an unconfirmed save from this phone is never recovered as a copy', async () => {
-  const base = [team('one')];
-  const uploaded = [{ ...team('one'), record: { wins: 1, losses: 0 } }];
-  const newer = [{ ...team('one'), record: { wins: 2, losses: 0 } }];
-  const sent = new Set([(await digestTeam(uploaded[0])).full]);
-  for (const [known, local, expected] of [
-    [base, newer, newer],
-    [base, base, base],
-    [base, [], []],
-    [null, newer, newer],
-    [null, [], uploaded],
-  ])
-    assert.deepEqual(
-      await merge(known, local, uploaded, new Map(), sent),
-      expected
-    );
-
-  const other = [team('one', 'Other device')];
-  const conflicted = await merge(base, newer, other, new Map(), sent);
-  assert.equal(conflicted.length, 2);
-  assert.deepEqual(conflicted[0], newer[0]);
-  assert.equal(conflicted[1].name, 'Other device (recovered)');
-});
-
-test('deletion versus edit respects absence and keeps displaced edits', async () => {
-  const base = [team('one')];
-  const remote = [team('one', 'Remote edit')];
-  const deleted = await merge(base, [], remote);
-  assert.equal(deleted.length, 1);
-  assert.equal(deleted[0].name, 'Remote edit (recovered)');
-  assert.notEqual(deleted[0].id, 'one');
-  assert.deepEqual(await merge(base, [team('one', 'Local edit')], []), [
-    team('one', 'Local edit'),
-  ]);
-  assert.deepEqual(await merge(base, [], base), []);
-});
-
-test('first adoption unions unique IDs and recovers local collision, not matching map reorder', async () => {
+test("first adoption unions unique IDs and keeps the phone's version of a shared one", async () => {
   const cloud = team('one', 'Cloud');
   const local = team('one', 'Local');
   const merged = await merge(
@@ -148,7 +92,7 @@ test('first adoption unions unique IDs and recovers local collision, not matchin
   );
   assert.deepEqual(
     merged.map(({ name }) => name),
-    ['Cloud', 'cloud', 'local', 'Local (recovered)']
+    ['Local', 'cloud', 'local']
   );
   const reordered = structuredClone(cloud);
   reordered.members[0] = Object.fromEntries(
@@ -181,17 +125,14 @@ test('a save during an in-flight commit remains pending after rebase', async () 
 });
 
 test('overflow throws without mutating inputs', async () => {
-  const base = Array.from({ length: MAX_SAVED_TEAMS }, (_, i) =>
+  const base = Array.from({ length: MAX_SAVED_TEAMS - 1 }, (_, i) =>
     team(String(i))
   );
-  const local = structuredClone(base);
-  const remote = structuredClone(base);
-  local[0].name = 'Local';
-  remote[0].name = 'Remote';
+  const local = [...structuredClone(base), team('local')];
+  const remote = [...structuredClone(base), team('cloud')];
   await assert.rejects(merge(base, local, remote), /Sync needs more room/);
-  assert.equal(base[0].name, '0');
-  assert.equal(local[0].name, 'Local');
-  assert.equal(remote[0].name, 'Remote');
+  assert.equal(local.length, MAX_SAVED_TEAMS);
+  assert.equal(remote.length, MAX_SAVED_TEAMS);
 });
 
 test('team IDs are limited to the saved team maximum', () => {
@@ -213,55 +154,22 @@ const wishlisted = (id, name = id) => ({
   ],
 });
 
-test('promotion versus stale Wishlist deletion recovers the promoted team intact', async () => {
-  const base = [wishlisted('wish')];
-  const promoted = [promote(base[0])];
-  const ids = new Map();
-  const recovered = await merge(base, [], promoted, ids);
-  assert.equal(recovered.length, 1);
-  assert.notEqual(recovered[0].id, 'wish');
-  assert.equal(recovered[0].name, 'wish (recovered)');
-  assert.equal(recovered[0].collection, undefined);
-  assert.deepEqual(recovered[0].original, promoted[0].original);
-  assert.deepEqual(recovered[0].members, promoted[0].members);
-  assert.deepEqual(recovered[0].sources, promoted[0].sources);
-  assert.deepEqual(await merge(base, [], promoted, ids), recovered);
-  assert.deepEqual(await merge(recovered, recovered, recovered), recovered);
-  assert.deepEqual(await merge(base, promoted, []), promoted);
-});
-
-test('recovered conflicting teams keep each side collection', async () => {
-  const base = [wishlisted('wish')];
-  const localEdit = [{ ...base[0], name: 'Local rename' }];
-  const remotePromoted = [promote(base[0])];
-  const result = await merge(base, localEdit, remotePromoted);
-  assert.equal(result.length, 2);
-  assert.deepEqual(
-    result.map(({ id, name, collection }) => ({ id, name, collection })),
-    [
-      { id: 'wish', name: 'Local rename', collection: 'wishlist' },
-      {
-        id: result[1].id,
-        name: 'wish (recovered)',
-        collection: undefined,
-      },
-    ]
-  );
-  assert.notEqual(result[1].id, 'wish');
-  assert.deepEqual(result[1].sources, base[0].sources);
-});
-
-test('first adoption recovery retains Wishlist collection on the displaced team', async () => {
-  const cloud = promote(wishlisted('one', 'Cloud'));
-  const local = wishlisted('one', 'Local');
-  const merged = await merge(null, [local], [cloud]);
-  assert.deepEqual(
-    merged.map(({ name, collection }) => ({ name, collection })),
-    [
-      { name: 'Cloud', collection: undefined },
-      { name: 'Local (recovered)', collection: 'wishlist' },
-    ]
-  );
+test('when both sides changed a team this phone wins and no copy is made', async () => {
+  const base = [team('one')];
+  const local = [team('one', 'Local')];
+  const cloud = [team('one', 'Cloud')];
+  const wish = [wishlisted('wish')];
+  const renamed = [{ ...wish[0], name: 'Local' }];
+  for (const [known, phone, remote, expected] of [
+    [base, local, cloud, local],
+    [base, local, [], local],
+    [base, [], cloud, []],
+    [base, base, cloud, cloud],
+    [null, local, cloud, local],
+    [null, [], cloud, cloud],
+    [wish, renamed, [promote(wish[0])], renamed],
+  ])
+    assert.deepEqual(await merge(known, phone, remote), expected);
 });
 
 const ranked = (id, wishlistOrder, name = id) => ({
@@ -286,7 +194,7 @@ test('one-sided Wishlist reorders sync in either direction and survive rebase', 
   assert.equal(await sameTeams(rebased, committed), false);
 });
 
-test('Wishlist reorders combine with opposite-side edits without recovery', async () => {
+test('Wishlist reorders combine with opposite-side edits', async () => {
   const base = [ranked('wish', 0)];
   const reordered = [ranked('wish', 2)];
   const renamed = { ...base[0], name: 'Renamed' };
@@ -392,12 +300,12 @@ test('Wishlist order reconciliation omits an absent winning rank', async () => {
   assert.deepEqual(await merge(unrankedBase, [remote], [unranked]), [remote]);
 });
 
-test('first adoption and new shared IDs prefer defined remote Wishlist rank', async () => {
+test("first adoption and new shared IDs keep the phone's Wishlist rank", async () => {
   const unranked = wishlisted('wish');
   for (const base of [null, []]) {
     for (const [local, remote, expected] of [
-      [ranked('wish', 3), ranked('wish', 0), ranked('wish', 0)],
-      [unranked, ranked('wish', 2), ranked('wish', 2)],
+      [ranked('wish', 3), ranked('wish', 0), ranked('wish', 3)],
+      [unranked, ranked('wish', 2), unranked],
       [ranked('wish', 3), unranked, ranked('wish', 3)],
       [unranked, unranked, unranked],
     ]) {
@@ -415,72 +323,7 @@ test('first adoption and new shared IDs prefer defined remote Wishlist rank', as
   ]);
 });
 
-test('Wishlist content conflicts retain exact sets and reuse recovery IDs across rank changes', async () => {
-  const base = [ranked('wish', 0)];
-  const local = [ranked('wish', 1, 'Local')];
-  const remote = [ranked('wish', 2, 'Remote')];
-  remote[0].members[0].item = 'Life Orb';
-  remote[0].members[0].set = 'Exact displaced set\nIVs: 0 Atk';
-  const ids = new Map();
-  const first = await merge(base, local, remote, ids);
-  const retry = await merge(
-    base,
-    local,
-    [{ ...remote[0], wishlistOrder: 3 }],
-    ids
-  );
-  const unrankedRemote = { ...remote[0] };
-  delete unrankedRemote.wishlistOrder;
-  const retryUnranked = await merge(base, local, [unrankedRemote], ids);
-  assert.equal(first.length, 2);
-  assert.equal(retry.length, 2);
-  assert.equal(retryUnranked.length, 2);
-  assert.deepEqual(first[0], local[0]);
-  assert.deepEqual(retry[0], local[0]);
-  assert.equal(first[1].id, retry[1].id);
-  assert.equal(first[1].id, retryUnranked[1].id);
-  assert.equal(ids.size, 1);
-  assert.equal(first[1].name, 'Remote (recovered)');
-  assert.equal(first[1].wishlistOrder, 2);
-  assert.equal(retry[1].wishlistOrder, 3);
-  assert.equal(Object.hasOwn(retryUnranked[1], 'wishlistOrder'), false);
-  assert.equal(retry[1].members[0].item, 'Life Orb');
-  assert.equal(retry[1].members[0].set, 'Exact displaced set\nIVs: 0 Atk');
-});
-
-test('conflicts across collections retain each surviving source rank', async () => {
-  const base = [ranked('wish', 0)];
-  const local = ranked('wish', 3, 'Local');
-  const promoted = promote(base[0]);
-  delete promoted.wishlistOrder;
-  const merged = await merge(base, [local], [promoted]);
-  assert.equal(merged.length, 2);
-  assert.deepEqual(merged[0], local);
-  assert.equal(merged[1].collection, undefined);
-  assert.equal(Object.hasOwn(merged[1], 'wishlistOrder'), false);
-
-  const cloud = { ...promoted, name: 'Cloud' };
-  const adopted = await merge(null, [local], [cloud]);
-  assert.deepEqual(adopted[0], cloud);
-  assert.equal(adopted[1].name, 'Local (recovered)');
-  assert.equal(adopted[1].collection, 'wishlist');
-  assert.equal(adopted[1].wishlistOrder, 3);
-
-  for (const [cloudWishlist, expectedRank] of [
-    [ranked('wish', 5, 'Cloud'), 5],
-    [wishlisted('wish', 'Cloud'), 3],
-  ]) {
-    const result = await merge(null, [local], [cloudWishlist]);
-    assert.deepEqual(result[0], {
-      ...cloudWishlist,
-      wishlistOrder: expectedRank,
-    });
-    assert.equal(result[1].name, 'Local (recovered)');
-    assert.equal(result[1].wishlistOrder, 3);
-  }
-});
-
-test('concurrent current and favorite flags merge without recovery and keep one current team', async () => {
+test('concurrent current and favorite flags merge and keep one current team', async () => {
   const a = { ...team('a'), savedOrder: 0 };
   const b = { ...team('b'), savedOrder: 1 };
   const base = [a, b];
@@ -500,39 +343,6 @@ test('concurrent current and favorite flags merge without recovery and keep one 
     [
       { id: 'a', name: 'a', current: true, favorite: undefined },
       { id: 'b', name: 'Edited', current: undefined, favorite: true },
-    ]
-  );
-});
-
-test('a Wishlist team moved to Saved is not recovered after a relaunch and an edit', async () => {
-  const saved = [promote(wishlisted('wish'))];
-  const base = structuredClone(await digestTeams(saved));
-  assert.equal(base[0].collection, undefined);
-  const edited = [{ ...saved[0], record: { wins: 1, losses: 0 } }];
-  const result = await mergeSavedTeams(
-    base,
-    edited,
-    saved.map((entry) => ({ id: entry.id, team: entry })),
-    new Map()
-  );
-  assert.deepEqual(
-    result.map(({ name }) => name),
-    ['wish']
-  );
-});
-
-test('a recovered team never takes the Current marker', async () => {
-  const base = [{ ...team('zz'), savedOrder: 0, current: true }];
-  const result = await merge(
-    base,
-    [{ ...base[0], name: 'Local' }],
-    [{ ...base[0], name: 'Remote' }]
-  );
-  assert.deepEqual(
-    result.map(({ name, current }) => ({ name, current })),
-    [
-      { name: 'Local', current: true },
-      { name: 'Remote (recovered)', current: undefined },
     ]
   );
 });
@@ -584,22 +394,19 @@ test('a remote represented only by its digest merges like its full copy', async 
     const full = await mergeSavedTeams(
       digests,
       local,
-      base.map((entry) => ({ id: entry.id, team: entry })),
-      new Map()
+      base.map((entry) => ({ id: entry.id, team: entry }))
     );
     const standIn = await mergeSavedTeams(
       digests,
       local,
-      base.map(({ id }) => ({ id })),
-      new Map()
+      base.map(({ id }) => ({ id }))
     );
     assert.deepEqual(standIn, full);
   }
   const mixed = await mergeSavedTeams(
     digests,
     [base[0], base[1], edited],
-    [{ id: 'one' }, { id: 'two' }, { id: 'three', team: base[2] }],
-    new Map()
+    [{ id: 'one' }, { id: 'two' }, { id: 'three', team: base[2] }]
   );
   assert.deepEqual(mixed, [base[0], base[1], edited]);
 });
@@ -607,11 +414,11 @@ test('a remote represented only by its digest merges like its full copy', async 
 test('a remote digest needs a stored digest for its team', async () => {
   const stored = await digestTeams([team('one')]);
   await assert.rejects(
-    mergeSavedTeams(null, [], [{ id: 'one' }], new Map()),
+    mergeSavedTeams(null, [], [{ id: 'one' }]),
     /Cloud saved teams could not be read/
   );
   await assert.rejects(
-    mergeSavedTeams(stored, [], [{ id: 'other' }], new Map()),
+    mergeSavedTeams(stored, [], [{ id: 'other' }]),
     /Cloud saved teams could not be read/
   );
 });
