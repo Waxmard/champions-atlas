@@ -125,13 +125,13 @@
           {:else}
             <button
               type="button"
-              class="min-w-0 cursor-pointer rounded-box px-2 pt-2 pb-1 transition-[filter,scale] hover:brightness-95 focus-visible:brightness-95 not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-base-200 disabled:text-base-content/40 {tone}"
+              class="group min-w-0 cursor-pointer rounded-box px-2 pt-2 pb-1 transition-[filter,scale] hover:brightness-95 focus-visible:brightness-95 not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-base-200 disabled:text-base-content {tone}"
               disabled={disabled || record[key] === 9999}
               onclick={() => step(key, 1, true)}
             >
               {@render score(key)}
               <span
-                class="flex h-11 items-center justify-center gap-1.5 text-body font-bold"
+                class="flex h-11 items-center justify-center gap-1.5 text-body font-bold group-disabled:text-base-content/40"
               >
                 <Plus class="size-4" aria-hidden="true" />
                 {label}
