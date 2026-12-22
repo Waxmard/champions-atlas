@@ -44,10 +44,9 @@ const team = (id, name = id) => {
   ])[0];
 };
 
-const sync = async (uid, state) => {
+const sync = async (uid, state, { lost = false } = {}) => {
   const db = as(uid);
   const reads = [];
-  const recoveryIds = new Map();
   const { base, local } = state;
   const committed = await runTransaction(db, async (transaction) => {
     const counted = {
@@ -65,16 +64,15 @@ const sync = async (uid, state) => {
       guard: () => true,
       base,
       local,
-      recoveryIds,
     });
     stage.write();
     return stage;
   });
+  if (lost) return;
   state.local = await mergeSavedTeams(
     await digestTeams(local),
     state.local,
-    committed.teams.map((entry) => ({ id: entry.id, team: entry })),
-    recoveryIds
+    committed.teams.map((entry) => ({ id: entry.id, team: entry }))
   );
   state.base = committed.cloud;
   return { reads, pending: committed.pending };
@@ -136,32 +134,48 @@ test(
 );
 
 test(
-  'a version 2 account upgrades to version 3 without recovered copies',
+  'a newer edit replaces a save whose confirmation was lost',
   { skip },
   async () => {
-    const teams = [team('one'), team('two'), team('three')];
-    await seedVersion2('omar', teams);
-    await seedVersion2('paula', teams);
-    const known = {
-      base: await digestTeams(teams),
-      local: structuredClone(teams),
-    };
-    const fresh = { base: null, local: structuredClone(teams) };
+    const state = { base: null, local: [team('one')] };
+    await sync('rosa', state);
+    state.local = [{ ...state.local[0], record: { wins: 1, losses: 0 } }];
+    await sync('rosa', state, { lost: true });
+    state.local = [{ ...state.local[0], record: { wins: 2, losses: 0 } }];
+    await sync('rosa', state);
 
-    for (const [uid, state] of [
-      ['omar', known],
-      ['paula', fresh],
-    ]) {
-      assert.equal((await sync(uid, state)).reads.length, 1 + teams.length);
-      assert.deepEqual(names(state), ['one', 'two', 'three']);
-      const upgraded = await parentOf(uid);
-      assert.equal(upgraded.schemaVersion, 3);
-      assert.deepEqual(upgraded.teamIds, ['one', 'two', 'three']);
-      assert.deepEqual(upgraded.teamHashes, await hashesOf(teams));
-      assert.equal((await sync(uid, state)).reads.length, 1);
-    }
+    assert.deepEqual(names(state), ['one']);
+    assert.deepEqual((await parentOf('rosa')).teamIds, ['one']);
+    assert.deepEqual((await childOf('rosa', 'one')).record, {
+      wins: 2,
+      losses: 0,
+    });
   }
 );
+
+test('a version 2 account upgrades to version 3', { skip }, async () => {
+  const teams = [team('one'), team('two'), team('three')];
+  await seedVersion2('omar', teams);
+  await seedVersion2('paula', teams);
+  const known = {
+    base: await digestTeams(teams),
+    local: structuredClone(teams),
+  };
+  const fresh = { base: null, local: structuredClone(teams) };
+
+  for (const [uid, state] of [
+    ['omar', known],
+    ['paula', fresh],
+  ]) {
+    assert.equal((await sync(uid, state)).reads.length, 1 + teams.length);
+    assert.deepEqual(names(state), ['one', 'two', 'three']);
+    const upgraded = await parentOf(uid);
+    assert.equal(upgraded.schemaVersion, 3);
+    assert.deepEqual(upgraded.teamIds, ['one', 'two', 'three']);
+    assert.deepEqual(upgraded.teamHashes, await hashesOf(teams));
+    assert.equal((await sync(uid, state)).reads.length, 1);
+  }
+});
 
 test(
   'a first sync of many teams writes in capped passes until the cloud has them all',

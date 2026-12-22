@@ -33,6 +33,7 @@
     type Member,
     type Team,
   } from '#lib/catalog.js';
+  import { reportTitle } from '#lib/source-labels.js';
   import { teamFormat } from '#lib/battle-format.js';
   import { activeSpreadSource } from '#lib/spread-provenance.js';
   import { exportPaste, type SavedTeam } from '#lib/workbench.js';
@@ -403,7 +404,7 @@
                   class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5"
                 >
                   <p class="value">
-                    {report.event || 'Event not listed'}
+                    {reportTitle(report)}
                   </p>
                   {#if result.platform !== 'Unknown'}<p class="term">
                       {result.platform}

@@ -55,7 +55,7 @@ Run the index top to bottom. Each file resets to the baseline first.
 - [shell-and-help](shell-and-help.md): bottom navigation, first-run Help, Help topics, last-page restore, what the browser cannot reach
 - [browse-and-filters](browse-and-filters.md): team cards, paging, sort, Pokémon and detail filters, saved filter state
 - [catalog-team-detail](catalog-team-detail.md): team page, Save, Wishlist, regulation, published paste, results and sources
-- [saved-collection](saved-collection.md): Saved list, empty state, Favorites, sort, reorder, current team, delete, move to Wishlist
+- [saved-collection](saved-collection.md): Saved list, empty state, Favorites, sort, filters, reorder, current team, delete, move to Wishlist
 - [saved-team-editor](saved-team-editor.md): saved team view, set editor, EV editor, moves, swaps, revert, custom team import
 - [in-game-sets](in-game-sets.md): recording in-game sets, the in-game sets page, records
 - [wishlist](wishlist.md): Wishlist list, Poképaste import, Wishlist team view, remove
@@ -65,10 +65,12 @@ Run the index top to bottom. Each file resets to the baseline first.
 Which feature file to drive for a changed `.svelte` file. Names are relative to `src/lib/components/`, or to `src/` when they start with `routes/`. Each line names at most two feature files, the most direct first.
 
 - `routes/+layout.svelte`, `routes/login/+page.svelte`, `HelpSheet.svelte`, `HelpButton.svelte`, `AppFooter.svelte`, `Disclosure.svelte` → [shell-and-help](shell-and-help.md)
-- `routes/+page.svelte`, `WithEvsToggle.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
+- `routes/+page.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
+- `WithEvsToggle.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
+- `RegulationFilter.svelte` → [wishlist](wishlist.md), [saved-collection](saved-collection.md)
 - `PokemonFilters.svelte`, `SortMenu.svelte`, `PageHeader.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md), [wishlist](wishlist.md)
 - `PokemonPicker.svelte`, `RemovableChip.svelte`, `SpeciesLabel.svelte` → [browse-and-filters](browse-and-filters.md), [in-game-sets](in-game-sets.md)
-- `TeamCard.svelte`, `TeamSummary.svelte`, `RegulationFilter.svelte` → [browse-and-filters](browse-and-filters.md), [wishlist](wishlist.md)
+- `TeamCard.svelte`, `TeamSummary.svelte` → [browse-and-filters](browse-and-filters.md), [wishlist](wishlist.md)
 - `routes/teams/[id]/+page.svelte` → [catalog-team-detail](catalog-team-detail.md)
 - `FullSetDialog.svelte` → [catalog-team-detail](catalog-team-detail.md), [wishlist](wishlist.md)
 - `TeamSetGrid.svelte`, `SetDetails.svelte` → [catalog-team-detail](catalog-team-detail.md), [saved-team-editor](saved-team-editor.md)

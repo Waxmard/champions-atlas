@@ -1,12 +1,7 @@
 import { battleFormats } from './battle-format.ts';
 import { orderedSaved } from './team-collections.ts';
 import { digestTeams, type TeamDigest } from './team-digest.ts';
-import {
-  generateUUID,
-  MAX_SAVED_TEAMS,
-  orderKeyOf,
-  type SavedTeam,
-} from './workbench.ts';
+import { MAX_SAVED_TEAMS, orderKeyOf, type SavedTeam } from './workbench.ts';
 
 export const TEAM_WRITE_LIMIT = 200;
 
@@ -37,11 +32,7 @@ function metadataMerged(
   delete merged[key === 'wishlistOrder' ? 'savedOrder' : 'wishlistOrder'];
   if (l && r) {
     const take = (field: typeof key | 'current' | 'favorite') => {
-      const value = b
-        ? l[field] === b[field]
-          ? r[field]
-          : l[field]
-        : (r[field] ?? l[field]);
+      const value = b && l[field] === b[field] ? r[field] : l[field];
       if (value === undefined) delete merged[field];
       else Object.assign(merged, { [field]: value });
     };
@@ -144,8 +135,7 @@ export function planTeamWrites(
 export async function mergeSavedTeams(
   base: readonly TeamDigest[] | null,
   local: readonly SavedTeam[],
-  remote: readonly RemoteTeam[],
-  recoveryIds: Map<string, string>
+  remote: readonly RemoteTeam[]
 ): Promise<SavedTeam[]> {
   const bases = new Map(base?.map((digest) => [digest.id, digest]));
   const [localDigests, remoteDigests] = await Promise.all([
@@ -162,64 +152,18 @@ export async function mergeSavedTeams(
     if (!digest) throw new Error(cloudReadError);
     remotes.set(id, { team, digest });
   }
-  const used = new Set([...bases.keys(), ...locals.keys(), ...remotes.keys()]);
-  const recovered: SavedTeam[] = [];
-  const result: SavedTeam[] = [];
-  const recover = (team: SavedTeam, { content }: TeamDigest) => {
-    let id = recoveryIds.get(content);
-    if (!id) {
-      do id = generateUUID();
-      while (used.has(id));
-      recoveryIds.set(content, id);
-    }
-    if (used.has(id))
-      throw new Error(
-        'Recovered saved team ID already exists. Existing data has been preserved.'
-      );
-    used.add(id);
-    const copy = {
-      ...team,
-      id,
-      name: `${team.name.slice(0, 50_000 - ' (recovered)'.length)} (recovered)`,
-    };
-    delete copy.current;
-    recovered.push(copy);
-  };
-  const choose = (id: string): SavedTeam | undefined => {
+  const merged: SavedTeam[] = [];
+  for (const id of new Set([...remotes.keys(), ...locals.keys()])) {
     const l = locals.get(id);
     const r = remotes.get(id);
     const b = bases.get(id);
-    const localContent = l?.digest.content;
-    const remoteContent = r?.digest.content;
-    let selected: SavedTeam | undefined;
-    if (localContent === remoteContent) selected = l?.team;
-    else if (base === null) {
-      if (!l || !r) selected = l?.team ?? r?.team;
-      else {
-        recover(l.team, l.digest);
-        selected = r.team;
-      }
-    } else if (localContent === b?.content) selected = r?.team;
-    else if (remoteContent === b?.content) selected = l?.team;
-    else {
-      if (r?.team) recover(r.team, r.digest);
-      selected = l?.team;
-    }
-    if (!selected) return;
-    return metadataMerged(selected, l?.digest, r?.digest, b);
-  };
-  for (const id of remotes.keys()) {
-    const selected = choose(id);
-    if (selected) result.push(selected);
+    const phoneUnchanged = l?.digest.content === b?.content;
+    const same = l?.digest.content === r?.digest.content;
+    const selected = phoneUnchanged && !same ? r?.team : l?.team;
+    if (selected)
+      merged.push(metadataMerged(selected, l?.digest, r?.digest, b));
   }
-  for (const id of locals.keys()) {
-    if (remotes.has(id)) continue;
-    const selected = choose(id);
-    if (selected) result.push(selected);
-  }
-  if (result.length + recovered.length > MAX_SAVED_TEAMS)
-    throw new Error(roomError);
-  const merged = [...result, ...recovered];
+  if (merged.length > MAX_SAVED_TEAMS) throw new Error(roomError);
   const currents = new Set(
     battleFormats.map(
       (format) => orderedSaved(merged, format).find((team) => team.current)?.id

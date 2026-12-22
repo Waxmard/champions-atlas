@@ -278,7 +278,6 @@ async function drain(generation: number, id: string) {
   while (pending || savePending) {
     pending = false;
     savePending = false;
-    const recoveryIds = new Map<string, string>();
     try {
       if (!db || !valid(generation, id)) return;
       const owner = account(id);
@@ -304,7 +303,6 @@ async function drain(generation: number, id: string) {
           guard: guarded,
           base: capturedBase,
           local: capturedLocal,
-          recoveryIds,
         });
         const sets = await stageCurrentSetsInTransaction({
           transaction,
@@ -326,8 +324,7 @@ async function drain(generation: number, id: string) {
         const teams = await mergeSavedTeams(
           capturedDigests,
           current,
-          committed.teams.teams.map((team) => ({ id: team.id, team })),
-          recoveryIds
+          committed.teams.teams.map((team) => ({ id: team.id, team }))
         );
         return {
           teams,

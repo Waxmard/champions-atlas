@@ -3,11 +3,11 @@ import test from 'node:test';
 import {
   matchesRegulation,
   readRegulations,
-  readWishlistRegulations,
+  readStoredRegulations,
   regulationChips,
   regulationOptions,
   writeRegulations,
-  writeWishlistRegulations,
+  writeStoredRegulations,
 } from '../src/lib/regulation-filter.ts';
 
 test('reads regulations newest first, Unknown last, without repeats or junk', () => {
@@ -48,18 +48,22 @@ test('the Wishlist choice survives a round trip and unreadable storage reads as 
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, value),
   };
-  writeWishlistRegulations(storage, ['M-D', 'M-C']);
+  writeStoredRegulations(storage, 'wishlist', ['M-D', 'M-C']);
   assert.deepEqual(
     [...values],
     [['champions-atlas:wishlist-regulations:v1', 'reg=M-D&reg=M-C']]
   );
-  assert.deepEqual(readWishlistRegulations(storage), ['M-D', 'M-C']);
+  assert.deepEqual(readStoredRegulations(storage, 'wishlist'), ['M-D', 'M-C']);
+  assert.deepEqual(readStoredRegulations(storage, 'saved'), []);
   assert.deepEqual(
-    readWishlistRegulations({
-      getItem() {
-        throw new Error('blocked');
+    readStoredRegulations(
+      {
+        getItem() {
+          throw new Error('blocked');
+        },
       },
-    }),
+      'wishlist'
+    ),
     []
   );
 });

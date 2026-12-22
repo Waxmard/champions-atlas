@@ -6,6 +6,15 @@ export const videoEvent = (name: string): string => `${name} video`;
 export const collectionName = (event: string): string | undefined =>
   /^(.+) collection$/.exec(event)?.[1];
 
+export const reportTitle = (report: {
+  event: string;
+  sourceUrl: string;
+}): string =>
+  report.event ||
+  (/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//i.test(report.sourceUrl)
+    ? 'X link'
+    : 'Event not listed');
+
 const youtubeChannelUrl = 'https://www.youtube.com/@';
 
 export function collections(

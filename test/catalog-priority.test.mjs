@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parsePoch } from '../scripts/poch-source.mjs';
-import { pochUrl } from '../src/lib/source-labels.ts';
+import { pochUrl, reportTitle } from '../src/lib/source-labels.ts';
 import {
   admittedTeams,
   bestEvidence,
@@ -745,6 +745,18 @@ test('listing reasons name the source and YouTube rows collapse to one watch lin
     [[report('Mudkip’s Marsh Pit #6', '1st', 40)], 'Mudkip’s Marsh Pit #6'],
   ])
     assert.equal(sourceName({ reports, regulation: 'M-C' }, 'M-C'), expected);
+});
+
+test('unnamed reports are titled by their link', () => {
+  for (const [event, sourceUrl, expected] of [
+    ['', 'https://x.com/a/status/1?s=46', 'X link'],
+    ['', 'https://twitter.com/a/status/1', 'X link'],
+    ['', '', 'Event not listed'],
+    ['', 'https://youtu.be/abc', 'Event not listed'],
+    ['', 'https://netflix.com/a', 'Event not listed'],
+    ['Cup', 'https://x.com/a/status/1', 'Cup'],
+  ])
+    assert.equal(reportTitle({ event, sourceUrl }), expected);
 });
 
 test('report tournament ids come from Limitless standings links, including Poch reports', () => {

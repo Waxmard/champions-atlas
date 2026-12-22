@@ -29,7 +29,6 @@ interface TeamTransactionInput {
   guard: () => boolean;
   base: TeamDigest[] | null;
   local: readonly SavedTeam[];
-  recoveryIds: Map<string, string>;
 }
 
 interface TeamStage {
@@ -134,8 +133,7 @@ async function heldDigests(
 export async function stageTeamsInTransaction(
   input: TeamTransactionInput
 ): Promise<TeamStage> {
-  const { transaction, firestore, uid, guard, base, local, recoveryIds } =
-    input;
+  const { transaction, firestore, uid, guard, base, local } = input;
   const parentRef = doc(firestore, 'users', uid);
   const parent = readParent(
     (await getCurrent(transaction, parentRef, guard)).data()
@@ -154,7 +152,7 @@ export async function stageTeamsInTransaction(
     id,
     team: bodies.get(id),
   }));
-  const merged = await mergeSavedTeams(base, local, remote, recoveryIds);
+  const merged = await mergeSavedTeams(base, local, remote);
   validateTeamIds(merged.map(({ id }) => id));
   const held = children ? await heldDigests(parent.ids, bodies, base) : [];
   const plan = planTeamWrites(held, merged, await digestTeams(merged));

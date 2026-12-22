@@ -2,8 +2,6 @@
   import Minus from '@lucide/svelte/icons/minus';
   import Plus from '@lucide/svelte/icons/plus';
   import Modal from '#lib/components/Modal.svelte';
-  import { slide } from 'svelte/transition';
-  import { dur } from '#lib/motion.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import { recordSummary, type WinLossRecord } from '#lib/team-collections.js';
 
@@ -24,10 +22,29 @@
   let logged = $state<{ key: keyof WinLossRecord; id: number }>();
   const summary = $derived(recordSummary(record));
   const games = $derived(record.wins + record.losses);
-  const digits = $derived(`${record.wins}${record.losses}`.length);
+  const digits = $derived(String(Math.max(record.wins, record.losses)).length);
   const scoreSize = $derived(
-    digits <= 2 ? 'text-7xl' : digits <= 4 ? 'text-5xl' : 'text-4xl'
+    digits <= 2 ? 'text-6xl' : digits === 3 ? 'text-4xl' : 'text-3xl'
   );
+  const sides = [
+    {
+      key: 'wins',
+      noun: 'win',
+      label: 'Win',
+      tone: 'bg-success text-success-content',
+    },
+    {
+      key: 'losses',
+      noun: 'loss',
+      label: 'Loss',
+      tone: 'bg-error text-error-content',
+    },
+  ] as const;
+
+  function toggleEditing() {
+    editing = !editing;
+    logged = undefined;
+  }
 
   function close() {
     open = editing = false;
@@ -56,43 +73,74 @@
     <span class="sr-only">{summary.label}</span>
   </span>
 </button>
+{#snippet score(key: keyof WinLossRecord)}
+  {#key logged?.id}
+    <span
+      aria-hidden="true"
+      class="flex h-16 items-center justify-center font-display leading-none font-bold tracking-tight {scoreSize}"
+    >
+      <span
+        class:win={key === 'wins' && logged?.key === key}
+        class:loss={key === 'losses' && logged?.key === key}
+      >
+        {record[key]}
+      </span>
+    </span>
+  {/key}
+{/snippet}
 {#if open}
   <Modal title="Win–loss record" onclose={close}>
     <div class="tabular-nums">
-      {#key logged?.id}
-        <p
-          aria-hidden="true"
-          class="flex min-w-0 items-baseline justify-center font-display leading-none font-bold tracking-tight {scoreSize}"
-        >
-          <span class="text-success-content" class:win={logged?.key === 'wins'}>
-            {record.wins}<span class="ms-0.5 text-[0.33em] opacity-60">W</span>
-          </span>
-          <span class="mx-[0.15em] opacity-30">–</span>
-          <span
-            class="text-error-content"
-            class:loss={logged?.key === 'losses'}
-          >
-            {record.losses}<span class="ms-0.5 text-[0.33em] opacity-60">
-              L
-            </span>
-          </span>
-        </p>
-      {/key}
       <p class="sr-only" role="status">{summary.label}</p>
       <div
-        aria-hidden="true"
-        class="mt-4 h-2 overflow-hidden rounded-full {games
-          ? 'bg-error'
-          : 'bg-base-200'}"
+        role={editing ? 'group' : undefined}
+        aria-label={editing ? 'Edit record' : undefined}
+        class="grid grid-cols-2 gap-2"
       >
-        <div
-          class="h-full rounded-full bg-success-content {logged
-            ? 'transition-[width] duration-300 ease-out'
-            : ''}"
-          style:width={`${summary.rate ?? 0}%`}
-        ></div>
+        {#each sides as { key, noun, label, tone } (key)}
+          {#if editing}
+            <div class="min-w-0 rounded-box px-2 pt-2 pb-1 {tone}">
+              {@render score(key)}
+              <div class="flex h-11 items-center justify-between">
+                <Button
+                  variant="quiet"
+                  size="icon-compact"
+                  aria-label={`Remove a ${noun}`}
+                  disabled={disabled || record[key] === 0}
+                  onclick={() => step(key, -1)}
+                >
+                  <Minus class="size-5" aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="quiet"
+                  size="icon-compact"
+                  aria-label={`Add a ${noun}`}
+                  disabled={disabled || record[key] === 9999}
+                  onclick={() => step(key, 1)}
+                >
+                  <Plus class="size-5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          {:else}
+            <button
+              type="button"
+              class="group min-w-0 cursor-pointer rounded-box px-2 pt-2 pb-1 transition-[filter,scale] hover:brightness-95 focus-visible:brightness-95 not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-base-200 disabled:text-base-content {tone}"
+              disabled={disabled || record[key] === 9999}
+              onclick={() => step(key, 1, true)}
+            >
+              {@render score(key)}
+              <span
+                class="flex h-11 items-center justify-center gap-1.5 text-body font-bold group-disabled:text-base-content/40"
+              >
+                <Plus class="size-4" aria-hidden="true" />
+                {label}
+              </span>
+            </button>
+          {/if}
+        {/each}
       </div>
-      <p aria-hidden="true" class="term mt-2 text-center">
+      <p aria-hidden="true" class="term mt-3 text-center">
         {summary.rate === null
           ? 'No games yet'
           : `${summary.rate}% win rate · ${games} ${games === 1 ? 'game' : 'games'}`}
@@ -102,75 +150,29 @@
           Unavailable while edits are pending or the team changed elsewhere.
         </p>
       {/if}
-      <div class="mt-4 grid grid-cols-2 gap-2">
-        {#each [['wins', 'Win', 'bg-success text-success-content'], ['losses', 'Loss', 'bg-error text-error-content']] as const as [key, label, tone] (key)}
-          <button
-            type="button"
-            class="inline-flex h-12 cursor-pointer items-center justify-center gap-1.5 rounded-field text-body font-bold transition-[filter,scale] hover:brightness-95 focus-visible:brightness-95 not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-base-200 disabled:text-base-content/40 {tone}"
-            disabled={disabled || record[key] === 9999}
-            onclick={() => step(key, 1, true)}
-          >
-            <Plus class="size-4" aria-hidden="true" />
-            {label}
-          </button>
-        {/each}
-      </div>
-      <div class="mt-2 flex justify-end">
+    </div>
+    {#snippet actions(close)}
+      <div class="me-auto flex gap-2">
         <Button
           variant="quiet"
-          aria-expanded={editing}
-          onclick={() => (editing = !editing)}
+          class={editing ? 'bg-base-200 text-base-content' : ''}
+          aria-pressed={editing}
+          onclick={toggleEditing}
         >
           Edit
         </Button>
-      </div>
-      {#if editing}
-        <div
-          role="group"
-          aria-label="Edit record"
-          transition:slide={{ duration: dur(200) }}
-          class="flex flex-wrap items-center gap-x-1"
-        >
-          {#each [['wins', 'win', 'W'], ['losses', 'loss', 'L']] as const as [key, noun, mark] (key)}
-            <div class="flex items-center">
-              <Button
-                variant="quiet"
-                size="icon-compact"
-                aria-label={`Remove a ${noun}`}
-                disabled={disabled || record[key] === 0}
-                onclick={() => step(key, -1)}
-              >
-                <Minus class="size-4" aria-hidden="true" />
-              </Button>
-              <span class="min-w-10 text-center text-body font-medium">
-                <span aria-hidden="true">{record[key]}{mark}</span>
-                <span class="sr-only">
-                  {record[key]}
-                  {record[key] === 1 ? noun : key}
-                </span>
-              </span>
-              <Button
-                variant="quiet"
-                size="icon-compact"
-                aria-label={`Add a ${noun}`}
-                disabled={disabled || record[key] === 9999}
-                onclick={() => step(key, 1)}
-              >
-                <Plus class="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-          {/each}
+        {#if editing}
           <Button
             variant="danger-quiet"
-            class="ms-auto"
-            disabled={disabled || record.wins + record.losses === 0}
+            disabled={disabled || games === 0}
             onclick={reset}
           >
             Reset
           </Button>
-        </div>
-      {/if}
-    </div>
+        {/if}
+      </div>
+      <Button variant="primary" onclick={close}>Done</Button>
+    {/snippet}
   </Modal>
 {/if}
 
