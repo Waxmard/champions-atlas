@@ -57,8 +57,5 @@ scripts, tests, build configuration, or more than one file.
   `src/lib/components/` or `src/routes/`, and after its checks pass, follow
   `.agents/skills/verify-champions-atlas/SKILL.md` once; it scopes the browser
   drive. Update the matching `features/*.md` file in the same change.
-- For new components in `src/lib/components/` and layout redesigns, also review
-  markup and visual hierarchy against the `frontend-design` and
-  `better-interface` skills.
-- Skip both for minor styling tweaks, single-line fixes, and non-UI files
+- Skip this for minor styling tweaks, single-line fixes, and non-UI files
   (`src/lib/paste.ts`, data scripts, tests).

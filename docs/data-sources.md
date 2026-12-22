@@ -119,8 +119,7 @@ see [YouTube credentials in README](../README.md#youtube-credentials).
 
 ## Usage statistics
 
-The set editor orders item, ability, and move suggestions by an equal blend of
-catalog use and usage statistics. Two sources supply usage:
+Two sources supply usage statistics for the set editor's suggestions:
 
 - Smogon ladder stats, refreshed monthly by `npm run sync:ladder`, for doubles
   and singles.
@@ -128,9 +127,6 @@ catalog use and usage statistics. Two sources supply usage:
   once a day by `npm run sync:usage`, for doubles only. It covers the top 50
   Pokémon listed on its Markdown pages under `/ai/pokedex/`.
 
-A source counts when its data is for the catalog's current regulation. When no
-source has current-regulation data for a Pokémon, the newest earlier regulation
-that has it counts instead. Data for a later regulation never counts.
 Pikalytics asks for attribution and has given no reuse permission, so
 [Reuse conditions](#reuse-conditions) covers it like the other sources.
 
@@ -156,7 +152,6 @@ With `YOUTUBE_API_KEY` loaded, run `REFRESH=1 npm run import:catalog` locally fo
 a full-history rebuild and YouTube recrawl. To recrawl YouTube while retaining
 the routine history policy, run `YOUTUBE_REFRESH=1 npm run import:catalog`.
 
-`REFRESH=1` and `YOUTUBE_REFRESH=1` force a complete YouTube recrawl.
 `CHECK_SHEET=1` alone reuses discovery. `OFFLINE=1` never contacts YouTube. A
 channel whose scan fails keeps its last completed scan, or without one its teams
 from the previous catalog, and the import continues. When no channel can be
