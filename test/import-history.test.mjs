@@ -23,6 +23,7 @@ import {
   sheetCsv,
   sheetRow,
   sheetSources,
+  standingsCache,
   victoryRoadPage,
   vrProviderPayload,
   vrRoster,
@@ -545,7 +546,7 @@ test('creator spread isolation and Poch ID collision', async (t) => {
     appliedSignature: 'Kingambit:Black Glasses:Fixture:Protect',
   };
 
-  const collisionPochId = 'shared-poch-collision';
+  const collisionPochId = '6ab431f2e905c1db68748c01-2';
   const pochEntriesPage = (rows) =>
     `<script>self.__next_f.push([1,${JSON.stringify(
       `a:${JSON.stringify({ entries: rows, x: [] })}`
@@ -563,6 +564,13 @@ test('creator spread isolation and Poch ID collision', async (t) => {
   const cache = await writeCache(directory, {
     ...defaultFixtureFiles(),
     'poch-leaderboard.html': pochEntriesPage([historicalPochRow]),
+    ...standingsCache('6ab431f2e905c1db68748c01', [
+      {
+        name: 'Historic Poch Player',
+        placing: 2,
+        team: pochSets(mbPokemon, mbItems),
+      },
+    ]),
   });
 
   runImport(directory, { PASTE_LIMIT: '5' });
@@ -593,6 +601,16 @@ test('creator spread isolation and Poch ID collision', async (t) => {
   ]);
 
   await writeFile(join(cache, 'poch-leaderboard.html'), newPochHtml);
+  await writeCache(
+    directory,
+    standingsCache('6ab431f2e905c1db68748c01', [
+      {
+        name: 'Colliding Tournament Player',
+        placing: 2,
+        team: pochSets(mcPokemon),
+      },
+    ])
+  );
   await writeFile(
     join(cache, 'youtube-sources.json'),
     JSON.stringify(youtubeSnapshot([]))

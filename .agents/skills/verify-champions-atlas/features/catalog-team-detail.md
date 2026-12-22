@@ -24,7 +24,7 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 ## Driving it in the browser
 
 - Start on Browse (baseline). `aria/Filters` → tick "With EVs only" → `aria/Done` → URL `/?evs=1`; `aria/Next` → "Page 2 of N" and URL `/?page=2&evs=1`. Tap the first card (its name is the accessible name; read it from `tab.observe()`) → URL `/teams/<id>?page=2&evs=1`, heading is the team name, "Back to teams" is visible. Wait for `button[aria-label="Wishlist"]:not([disabled])` before acting.
-- `aria/Back to teams` → Browse with URL `/?page=2&evs=1`, the "With EVs only" chip, and "Page 2 of N" (same page and filter, not page 1).
+- the "Back to teams" link → Browse with URL `/?page=2&evs=1`, the "With EVs only" chip, and "Page 2 of N" (same page and filter, not page 1).
 - Wishlist on: `button[aria-label="Wishlist"]` (`aria/Wishlist` also matches the bottom navigation link, so use the CSS form) → notice "Added to Wishlist.", `aria-pressed="true"`, title "Remove from Wishlist". `tab.reload()` → the button is still pressed.
 - Wishlist off: the same button → notice "Removed from Wishlist.", `aria-pressed="false"`, title "Add to Wishlist".
 - Published paste text: `aria/Published paste text` → a pop-up titled "Published paste text" with the paste notes and the sets in paste format (lines like "Ability: ..." and "EVs: ..."); `aria/Close` → the pop-up is gone and the page is as before.
@@ -32,7 +32,7 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 - Member pop-up: tap a card's "View full set for <Pokémon>" button (read the name from `tab.observe()`) → pop-up "<Pokémon> set" showing Held item, Ability, Nature, EV spread and Moves; `aria/Close` → gone.
 - Results & sources: scroll `#results-heading` into view → the section shows the event name, "Original source", and the "Sheet entries: ..." line. Do not click "Original source" (external link).
 - Save (do this last; it leaves the page): scroll to the top, wait for Save to be enabled, `aria/Save` → URL becomes `/saved?team=<id>` and the saved team view opens with the team name. `tab.reload()` → the same saved team is still open.
-- Replica code is absent here: open a team that has a rental code (for example `/teams/m-c-1c28663a353949b6`, read the code from the saved copy) → body text has no code and no "replica" text. `aria/Save`, then the "Details" button on the saved team → the pop-up shows "Original replica code" with the code and "Copy replica code".
+- Replica code is absent here: open a team that has a rental code (for example `/teams/m-c-1c28663a353949b6`, read the code from the saved copy) → body text has no code and no "replica" text. `aria/Save`, then the "Details" button on the saved team → the pop-up shows "Original replica code" with the code and "Copy replica code"; click it → "Replica code copied." shows under the button.
 
 ## Gotchas
 

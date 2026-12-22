@@ -14,7 +14,7 @@
   import { normalize, type Team } from '#lib/catalog.js';
   import { moveShares, swapKeeper, topMoveSwaps } from '#lib/move-swaps.js';
   import { dur } from '#lib/motion.js';
-  import { moveText } from '#lib/movepools.js';
+  import { effectText } from '#lib/movepools.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
   import {
     getMoveType,
@@ -102,7 +102,7 @@
 
 {#snippet label(name: string, placeholder: string, size: string, from: number)}
   {@const share = shares.get(name)}
-  {@const text = name ? moveText(name) : ''}
+  {@const text = effectText('move', name)}
   {#key name}
     <span
       class="grid min-w-0 flex-1 gap-0.5"
@@ -224,6 +224,7 @@
               label={`Find a move for slot ${index + 1}`}
               placeholder="Find a move…"
               empty="No matching moves."
+              effect={(name) => effectText('move', name)}
               portal={false}
             />
             {#if moveTypes.length > 1}
@@ -260,6 +261,7 @@
                   label={`Use ${option.value}${option.inGame ? ' in-game' : option.favorite ? ' favorite' : ''}`}
                   glyph={{ kind: 'move', value: option.value }}
                   primary={option.value}
+                  effect={effectText('move', option.value)}
                   secondary={sources(option).join(' · ')}
                   onclick={() => onchoose(index, option.value)}
                 />

@@ -1,66 +1,58 @@
 <script lang="ts">
+  import { DropdownMenu } from 'bits-ui';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Bookmark from '@lucide/svelte/icons/bookmark';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import type { Member } from '#lib/catalog.js';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { notify } from '#lib/notifications.js';
   import { pushNow } from '#lib/sync.svelte.js';
   import { moveSavedTeamToWishlist } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { SavedTeamError } from '#lib/team-store.js';
-  import type { BattleFormat } from '#lib/battle-format.js';
 
   interface Props {
     teamId: string;
     name: string;
     baseline: string;
-    members: Member[];
-    format: BattleFormat;
     disabled: boolean;
     dirty: boolean;
     deleteDisabled: boolean;
     ondelete: () => void;
+    onerror: (message: string) => void;
   }
 
   let {
     teamId,
     name,
     baseline,
-    members,
-    format,
     disabled,
     dirty,
     deleteDisabled,
     ondelete,
+    onerror,
   }: Props = $props();
   let pending = $state(false),
-    movedId = $state<string | null>(null),
-    errorMessage = $state('');
+    movedId = $state<string | null>(null);
   const moveDisabled = $derived(
     disabled || dirty || pending || movedId === teamId
   );
-  const action = 'gap-1 px-2';
-  let recorder = $state<{
-    save: (event?: MouseEvent, quiet?: boolean) => void;
-  }>();
-  export const recordSets = () => recorder?.save(undefined, true);
 
   async function move() {
     if (moveDisabled) return;
     const id = teamId;
     if (!confirm(`Move “${name}” to Wishlist?`)) return;
     pending = true;
-    errorMessage = '';
+    onerror('');
     try {
       await moveSavedTeamToWishlist(teamStore, id, baseline);
     } catch (error) {
-      errorMessage =
+      onerror(
         error instanceof SavedTeamError
           ? error.message
-          : 'Could not move this team to Wishlist. Check app storage access and available space. Your team was not changed.';
+          : 'Could not move this team to Wishlist. Check app storage access and available space. Your team was not changed.'
+      );
       pending = false;
       return;
     }
@@ -70,8 +62,7 @@
     try {
       await goto(resolve('wishlist'));
     } catch {
-      errorMessage =
-        'Team moved to Wishlist, but Wishlist could not be opened.';
+      onerror('Team moved to Wishlist, but Wishlist could not be opened.');
     } finally {
       pending = false;
     }
@@ -79,45 +70,43 @@
   }
 </script>
 
-<div
-  class="flex min-w-0 flex-wrap items-center gap-x-1 [&>div>button]:order-1 [&>div>button]:h-auto [&>div>button]:min-h-11 [&>div>button]:w-full [&>div>button]:max-w-full [&>div>button]:justify-start [&>div>button]:gap-1 [&>div>button]:px-2 [&>div>button]:text-start [&>div>button]:whitespace-normal [&>div>p]:px-2"
->
-  <Button
-    variant="quiet"
-    class={action}
-    aria-label="Move to Wishlist"
-    disabled={moveDisabled}
-    onclick={move}
-  >
-    <Bookmark class="size-4" aria-hidden="true" />
-    <span>Move to Wishlist</span>
-  </Button>
-  <Button
-    variant="danger-quiet"
-    class="{action} ms-auto"
-    aria-label="Delete team"
-    data-preserve-team-name
-    disabled={deleteDisabled || pending || movedId === teamId}
-    onclick={ondelete}
-  >
-    <Trash2 class="size-4" aria-hidden="true" />
-    <span>Delete</span>
-  </Button>
-  <CurrentSetSaveButton
-    bind:this={recorder}
-    {teamId}
-    {baseline}
-    {members}
-    {format}
-    {disabled}
-  />
-  <p
-    role="alert"
-    class="order-last basis-full px-2 text-sm {errorMessage
-      ? 'pb-1'
-      : 'sr-only'}"
-    style="color: var(--color-error-content)"
-  >
-    {errorMessage}
-  </p>
-</div>
+<DropdownMenu.Root>
+  <DropdownMenu.Trigger>
+    {#snippet child({ props })}
+      <Button
+        {...props}
+        variant="quiet"
+        size="icon-compact"
+        class="min-h-11 min-w-11 phone-landscape:min-h-9"
+        aria-label="More actions"
+      >
+        <Ellipsis class="size-4" aria-hidden="true" />
+      </Button>
+    {/snippet}
+  </DropdownMenu.Trigger>
+  <DropdownMenu.Portal>
+    <DropdownMenu.Content
+      side="bottom"
+      align="end"
+      sideOffset={8}
+      class="surface popover-motion z-50 min-w-48 p-1 text-base-content shadow-lg outline-none"
+    >
+      <DropdownMenu.Item
+        class="option-row"
+        disabled={moveDisabled}
+        onSelect={() => void move()}
+      >
+        <Bookmark class="size-4" aria-hidden="true" />
+        Move to Wishlist
+      </DropdownMenu.Item>
+      <DropdownMenu.Item
+        class="option-row text-error-content"
+        disabled={deleteDisabled || pending || movedId === teamId}
+        onSelect={ondelete}
+      >
+        <Trash2 class="size-4" aria-hidden="true" />
+        Delete team
+      </DropdownMenu.Item>
+    </DropdownMenu.Content>
+  </DropdownMenu.Portal>
+</DropdownMenu.Root>

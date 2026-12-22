@@ -1,10 +1,12 @@
 <script lang="ts">
   import Copy from '@lucide/svelte/icons/copy';
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import type { ResolvedPathname } from '$app/types';
+  import BackBar from '#lib/components/BackBar.svelte';
+  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
-  import HelpButton from '#lib/components/HelpButton.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
@@ -22,13 +24,8 @@
   import { copyText } from '#lib/clipboard.js';
   import { notify } from '#lib/notifications.js';
   import { type Member } from '#lib/catalog.js';
-  import { parseTeamPaste } from '#lib/member-validation.js';
-  import {
-    exportPaste,
-    rosterConflict,
-    saveTeam,
-    type SavedTeam,
-  } from '#lib/workbench.js';
+  import { memberRosterError, parseTeamPaste } from '#lib/member-validation.js';
+  import { exportPaste, saveTeam, type SavedTeam } from '#lib/workbench.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import { pushNow, sync } from '#lib/sync.svelte.js';
   import * as collections from '#lib/team-collections.js';
@@ -45,11 +42,15 @@
   let {
     teamId,
     busy,
+    backHref,
+    notices,
     onchange,
     ondelete,
   }: {
     teamId: string;
     busy: boolean;
+    backHref: ResolvedPathname;
+    notices: Snippet;
     onchange: () => void;
     ondelete: () => void;
   } = $props();
@@ -74,9 +75,6 @@
       focusInitialSection: () => void;
       flush: () => Promise<boolean>;
       dismiss: () => Promise<void>;
-    }>(),
-    actionsRef = $state<{
-      recordSets: () => void;
     }>(),
     swapsRef = $state<{
       previewing: () => boolean;
@@ -238,7 +236,6 @@
     saveName = false,
     savePaste = false
   ) => enqueue(() => persistNow(patch, saveName, savePaste));
-  const recordSoon = () => void tick().then(() => actionsRef?.recordSets());
   const recordPlayed = () => {
     const team = draft?.current
       ? collections.liveSavedTeam(teamStore, draft.id)
@@ -275,7 +272,10 @@
       errorMessage = '';
       void pushNow();
       onchange();
-      if (next) recordSoon();
+      if (next) {
+        const team = collections.liveSavedTeam(teamStore, draft.id);
+        if (team) autoRecordTeam(team);
+      }
     } catch (error) {
       errorMessage =
         error instanceof SavedTeamError
@@ -323,11 +323,9 @@
   function slotRevertReason(index: number): string {
     const target = visitBaseline?.members[index];
     if (!draft || !target) return '';
-    const conflict = rosterConflict(target, draft.members, index);
-    if (conflict === 'duplicate')
-      return `${target.pokemon} is already in another slot. Change that Pokémon first, then revert.`;
-    return conflict === 'mega'
-      ? 'Reverting this set would keep more than two Mega Pokémon. Change one of them first, then revert.'
+    const teammates = draft.members.filter((_, slot) => slot !== index);
+    return memberRosterError(target, teammates)
+      ? `${target.pokemon} is already in another slot. Change that Pokémon first, then revert.`
       : '';
   }
   function canRevertSlot(index: number): boolean {
@@ -403,6 +401,50 @@
   }
 </script>
 
+<BackBar href={backHref} label="Saved">
+  {#if !storageError && draft}
+    <Button
+      variant="quiet"
+      size="icon-compact"
+      class="min-h-11 min-w-11 phone-landscape:min-h-9"
+      aria-label="Favorite"
+      aria-pressed={!!draft.favorite}
+      title={draft.favorite ? 'Remove from favorites' : 'Add to favorites'}
+      disabled={changed || editing || busy || stale}
+      onclick={toggleFavorite}
+    >
+      <Star
+        class="size-4 {draft.favorite ? 'fill-current' : ''}"
+        aria-hidden="true"
+      />
+    </Button>
+    <Button
+      variant="quiet"
+      size="icon-compact"
+      class="min-h-11 min-w-11 phone-landscape:min-h-9"
+      aria-label="Copy team text"
+      title="Copy team text"
+      data-team-action="copy"
+      disabled={changed || editing || busy}
+      onclick={copyPaste}
+    >
+      <Copy class="size-4" aria-hidden="true" />
+    </Button>
+    {#key draft.id}
+      <SavedTeamActions
+        teamId={draft.id}
+        name={draft.name}
+        {baseline}
+        {dirty}
+        disabled={changed || editing || busy || stale}
+        deleteDisabled={editing || busy}
+        {ondelete}
+        onerror={(message) => (errorMessage = message)}
+      />
+    {/key}
+  {/if}
+</BackBar>
+{@render notices()}
 <div
   class="team-workspace mt-2 grid min-w-0 items-start gap-2 {ready && !hasTeam
     ? 'pt-2'
@@ -418,85 +460,48 @@
       </p>{/if}
     {#if !storageError && draft}
       {@const heading = collections.savedTeamHeading(draft)}
-      <div class="flex min-w-0 items-start gap-1">
-        <div class="min-w-0 flex-1">
-          <h1
-            class="line-clamp-2 font-display text-xl leading-tight font-bold tracking-tight wrap-anywhere"
-          >
-            {heading.title}
-          </h1>
-          {#if heading.context}<p class="provenance line-clamp-1 wrap-anywhere">
-              {heading.context}
-            </p>{/if}
-        </div>
-        <Button
-          variant="quiet"
-          size="icon-compact"
-          class="min-h-11 min-w-11 {draft.current
-            ? 'bg-primary text-primary-content hover:bg-primary hover:text-primary-content'
-            : ''}"
-          aria-label="Current team"
-          aria-pressed={!!draft.current}
-          title={draft.current
-            ? 'Stop using as current team'
-            : 'Use as current team'}
-          disabled={changed || editing || busy || stale}
-          onclick={toggleCurrent}
+      <div class="min-w-0">
+        <h1
+          class="line-clamp-2 font-display text-xl leading-tight font-bold tracking-tight wrap-anywhere"
         >
-          <Swords class="size-4" aria-hidden="true" />
-        </Button>
-        <HelpButton
-          topic="current-team"
-          label="About the current team"
-          class="mt-2 size-7 shrink-0 p-0 max-md:size-7"
-        />
-        <Button
-          variant="quiet"
-          size="icon-compact"
-          class="min-h-11 min-w-11"
-          aria-label="Favorite"
-          aria-pressed={!!draft.favorite}
-          title={draft.favorite ? 'Remove from favorites' : 'Add to favorites'}
-          disabled={changed || editing || busy || stale}
-          onclick={toggleFavorite}
-        >
-          <Star
-            class="size-4 {draft.favorite ? 'fill-current' : ''}"
-            aria-hidden="true"
-          />
-        </Button>
-        <Button
-          variant="quiet"
-          size="icon-compact"
-          class="min-h-11 min-w-11"
-          aria-label="Copy team text"
-          title="Copy team text"
-          data-team-action="copy"
-          disabled={changed || editing || busy}
-          onclick={copyPaste}
-        >
-          <Copy class="size-4" aria-hidden="true" />
-        </Button>
+          {heading.title}
+        </h1>
+        {#if heading.context}<p class="provenance line-clamp-1 wrap-anywhere">
+            {heading.context}
+          </p>{/if}
       </div>
       {#key draft.id}
-        <RecordPanel
-          record={draft.record ?? { wins: 0, losses: 0 }}
-          disabled={changed || editing || busy || stale}
-          onstep={changeRecord}
-          onreset={resetRecord}
-        />
-        <SavedTeamActions
-          bind:this={actionsRef}
-          teamId={draft.id}
-          name={draft.name}
-          {baseline}
-          {dirty}
-          members={draft.members}
-          format={collections.savedFormat(draft)}
-          disabled={changed || editing || busy || stale}
-          deleteDisabled={editing || busy}
-          {ondelete}
-        />
+        <div
+          class="flex min-w-0 flex-wrap items-center gap-x-2 [&>div>button]:order-1 [&>div>button]:h-auto [&>div>button]:min-h-11 [&>div>button]:w-full [&>div>button]:max-w-full [&>div>button]:justify-start [&>div>button]:gap-1 [&>div>button]:px-2 [&>div>button]:text-start [&>div>button]:whitespace-normal [&>div>p]:px-2"
+        >
+          <RecordPanel
+            record={draft.record ?? { wins: 0, losses: 0 }}
+            disabled={changed || editing || busy || stale}
+            onstep={changeRecord}
+            onreset={resetRecord}
+          />
+          <Button
+            variant="quiet"
+            class="min-h-11 min-w-31 shrink-0 gap-1 rounded-box px-2 {draft.current
+              ? 'border-primary! bg-primary text-primary-content hover:bg-primary hover:text-primary-content'
+              : 'border-base-300!'}"
+            title={draft.current
+              ? 'Stop using as current team'
+              : 'Use as current team'}
+            disabled={changed || editing || busy || stale}
+            onclick={toggleCurrent}
+          >
+            <Swords class="size-4" aria-hidden="true" />
+            <span>{draft.current ? 'Current team' : 'Make current'}</span>
+          </Button>
+          <CurrentSetSaveButton
+            teamId={draft.id}
+            {baseline}
+            members={draft.members}
+            format={collections.savedFormat(draft)}
+            disabled={changed || editing || busy || stale}
+          />
+        </div>
       {/key}
     {/if}
   </div>

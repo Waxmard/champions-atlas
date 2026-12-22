@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import {
-  MAX_TEAM_MEGAS,
   isPasteUrl,
   megaStoneTargets,
   normalize,
   type Member,
   type Team,
 } from './catalog.ts';
-import { formId, isMegaSpecies, pokemonId } from './pokemon-names.ts';
+import { formId, pokemonId } from './pokemon-names.ts';
 import type { BattleFormat } from './battle-format.ts';
 import type { UsageRow } from './ladder.ts';
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
@@ -249,24 +248,6 @@ export function saveTeam(
   team: SavedTeam
 ): Promise<readonly SavedTeam[]> {
   return store.update((saved) => ({ teams: savedWith(saved, team) }));
-}
-
-export function rosterConflict(
-  member: Member,
-  members: Member[],
-  slot: number
-): 'duplicate' | 'mega' | null {
-  const others = members.filter((_, index) => index !== slot);
-  const form = formId(member.pokemon);
-  if (others.some((other) => formId(other.pokemon) === form))
-    return 'duplicate';
-  if (
-    isMegaSpecies(member.pokemon) &&
-    others.filter((other) => isMegaSpecies(other.pokemon)).length >=
-      MAX_TEAM_MEGAS
-  )
-    return 'mega';
-  return null;
 }
 
 export interface CatalogSuggestion {

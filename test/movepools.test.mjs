@@ -3,8 +3,8 @@ import test from 'node:test';
 import {
   abilitiesFor,
   championsItemsFor,
+  effectText,
   movepoolFor,
-  moveText,
 } from '../src/lib/movepools.ts';
 import { catalogSuggestions } from '../src/lib/workbench.ts';
 import { set, team } from './fixtures/swap.mjs';
@@ -18,13 +18,29 @@ const salamence = {
   moves: [],
 };
 
-test('moveText returns the one-line effect, or empty for unknown moves', () => {
+test('effectText returns the one-line Champions effect, or empty when unknown', () => {
   assert.equal(
-    moveText('Protect'),
+    effectText('move', 'Protect'),
     'Prevents moves from affecting the user this turn.'
   );
-  assert.equal(moveText('heat wave'), '10% chance to burn the foe(s).');
-  assert.equal(moveText('Banana'), '');
+  assert.equal(
+    effectText('move', 'heat wave'),
+    '10% chance to burn the foe(s).'
+  );
+  assert.equal(
+    effectText('move', 'Iron Head'),
+    '20% chance to make the target flinch.'
+  );
+  assert.match(
+    effectText('ability', 'Healer'),
+    /^50% chance this Pokémon's ally/
+  );
+  assert.equal(
+    effectText('item', 'Life Orb'),
+    "Holder's attacks do 1.3× damage, and it loses 1/10 its max HP after the attack."
+  );
+  assert.equal(effectText('move', 'Banana'), '');
+  assert.equal(effectText('item', ''), '');
 });
 
 test('movepools cover the roster with Champions moves from every generation', () => {

@@ -1,7 +1,7 @@
 import { resolveBattleForm } from './battle-forms.ts';
 import { knownName } from './canonical-names.ts';
 import {
-  MAX_TEAM_MEGAS,
+  SUGGESTED_TEAM_MEGAS,
   compareTeams,
   megaStoneTargets,
   normalize,
@@ -378,7 +378,7 @@ function buildFavoriteSuggestions(
   teammates: Member[],
   favoriteTeams: readonly FavoriteTeamSource[],
   excluded: ReadonlySet<string>,
-  megas: number,
+  skipMegas: boolean,
   queryKey: string,
   minShared: number,
   currentRegulation: string
@@ -399,7 +399,7 @@ function buildFavoriteSuggestions(
       if (resolved.error || !isKnownMember(raw)) continue;
       const { pokemon: form } = resolved;
       if (excluded.has(pokemonId(form))) continue;
-      if (isMegaSpecies(form) && megas >= MAX_TEAM_MEGAS) continue;
+      if (skipMegas && isMegaSpecies(form)) continue;
       if (
         queryKey &&
         !normalize(form).includes(queryKey) &&
@@ -469,11 +469,12 @@ export function pokemonSuggestions(
   ).length;
   const mates = teammates.map((member) => resolveBattleForm(member).pokemon);
   const queryKey = normalize(query);
+  const skipMegas = !queryKey && megas >= SUGGESTED_TEAM_MEGAS;
   const favoriteRows = buildFavoriteSuggestions(
     teammates,
     favoriteTeams,
     excluded,
-    megas,
+    skipMegas,
     queryKey,
     queryKey ? 0 : minShared,
     currentRegulation
@@ -518,7 +519,7 @@ export function pokemonSuggestions(
       const { pokemon: form } = resolved;
       if (excluded.has(pokemonId(form))) continue;
       if (earlier && !isRosterLegal(form, currentRegulation)) continue;
-      if (isMegaSpecies(form) && megas >= MAX_TEAM_MEGAS) continue;
+      if (skipMegas && isMegaSpecies(form)) continue;
       if (
         queryKey &&
         !normalize(form).includes(queryKey) &&
@@ -629,8 +630,10 @@ export function pokemonSuggestions(
 export function commonSet(
   pokemon: string,
   teams: Team[],
-  currentRegulation: string
+  currentRegulation: string,
+  keep: (member: Member) => boolean = () => true
 ): Member | null {
+  const legal = legalIn(currentRegulation);
   const forms = new Map<
     string,
     {
@@ -643,7 +646,7 @@ export function commonSet(
     pokemon,
     teams,
     currentRegulation,
-    legalIn(currentRegulation)
+    (member, team) => legal(member, team) && keep(member)
   )) {
     const { member, weight } = set;
     const form = resolveBattleForm(member).pokemon;

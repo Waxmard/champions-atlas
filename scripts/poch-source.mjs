@@ -1,8 +1,15 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'parse5';
 import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { canonicalName } from '../src/lib/canonical-names.ts';
-import { normalize, pochStandingsUrl, reportUrl } from '../src/lib/catalog.ts';
+import {
+  normalize,
+  pochStandingsUrl,
+  pochTournamentId,
+  reportUrl,
+} from '../src/lib/catalog.ts';
 import {
   collectionEvent,
   pochName,
@@ -43,18 +50,177 @@ const fail = reasonError(pochName);
 export const pochSource = {
   name: pochName,
   kind: 'direct',
-  async fetch({ fetchCached, indexRefresh }) {
+  async fetch(ctx) {
+    const { fetchCached, indexRefresh } = ctx;
     const html = await fetchCached(
       'poch-leaderboard.html',
       pochUrl,
       parsePoch,
       indexRefresh
     );
-    return { html, hashTexts: [html] };
+    const live = eventsOf(sourceData(html).entries);
+    const stored = storedEvents(ctx);
+    for (const id of live.keys()) stored.delete(id);
+    const standings = new Map();
+    let budget = 40;
+    for (const [id, event] of [...live, ...stored]) {
+      const name = `limitless-standings-${id}.json`;
+      const missing = !existsSync(join(ctx.cache, name));
+      let refresh =
+        indexRefresh &&
+        live.has(id) &&
+        Date.now() - Date.parse(event.date) < 3 * 86400000;
+      if (!ctx.offline && (refresh || missing)) {
+        if (budget > 0) budget--;
+        else if (missing) continue;
+        else refresh = false;
+      }
+      const load = async (refresh) => {
+        try {
+          const text = await fetchCached(
+            name,
+            `https://play.limitlesstcg.com/api/tournaments/${id}/standings`,
+            parseStandings,
+            refresh,
+            { optional: true }
+          );
+          if (text !== null) standings.set(id, parseStandings(text));
+          return true;
+        } catch (error) {
+          console.warn(
+            `Limitless standings for ${id} unavailable: ${error.message}`
+          );
+          budget = 0;
+          return false;
+        }
+      };
+      if (!(await load(refresh)) && refresh && !missing) await load(false);
+    }
+    const waiting = live.size + stored.size - standings.size;
+    if (waiting)
+      console.log(
+        `Limitless standings: ${standings.size} loaded, ${waiting} waiting for a later run.`
+      );
+    return {
+      html,
+      standings,
+      stored,
+      hashTexts: [html, JSON.stringify([...standings])],
+    };
   },
-  credits: () => [{ name: pochName, url: pochUrl }],
-  teams: ({ html }, { canonicalNames }) => parsePoch(html, canonicalNames),
+  credits: () => [
+    { name: pochName, url: pochUrl },
+    { name: 'Limitless', url: 'https://play.limitlesstcg.com/tournaments' },
+  ],
+  teams({ html, standings, stored }, { canonicalNames }) {
+    const parsed = parsePoch(html, canonicalNames, standings);
+    for (const [id, event] of stored) {
+      if (!standings.has(id)) continue;
+      for (const row of standingsEntries(event, standings.get(id))) {
+        try {
+          parsed.teams.push(catalogTeam(row, true, canonicalNames));
+        } catch (error) {
+          parsed.skipped.push({
+            id: row.id,
+            source: 'entries',
+            reason: error.reason || 'invalid_record',
+            message: error.message,
+          });
+        }
+      }
+    }
+    return parsed;
+  },
 };
+
+export function parseStandings(text) {
+  let rows;
+  try {
+    rows = JSON.parse(text);
+  } catch {
+    rows = null;
+  }
+  if (!Array.isArray(rows) || !rows.every(object))
+    fail('invalid_source', 'Standings must be an array of player records');
+  return rows;
+}
+
+function eventsOf(entries) {
+  const events = new Map();
+  for (const row of entries) {
+    const id =
+      typeof row?.id === 'string' &&
+      pochTournamentId(`poch-tournament-${row.id}`);
+    if (id && !events.has(id))
+      events.set(id, {
+        id,
+        event: row.event,
+        date: row.date,
+        format: row.format,
+        rule: row.rule,
+        players: row.players,
+      });
+  }
+  return events;
+}
+
+function storedEvents({
+  previousTeams,
+  fullHistory,
+  currentRegulation,
+  activeRegulations,
+}) {
+  const events = new Map();
+  if (fullHistory) return events;
+  for (const team of previousTeams) {
+    const id = typeof team?.id === 'string' && pochTournamentId(team.id);
+    if (
+      !id ||
+      events.has(id) ||
+      team.regulation === currentRegulation ||
+      !activeRegulations.has(team.regulation)
+    )
+      continue;
+    events.set(id, {
+      id,
+      event: team.reports?.[0]?.event,
+      date: team.publishedAt,
+      format: team.regulation,
+      rule: team.format === 'singles' ? 'single' : 'double',
+      players: team.reports?.[0]?.entrants,
+    });
+  }
+  return events;
+}
+
+function standingsEntries(event, rows) {
+  const byPlacing = new Map();
+  for (const row of rows)
+    if (
+      Number.isSafeInteger(row.placing) &&
+      row.placing >= 1 &&
+      row.placing <= 8 &&
+      Array.isArray(row.decklist) &&
+      !byPlacing.has(row.placing)
+    )
+      byPlacing.set(row.placing, row);
+  return [...byPlacing.values()]
+    .sort((a, b) => a.placing - b.placing)
+    .map((row) => ({
+      ...event,
+      id: `${event.id}-${row.placing}`,
+      placement: row.placing,
+      player: row.name,
+      team: row.decklist.map((member) => ({
+        en: member?.name,
+        name: member?.name,
+        item: member?.item,
+        ability: member?.ability,
+        nature: member?.nature,
+        moves: member?.attacks,
+      })),
+    }));
+}
 
 function sourceData(html) {
   if (typeof html !== 'string') fail('invalid_source', 'HTML must be a string');
@@ -397,10 +563,34 @@ function eventRegulation(entries) {
   return best;
 }
 
-export function parsePoch(html, canonicalNames = new Map()) {
+export function parsePoch(html, canonicalNames = new Map(), standings) {
   const data = sourceData(html);
   const teams = [];
   const skipped = [];
+  if (standings) {
+    const events = eventsOf(data.entries);
+    for (const id of events.keys())
+      if (!standings.has(id))
+        skipped.push({
+          id,
+          source: 'entries',
+          reason: 'standings_unavailable',
+        });
+    for (const row of data.entries) {
+      const id =
+        typeof row?.id === 'string' &&
+        pochTournamentId(`poch-tournament-${row.id}`);
+      if (!id)
+        skipped.push({
+          id: row?.id ?? '',
+          source: 'entries',
+          reason: 'standings_unavailable',
+        });
+    }
+    data.entries = [...events]
+      .filter(([id]) => standings.has(id))
+      .flatMap(([id, event]) => standingsEntries(event, standings.get(id)));
+  }
   const seen = new Map();
   let supported = 0;
   let invalidDiscriminators = false;

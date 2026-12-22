@@ -46,11 +46,11 @@
 
 <button
   type="button"
-  class="plate flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 px-3 text-start tabular-nums hover:bg-base-200 focus-visible:bg-base-200"
+  class="plate flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 text-start tabular-nums hover:bg-base-200 focus-visible:bg-base-200"
   aria-haspopup="dialog"
   onclick={() => (open = true)}
 >
-  <span class="term">Win–loss record</span>
+  <span class="term">Record</span>
   <span class="text-body font-medium">
     <span aria-hidden="true">{summary.text}</span>
     <span class="sr-only">{summary.label}</span>

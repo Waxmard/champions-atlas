@@ -10,7 +10,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { restoreCatalogAssets } from './sync-assets.mjs';
 import { resolveBattleForm } from '../src/lib/battle-forms.ts';
-import { admittedTeams, normalize } from '../src/lib/catalog.ts';
+import {
+  admittedTeams,
+  normalize,
+  pochTournamentId,
+} from '../src/lib/catalog.ts';
 import {
   admitSourceTeams,
   eligibilitySourceTexts,
@@ -289,6 +293,7 @@ async function main() {
           activeRegulations.has(team?.regulation) &&
           !listed.has(team.id) &&
           !listed.has(team.pasteUrl || team.id) &&
+          !loaded.get(pochSource).standings.has(pochTournamentId(team.id)) &&
           !rejectIneligibleTeam('Retained history', team, noteReason)
       );
   const admitted = admittedTeams(

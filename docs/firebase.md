@@ -54,12 +54,8 @@ fails with a permission error:
 npx firebase-tools deploy --only firestore:rules --project champions-atlas-test
 ```
 
-When sync fails, the app uploads the failure (time, step, error code and
-message, app version, and whether the device was online and the app visible) to
-`syncFailures` under the signed-in account. Up to 20 unsent reports wait on the
-device. The rules let owners create and list only their own reports. Each report
-sets `expireAt` 90 days out and is removed by a Firestore TTL policy on that
-field. Enable it once per project:
+Sync failures are uploaded to `syncFailures`; a Firestore TTL policy on
+`expireAt` removes them. Enable it once per project:
 
 ```sh
 gcloud firestore fields ttls update expireAt --collection-group=syncFailures --enable-ttl --project champions-atlas-test
@@ -235,9 +231,8 @@ than `GITHUB_TOKEN` so release and merge events can trigger downstream workflows
 
 - To run it manually, select **Actions** → **Deploy TestFlight** →
   **Run workflow**, choose a branch or tag, and optionally select
-  **Rebuild all historical regulations**. See
-  [Deploys & Releases](../CONTRIBUTING.md#deploys--releases) for what triggers
-  and runs a deploy.
+  **Rebuild all historical regulations**. It also runs when a release changes
+  `CHANGELOG.md` on `main`.
 - After upload, wait for Apple to process the build. Accept the TestFlight
   invitation if needed, open TestFlight on your iPhone, and install or update
   Champion's Atlas when the build becomes available. An upload does not install

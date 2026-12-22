@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
-  import Modal from '#lib/components/Modal.svelte';
+  import CurrentSetChooser from '#lib/components/CurrentSetChooser.svelte';
   import type { Member } from '#lib/catalog.js';
-  import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
+  import { browsePokemon } from '#lib/pokemon-names.js';
   import { notify } from '#lib/notifications.js';
   import {
     addCurrentSet,
@@ -13,6 +12,7 @@
     copiesFor,
     currentSetsSnapshot,
     currentSetsWouldChange,
+    inGameId,
     matchingCopy,
     prepareCurrentSets,
     readCurrentSets,
@@ -35,9 +35,7 @@
   import { liveSavedTeam } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
-  import { formatVp, setVpCost } from '#lib/vp-cost.js';
   import { Button } from '#lib/components/ui/button/index.js';
-  import MemberCard from '#lib/components/MemberCard.svelte';
   import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
@@ -128,7 +126,7 @@
     const target = targetCopy(
       registry.sets,
       member,
-      pins()?.[pokemonId(member.pokemon)],
+      pins()?.[inGameId(member)],
       scope
     );
     return {
@@ -265,7 +263,7 @@
         saveAsNew();
         return;
       }
-      const pin = latest.recordedCopies?.[pokemonId(member.pokemon)];
+      const pin = latest.recordedCopies?.[inGameId(member)];
       choice = targetCopy(sets, member, pin, scope)?.id ?? '';
       inUse =
         copies.find((copy) => copy.id === pin)?.id ??
@@ -288,7 +286,7 @@
           (copy) => copy.id === choice
         ) + 1;
       rememberCopies(teamId, open.sets, {
-        [pokemonId(open.member.pokemon)]: choice,
+        [inGameId(open.member)]: choice,
       });
       notify(`This team now uses in-game ${name} set ${position}.`);
     } catch (caught) {
@@ -303,7 +301,7 @@
     }
   }
 
-  export function save(event?: MouseEvent, quiet = false): void {
+  export function save(event?: MouseEvent): void {
     alertMessage = '';
     if (saving || chooser || disabled) return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
@@ -330,7 +328,7 @@
       if (!plan.conflicts.length && !hasNewIncoming(plan)) {
         rememberCopies(teamId, plan.current);
         registry.refresh();
-        if (!quiet) notify('No in-game sets changed.');
+        notify('No in-game sets changed.');
         if (trigger) restoreFocus(trigger, triggerWasFocused);
         return;
       }
@@ -361,7 +359,7 @@
       }
       const member = liveTeam()?.members[memberIndex];
       if (!member) return;
-      const key = pokemonId(member.pokemon);
+      const key = inGameId(member);
       const pin = pins()?.[key];
       const entry = addCurrentSet(localStorage, member);
       rememberCopies(teamId, readCurrentSets(localStorage), {
@@ -446,59 +444,15 @@
     {registry.error || alertMessage}
   </p>
   {#if chooser}
-    {@const name = browsePokemon(chooser.member.pokemon)}
-    <Modal title={`Choose in-game ${name} set`} onclose={clearChooser}>
-      <p class="provenance">Recording this team replaces the set you choose.</p>
-      <a
-        class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
-        href={resolve('in-game-sets')}
-      >
-        View in-game sets
-      </a>
-      <div
-        class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
-      >
-        {#each copiesFor(chooser.sets, chooser.member, chooser.scope) as copy, index (copy.id)}
-          <label class="relative block min-w-0 cursor-pointer">
-            <input
-              type="checkbox"
-              class="peer sr-only"
-              aria-label={`Use ${name} set ${index + 1}`}
-              checked={choice === copy.id}
-              onchange={() => (choice = choice === copy.id ? '' : copy.id)}
-            />
-            <div
-              class="relative rounded-box peer-checked:ring-2 peer-checked:ring-primary after:pointer-events-none after:absolute after:inset-0 after:rounded-box peer-focus-visible:after:bg-base-content/10"
-            >
-              <MemberCard member={copy.member} />
-            </div>
-            <span class="provenance mt-1 block">
-              Set {index + 1} · {formatVp(
-                setVpCost(copy.member, chooser.member).vp
-              )} of changes
-            </span>
-          </label>
-        {/each}
-      </div>
-      {#snippet actions()}
-        <Button
-          type="button"
-          variant="quiet"
-          class="me-auto"
-          onclick={clearChooser}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!choice || choice === inUse}
-          onclick={useChoice}
-        >
-          Use set
-        </Button>
-      {/snippet}
-    </Modal>
+    <CurrentSetChooser
+      member={chooser.member}
+      sets={chooser.sets}
+      scope={chooser.scope}
+      bind:choice
+      {inUse}
+      onuse={useChoice}
+      onclose={clearChooser}
+    />
   {/if}
   {#if added}
     {@const current = added}

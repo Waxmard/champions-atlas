@@ -1,13 +1,7 @@
 import { resolveBattleForm } from './battle-forms.ts';
-import {
-  MAX_TEAM_MEGAS,
-  compareTeams,
-  normalize,
-  type Member,
-  type Team,
-} from './catalog.ts';
+import { compareTeams, normalize, type Member, type Team } from './catalog.ts';
 import { ladderScore, type LadderShares } from './ladder.ts';
-import { isMegaSpecies, pokemonId } from './pokemon-names.ts';
+import { pokemonId } from './pokemon-names.ts';
 import { fallsBackTo, isRosterLegal, rosterSpecies } from './rosters.ts';
 import {
   CLOSE_SHARED,
@@ -27,12 +21,10 @@ export function swapTargets(
   favoriteTeams: readonly FavoriteTeamSource[] = []
 ): string[] {
   const present = new Set<string>();
-  let megas = 0;
   for (const member of members) {
     const form = resolveBattleForm(member);
     const name = form.error ? member.pokemon : form.pokemon;
     present.add(pokemonId(name));
-    if (isMegaSpecies(name)) megas++;
   }
   const names = new Set<string>();
   const addMember = (
@@ -44,11 +36,7 @@ export function swapTargets(
     const form = resolveBattleForm(member);
     if (form.error) return;
     if (earlier && !isRosterLegal(form.pokemon, currentRegulation)) return;
-    if (
-      present.has(pokemonId(form.pokemon)) ||
-      (isMegaSpecies(form.pokemon) && megas >= MAX_TEAM_MEGAS)
-    )
-      return;
+    if (present.has(pokemonId(form.pokemon))) return;
     names.add(form.pokemon);
   };
   for (const team of teams) {

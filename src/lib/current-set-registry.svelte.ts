@@ -5,8 +5,10 @@ import {
   readCurrentSets,
   recordKnownCopies,
   removeCurrentSet,
+  undecidedMembers,
   type CurrentSet,
 } from './current-sets.ts';
+import type { Member } from './catalog.ts';
 import { notify } from './notifications.ts';
 import { pushNow, sync } from './sync.svelte';
 import {
@@ -66,20 +68,40 @@ function pinsWritten(task: Promise<boolean>): void {
 export const severalSetsNotice = (count: number) =>
   `${count} Pokémon ${count === 1 ? 'has' : 'have'} several in-game sets. Tap the controller icon on the Pokémon's card to choose.`;
 
+type CopyPrompt = {
+  team: SavedTeam;
+  members: Member[];
+  sets: readonly CurrentSet[];
+};
+let pendingCopies = $state.raw<CopyPrompt | null>(null);
+export const copyPrompt = {
+  get current() {
+    return pendingCopies;
+  },
+  set(next: CopyPrompt | null) {
+    pendingCopies = next;
+  },
+};
+
 export function autoRecordTeam(team: SavedTeam, quiet = false): void {
   try {
     if (!currentSetOwnerMatches()) return;
-    const { changed, skipped } = recordKnownCopies(
+    const scope = { members: team.members, format: savedFormat(team) };
+    const { changed } = recordKnownCopies(
       localStorage,
       team.members,
       team.recordedCopies,
-      { members: team.members, format: savedFormat(team) }
+      scope
     );
-    rememberCopies(team.id, readCurrentSets(localStorage));
+    const sets = readCurrentSets(localStorage);
+    rememberCopies(team.id, sets);
     if (changed) {
       announceCurrentSetsChanged();
     }
-    if (skipped && !quiet) notify(severalSetsNotice(skipped));
+    const members = quiet
+      ? []
+      : undecidedMembers(sets, team.members, team.recordedCopies, scope);
+    if (members.length) copyPrompt.set({ team, members, sets });
     else if (changed)
       notify("Recorded this team's in-game sets on this device.");
   } catch (error) {

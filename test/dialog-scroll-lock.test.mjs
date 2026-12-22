@@ -29,3 +29,36 @@ test('releasing the lock clears an overflow left on the body by a closing menu',
   });
   assert.deepEqual(scrolledTo, [0, 120]);
 });
+
+test('the body stays locked until every overlapping lock is released', () => {
+  const original = {
+    position: 'relative',
+    top: '1px',
+    left: '2px',
+    width: '50%',
+    overflow: '',
+  };
+  const style = { ...original };
+  const scrolls = [];
+  globalThis.window = {
+    scrollX: 0,
+    scrollY: 120,
+    scrollTo: (...position) => scrolls.push(position),
+  };
+  globalThis.document = { body: { style } };
+
+  const releaseOld = lockBodyScroll();
+  window.scrollY = 0;
+  const releaseNew = lockBodyScroll();
+  releaseOld();
+  releaseOld();
+
+  assert.equal(style.position, 'fixed');
+  assert.equal(style.top, '-120px');
+  assert.deepEqual(scrolls, []);
+
+  releaseNew();
+
+  assert.deepEqual(style, original);
+  assert.deepEqual(scrolls, [[0, 120]]);
+});

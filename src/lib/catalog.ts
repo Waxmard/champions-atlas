@@ -91,7 +91,7 @@ export const megaStoneTargets = (item: string) =>
   championsItem(normalize(item))?.megaStone;
 
 export const catalogManifestPath = '/catalog/manifest-v3.json';
-export const MAX_TEAM_MEGAS = 2;
+export const SUGGESTED_TEAM_MEGAS = 2;
 export function isPasteUrl(value: string): boolean {
   return (
     value === value.trim() &&
@@ -234,7 +234,7 @@ const priorityCompare = (a: Priority, b: Priority) => {
   return 0;
 };
 
-const pochTournamentId = (teamId: string) =>
+export const pochTournamentId = (teamId: string) =>
   /^poch-tournament-([0-9a-f]{24})-[1-9]\d*$/.exec(teamId)?.[1];
 const customRuleNames = Object.values(customRuleEvents).map(normalize);
 const customRulePrefixes = customRuleSeries.map(normalize);

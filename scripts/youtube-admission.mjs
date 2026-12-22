@@ -3,14 +3,13 @@ import { isPasteUrl, normalize } from '../src/lib/catalog.ts';
 import { parsePaste } from '../src/lib/paste.ts';
 import { collectionEvent, videoEvent } from '../src/lib/source-labels.ts';
 import { championRegulation } from './catalog-payloads.mjs';
+import { isObject as object } from './catalog-sources.mjs';
 import {
   supportedRegulations,
   teamEligibilityError,
 } from './champions-eligibility.mjs';
 import { youtubeChannels } from './youtube-source.mjs';
 
-const object = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 const videoIdPattern = /^[A-Za-z0-9_-]{11}$/;
 
 const regulationWindows = [

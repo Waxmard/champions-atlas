@@ -19,6 +19,7 @@
     row,
     kind = 'pokemon',
     empty = 'No matching Pokémon.',
+    effect,
   }: {
     options: string[];
     onselect: (pokemon: string) => void;
@@ -30,6 +31,7 @@
     row?: Snippet<[string]>;
     kind?: 'pokemon' | 'item' | 'move' | 'text';
     empty?: string;
+    effect?: (name: string) => string;
   } = $props();
   let search = $state('');
   let selected = $state('');
@@ -88,22 +90,34 @@
         : 'phone-landscape:w-[var(--bits-combobox-content-available-width)]'}"
     >
       <Combobox.Viewport
-        class="phone-landscape:grid phone-landscape:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
+        class="phone-landscape:grid phone-landscape:auto-rows-max phone-landscape:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
       >
         {#each filtered as pokemon (pokemon)}
-          <Combobox.Item value={pokemon} label={pokemon} class="option-row">
+          <Combobox.Item
+            value={pokemon}
+            label={pokemon}
+            class="option-row {effect ? 'py-1.5' : ''}"
+          >
             {#if row}
               {@render row(pokemon)}
             {:else if kind === 'pokemon'}
               <SpeciesLabel {pokemon} spriteSize={32} />
             {:else}
+              {@const text = effect?.(pokemon)}
               <span class="flex min-w-0 items-center gap-2">
                 {#if kind === 'item'}
                   <ItemIcon item={pokemon} size={20} />
                 {:else if kind === 'move'}
                   <TypeMark type={getMoveType(pokemon)} size="md" />
                 {/if}
-                <span class="truncate">{pokemon}</span>
+                <span class="min-w-0">
+                  <span class="block truncate">{pokemon}</span>
+                  {#if text}
+                    <span class="block text-tiny leading-tight opacity-80">
+                      {text}
+                    </span>
+                  {/if}
+                </span>
               </span>
             {/if}
           </Combobox.Item>

@@ -14,7 +14,7 @@
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { Member } from '#lib/catalog.js';
-  import { browsePokemon, pokemonId } from '#lib/pokemon-names.js';
+  import { browsePokemon } from '#lib/pokemon-names.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
     announceCurrentSetsChanged,
@@ -24,13 +24,15 @@
   } from '#lib/current-set-registry.svelte.js';
   import {
     addCurrentSet,
-    maxCopies,
+    bondGreninja,
+    canAddCopy,
+    inGameId,
     updateCurrentSet,
     type CurrentSet,
   } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
   import { updateSetText } from '#lib/paste.js';
-  import { notifiablePokemon } from '#lib/rosters.js';
+  import { isRosterLegal, notifiablePokemon } from '#lib/rosters.js';
   import { commonSet } from '#lib/swap-suggestions.js';
 
   interface Group {
@@ -39,6 +41,9 @@
     copies: CurrentSet[];
   }
 
+  const idOf = (name: string) => inGameId({ pokemon: name, ability: null });
+  const bondId = idOf(bondGreninja);
+
   const registry = createCurrentSetRegistry();
   let message = $state('');
   let picked = $state<string[]>([]);
@@ -46,10 +51,11 @@
   const groups = $derived.by(() => {
     const byId: Record<string, Group> = {};
     for (const entry of registry.sets ?? []) {
-      const id = pokemonId(entry.member.pokemon);
+      const id = inGameId(entry.member);
       byId[id] ??= {
         id,
-        name: browsePokemon(entry.member.pokemon),
+        name:
+          id === bondId ? bondGreninja : browsePokemon(entry.member.pokemon),
         copies: [],
       };
       byId[id].copies.push(entry);
@@ -85,7 +91,14 @@
     notifiablePokemon(
       catalogState.all.teams,
       catalogState.catalog.currentRegulation
-    ).filter((name) => !groups.some((group) => group.id === pokemonId(name)))
+    )
+      .flatMap((name) =>
+        name === 'Greninja' &&
+        isRosterLegal(bondGreninja, catalogState.catalog.currentRegulation)
+          ? [name, bondGreninja]
+          : [name]
+      )
+      .filter((name) => !groups.some((group) => group.id === idOf(name)))
   );
 
   function remove(group: Group, copy: CurrentSet): void {
@@ -134,8 +147,10 @@
       return;
     }
     const { teams, currentRegulation } = catalogState.catalog;
-    const base = commonSet(name, teams, currentRegulation) ??
-      commonSet(name, catalogState.all.teams, currentRegulation) ??
+    const id = idOf(name);
+    const keep = (member: Member) => inGameId(member) === id;
+    const base = commonSet(name, teams, currentRegulation, keep) ??
+      commonSet(name, catalogState.all.teams, currentRegulation, keep) ??
       fallback ?? {
         pokemon: name,
         item: null,
@@ -151,7 +166,6 @@
       announceCurrentSetsChanged();
       message = '';
       fresh = entry.id;
-      const id = pokemonId(name);
       if (picked.length && !picked.includes(id)) picked = [...picked, id];
       openEditor(entry, 'item');
     } catch (error) {
@@ -160,7 +174,7 @@
   }
 
   function choosePokemon(name: string): void {
-    const id = pokemonId(name);
+    const id = idOf(name);
     if (groups.some((group) => group.id === id)) picked = [...picked, id];
     else addSet(name);
   }
@@ -277,7 +291,7 @@
             variant="quiet"
             size="icon-compact"
             aria-label={`Add a ${group.name} copy`}
-            disabled={group.copies.length >= maxCopies}
+            disabled={!canAddCopy(registry.sets ?? [], group.copies[0].member)}
             onclick={() =>
               addSet(
                 group.name,

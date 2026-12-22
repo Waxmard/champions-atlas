@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { parsePoch, relinkPochTeam } from '../scripts/poch-source.mjs';
+import {
+  parsePoch,
+  pochSource,
+  relinkPochTeam,
+} from '../scripts/poch-source.mjs';
 import { bestEvidence, matchesTeam, reportUrl } from '../src/lib/catalog.ts';
 import { exportPaste, setText } from '../src/lib/workbench.ts';
 
@@ -903,4 +910,135 @@ test('all-invalid supported records and malformed unsupported admissions cannot 
     { id: 'unsupported', rule: 'double', format: 'M-Z' },
   ]);
   assert.equal(parsePoch(unsupported).teams.length, 0);
+});
+
+test('a failed standings download keeps the saved standings of other recent events', async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), 'poch-'));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'log', () => {});
+  const failing = '6aba12f1880ed327106de551';
+  const saved = '6aba12f1880ed327106de552';
+  const missing = '6aba12f1880ed327106de553';
+  await writeFile(join(cache, `limitless-standings-${saved}.json`), '[]');
+  const date = new Date().toISOString();
+  const html = page(
+    [failing, saved, missing].map((id) =>
+      tournamentRow({ id: `${id}-1`, date })
+    )
+  );
+  const requests = [];
+  const { standings } = await pochSource.fetch({
+    cache,
+    indexRefresh: true,
+    offline: false,
+    previousTeams: [],
+    activeRegulations: new Set(),
+    fetchCached: async (name, _url, _validate, refresh) => {
+      if (name === 'poch-leaderboard.html') return html;
+      requests.push([name, refresh]);
+      if (name.includes(failing)) throw new Error('500');
+      return '[]';
+    },
+  });
+  assert.deepEqual([...standings.keys()], [saved]);
+  assert.deepEqual(requests, [
+    [`limitless-standings-${failing}.json`, true],
+    [`limitless-standings-${saved}.json`, false],
+  ]);
+});
+
+test('a failed standings refresh falls back to the saved standings when they are readable', async (t) => {
+  const cache = await mkdtemp(join(tmpdir(), 'poch-'));
+  t.after(() => rm(cache, { recursive: true, force: true }));
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'log', () => {});
+  const readable = '6aba12f1880ed327106de551';
+  const unreadable = '6aba12f1880ed327106de552';
+  for (const id of [readable, unreadable])
+    await writeFile(join(cache, `limitless-standings-${id}.json`), '[]');
+  const date = new Date().toISOString();
+  const html = page(
+    [readable, unreadable].map((id) => tournamentRow({ id: `${id}-1`, date }))
+  );
+  const decklist = tournament.team.map(
+    ({ en, item, ability, moves, nature }) => ({
+      name: en,
+      item,
+      ability,
+      attacks: moves,
+      nature,
+    })
+  );
+  const cached = JSON.stringify([{ name: 'Winner', placing: 1, decklist }]);
+  const data = await pochSource.fetch({
+    cache,
+    indexRefresh: true,
+    offline: false,
+    previousTeams: [],
+    activeRegulations: new Set(),
+    fetchCached: async (name, _url, _validate, refresh) => {
+      if (name === 'poch-leaderboard.html') return html;
+      if (refresh) throw new Error('403');
+      if (name.includes(unreadable)) throw new Error('corrupt');
+      return cached;
+    },
+  });
+  const { teams, skipped } = pochSource.teams(data, {
+    canonicalNames: new Map(),
+  });
+  assert.deepEqual([...data.standings.keys()], [readable]);
+  assert.deepEqual(
+    teams.map(({ id }) => id).filter((id) => id.startsWith('poch-tournament-')),
+    [`poch-tournament-${readable}-1`]
+  );
+  assert.deepEqual(skipped, [
+    skip(unreadable, 'entries', 'standings_unavailable'),
+  ]);
+});
+
+test('tournament teams and placings come from the standings, not the published order', () => {
+  const decklist = tournament.team.map(
+    ({ en, item, ability, moves, nature }) => ({
+      name: en,
+      item,
+      ability,
+      attacks: moves,
+      nature,
+    })
+  );
+  const standings = new Map([
+    [
+      '6aba12f1880ed327106de55b',
+      [
+        { name: 'Dropped', placing: null, drop: 2, decklist },
+        { name: 'Winner', placing: 1, decklist },
+        { name: 'Co-winner', placing: 1, decklist },
+        { name: 'NoList', placing: 2, decklist: null },
+        { name: 'Ninth', placing: 9, decklist },
+      ],
+    ],
+  ]);
+  const { teams, skipped } = parsePoch(
+    page([tournament, tournamentRow({ id: '6aba12f1880ed327106de55c-1' })]),
+    new Map(),
+    standings
+  );
+  const ranked = teams.filter(({ id }) => id.startsWith('poch-tournament-'));
+  assert.deepEqual(
+    ranked.map(({ id }) => id),
+    ['poch-tournament-6aba12f1880ed327106de55b-1']
+  );
+  assert.equal(ranked[0].creator, 'Winner');
+  assert.equal(ranked[0].members[0].pokemon, 'Raichu-Mega-X');
+  assert.deepEqual(ranked[0].reports[0], {
+    event: tournament.event,
+    rank: '1st',
+    sourceUrl:
+      'https://play.limitlesstcg.com/tournament/6aba12f1880ed327106de55b/standings',
+    entrants: 62,
+  });
+  assert.deepEqual(skipped, [
+    skip('6aba12f1880ed327106de55c', 'entries', 'standings_unavailable'),
+  ]);
 });

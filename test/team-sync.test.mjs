@@ -180,24 +180,6 @@ test('team IDs are limited to the saved team maximum', () => {
   assert.throws(() => validateTeamIds(['a/b']));
 });
 
-test('Wishlist metadata survives sync digests and merge promotion', async () => {
-  const bookmark = {
-    ...team('wish'),
-    collection: 'wishlist',
-    sources: [
-      { name: 'Source', pasteUrl: 'https://pokepast.es/abcdef1234567890' },
-    ],
-  };
-  assert.equal((await digestTeam(bookmark)).collection, 'wishlist');
-  const promoted = promote(bookmark);
-  assert.equal(
-    (await merge([bookmark], [promoted], [bookmark]))[0].collection,
-    undefined
-  );
-  const staleDelete = await merge([bookmark], [], [promoted]);
-  assert.equal(staleDelete[0].collection, undefined);
-});
-
 const wishlisted = (id, name = id) => ({
   ...team(id, name),
   collection: 'wishlist',

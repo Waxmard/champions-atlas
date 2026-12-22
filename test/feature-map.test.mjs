@@ -7,7 +7,7 @@ const source =
 
 test('a map that matches the source passes', () => {
   const readme =
-    '- [browse](browse.md): filters\n- `Modal.svelte`, `routes/+page.svelte` → [browse](browse.md)';
+    '- [browse](browse.md): filters\n\n## Source map\n\n- `Modal.svelte`, `routes/+page.svelte` → [browse](browse.md)';
   const features = {
     'browse.md':
       'click `aria/Wishlist`\nclick `aria/Clear filters`\nfill `#pokepaste-link`\nopen `/wishlist#import-pokepaste`',
@@ -25,7 +25,7 @@ test('a map that matches the source passes', () => {
 
 test('unlisted files, dangling links, missing labels and ids are reported', () => {
   const readme =
-    '- [browse](browse.md): filters\n- [gone](gone.md): removed\n- `ModalFooter.svelte` → [browse](browse.md)';
+    '- [browse](browse.md): filters\n- [gone](gone.md): removed\n\n## Source map\n\n- `ModalFooter.svelte` → [browse](browse.md)';
   const features = {
     'browse.md': 'click `aria/Clear`\nfill `#paste-link`',
     'extra.md': 'click `aria/Wishlist`',
@@ -42,6 +42,7 @@ test('unlisted files, dangling links, missing labels and ids are reported', () =
       'features/README.md links gone.md, which does not exist: remove the entry or restore the file',
       'features/README.md does not map Modal.svelte: add it to the source map with the feature file to drive',
       'features/README.md does not map routes/teams/[id]/+page.svelte: add it to the source map with the feature file to drive',
+      'features/README.md maps ModalFooter.svelte, which does not exist: remove it or fix the path',
       'browse.md: label "Clear" is not in src: update the feature file to the current label, or drive that control from tab.observe()',
       'browse.md: id "paste-link" is not in src: update the feature file to the current id, or drive that control by label',
     ]

@@ -9,8 +9,11 @@ import {
   prepareCurrentSets,
   readCurrentSets,
   recordKnownCopies,
+  removeCurrentSet,
   reuseCurrentSet,
+  saveCurrentSets,
   targetCopy,
+  undecidedMembers,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -167,6 +170,53 @@ test('recordKnownCopies writes new and single-copy Pokémon and leaves several-c
   assert.equal(storage.writes, writes);
 });
 
+const recordShown = (storage, shown) =>
+  recordKnownCopies(
+    storage,
+    [playedMembers[1]],
+    { incineroar: 'incineroarcopy2' },
+    undefined,
+    shown
+  );
+
+test('recordKnownCopies refuses when the shown copies changed elsewhere', () => {
+  for (const change of [
+    (storage) => removeCurrentSet(storage, 'incineroarcopy2'),
+    (storage) =>
+      updateCurrentSet(
+        storage,
+        'incineroarcopy2',
+        set('Incineroar', { item: 'Choice Band' })
+      ),
+  ]) {
+    const storage = twoIncineroars();
+    const shown = readCurrentSets(storage);
+    change(storage);
+    const { entries, writes } = storage;
+    assert.throws(
+      () => recordShown(storage, shown),
+      new Error('In-game sets changed while confirming. Try recording again.')
+    );
+    assert.deepEqual(storage.entries, entries);
+    assert.equal(storage.writes, writes);
+  }
+});
+
+test('recordKnownCopies ignores changes to Pokémon the shown sets do not concern', () => {
+  const storage = twoIncineroars();
+  const shown = readCurrentSets(storage);
+  updateCurrentSet(storage, 'weavile', set('Weavile', { item: 'Focus Sash' }));
+  assert.deepEqual(recordShown(storage, shown), { changed: true, skipped: 0 });
+  assert.deepEqual(
+    storage.entries.map(({ id, member }) => [id, member.item]),
+    [
+      ['weavile', 'Focus Sash'],
+      ['incineroar', 'Leftovers'],
+      ['incineroarcopy2', 'Safety Goggles'],
+    ]
+  );
+});
+
 test('recordKnownCopies replaces a remembered copy and ignores one that is gone', () => {
   const members = playedMembers;
   const storage = twoIncineroars();
@@ -229,6 +279,27 @@ test('recordKnownCopies replaces the only copy holding an item unless another co
     ['incineroar', 'Safety Goggles'],
     ['incineroarcopy2', 'Sitrus Berry'],
   ]);
+});
+
+test('undecidedMembers names only Pokémon with several copies and no target', () => {
+  const blank = { item: null };
+  const incineroar = set('Incineroar', { item: 'Safety Goggles' });
+  const sets = [
+    { id: 'weavile', member: set('Weavile') },
+    { id: 'incineroar', member: set('Incineroar', blank) },
+    { id: 'incineroarcopy2', member: set('Incineroar', blank) },
+  ];
+  const members = [set('Weavile', { item: 'Focus Sash' }), incineroar];
+  assert.deepEqual(undecidedMembers(sets, members), [incineroar]);
+  assert.deepEqual(
+    undecidedMembers(sets, members, { incineroar: 'incineroarcopy2' }),
+    []
+  );
+  const oneHeld = sets.with(2, {
+    id: 'incineroarcopy2',
+    member: set('Incineroar', { item: 'Sitrus Berry' }),
+  });
+  assert.deepEqual(undecidedMembers(oneHeld, members), []);
 });
 
 test('a team that uses another copy records its set there', () => {
@@ -383,6 +454,77 @@ test('other Tatsugiri teams pool every form', () => {
     assert.deepEqual(copiesFor(sets, member, scope), sets);
     assert.equal(currentSetsWouldChange(sets, [member], {}, scope), false);
   }
+});
+
+const greninja = (ability, overrides = {}) =>
+  set('Greninja', { ability, ...overrides });
+
+test('Battle Bond Greninja never uses or replaces another Greninja copy', () => {
+  const protean = greninja('Protean');
+  const bond = greninja('Battle Bond');
+  const sets = [{ id: 'greninja', member: protean }];
+  assert.deepEqual(copiesFor(sets, bond), []);
+  assert.deepEqual(copiesFor(sets, greninja('Torrent')), sets);
+  assert.deepEqual(copiesFor(sets, greninja(null)), sets);
+  const storage = memoryStorage(sets);
+  recordKnownCopies(storage, [bond]);
+  assert.deepEqual(storage.entries, [
+    { id: 'greninja', member: protean },
+    { id: 'greninjacopy2', member: bond },
+  ]);
+});
+
+test('Greninja-Bond is stored as Greninja with Battle Bond and matches it', () => {
+  const held = { item: 'Greninjite' };
+  const bond = set('Greninja-Bond', { ...held, ability: null });
+  const storage = memoryStorage([]);
+  const { member } = addCurrentSet(storage, bond);
+  assert.equal(member.pokemon, 'Greninja');
+  assert.equal(member.ability, 'Battle Bond');
+  const sets = readCurrentSets(storage);
+  const mega = set('Greninja-Mega', { ...held, ability: 'Battle Bond' });
+  assert.equal(currentSetsWouldChange(sets, [bond]), false);
+  assert.equal(currentSetsWouldChange(sets, [mega]), false);
+});
+
+test('recording both Greninja at once stores two copies', () => {
+  const storage = memoryStorage([]);
+  const members = [greninja('Protean'), greninja('Battle Bond')];
+  saveCurrentSets(storage, prepareCurrentSets(storage, members), new Map());
+  assert.deepEqual(
+    storage.entries.map(({ id, member }) => [id, member.ability]),
+    [
+      ['greninja', 'Protean'],
+      ['greninjacopy2', 'Battle Bond'],
+    ]
+  );
+});
+
+test('a remembered Battle Bond copy is the only one replaced', () => {
+  const sets = [
+    { id: 'greninja', member: greninja('Battle Bond') },
+    { id: 'greninjacopy2', member: greninja('Protean') },
+    { id: 'greninjacopy3', member: greninja('Battle Bond') },
+  ];
+  const storage = memoryStorage(sets);
+  const played = greninja('Battle Bond', { item: 'Focus Sash' });
+  recordKnownCopies(storage, [played], { greninjabond: 'greninjacopy3' });
+  assert.deepEqual(
+    storage.entries,
+    sets.with(2, { id: 'greninjacopy3', member: played })
+  );
+});
+
+test('commonSet skips sets the caller rejects, even the most common', () => {
+  const build = (ability) =>
+    greninja(ability, { moves: ['Ice Beam', 'Surf', 'Dark Pulse', 'Protect'] });
+  const teams = ['Battle Bond', 'Battle Bond', 'Protean'].map(
+    (ability, index) =>
+      team(`team-${index}`, [build(ability)], { regulation: 'M-D' })
+  );
+  const keep = ({ ability }) => ability !== 'Battle Bond';
+  assert.equal(commonSet('Greninja', teams, 'M-D').ability, 'Battle Bond');
+  assert.equal(commonSet('Greninja', teams, 'M-D', keep).ability, 'Protean');
 });
 
 test('updateCurrentSet switches a copy to another form under the same id', () => {

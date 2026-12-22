@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isObject } from './catalog-sources.mjs';
 import { eligibilitySourceTexts } from './champions-eligibility.mjs';
 
 const fileName = 'youtube-decisions.json';
@@ -22,9 +23,6 @@ export const retriableReasons = new Set([
   'paste_unavailable',
   'invalid_payload',
 ]);
-
-const plainObject = (value) =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export const youtubeDecisionKey = (candidate) =>
   `${candidate.video.id}|${candidate.pasteUrl}`;
@@ -85,10 +83,10 @@ function parseDecisions(text, rules) {
     return new Map();
   }
   if (
-    !plainObject(parsed) ||
+    !isObject(parsed) ||
     parsed.version !== 1 ||
     parsed.rules !== rules ||
-    !plainObject(parsed.decisions)
+    !isObject(parsed.decisions)
   )
     return new Map();
   const entries = Object.entries(parsed.decisions);
@@ -96,7 +94,7 @@ function parseDecisions(text, rules) {
   for (const [key, entry] of entries) {
     if (
       !keyPattern.test(key) ||
-      !plainObject(entry) ||
+      !isObject(entry) ||
       typeof entry.video !== 'string' ||
       !digestPattern.test(entry.video) ||
       typeof entry.reason !== 'string' ||

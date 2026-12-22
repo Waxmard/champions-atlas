@@ -19,10 +19,25 @@ export function checkFeatureMap({ readme, features, source, sources }) {
       errors.push(
         `features/README.md links ${file}, which does not exist: remove the entry or restore the file`
       );
+  const sourceMap =
+    readme
+      .split(/^## /m)
+      .find((section) => section.startsWith('Source map\n')) ?? '';
+  const mapped = sourceMap
+    .split('\n')
+    .filter((line) => line.startsWith('- '))
+    .flatMap((line) =>
+      [...line.split('→')[0].matchAll(/`([^`]+)`/g)].map((match) => match[1])
+    );
   for (const file of sources)
-    if (!readme.includes(`\`${file}\``))
+    if (!mapped.includes(file))
       errors.push(
         `features/README.md does not map ${file}: add it to the source map with the feature file to drive`
+      );
+  for (const file of mapped)
+    if (!sources.includes(file))
+      errors.push(
+        `features/README.md maps ${file}, which does not exist: remove it or fix the path`
       );
   for (const [file, text] of Object.entries(features)) {
     for (const [, label] of text.matchAll(/`aria\/([^`]+)`/g))

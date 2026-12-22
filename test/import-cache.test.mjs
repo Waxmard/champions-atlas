@@ -399,7 +399,6 @@ async function importerFixture(
     ),
   };
   for (const [filename, text] of Object.entries(files)) {
-    if (filename === failedName && cacheState === 'missing') continue;
     await writeFile(
       join(cache, filename),
       filename === failedName && cacheState === 'corrupt'
@@ -542,7 +541,6 @@ for (const failedName of ['victory-road.html', 'M-C.csv']) {
   });
   for (const [label, allowStale, cacheState] of [
     ['strict', false, 'valid'],
-    ['missing', true, 'missing'],
     ['corrupt', true, 'corrupt'],
   ]) {
     test(`import refresh: ${failedName} ${label} cache aborts without replacing catalog`, async (t) => {

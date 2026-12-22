@@ -1,7 +1,20 @@
+let locks = 0;
+let unlock: () => void;
+
 export function lockBodyScroll(): () => void {
+  if (locks++ === 0) unlock = fixBody();
+  let released = false;
+
+  return () => {
+    if (released) return;
+    released = true;
+    if (--locks === 0) unlock();
+  };
+}
+
+function fixBody(): () => void {
   const { scrollX, scrollY } = window;
   const body = document.body;
-  if (body.style.position === 'fixed') return () => {};
   const styles = {
     position: body.style.position,
     top: body.style.top,

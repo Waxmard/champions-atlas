@@ -2,6 +2,7 @@
   import X from '@lucide/svelte/icons/x';
   import { normalize, type Member } from '#lib/catalog.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
+  import { effectText } from '#lib/movepools.js';
   import { baseForm, type FormChoice } from '#lib/pokemon-names.js';
   import type { CatalogSuggestion } from '#lib/workbench.js';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
@@ -52,6 +53,8 @@
     forms,
     onformchange,
   }: Props = $props();
+
+  const itemEffect = $derived(effectText('item', item));
 
   function choose(field: 'item' | 'ability', opt: CatalogSuggestion) {
     if (opt.inGame) {
@@ -105,6 +108,7 @@
           ? { kind: 'item', value: opt.value }
           : undefined}
         primary={opt.value}
+        effect={effectText(field, opt.value)}
         secondary={[
           opt.original ? 'Original' : '',
           opt.inGame ? 'In-game' : '',
@@ -165,8 +169,15 @@
         >
           <ItemIcon {item} size={20} />
         </span>
-        <span class="min-w-0 flex-1 truncate text-sm font-semibold">
-          {item || 'No item'}
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-semibold">
+            {item || 'No item'}
+          </span>
+          {#if itemEffect}
+            <span class="block text-tiny leading-tight text-base-content/70">
+              {itemEffect}
+            </span>
+          {/if}
         </span>
         {#if item}{@render clear('item', onitemchange)}{/if}
       </div>
@@ -181,6 +192,7 @@
           label="Find an item"
           placeholder="Find an item…"
           empty="No matching items."
+          effect={(name) => effectText('item', name)}
           portal={false}
         />
       </div>

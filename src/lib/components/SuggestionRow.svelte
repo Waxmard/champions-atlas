@@ -13,7 +13,7 @@
     primary?: string;
     secondary?: string;
     tertiary?: string;
-    prefix?: string;
+    effect?: string;
     glyph?: Glyph;
     selected?: boolean;
     disabled?: boolean;
@@ -26,13 +26,14 @@
     primary = '',
     secondary = '',
     tertiary = '',
-    prefix = '',
+    effect = '',
     glyph,
     selected = false,
     disabled = false,
     onclick,
     children,
   }: Props = $props();
+  const effectId = $props.id();
   const wash = $derived(
     glyph?.kind === 'move' && glyph.value
       ? typeRowWash(getMoveType(glyph.value))
@@ -43,10 +44,11 @@
 <li>
   <button
     type="button"
-    class="option-row w-full {tertiary ? 'py-1.5' : ''}"
+    class="option-row w-full {tertiary || effect ? 'py-1.5' : ''}"
     data-selected={selected}
     style:background-image={wash}
     aria-label={label}
+    aria-describedby={effect ? effectId : undefined}
     {disabled}
     onpointerdown={(event) => event.preventDefault()}
     {onclick}
@@ -56,7 +58,9 @@
     {:else}
       {#if glyph}
         <span
-          class="grid size-7 shrink-0 place-items-center"
+          class="grid size-7 shrink-0 place-items-center {disabled
+            ? 'opacity-50'
+            : ''}"
           aria-hidden="true"
         >
           {#if glyph.kind === 'pokemon' && glyph.value}
@@ -69,9 +73,19 @@
         </span>
       {/if}
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-semibold">
-          {#if prefix}<span class="term me-1.5">{prefix}</span>{/if}{primary}
+        <span
+          class="block truncate font-semibold {disabled ? 'opacity-50' : ''}"
+        >
+          {primary}
         </span>
+        {#if effect}
+          <span
+            id={effectId}
+            class="block text-tiny leading-tight text-base-content/70"
+          >
+            {effect}
+          </span>
+        {/if}
         {#if secondary}
           <span class="provenance mt-0.5 block {tertiary ? 'truncate' : ''}">
             {secondary}

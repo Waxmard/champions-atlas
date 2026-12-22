@@ -382,7 +382,7 @@ test('assembly steps past an item another teammate already holds', () => {
   assert.deepEqual(pokemonSuggestions(held, teams, 'M-C'), []);
 });
 
-test('pokemonSuggestions stops offering a third Mega', () => {
+test('pokemonSuggestions offers a third Mega only when searched', () => {
   const megaTeam = team('mega', [
     set('Dragonite-Mega', { item: 'Dragoninite', ability: 'Multiscale' }),
     set('Garchomp-Mega-Z', { item: 'Garchompite Z', ability: 'Rough Skin' }),
@@ -399,6 +399,19 @@ test('pokemonSuggestions stops offering a third Mega', () => {
   );
   assert.ok(twoMegas.length > 0);
   assert.ok(twoMegas.every((suggestion) => !isMegaSpecies(suggestion.pokemon)));
+  const searched = pokemonSuggestions(
+    [
+      set('Dragonite-Mega', { item: 'Dragoninite', ability: 'Multiscale' }),
+      set('Garchomp-Mega-Z', { item: 'Garchompite Z', ability: 'Rough Skin' }),
+    ],
+    [megaTeam],
+    'M-C',
+    undefined,
+    'Froslass'
+  );
+  assert.ok(
+    searched.some((suggestion) => suggestion.pokemon === 'Froslass-Mega')
+  );
 
   const oneMega = pokemonSuggestions(
     [set('Dragonite-Mega', { item: 'Dragoninite', ability: 'Multiscale' })],
@@ -655,7 +668,8 @@ test('swap targets list current-regulation forms the team is missing', () => {
   );
   assert.ok(twoMegas.includes('Gardevoir'));
   assert.ok(twoMegas.includes('Sneasler'));
-  for (const name of ['Froslass-Mega', 'Dragonite', 'Garchomp'])
+  assert.ok(twoMegas.includes('Froslass-Mega'));
+  for (const name of ['Dragonite', 'Garchomp'])
     assert.ok(!twoMegas.includes(name));
 });
 

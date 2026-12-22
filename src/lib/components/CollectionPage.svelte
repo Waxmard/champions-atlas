@@ -4,13 +4,13 @@
   import { resolve } from '$app/paths';
   import type { ResolvedPathname } from '$app/types';
   import { page } from '$app/state';
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import Folder from '@lucide/svelte/icons/folder';
   import Save from '@lucide/svelte/icons/save';
   import Star from '@lucide/svelte/icons/star';
   import { battleFormats, type BattleFormat } from '#lib/battle-format.js';
   import { afterFrame } from '#lib/timers.js';
+  import BackBar from '#lib/components/BackBar.svelte';
   import WithEvsToggle from '#lib/components/WithEvsToggle.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
@@ -568,6 +568,13 @@
   </p>
 {/snippet}
 
+{#snippet notices()}
+  {#if !inlineError && errorMessage}
+    {@render alert(errorMessage)}
+  {/if}
+  {@render shareRecovery?.()}
+{/snippet}
+
 {#snippet loading()}
   <p class="mt-6 text-body text-base-content/70">Loading {label}…</p>
 {/snippet}
@@ -742,36 +749,26 @@
     {#if !loaded || storageError || !selectedEntry}
       <h1 class="sr-only">{label}</h1>
     {/if}
-    <div
-      class="bleed sticky top-[var(--app-header-height,0px)] z-30 border-b border-base-300 bg-base-200 py-1 phone-landscape:py-0"
-    >
-      <a
-        data-swipe-back
-        href={resolve(collection)}
-        class="provenance inline-flex min-h-11 items-center gap-2 text-detail outline-none hover:text-base-content phone-landscape:min-h-9"
-      >
-        <ArrowLeft class="size-4" aria-hidden="true" />
-        Back to {label}
-      </a>
-    </div>
-    {#if !inlineError && errorMessage}
-      {@render alert(errorMessage)}
-    {/if}
-    {@render shareRecovery?.()}
-    {#if !loaded}
-      {@render loading()}
-    {:else if storageError}
-      {@render alert(storageError)}
-    {:else if selectedEntry}
+    {#if loaded && !storageError && selectedEntry && collection === 'saved'}
       {#key selectedEntry.id}
-        {#if collection === 'saved'}
-          <SavedTeamEditor
-            teamId={selectedEntry.id}
-            busy={!!pendingId}
-            onchange={refresh}
-            ondelete={() => remove(selectedEntry)}
-          />
-        {:else}
+        <SavedTeamEditor
+          teamId={selectedEntry.id}
+          busy={!!pendingId}
+          backHref={resolve(collection)}
+          {notices}
+          onchange={refresh}
+          ondelete={() => remove(selectedEntry)}
+        />
+      {/key}
+    {:else}
+      <BackBar href={resolve(collection)} {label} />
+      {@render notices()}
+      {#if !loaded}
+        {@render loading()}
+      {:else if storageError}
+        {@render alert(storageError)}
+      {:else if selectedEntry}
+        {#key selectedEntry.id}
           <WishlistTeamView
             entry={selectedEntry}
             match={resolveCatalogTeam(
@@ -782,19 +779,19 @@
             onuse={() => use(selectedEntry)}
             onremove={() => remove(selectedEntry)}
           />
-        {/if}
-      {/key}
-    {:else}
-      <div class="plate mt-6 max-w-xl px-4 py-3">
-        <p role="status" class="text-body leading-relaxed">
-          This team is no longer in {label}.
-        </p>
-        <div class="mt-3">
-          <Button href={resolve(collection)} variant="quiet" class="min-h-11">
-            Back to {label}
-          </Button>
+        {/key}
+      {:else}
+        <div class="plate mt-6 max-w-xl px-4 py-3">
+          <p role="status" class="text-body leading-relaxed">
+            This team is no longer in {label}.
+          </p>
+          <div class="mt-3">
+            <Button href={resolve(collection)} variant="quiet" class="min-h-11">
+              Back to {label}
+            </Button>
+          </div>
         </div>
-      </div>
+      {/if}
     {/if}
   {/if}
 </main>
