@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/Waxmard/champions-atlas/compare/v0.31.0...v0.32.0) (2026-12-22)
+
+
+### Features
+
+* add filters to the Saved team list ([#192](https://github.com/Waxmard/champions-atlas/issues/192)) ([9f8ebb6](https://github.com/Waxmard/champions-atlas/commit/9f8ebb6d0b2ba93f0d41324aafd8867e945fda48))
+
 ## [0.31.0](https://github.com/Waxmard/champions-atlas/compare/v0.30.0...v0.31.0) (2026-12-22)
 
 
