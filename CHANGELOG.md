@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0](https://github.com/Waxmard/champions-atlas/compare/v0.30.0...v0.31.0) (2026-12-22)
+
+
+### Features
+
+* show ability, item and move effects in the set editor ([#189](https://github.com/Waxmard/champions-atlas/issues/189)) ([d6bb959](https://github.com/Waxmard/champions-atlas/commit/d6bb959269cdd2a0bf6fefaf9f35560ae2fed6f3))
+
 ## [0.30.0](https://github.com/Waxmard/champions-atlas/compare/v0.29.0...v0.30.0) (2026-12-18)
 
 
