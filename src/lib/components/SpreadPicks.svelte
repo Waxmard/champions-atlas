@@ -1,9 +1,14 @@
+<script lang="ts" module>
+  let target = $state('');
+</script>
+
 <script lang="ts">
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
   import HelpButton from '#lib/components/HelpButton.svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
+  import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SourceIcons from '#lib/components/SourceIcons.svelte';
   import SpreadNumbers from '#lib/components/SpreadNumbers.svelte';
@@ -11,6 +16,7 @@
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
+  import { resolveBattleForm } from '#lib/battle-forms.js';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
   import {
     buildsFor,
@@ -18,7 +24,14 @@
     ladderSpreadsFor,
   } from '#lib/catalog-runtime.svelte.js';
   import type { CurrentSetChoice } from '#lib/current-sets.js';
-  import { benchmarks, setMatchups, threatSets } from '#lib/matchups.js';
+  import {
+    benchmarks,
+    likelySet,
+    matchupRows,
+    opposingNames,
+    setMatchups,
+    threatSets,
+  } from '#lib/matchups.js';
   import { dur } from '#lib/motion.js';
   import {
     canonicalNature,
@@ -29,6 +42,11 @@
     parseChampionsSpread,
     type ChampionsSpread,
   } from '#lib/paste.js';
+  import {
+    recentFirst,
+    recentOpponents,
+    rememberOpponent,
+  } from '#lib/recent-opponents.js';
   import {
     catalogSpreadSuggestions,
     likelyNature,
@@ -125,6 +143,36 @@
   });
   const mine = $derived(benchmarks(shownSet, threats, format));
   const list = $derived(listOpen ? setMatchups(shownSet, threats, format) : []);
+  let recents = $state<string[]>(
+    untrack(() => recentOpponents(localStorage, format))
+  );
+  const names = $derived(
+    recentFirst(
+      opposingNames(teams, currentRegulation, ladderSpreadsFor()),
+      recents
+    )
+  );
+  const likely = $derived(
+    target
+      ? likelySet(
+          target,
+          teams,
+          currentRegulation,
+          buildsFor(currentRegulation, target)[0],
+          ladderSpreadsFor()
+        )
+      : null
+  );
+  const chosen = $derived(
+    likely && {
+      pokemon: resolveBattleForm(likely.member).pokemon,
+      row: matchupRows([shownSet], likely.member, format)[0],
+    }
+  );
+  function benchmark(pokemon: string) {
+    target = pokemon;
+    recents = rememberOpponent(localStorage, format, pokemon);
+  }
   const scrollToStart = (node: HTMLElement) =>
     node.scrollIntoView({ block: 'start' });
   const lead = (option: SpreadSuggestion) =>
@@ -211,6 +259,30 @@
   }
 </script>
 
+{#snippet search()}
+  <div class="grid min-w-0 gap-2">
+    <PokemonPicker
+      options={names}
+      onselect={benchmark}
+      label="Benchmark against a Pokémon"
+      placeholder="Find a Pokémon to benchmark…"
+      portal={false}
+    />
+    {#if chosen}
+      <ul aria-label="Chosen benchmark" class="min-w-0">
+        {#key target}
+          <MatchupCard
+            pokemon={chosen.pokemon}
+            row={chosen.row}
+            speed={chosen.row.opposing}
+            onremove={() => (target = '')}
+          />
+        {/key}
+      </ul>
+    {/if}
+  </div>
+{/snippet}
+
 {#if listOpen}
   <section
     aria-label="Matchups"
@@ -226,6 +298,7 @@
         Back
       </Button>
     </div>
+    {@render search()}
     <p class="provenance max-w-[68ch]">
       {member.pokemon}{list[0]?.row.speed === undefined
         ? ''
@@ -291,16 +364,20 @@
           <p class="term">Benchmarks</p>
           <HelpButton topic="benchmarks" label="About benchmarks" />
         </div>
-        <div class="mt-1 px-3">
+        <div class="mt-1 grid min-w-0 gap-2 px-3">
           <button
             type="button"
-            class="field w-full items-center gap-2 text-start"
+            class="field w-full items-center gap-2 py-2 text-start"
             aria-label="Open matchups"
             onclick={() => (listOpen = true)}
           >
-            <span class="grid min-w-0 flex-1 grid-cols-3 gap-0.5">
-              {#each mine as cell (cell.kind)}
-                <span class="provenance flex min-w-0 items-center gap-0.5">
+            <span
+              class="grid min-w-0 flex-1 grid-cols-[repeat(3,auto)] gap-x-1 gap-y-1.5"
+            >
+              {#each mine as cell (cell.label)}
+                <span
+                  class="provenance flex min-w-0 items-center gap-0.5 whitespace-nowrap"
+                >
                   {cell.label}
                   {#if cell.pokemon}
                     <PokemonSprite pokemon={cell.pokemon} size={16} />
@@ -315,6 +392,7 @@
               aria-hidden="true"
             />
           </button>
+          {@render search()}
         </div>
       {/if}
     </section>

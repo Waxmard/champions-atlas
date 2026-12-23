@@ -4,6 +4,7 @@ import {
   ROLLS,
   battleSpeed,
   hits,
+  strongest,
   strongestHit,
   weatherSetBy,
   type BattleSet,
@@ -12,9 +13,10 @@ import {
 } from './battle-calc.ts';
 import { resolveBattleForm } from './battle-forms.ts';
 import type { Member, Team } from './catalog.ts';
-import type { UsageBuild } from './ladder.ts';
+import type { LadderData, UsageBuild } from './ladder.ts';
 import { canonicalMember } from './member-validation.ts';
-import { pokemonId } from './pokemon-names.ts';
+import { browsePokemon, pokemonId } from './pokemon-names.ts';
+import { fallsBackTo, rosterSpecies } from './rosters.ts';
 import { legalIn, speciesNames, weightedSets } from './set-stats.ts';
 import {
   catalogSpreadSuggestions,
@@ -30,9 +32,16 @@ const threatCache = new WeakMap<
   { regulation: string; sets: Member[] }
 >();
 
-export function opposingNames(teams: Team[], regulation: string): string[] {
+const usableLadder = (regulation: string, ladder?: LadderData) =>
+  ladder && fallsBackTo(regulation, ladder.regulation) ? ladder : undefined;
+
+export function opposingNames(
+  teams: Team[],
+  regulation: string,
+  ladder?: LadderData
+): string[] {
   const legal = legalIn(regulation);
-  return speciesNames(teams, regulation)
+  const recorded = speciesNames(teams, regulation)
     .map((name) => ({
       name,
       share: weightedSets(name, teams, regulation, legal).reduce(
@@ -43,9 +52,28 @@ export function opposingNames(teams: Team[], regulation: string): string[] {
     .filter(({ share }) => share > 0)
     .sort((a, b) => b.share - a.share || a.name.localeCompare(b.name))
     .map(({ name }) => name);
+  const usage = usableLadder(regulation, ladder)?.usage;
+  if (!usage) return recorded;
+  const listed = new Set(recorded.map(pokemonId));
+  const roster = new Map(
+    rosterSpecies(regulation)
+      .map(browsePokemon)
+      .map((name) => [pokemonId(name), name])
+  );
+  return [
+    ...recorded,
+    ...Object.entries(usage).flatMap(([id, row]) =>
+      row && Object.keys(row.moves).length && !listed.has(id)
+        ? (roster.get(id) ?? [])
+        : []
+    ),
+  ];
 }
 
-const buildMember = (pokemon: string, build: UsageBuild): Member | null => {
+const buildMember = (
+  pokemon: string,
+  build: Pick<Member, 'item' | 'ability' | 'moves'>
+): Member | null => {
   const member = {
     pokemon,
     item: build.item,
@@ -57,31 +85,62 @@ const buildMember = (pokemon: string, build: UsageBuild): Member | null => {
   return isKnownMember(member) ? canonicalMember(member) : null;
 };
 
+const topNames = (shares: Record<string, number>, count: number): string[] =>
+  Object.entries(shares)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, count)
+    .map(([name]) => name);
+
+function ladderSet(
+  name: string,
+  regulation: string,
+  ladder?: LadderData
+): Member | null {
+  const row = usableLadder(regulation, ladder)?.usage?.[pokemonId(name)];
+  if (!row || !Object.keys(row.moves).length) return null;
+  return buildMember(name, {
+    item: topNames(row.items, 1)[0] ?? null,
+    ability: topNames(row.abilities, 1)[0] ?? null,
+    moves: topNames(row.moves, 4),
+  });
+}
+
 export function likelySet(
   name: string,
   teams: Team[],
   regulation: string,
-  build?: UsageBuild
+  build?: UsageBuild,
+  ladder?: LadderData
 ): {
   member: Member;
+  fromLadder: boolean;
   spreadNote: '' | 'most used spread' | 'inferred spread';
 } | null {
-  const set =
+  const recordedSet =
     (build && buildMember(name, build)) ?? commonSet(name, teams, regulation);
-  if (!set) return null;
-  if (set.spread) return { member: set, spreadNote: '' };
+  const fromLadder = !recordedSet;
+  const found = recordedSet ?? ladderSet(name, regulation, ladder);
+  if (!found) return null;
+  const set = fromLadder
+    ? {
+        ...found,
+        nature: likelyNature(found, teams, regulation, ladder) ?? null,
+      }
+    : found;
+  if (set.spread) return { member: set, fromLadder, spreadNote: '' };
   const [recorded] = catalogSpreadSuggestions(
     set,
     teams,
     regulation,
     1,
     [],
-    undefined,
+    fromLadder ? ladder : undefined,
     true
   );
   if (recorded)
     return {
       member: { ...set, nature: recorded.nature, spread: recorded.spread },
+      fromLadder,
       spreadNote: 'most used spread',
     };
   const inferred = standardSpreadSuggestion(
@@ -92,9 +151,10 @@ export function likelySet(
   return inferred
     ? {
         member: { ...set, nature: inferred.nature, spread: inferred.spread },
+        fromLadder,
         spreadNote: 'inferred spread',
       }
-    : { member: set, spreadNote: '' };
+    : { member: set, fromLadder, spreadNote: '' };
 }
 
 export function threatSets(
@@ -116,7 +176,6 @@ export function threatSets(
 }
 
 interface BenchmarkCell {
-  kind: 'speed' | 'bulk' | 'power';
   label: string;
   pokemon?: string;
 }
@@ -132,6 +191,8 @@ export interface MatchupCell {
 }
 
 const range = (hit: Hit) => `${hit.min}–${hit.max}%`;
+export const hitSummary = (hit: Hit) =>
+  [range(hit), hit.ko].filter(Boolean).join(' · ');
 const toneOf = (hit: Hit): MatchupCell['tone'] =>
   hit.min >= 100 ? 'error' : hit.max >= 100 ? 'warning' : '';
 
@@ -154,11 +215,7 @@ export function dealtHit(all: readonly Hit[]): Hit | undefined {
       return repeatable(hit, count) ? count : Infinity;
     })
   );
-  if (best === Infinity)
-    return all.reduce<Hit | undefined>(
-      (top, hit) => (!top || hit.max > top.max ? hit : top),
-      undefined
-    );
+  if (best === Infinity) return strongest(all);
   return all
     .filter((hit) => hitsToKo(hit) === best && repeatable(hit, best))
     .reduce((pick, hit) =>
@@ -181,62 +238,54 @@ export function benchmarks(
   const own = pokemonId(set.pokemon);
   const speed = battleSpeed(set);
   let outspeeds: { name: string; speed: number } | undefined;
+  let outsped: { name: string; speed: number } | undefined;
   let survives: { name: string; hit: Hit } | undefined;
+  let koBy: { name: string; hit: Hit } | undefined;
   let ohko: { name: string; hit: Hit } | undefined;
   let twoHko: { name: string; hit: Hit } | undefined;
   for (const threat of threats) {
     if (pokemonId(threat.pokemon) === own) continue;
     const name = resolveBattleForm(threat).pokemon;
     const threatSpeed = battleSpeed(threat);
-    if (
-      speed !== undefined &&
-      threatSpeed !== undefined &&
-      threatSpeed < speed &&
-      (!outspeeds || threatSpeed > outspeeds.speed)
-    )
-      outspeeds = { name, speed: threatSpeed };
+    if (speed !== undefined && threatSpeed !== undefined) {
+      if (threatSpeed < speed && (!outspeeds || threatSpeed > outspeeds.speed))
+        outspeeds = { name, speed: threatSpeed };
+      if (threatSpeed > speed && (!outsped || threatSpeed < outsped.speed))
+        outsped = { name, speed: threatSpeed };
+    }
     const taken = strongestHit(threat, set, format);
-    if (
-      taken &&
-      taken.koRolls <= ROLLS - NEAR_ALL &&
-      (!survives || taken.max > survives.hit.max)
-    )
+    if (taken && taken.koRolls > ROLLS - NEAR_ALL) {
+      if (!koBy || taken.max < koBy.hit.max) koBy = { name, hit: taken };
+    } else if (taken && (!survives || taken.max > survives.hit.max))
       survives = { name, hit: taken };
     const dealt = hits(set, threat, format);
     const one = lowest(dealt.filter((hit) => hit.koRolls >= NEAR_ALL));
-    const two = dealt
-      .filter((hit) => hit.min >= 50 && !firstTurnOnly[hit.move])
-      .reduce<Hit | undefined>(
-        (top, hit) => (!top || hit.max > top.max ? hit : top),
-        undefined
-      );
+    const two = strongest(
+      dealt.filter((hit) => hit.min >= 50 && !firstTurnOnly[hit.move])
+    );
     if (one) {
       if (!ohko || one.min < ohko.hit.min) ohko = { name, hit: one };
     } else if (two && (!twoHko || two.min < twoHko.hit.min))
       twoHko = { name, hit: two };
   }
-  const power = ohko ?? twoHko;
+  const cell = (label: string, found?: { name: string }): BenchmarkCell => ({
+    label,
+    ...(found && { pokemon: found.name }),
+  });
   return [
-    {
-      kind: 'speed',
-      label: 'Outspeeds',
-      ...(outspeeds && { pokemon: outspeeds.name }),
-    },
-    {
-      kind: 'bulk',
-      label: 'Survives',
-      ...(survives && { pokemon: survives.name }),
-    },
-    {
-      kind: 'power',
-      label: ohko || !power ? 'OHKOs' : '2HKOs',
-      ...(power && { pokemon: power.name }),
-    },
+    cell('Outspeeds', outspeeds),
+    cell('Survives', survives),
+    cell('OHKOs', ohko),
+    cell('Outsped by', outsped),
+    cell("KO'd by", koBy),
+    cell('2HKOs', twoHko),
   ];
 }
 
 export interface MatchupRow {
   member: Member;
+  taken: Hit[];
+  dealt: Hit[];
   takes?: Hit;
   deals?: Hit;
   speed?: number;
@@ -334,10 +383,14 @@ export function matchupRows(
     : (['faster', 'slower'] as const);
   return members.map((member) => {
     const speed = battleSpeed(member, { weather });
+    const taken = hits(opponent, member, format, weather);
+    const dealt = hits(member, opponent, format, weather);
     return {
       member,
-      takes: strongestHit(opponent, member, format, weather),
-      deals: dealtHit(hits(member, opponent, format, weather)),
+      taken,
+      dealt,
+      takes: strongest(taken),
+      deals: dealtHit(dealt),
       speed,
       opposing,
       order:

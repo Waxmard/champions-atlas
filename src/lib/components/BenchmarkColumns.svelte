@@ -1,7 +1,20 @@
 <script lang="ts">
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import type { MatchupCell } from '#lib/matchups.js';
 
-  let { cells, label }: { cells: MatchupCell[]; label: string } = $props();
+  let {
+    cells,
+    label,
+    choosable,
+    choosing,
+    onchoose,
+  }: {
+    cells: MatchupCell[];
+    label: string;
+    choosable: Record<MatchupCell['kind'], boolean>;
+    choosing: MatchupCell['kind'] | null;
+    onchoose: (kind: MatchupCell['kind']) => void;
+  } = $props();
   const tones: Record<MatchupCell['tone'], string> = {
     '': '',
     success: 'text-success-content',
@@ -10,19 +23,46 @@
   };
 </script>
 
+{#snippet lines(cell: MatchupCell)}
+  <span class="block text-sm leading-snug font-bold {tones[cell.tone]}">
+    {cell.outcome}
+  </span>
+  {#if cell.move}
+    <span class="mt-1 flex items-center gap-1 text-sm leading-snug">
+      <span class="min-w-0">{cell.move}</span>
+      {#if choosable[cell.kind]}
+        <ChevronDown
+          class="size-4 shrink-0 text-muted transition-transform {choosing ===
+          cell.kind
+            ? 'rotate-180'
+            : ''}"
+          aria-hidden="true"
+        />
+      {/if}
+    </span>
+    <span class="block text-body leading-snug font-bold tabular-nums">
+      {cell.damage}
+    </span>
+  {/if}
+{/snippet}
+
 <dl aria-label={label} class="grid grid-cols-2 divide-x divide-base-300">
   {#each cells as cell (cell.kind)}
     <div class="min-w-0 px-3 first:ps-0 last:pe-0">
       <dt class="text-tiny font-bold text-muted">{cell.label}</dt>
       <dd class="min-w-0 wrap-anywhere">
-        <span class="block text-sm leading-snug font-bold {tones[cell.tone]}">
-          {cell.outcome}
-        </span>
-        {#if cell.move}
-          <span class="mt-1 block text-sm leading-snug">{cell.move}</span>
-          <span class="block text-body leading-snug font-bold tabular-nums">
-            {cell.damage}
-          </span>
+        {#if choosable[cell.kind]}
+          <button
+            type="button"
+            class="block min-h-11 w-full rounded-field text-start hover:bg-base-200/70"
+            aria-expanded={choosing === cell.kind}
+            aria-label={`Change ${cell.label} move: ${cell.move}`}
+            onclick={() => onchoose(cell.kind)}
+          >
+            {@render lines(cell)}
+          </button>
+        {:else}
+          {@render lines(cell)}
         {/if}
         {#if cell.tags.length}
           <span class="mt-1 flex flex-wrap gap-1">

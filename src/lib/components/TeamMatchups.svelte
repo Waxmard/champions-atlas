@@ -1,9 +1,36 @@
+<script lang="ts" module>
+  import type { BattleFormat } from '#lib/battle-format.js';
+  import type { MatchupConditions } from '#lib/matchups.js';
+
+  interface OpponentView {
+    format: BattleFormat;
+    name: string;
+    item: string | null;
+    moves: string[] | null;
+    spreadIndex: number;
+    buildIndex: number;
+    conditions: MatchupConditions;
+  }
+  const blank = (format: BattleFormat, name: string): OpponentView => ({
+    format,
+    name,
+    item: null,
+    moves: null,
+    spreadIndex: 0,
+    buildIndex: 0,
+    conditions: { trickRoom: false, weather: null },
+  });
+  let view = $state(blank('doubles', ''));
+</script>
+
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import CloudSun from '@lucide/svelte/icons/cloud-sun';
   import Search from '@lucide/svelte/icons/search';
+  import { untrack } from 'svelte';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
+  import OpposingMoves from '#lib/components/OpposingMoves.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SpreadNumbers from '#lib/components/SpreadNumbers.svelte';
   import SpreadStrip from '#lib/components/SpreadStrip.svelte';
@@ -28,9 +55,14 @@
     likelySet,
     matchupRows,
     opposingNames,
-    type MatchupConditions,
   } from '#lib/matchups.js';
   import { CHAMPIONS_STATS } from '#lib/paste.js';
+  import { pokemonId } from '#lib/pokemon-names.js';
+  import {
+    recentFirst,
+    recentOpponents,
+    rememberOpponent,
+  } from '#lib/recent-opponents.js';
   import { catalogSpreadSuggestions } from '#lib/spread-suggestions.js';
   import { catalogSuggestions } from '#lib/workbench.js';
 
@@ -39,27 +71,49 @@
     teams,
     currentRegulation,
   }: { members: Member[]; teams: Team[]; currentRegulation: string } = $props();
-  const off: MatchupConditions = { trickRoom: false, weather: null };
-  let name = $state(''),
+  let recents = $state<string[]>(
+      untrack(() => recentOpponents(localStorage, catalogState.format))
+    ),
     search = $state(''),
     visible = $state(20),
-    itemChoice = $state<string | null>(null),
-    spreadIndex = $state(0),
-    buildIndex = $state(0),
-    picker = $state<'item' | 'spread' | 'build' | 'conditions' | null>(null),
-    conditions = $state<MatchupConditions>({ ...off });
-  const names = $derived(opposingNames(teams, currentRegulation));
+    picker = $state<
+      'item' | 'spread' | 'build' | 'moves' | 'conditions' | null
+    >(null),
+    slot = $state(0);
+  untrack(() => {
+    const newest = recents[0] ?? '';
+    if (view.format !== catalogState.format || view.name !== newest)
+      view = blank(catalogState.format, newest);
+  });
+  const names = $derived(
+    recentFirst(
+      opposingNames(teams, currentRegulation, ladderSpreadsFor()),
+      recents
+    )
+  );
+  const recentIds = $derived(new Set(recents.map(pokemonId)));
   const filtered = $derived(
     names.filter((pokemon) => normalize(pokemon).includes(normalize(search)))
   );
-  const builds = $derived(name ? buildsFor(currentRegulation, name) : []);
+  const builds = $derived(
+    view.name ? buildsFor(currentRegulation, view.name) : []
+  );
   const likely = $derived(
-    name ? likelySet(name, teams, currentRegulation, builds[buildIndex]) : null
+    view.name
+      ? likelySet(
+          view.name,
+          teams,
+          currentRegulation,
+          builds[view.buildIndex],
+          ladderSpreadsFor()
+        )
+      : null
   );
   const base = $derived(likely?.member ?? null);
   const build = $derived.by(() => {
-    const candidate = builds[buildIndex];
-    if (!base || !candidate || itemChoice !== null) return undefined;
+    const candidate = builds[view.buildIndex];
+    if (!base || !candidate || view.item !== null || view.moves !== null)
+      return undefined;
     const key = ({
       item,
       ability,
@@ -68,19 +122,24 @@
       [item ?? '', ability ?? '', ...moves].map(normalize).join();
     return key(candidate) === key(base) ? candidate : undefined;
   });
+  const suggestions = $derived(
+    base
+      ? catalogSuggestions(
+          base,
+          teams,
+          currentRegulation,
+          [],
+          undefined,
+          undefined,
+          [],
+          usageFor(currentRegulation, base.pokemon)
+        )
+      : null
+  );
   const itemOptions = $derived.by(() => {
-    if (!base) return [];
-    const others = catalogSuggestions(
-      base,
-      teams,
-      currentRegulation,
-      [],
-      undefined,
-      undefined,
-      [],
-      usageFor(currentRegulation, base.pokemon)
-    )
-      .items.map(({ value }) => value)
+    if (!base || !suggestions) return [];
+    const others = suggestions.items
+      .map(({ value }) => value)
       .filter((value) => value !== base.item)
       .slice(0, 5);
     return [base.item ?? '', ...others];
@@ -103,30 +162,46 @@
     base
       ? {
           ...base,
-          item: itemChoice ?? base.item,
-          nature: spreadOptions[spreadIndex]?.nature ?? base.nature,
-          spread: spreadOptions[spreadIndex]?.spread ?? base.spread,
+          item: view.item ?? base.item,
+          moves: view.moves ?? base.moves,
+          nature: spreadOptions[view.spreadIndex]?.nature ?? base.nature,
+          spread: spreadOptions[view.spreadIndex]?.spread ?? base.spread,
         }
       : null
   );
-  const rows = $derived(
-    opponent
-      ? matchupRows(members, opponent, catalogState.format, conditions)
-      : []
-  );
+  const moveOptions = $derived.by(() => {
+    const held = new Set(opponent?.moves.map(normalize));
+    return (suggestions?.moves ?? [])
+      .map(({ value }) => value)
+      .filter((value) => !held.has(normalize(value)));
+  });
   const options = $derived(
     opponent ? conditionOptions(members, opponent) : null
+  );
+  const active = $derived.by((): MatchupConditions => {
+    const { trickRoom, weather } = view.conditions;
+    return {
+      trickRoom: !!options?.trickRoom && trickRoom,
+      weather: weather && options?.weathers.includes(weather) ? weather : null,
+    };
+  });
+  const rows = $derived(
+    opponent ? matchupRows(members, opponent, catalogState.format, active) : []
   );
   const pressed =
     'bg-primary text-primary-content hover:bg-primary hover:text-primary-content';
 
   function choose(pokemon: string) {
-    name = pokemon;
+    view = blank(catalogState.format, pokemon);
+    recents = rememberOpponent(localStorage, catalogState.format, pokemon);
     search = '';
-    itemChoice = null;
-    spreadIndex = 0;
-    buildIndex = 0;
-    conditions = { ...off };
+    visible = 20;
+    picker = null;
+  }
+  function chooseMove(index: number, move: string) {
+    view.moves = Array.from({ length: 4 }, (_, at) =>
+      at === index ? move : (opponent?.moves[at] ?? '')
+    ).filter(Boolean);
     picker = null;
   }
 </script>
@@ -143,7 +218,7 @@
 {/snippet}
 
 <div class="min-w-0 space-y-3">
-  {#if !name}
+  {#if !view.name}
     <div class="field">
       <Search class="size-5 shrink-0 text-base-content/70" aria-hidden="true" />
       <input
@@ -171,6 +246,7 @@
         <SuggestionRow
           label={'Pick ' + pokemon}
           primary={pokemon}
+          secondary={recentIds.has(pokemonId(pokemon)) ? 'Recent' : ''}
           glyph={{ kind: 'pokemon', value: pokemon }}
           onclick={() => choose(pokemon)}
         />
@@ -178,11 +254,11 @@
     </SuggestionList>
   {:else if !base || !opponent}
     <div class="flex items-center gap-2">
-      <p class="provenance">No set on record for {name}.</p>
+      <p class="provenance">No set on record for {view.name}.</p>
       <Button
         variant="quiet"
         class="ms-auto min-h-11"
-        onclick={() => (name = '')}
+        onclick={() => (view.name = '')}
       >
         Change
       </Button>
@@ -214,7 +290,7 @@
       {#if options && (options.trickRoom || options.weathers.length)}
         <Button
           size="icon-compact"
-          class={conditions.trickRoom || conditions.weather ? pressed : ''}
+          class={active.trickRoom || active.weather ? pressed : ''}
           aria-label="Conditions"
           aria-expanded={picker === 'conditions'}
           onclick={() =>
@@ -227,7 +303,7 @@
         variant="quiet"
         class="min-h-11"
         onclick={() => {
-          name = '';
+          view.name = '';
           picker = null;
         }}
       >
@@ -248,23 +324,33 @@
         {opponent.nature ?? 'Neutral nature'}{rows[0]?.opposing === undefined
           ? ''
           : ` · ${rows[0].opposing} Speed`} · {form.ability ?? 'No ability'} · {opponent.item ??
-          'No item'}{likely?.spreadNote && spreadIndex === 0
+          'No item'}{likely?.spreadNote && view.spreadIndex === 0
           ? ` · ${likely.spreadNote}`
           : ''}{build
           ? ` · ${Math.round(build.share * 100)}% of Pikalytics team sheets`
+          : ''}{likely?.fromLadder && view.item === null && view.moves === null
+          ? ' · Showdown ladder set'
           : ''}
       </p>
+      <OpposingMoves
+        moves={opponent.moves}
+        options={moveOptions}
+        slot={picker === 'moves' ? slot : null}
+        onslot={(next) => {
+          picker = next === null ? null : 'moves';
+          slot = next ?? 0;
+        }}
+        onchoose={chooseMove}
+      />
       {#if builds.length > 1}
         <button
           type="button"
-          class="flex w-full items-center gap-1 rounded-field px-1 py-1 text-start hover:bg-base-200/70"
+          class="flex min-h-11 w-full items-center gap-1 rounded-field px-1 py-1 text-start hover:bg-base-200/70"
           aria-label="Change opposing build"
           aria-expanded={picker === 'build'}
           onclick={() => (picker = picker === 'build' ? null : 'build')}
         >
-          <span class="provenance min-w-0 flex-1 wrap-anywhere">
-            {opponent.moves.join(' · ')}
-          </span>
+          <span class="provenance min-w-0 flex-1">Common builds</span>
           <ChevronDown
             class="size-4 shrink-0 transition-transform {picker === 'build'
               ? 'rotate-180'
@@ -272,8 +358,6 @@
             aria-hidden="true"
           />
         </button>
-      {:else}
-        <p class="provenance wrap-anywhere">{opponent.moves.join(' · ')}</p>
       {/if}
     </div>
     {#if picker === 'item'}
@@ -287,9 +371,9 @@
             label={'Use ' + (option || 'no') + ' item'}
             primary={option || 'No item'}
             glyph={{ kind: 'item', value: option }}
-            selected={option === (itemChoice ?? base.item ?? '')}
+            selected={option === (view.item ?? base.item ?? '')}
             onclick={() => {
-              itemChoice = option || null;
+              view.item = option || null;
               picker = null;
             }}
           />
@@ -316,9 +400,9 @@
                 (option.nature ?? 'neutral') +
                 ' spread ' +
                 (option.spread ?? 'no EVs')}
-              selected={index === spreadIndex}
+              selected={index === view.spreadIndex}
               onclick={() => {
-                spreadIndex = index;
+                view.spreadIndex = index;
                 picker = null;
               }}
             >
@@ -344,11 +428,12 @@
         {#each builds as option, index (index)}
           <SuggestionRow
             label={'Use build ' + (index + 1)}
-            selected={index === buildIndex}
+            selected={index === view.buildIndex}
             onclick={() => {
-              buildIndex = index;
-              itemChoice = null;
-              spreadIndex = 0;
+              view.buildIndex = index;
+              view.item = null;
+              view.moves = null;
+              view.spreadIndex = 0;
               picker = null;
             }}
           >
@@ -369,17 +454,17 @@
           {#if options.trickRoom}
             {@render toggle(
               'Trick Room',
-              conditions.trickRoom,
-              () => (conditions.trickRoom = !conditions.trickRoom)
+              active.trickRoom,
+              () => (view.conditions.trickRoom = !active.trickRoom)
             )}
           {/if}
           {#each options.weathers as weather (weather)}
             {@render toggle(
               weather,
-              conditions.weather === weather,
+              active.weather === weather,
               () =>
-                (conditions.weather =
-                  conditions.weather === weather ? null : weather)
+                (view.conditions.weather =
+                  active.weather === weather ? null : weather)
             )}
           {/each}
         </div>
@@ -389,12 +474,12 @@
       </div>
     {/if}
     <ul aria-label="Matchups" class="min-w-0 space-y-2">
-      {#each rows as row, index (index)}
+      {#each rows as row, index (`${view.name}-${index}`)}
         <MatchupCard
           pokemon={row.member.pokemon}
           {row}
           speed={row.speed}
-          trickRoom={conditions.trickRoom}
+          trickRoom={active.trickRoom}
         />
       {/each}
     </ul>

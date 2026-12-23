@@ -1,5 +1,6 @@
 <script lang="ts">
   import Copy from '@lucide/svelte/icons/copy';
+  import Crosshair from '@lucide/svelte/icons/crosshair';
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -34,9 +35,9 @@
   import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'matchups' | 'text';
   const panels = [
+    ['matchups', 'Matchups'],
     ['details', 'Details'],
     ['swaps', 'Swaps'],
-    ['matchups', 'Matchups'],
     ['text', 'Team text'],
   ] as const;
   let {
@@ -544,18 +545,31 @@
   <div
     role="group"
     aria-label="Team tools"
-    class="surface mt-2 grid min-w-0 grid-cols-4 items-center p-1"
+    class="surface mt-2 grid min-w-0 grid-cols-3 items-center gap-1 p-1"
   >
     {#each panels as [id, label] (id)}
-      <button
-        type="button"
-        class="inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-[calc(var(--radius-field)-4px)] px-1.5 text-xs font-bold text-base-content/70 transition-[color,background-color,scale] outline-none hover:bg-base-200 hover:text-base-content active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11 sm:gap-1.5 sm:px-3 sm:text-sm"
-        aria-haspopup="dialog"
-        disabled={changed && id !== 'text'}
-        onclick={() => setPanel(id)}
-      >
-        {label}
-      </button>
+      {#if id === 'matchups'}
+        <Button
+          variant="primary"
+          class="col-span-3 min-h-11 gap-1.5"
+          aria-haspopup="dialog"
+          disabled={changed}
+          onclick={() => setPanel('matchups')}
+        >
+          <Crosshair class="size-4" aria-hidden="true" />
+          {label}
+        </Button>
+      {:else}
+        <button
+          type="button"
+          class="inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-[calc(var(--radius-field)-4px)] px-1.5 text-xs font-bold text-base-content/70 transition-[color,background-color,scale] outline-none hover:bg-base-200 hover:text-base-content active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11 sm:gap-1.5 sm:px-3 sm:text-sm"
+          aria-haspopup="dialog"
+          disabled={changed && id !== 'text'}
+          onclick={() => setPanel(id)}
+        >
+          {label}
+        </button>
+      {/if}
     {/each}
   </div>
   {#if panel}

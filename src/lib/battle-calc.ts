@@ -3,6 +3,7 @@ import type {
   AbilityName,
   ID,
   StatID,
+  TypeName,
 } from '@smogon/calc/dist/data/interface.js';
 import { Field } from '@smogon/calc/dist/field.js';
 import { calculateChampions } from '@smogon/calc/dist/mechanics/champions.js';
@@ -90,6 +91,28 @@ function build(set: BattleSet): Pokemon | undefined {
   });
 }
 
+const orbs: Record<string, { status: 'tox' | 'brn'; immune: TypeName[] }> = {
+  'Toxic Orb': { status: 'tox', immune: ['Poison', 'Steel'] },
+  'Flame Orb': { status: 'brn', immune: ['Fire'] },
+};
+const statusAbilities: Record<string, true> = {
+  'Toxic Boost': true,
+  Guts: true,
+  'Quick Feet': true,
+};
+
+function withOrb(pokemon: Pokemon | undefined): Pokemon | undefined {
+  const orb = orbs[pokemon?.item ?? ''];
+  if (
+    pokemon &&
+    orb &&
+    statusAbilities[pokemon.ability ?? ''] &&
+    !pokemon.hasType(...orb.immune)
+  )
+    pokemon.status = orb.status;
+  return pokemon;
+}
+
 function koRollsOf(
   damage: number | number[] | number[][],
   range: [number, number],
@@ -152,7 +175,7 @@ function strike(
       calcMove.priority +
       Number(move === 'Grassy Glide' && field.terrain === 'Grassy'),
     notes,
-    weather: counted,
+    weather: desc.weather ? counted : undefined,
   };
 }
 
@@ -163,7 +186,7 @@ export function hit(
   format: BattleFormat,
   weather?: BattleWeather
 ): Hit | undefined {
-  const from = build(attacker);
+  const from = withOrb(build(attacker));
   const to = build(defender);
   return from && to ? strike(from, to, move, format, weather) : undefined;
 }
@@ -174,7 +197,7 @@ export function hits(
   format: BattleFormat,
   weather?: BattleWeather
 ): Hit[] {
-  const from = build(attacker);
+  const from = withOrb(build(attacker));
   const to = build(defender);
   if (!from || !to) return [];
   return attacker.moves.flatMap(
@@ -182,23 +205,26 @@ export function hits(
   );
 }
 
+export const strongest = (found: readonly Hit[]): Hit | undefined =>
+  found.reduce<Hit | undefined>(
+    (best, hit) => (!best || hit.max > best.max ? hit : best),
+    undefined
+  );
+
 export function strongestHit(
   attacker: BattleSet,
   defender: BattleSet,
   format: BattleFormat,
   weather?: BattleWeather
 ): Hit | undefined {
-  let best: Hit | undefined;
-  for (const result of hits(attacker, defender, format, weather))
-    if (!best || result.max > best.max) best = result;
-  return best;
+  return strongest(hits(attacker, defender, format, weather));
 }
 
 export function battleSpeed(
   set: BattleSet,
   conditions: { weather?: BattleWeather } = {}
 ): number | undefined {
-  const pokemon = build(set);
+  const pokemon = withOrb(build(set));
   if (!pokemon) return undefined;
   const field = new Field({ weather: conditions.weather });
   return getFinalSpeed(generation, pokemon, field, field.attackerSide);

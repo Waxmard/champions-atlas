@@ -111,14 +111,14 @@ test('benchmarks name one threat per kind and skip the own species', () => {
     set('Basculegion', { moves: ['Wave Crash'], spread: '32 Atk' }),
   ];
 
-  const [speedCell, bulk, power] = benchmarks(mine, threats, 'doubles');
-  assert.equal(speedCell.label, 'Outspeeds');
-  assert.equal(speedCell.pokemon, 'Rillaboom');
-  assert.equal(bulk.label, 'Survives');
-  assert.equal(bulk.pokemon, 'Garchomp');
-  assert.equal(power.label, 'OHKOs');
-  assert.equal(power.pokemon, 'Incineroar');
-  assert.equal(benchmarks(mine, threats, 'doubles').length, 3);
+  assert.deepEqual(benchmarks(mine, threats, 'doubles'), [
+    { label: 'Outspeeds', pokemon: 'Rillaboom' },
+    { label: 'Survives', pokemon: 'Garchomp' },
+    { label: 'OHKOs', pokemon: 'Incineroar' },
+    { label: 'Outsped by', pokemon: 'Garchomp' },
+    { label: "KO'd by", pokemon: 'Rillaboom' },
+    { label: '2HKOs', pokemon: 'Garchomp' },
+  ]);
 });
 
 test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
@@ -127,7 +127,7 @@ test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
       { ...incineroar(`${points} HP`), moves: [] },
       [garchomp],
       'doubles'
-    ).find((cell) => cell.kind === 'bulk');
+    ).find((cell) => cell.label === 'Survives');
   const rollsAt = (points) =>
     strongestHit(garchomp, incineroar(`${points} HP`), 'doubles').koRolls;
   const points = Array.from({ length: 33 }, (_, index) => index);
@@ -150,6 +150,19 @@ test('matchupRows order and damage lines', () => {
     'doubles'
   );
   assert.equal(none.takes, undefined);
+  const [every] = matchupRows(
+    [{ ...garchomp, moves: ['Protect', 'Dragon Claw', 'Earthquake'] }],
+    { ...incineroar(), moves: ['Fake Out', 'Protect', 'Flare Blitz'] },
+    'doubles'
+  );
+  assert.deepEqual(
+    every.taken.map(({ move }) => move),
+    ['Fake Out', 'Flare Blitz']
+  );
+  assert.deepEqual(
+    every.dealt.map(({ move }) => move),
+    ['Dragon Claw', 'Earthquake']
+  );
 });
 
 test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
@@ -213,7 +226,7 @@ test('benchmarks name the weakest move that still OHKOs', () => {
   for (const move of attacker.moves)
     assert.ok(hit(attacker, threat, move, 'singles').koRolls >= NEAR_ALL);
   const power = benchmarks(attacker, [threat], 'singles').find(
-    (cell) => cell.kind === 'power'
+    (cell) => cell.label === 'OHKOs'
   );
   assert.equal(power.pokemon, 'Whimsicott');
   const [row] = matchupRows([attacker], threat, 'singles');
@@ -243,9 +256,8 @@ test('a 2HKO names the strongest move', () => {
     )
   );
   const power = benchmarks(attacker, [threat], 'singles').find(
-    (cell) => cell.kind === 'power'
+    (cell) => cell.label === '2HKOs'
   );
-  assert.equal(power.label, '2HKOs');
   assert.equal(power.pokemon, 'Rillaboom');
 });
 
@@ -385,6 +397,35 @@ test('hits carry the weather they count', () => {
   assert.ok(
     matchupCells({ member: megaY, deals, order: null })[1].tags.includes('Sun')
   );
+  assert.equal(
+    hit(megaY, garchomp, 'Dragon Pulse', 'singles').weather,
+    undefined
+  );
+});
+
+test('an attacker with Toxic Boost counts its Toxic Orb', () => {
+  const zangoose = (ability) =>
+    set('Zangoose', {
+      item: 'Toxic Orb',
+      ability,
+      nature: 'Jolly',
+      spread: '32 Atk',
+      moves: ['Facade'],
+    });
+  const boosted = hit(zangoose('Toxic Boost'), garchomp, 'Facade', 'singles');
+  const plain = hit(zangoose('Immunity'), garchomp, 'Facade', 'singles');
+  assert.ok(boosted.max > plain.max * 3);
+  assert.ok(boosted.notes.includes('Toxic Boost'));
+  const taken = hit(garchomp, zangoose('Toxic Boost'), 'Earthquake', 'singles');
+  assert.ok(!taken.ko.includes('toxic damage'));
+});
+
+test('an orb leaves an immune type without a status', () => {
+  const speed = (pokemon, item) =>
+    battleSpeed(set(pokemon, { item, ability: 'Quick Feet' }));
+  assert.ok(speed('Garchomp', 'Toxic Orb') > speed('Garchomp', null));
+  assert.equal(speed('Gengar', 'Toxic Orb'), speed('Gengar', null));
+  assert.equal(speed('Charizard', 'Flame Orb'), speed('Charizard', null));
 });
 
 test('setMatchups lists every other threat in order', () => {
@@ -537,4 +578,50 @@ test('likelySet takes a Pikalytics build and a catalog spread', () => {
   assert.deepEqual(likely.member.moves, moves);
   assert.equal(likely.member.spread, SPREAD);
   assert.equal(likely.spreadNote, 'most used spread');
+});
+
+test('a Pokémon without a recorded set uses the ladder', () => {
+  const teams = [team('a', [catalogSet('Garchomp')], { regulation: 'M-D' })];
+  const spread = '32 HP / 2 Def / 32 SpA';
+  const ladder = {
+    regulation: 'M-C',
+    partners: {},
+    spreads: { rotomwash: { Modest: { [spread]: 0.4 } } },
+    usage: {
+      rotomwash: {
+        items: { sitrusberry: 0.2, leftovers: 0.6 },
+        abilities: { levitate: 1 },
+        moves: {
+          protect: 0.3,
+          hydropump: 0.9,
+          thunderbolt: 0.7,
+          voltswitch: 0.8,
+          willowisp: 0.6,
+        },
+      },
+      incineroar: { items: {}, abilities: {}, moves: {} },
+    },
+  };
+  assert.deepEqual(opposingNames(teams, 'M-D', ladder), [
+    'Garchomp',
+    'Rotom-Wash',
+  ]);
+  assert.deepEqual(opposingNames(teams, 'M-D'), ['Garchomp']);
+  const likely = likelySet('Rotom-Wash', teams, 'M-D', undefined, ladder);
+  assert.equal(likely.fromLadder, true);
+  assert.equal(likely.spreadNote, 'most used spread');
+  assert.deepEqual(likely.member.moves, [
+    'Hydro Pump',
+    'Volt Switch',
+    'Thunderbolt',
+    'Will-O-Wisp',
+  ]);
+  assert.equal(likely.member.item, 'Leftovers');
+  assert.equal(likely.member.nature, 'Modest');
+  assert.equal(likely.member.spread, spread);
+  assert.equal(likelySet('Rotom-Wash', teams, 'M-D'), null);
+  assert.equal(
+    likelySet('Garchomp', teams, 'M-D', undefined, ladder).fromLadder,
+    false
+  );
 });
