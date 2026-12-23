@@ -1,6 +1,10 @@
 <script lang="ts">
+  import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Copy from '@lucide/svelte/icons/copy';
   import Crosshair from '@lucide/svelte/icons/crosshair';
+  import FileText from '@lucide/svelte/icons/file-text';
+  import Info from '@lucide/svelte/icons/info';
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -34,11 +38,10 @@
   import { autoRecordTeam } from '#lib/current-set-registry.svelte.js';
   import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'matchups' | 'text';
-  const panels = [
-    ['matchups', 'Matchups'],
-    ['details', 'Details'],
-    ['swaps', 'Swaps'],
-    ['text', 'Team text'],
+  const tools = [
+    ['details', 'Details', Info],
+    ['swaps', 'Swaps', ArrowRightLeft],
+    ['text', 'Team text', FileText],
   ] as const;
   let {
     teamId,
@@ -407,6 +410,18 @@
     <Button
       variant="quiet"
       size="icon-compact"
+      class="min-h-11 min-w-11 text-primary hover:text-primary phone-landscape:min-h-9"
+      aria-label="Team matchups"
+      title="Team matchups"
+      aria-haspopup="dialog"
+      disabled={changed || editing || busy}
+      onclick={() => setPanel('matchups')}
+    >
+      <Crosshair class="size-5" aria-hidden="true" />
+    </Button>
+    <Button
+      variant="quiet"
+      size="icon-compact"
       class="min-h-11 min-w-11 phone-landscape:min-h-9"
       aria-label="Favorite"
       aria-pressed={!!draft.favorite}
@@ -545,36 +560,42 @@
   <div
     role="group"
     aria-label="Team tools"
-    class="surface mt-2 grid min-w-0 grid-cols-3 items-center gap-1 p-1"
+    class="mt-4 grid min-w-0 grid-cols-3 gap-2"
   >
-    {#each panels as [id, label] (id)}
-      {#if id === 'matchups'}
-        <Button
-          variant="primary"
-          class="col-span-3 min-h-11 gap-1.5"
-          aria-haspopup="dialog"
-          disabled={changed}
-          onclick={() => setPanel('matchups')}
-        >
-          <Crosshair class="size-4" aria-hidden="true" />
-          {label}
-        </Button>
-      {:else}
-        <button
-          type="button"
-          class="inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-[calc(var(--radius-field)-4px)] px-1.5 text-xs font-bold text-base-content/70 transition-[color,background-color,scale] outline-none hover:bg-base-200 hover:text-base-content active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11 sm:gap-1.5 sm:px-3 sm:text-sm"
-          aria-haspopup="dialog"
-          disabled={changed && id !== 'text'}
-          onclick={() => setPanel(id)}
-        >
-          {label}
-        </button>
-      {/if}
+    <button
+      type="button"
+      class="plate col-span-3 flex min-h-16 min-w-0 cursor-pointer items-center gap-3 border-primary bg-primary/10 px-4 py-3 text-start transition-[background-color,scale] hover:bg-primary/20 focus-visible:bg-primary/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 phone-landscape:min-h-11 phone-landscape:py-1.5"
+      aria-label="Matchups"
+      aria-describedby="matchups-hint"
+      aria-haspopup="dialog"
+      disabled={changed}
+      onclick={() => setPanel('matchups')}
+    >
+      <Crosshair class="size-6 shrink-0 text-primary" aria-hidden="true" />
+      <span class="min-w-0 flex-1">
+        <span class="block text-body font-bold">Matchups</span>
+        <span id="matchups-hint" class="provenance block">
+          See how your team fares against a Pokémon.
+        </span>
+      </span>
+      <ChevronRight class="size-5 shrink-0 text-muted" aria-hidden="true" />
+    </button>
+    {#each tools as [id, label, Icon] (id)}
+      <button
+        type="button"
+        class="plate flex min-h-18 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-sm font-semibold transition-[background-color,scale] hover:bg-base-200 focus-visible:bg-base-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 phone-landscape:min-h-11 phone-landscape:flex-row phone-landscape:py-1.5"
+        aria-haspopup="dialog"
+        disabled={changed && id !== 'text'}
+        onclick={() => setPanel(id)}
+      >
+        <Icon class="size-5 text-muted" aria-hidden="true" />
+        {label}
+      </button>
     {/each}
   </div>
   {#if panel}
     <Modal
-      title={panels.find(([id]) => id === panel)?.[1] ?? ''}
+      title={tools.find(([id]) => id === panel)?.[1] ?? 'Matchups'}
       onclose={closePanel}
       tall={panel === 'matchups'}
     >
