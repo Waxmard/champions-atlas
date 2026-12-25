@@ -41,7 +41,7 @@
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^10.0.1",
-    "@lucide/svelte": "^1.92.0",
+    "@lucide/svelte": "^1.94.0",
     "@pkmn/dex": "0.11.3",
     "@pkmn/mods": "0.11.3",
     "@sveltejs/adapter-static": "^4.0.1",
@@ -57,7 +57,7 @@
     "eslint-plugin-svelte": "^3.24.1",
     "firebase-tools": "^15.40.0",
     "globals": "^17.15.0",
-    "jscpd": "^5.4.3",
+    "jscpd": "^5.4.4",
     "lefthook": "^2.3.3",
     "parse5": "8.1.1",
     "prettier": "^3.10.3",
