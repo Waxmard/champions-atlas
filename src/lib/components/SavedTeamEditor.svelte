@@ -1,6 +1,5 @@
 <script lang="ts">
   import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Copy from '@lucide/svelte/icons/copy';
   import Crosshair from '@lucide/svelte/icons/crosshair';
   import FileText from '@lucide/svelte/icons/file-text';
@@ -12,13 +11,13 @@
   import BackBar from '#lib/components/BackBar.svelte';
   import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
+  import Matchups from '#lib/components/Matchups.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
   import MemberCurrentSetControls from '#lib/components/MemberCurrentSetControls.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
   import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
-  import TeamMatchups from '#lib/components/TeamMatchups.svelte';
   import Star from '@lucide/svelte/icons/star';
   import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -43,6 +42,8 @@
     ['swaps', 'Swaps', ArrowRightLeft],
     ['text', 'Team text', FileText],
   ] as const;
+  const tile =
+    'plate flex cursor-pointer items-center justify-center text-sm font-semibold transition-[background-color,scale] hover:bg-base-200 focus-visible:bg-base-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50';
   let {
     teamId,
     busy,
@@ -410,14 +411,14 @@
     <Button
       variant="quiet"
       size="icon-compact"
-      class="min-h-11 min-w-11 text-primary hover:text-primary phone-landscape:min-h-9"
+      class="min-h-11 min-w-11 phone-landscape:min-h-9"
       aria-label="Team matchups"
       title="Team matchups"
       aria-haspopup="dialog"
       disabled={changed || editing || busy}
       onclick={() => setPanel('matchups')}
     >
-      <Crosshair class="size-5" aria-hidden="true" />
+      <Crosshair class="size-4" aria-hidden="true" />
     </Button>
     <Button
       variant="quiet"
@@ -560,30 +561,23 @@
   <div
     role="group"
     aria-label="Team tools"
-    class="mt-4 grid min-w-0 grid-cols-3 gap-2"
+    class="mt-6 grid min-w-0 grid-cols-3 gap-3"
   >
     <button
       type="button"
-      class="plate col-span-3 flex min-h-16 min-w-0 cursor-pointer items-center gap-3 border-primary bg-primary/10 px-4 py-3 text-start transition-[background-color,scale] hover:bg-primary/20 focus-visible:bg-primary/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 phone-landscape:min-h-11 phone-landscape:py-1.5"
+      class="{tile} col-span-3 min-h-11 gap-2 justify-self-center px-6 py-2.5"
       aria-label="Matchups"
-      aria-describedby="matchups-hint"
       aria-haspopup="dialog"
       disabled={changed}
       onclick={() => setPanel('matchups')}
     >
-      <Crosshair class="size-6 shrink-0 text-primary" aria-hidden="true" />
-      <span class="min-w-0 flex-1">
-        <span class="block text-body font-bold">Matchups</span>
-        <span id="matchups-hint" class="provenance block">
-          See how your team fares against a Pokémon.
-        </span>
-      </span>
-      <ChevronRight class="size-5 shrink-0 text-muted" aria-hidden="true" />
+      <Crosshair class="size-5 text-muted" aria-hidden="true" />
+      Matchups
     </button>
     {#each tools as [id, label, Icon] (id)}
       <button
         type="button"
-        class="plate flex min-h-18 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-sm font-semibold transition-[background-color,scale] hover:bg-base-200 focus-visible:bg-base-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 phone-landscape:min-h-11 phone-landscape:flex-row phone-landscape:py-1.5"
+        class="{tile} min-h-18 min-w-0 flex-col gap-1.5 px-2 py-2.5 phone-landscape:min-h-11 phone-landscape:flex-row phone-landscape:py-1.5"
         aria-haspopup="dialog"
         disabled={changed && id !== 'text'}
         onclick={() => setPanel(id)}
@@ -689,11 +683,7 @@
           onapply={applySwap}
         />
       {:else if panel === 'matchups'}
-        <TeamMatchups
-          members={team.members}
-          {teams}
-          currentRegulation={current}
-        />
+        <Matchups members={team.members} {teams} currentRegulation={current} />
       {:else}
         <p class="provenance max-w-[68ch]">
           Team text normalizes to Pokémon Champions format (EVs out of 32, no

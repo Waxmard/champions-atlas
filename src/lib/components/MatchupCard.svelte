@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import X from '@lucide/svelte/icons/x';
   import BenchmarkColumns from '#lib/components/BenchmarkColumns.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
@@ -19,12 +20,16 @@
     row,
     speed,
     trickRoom = false,
+    note = '',
+    onopen,
     onremove,
   }: {
     pokemon: string;
     row: MatchupRow;
     speed?: number;
     trickRoom?: boolean;
+    note?: string;
+    onopen?: () => void;
     onremove?: () => void;
   } = $props();
   const id = $props.id();
@@ -42,27 +47,43 @@
   });
 </script>
 
+{#snippet heading()}
+  <PokemonSprite {pokemon} />
+  <span class="min-w-0 flex-1">{pokemon}</span>
+  {#if row.order !== null}
+    <span class="provenance shrink-0 font-normal">
+      {speedLabel(row, trickRoom)}{speed === undefined ? '' : ` · ${speed}`}
+    </span>
+  {/if}
+{/snippet}
+
 <li class="surface min-w-0 space-y-1.5 p-2 text-sm">
-  <p class="flex items-center gap-2 font-bold wrap-anywhere">
-    <PokemonSprite {pokemon} />
-    <span class="min-w-0 flex-1">{pokemon}</span>
-    {#if row.order !== null}
-      <span class="provenance shrink-0 font-normal">
-        {speedLabel(row, trickRoom)}{speed === undefined ? '' : ` · ${speed}`}
-      </span>
-    {/if}
-    {#if onremove}
-      <Button
-        variant="quiet"
-        size="icon-compact"
-        class="hit-area size-7 shrink-0 p-0 max-md:size-7"
-        aria-label="Remove benchmark"
-        onclick={onremove}
-      >
-        <X class="size-4" />
-      </Button>
-    {/if}
-  </p>
+  {#if onopen}
+    <button
+      type="button"
+      class="flex min-h-11 w-full items-center gap-2 rounded-field text-start font-bold wrap-anywhere hover:bg-base-200/70"
+      aria-label="Open {pokemon}"
+      onclick={onopen}
+    >
+      {@render heading()}
+      <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
+    </button>
+  {:else}
+    <p class="flex items-center gap-2 font-bold wrap-anywhere">
+      {@render heading()}
+      {#if onremove}
+        <Button
+          variant="quiet"
+          size="icon-compact"
+          class="hit-area size-7 shrink-0 p-0 max-md:size-7"
+          aria-label="Remove benchmark"
+          onclick={onremove}
+        >
+          <X class="size-4" />
+        </Button>
+      {/if}
+    </p>
+  {/if}
   {#if resolveBattleForm(row.member).error}
     <p class="provenance">Can't calculate this set.</p>
   {:else}
@@ -100,5 +121,8 @@
     {#if !row.member.spread}
       <p class="provenance">No EVs set</p>
     {/if}
+  {/if}
+  {#if note}
+    <p class="provenance">{note}</p>
   {/if}
 </li>

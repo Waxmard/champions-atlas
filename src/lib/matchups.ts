@@ -2,17 +2,21 @@ import type { BattleFormat } from './battle-format.ts';
 import {
   NEAR_ALL,
   ROLLS,
+  autoField,
   battleSpeed,
+  fieldSetBy,
   hits,
   strongest,
   strongestHit,
-  weatherSetBy,
+  type BattleField,
   type BattleSet,
+  type BattleTerrain,
   type BattleWeather,
   type Hit,
 } from './battle-calc.ts';
 import { resolveBattleForm } from './battle-forms.ts';
-import type { Member, Team } from './catalog.ts';
+import { canonicalName, knownName } from './canonical-names.ts';
+import { normalize, type Member, type Team } from './catalog.ts';
 import type { LadderData, UsageBuild } from './ladder.ts';
 import { canonicalMember } from './member-validation.ts';
 import { browsePokemon, pokemonId } from './pokemon-names.ts';
@@ -26,6 +30,7 @@ import {
 import { commonSet, isKnownMember } from './swap-suggestions.ts';
 
 const THREATS = 20;
+const ITEMS = 6;
 
 const threatCache = new WeakMap<
   Team[],
@@ -110,16 +115,28 @@ export function likelySet(
   teams: Team[],
   regulation: string,
   build?: UsageBuild,
-  ladder?: LadderData
+  ladder?: LadderData,
+  item?: string
 ): {
   member: Member;
   fromLadder: boolean;
   spreadNote: '' | 'most used spread' | 'inferred spread';
 } | null {
+  const holding = (set: Member | null) =>
+    set && item ? { ...set, pokemon: name, item } : set;
   const recordedSet =
-    (build && buildMember(name, build)) ?? commonSet(name, teams, regulation);
+    (build && buildMember(name, build)) ??
+    (item
+      ? commonSet(
+          name,
+          teams,
+          regulation,
+          (member) => normalize(member.item ?? '') === normalize(item)
+        )
+      : null) ??
+    holding(commonSet(name, teams, regulation));
   const fromLadder = !recordedSet;
-  const found = recordedSet ?? ladderSet(name, regulation, ladder);
+  const found = recordedSet ?? holding(ladderSet(name, regulation, ladder));
   if (!found) return null;
   const set = fromLadder
     ? {
@@ -155,6 +172,36 @@ export function likelySet(
         spreadNote: 'inferred spread',
       }
     : { member: set, fromLadder, spreadNote: '' };
+}
+
+export function opposingItems(
+  name: string,
+  teams: Team[],
+  regulation: string,
+  first: string | null,
+  builds: readonly UsageBuild[],
+  ladder?: LadderData
+): string[] {
+  const weights = new Map<string, number>();
+  for (const { member, weight } of weightedSets(
+    name,
+    teams,
+    regulation,
+    legalIn(regulation)
+  )) {
+    const item = canonicalName('item', member.item ?? '');
+    weights.set(item, (weights.get(item) ?? 0) + weight);
+  }
+  const row = usableLadder(regulation, ladder)?.usage?.[pokemonId(name)];
+  const found = new Set(
+    [
+      first ?? '',
+      ...builds.map(({ item }) => item),
+      ...[...weights].sort(([, a], [, b]) => b - a).map(([item]) => item),
+      ...topNames(row?.items ?? {}, ITEMS),
+    ].flatMap((item) => knownName('item', canonicalName('item', item)) ?? [])
+  );
+  return [...found].slice(0, ITEMS);
 }
 
 export function threatSets(
@@ -343,48 +390,75 @@ export function matchupCells(row: MatchupRow): MatchupCell[] {
   return [damageCell('bulk', row.takes), damageCell('power', row.deals)];
 }
 
-export interface MatchupConditions {
-  trickRoom: boolean;
-  weather: BattleWeather | null;
-}
+export type MatchupConditions = BattleField & { trickRoom: boolean };
 
 interface ConditionOptions {
   trickRoom: boolean;
   weathers: BattleWeather[];
+  terrains: BattleTerrain[];
 }
 
 export function conditionOptions(
   members: readonly Member[],
   opponent: Member
 ): ConditionOptions {
-  const weathers: BattleWeather[] = [];
-  for (const set of [...members, opponent]) {
-    const weather = weatherSetBy(set);
-    if (weather && !weathers.includes(weather)) weathers.push(weather);
-  }
+  const sets = [...members, opponent];
+  const fields = sets.map(fieldSetBy);
   return {
-    trickRoom: [...members, opponent].some((set) =>
-      set.moves.includes('Trick Room')
-    ),
-    weathers,
+    trickRoom: sets.some((set) => set.moves.includes('Trick Room')),
+    weathers: [...new Set(fields.flatMap(({ weather }) => weather ?? []))],
+    terrains: [...new Set(fields.flatMap(({ terrain }) => terrain ?? []))],
   };
+}
+
+export type FieldKind = keyof BattleField;
+
+export function inForce(
+  kind: FieldKind,
+  value: string,
+  members: readonly Member[],
+  opponent: Member,
+  field: BattleField
+): boolean {
+  if (field[kind]) return field[kind] === value;
+  return (
+    autoField(opponent)[kind] === value ||
+    (members.length > 0 &&
+      members.every((member) => autoField(member)[kind] === value))
+  );
+}
+
+export function toggled<K extends FieldKind>(
+  kind: K,
+  value: NonNullable<BattleField[K]>,
+  members: readonly Member[],
+  opponent: Member,
+  field: BattleField
+): BattleField[K] | 'None' | null {
+  if (!inForce(kind, value, members, opponent, field)) return value;
+  return inForce(kind, value, members, opponent, {}) ? 'None' : null;
 }
 
 export function matchupRows(
   members: readonly Member[],
   opponent: Member,
   format: BattleFormat,
-  conditions: MatchupConditions = { trickRoom: false, weather: null }
+  conditions: MatchupConditions = { trickRoom: false }
 ): MatchupRow[] {
-  const weather = conditions.weather ?? undefined;
-  const opposing = battleSpeed(opponent, { weather });
+  const theirs = autoField(opponent);
   const [first, second] = conditions.trickRoom
     ? (['slower', 'faster'] as const)
     : (['faster', 'slower'] as const);
   return members.map((member) => {
-    const speed = battleSpeed(member, { weather });
-    const taken = hits(opponent, member, format, weather);
-    const dealt = hits(member, opponent, format, weather);
+    const own = autoField(member);
+    const field = {
+      weather: conditions.weather ?? own.weather ?? theirs.weather,
+      terrain: conditions.terrain ?? own.terrain ?? theirs.terrain,
+    };
+    const speed = battleSpeed(member, field);
+    const opposing = battleSpeed(opponent, field);
+    const taken = hits(opponent, member, format, conditions);
+    const dealt = hits(member, opponent, format, conditions);
     return {
       member,
       taken,

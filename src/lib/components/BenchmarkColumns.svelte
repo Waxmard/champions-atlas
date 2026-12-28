@@ -1,6 +1,16 @@
+<script lang="ts" module>
+  import type { MatchupCell } from '#lib/matchups.js';
+
+  export const cellTones: Record<MatchupCell['tone'], string> = {
+    '': '',
+    success: 'text-success-content',
+    warning: 'text-warning-content',
+    error: 'text-error-content',
+  };
+</script>
+
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
-  import type { MatchupCell } from '#lib/matchups.js';
 
   let {
     cells,
@@ -15,16 +25,10 @@
     choosing: MatchupCell['kind'] | null;
     onchoose: (kind: MatchupCell['kind']) => void;
   } = $props();
-  const tones: Record<MatchupCell['tone'], string> = {
-    '': '',
-    success: 'text-success-content',
-    warning: 'text-warning-content',
-    error: 'text-error-content',
-  };
 </script>
 
 {#snippet lines(cell: MatchupCell)}
-  <span class="block text-sm leading-snug font-bold {tones[cell.tone]}">
+  <span class="block text-sm leading-snug font-bold {cellTones[cell.tone]}">
     {cell.outcome}
   </span>
   {#if cell.move}

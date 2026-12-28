@@ -13,6 +13,8 @@ import {
   opposingNames,
   conditionOptions,
   likelySet,
+  opposingItems,
+  toggled,
   matchupCells,
   matchupRows,
   setMatchups,
@@ -388,7 +390,8 @@ test('hits carry the weather they count', () => {
     undefined
   );
   assert.equal(
-    hit(charizard, garchomp, 'Heat Wave', 'singles', 'Sun').weather,
+    hit(charizard, garchomp, 'Heat Wave', 'singles', { weather: 'Sun' })
+      .weather,
     'Sun'
   );
   const megaY = { ...charizard, item: 'Charizardite Y' };
@@ -624,4 +627,98 @@ test('a Pokémon without a recorded set uses the ladder', () => {
     likelySet('Garchomp', teams, 'M-D', undefined, ladder).fromLadder,
     false
   );
+});
+
+test('terrain and weather can be turned off', () => {
+  const surge = rillaboom({ ability: 'Grassy Surge' });
+  const off = { terrain: 'None' };
+  const on = hit(surge, garchomp, 'Wood Hammer', 'doubles');
+  const without = hit(surge, garchomp, 'Wood Hammer', 'doubles', off);
+  assert.ok(on.notes.includes('Grassy Terrain'));
+  assert.ok(!without.notes.includes('Grassy Terrain'));
+  assert.ok(without.max < on.max);
+  assert.equal(
+    hit(surge, garchomp, 'Grassy Glide', 'doubles', off).priority,
+    0
+  );
+  const megaY = set('Charizard', {
+    item: 'Charizardite Y',
+    moves: ['Heat Wave'],
+  });
+  assert.equal(
+    hit(megaY, garchomp, 'Heat Wave', 'singles', { weather: 'None' }).weather,
+    undefined
+  );
+});
+
+test('row Speed follows the weather in force', () => {
+  const venusaur = set('Venusaur', { ability: 'Chlorophyll' });
+  const megaY = set('Charizard', { item: 'Charizardite Y' });
+  const opposing = (conditions) =>
+    matchupRows([megaY], venusaur, 'doubles', conditions)[0].opposing;
+  assert.equal(opposing(), battleSpeed(venusaur) * 2);
+  assert.equal(
+    opposing({ trickRoom: false, weather: 'None' }),
+    battleSpeed(venusaur)
+  );
+});
+
+test('a condition toggles off when an ability sets it', () => {
+  const surge = rillaboom({ ability: 'Grassy Surge' });
+  const press = (kind, value, members, opponent) => (current) =>
+    toggled(kind, value, members, opponent, { [kind]: current });
+  const grassy = press('terrain', 'Grassy', [garchomp], surge);
+  assert.equal(grassy(null), 'None');
+  assert.equal(grassy('None'), 'Grassy');
+  assert.equal(grassy('Grassy'), 'None');
+  const megaY = set('Charizard', { item: 'Charizardite Y' });
+  const sun = press('weather', 'Sun', [megaY, garchomp], incineroar());
+  assert.equal(sun(null), 'Sun');
+  assert.equal(sun('Sun'), null);
+});
+
+test('conditionOptions lists terrain from an ability or a move', () => {
+  const terrains = (opponent) =>
+    conditionOptions([garchomp], opponent).terrains;
+  assert.deepEqual(terrains(rillaboom({ ability: 'Grassy Surge' })), [
+    'Grassy',
+  ]);
+  assert.deepEqual(terrains(rillaboom({ moves: ['Grassy Terrain'] })), [
+    'Grassy',
+  ]);
+  assert.deepEqual(terrains(rillaboom()), []);
+});
+
+test('each opposing item brings its own recorded set', () => {
+  const scarf = catalogSet('Garchomp', {
+    item: 'Choice Scarf',
+    ability: 'Rough Skin',
+    moves: ['Earthquake', 'Dragon Claw', 'Rock Slide', 'Stomping Tantrum'],
+  });
+  const orb = catalogSet('Garchomp', {
+    item: 'Life Orb',
+    ability: 'Rough Skin',
+    moves: ['Earthquake', 'Poison Jab', 'Swords Dance', 'Protect'],
+  });
+  const teams = [
+    team('a', [scarf]),
+    team('b', [scarf]),
+    team('c', [scarf]),
+    team('d', [orb]),
+  ];
+  const holding = (item) =>
+    likelySet('Garchomp', teams, 'M-C', undefined, undefined, item).member;
+  assert.deepEqual(holding('Life Orb').moves, orb.moves);
+  assert.deepEqual(holding('Choice Scarf').moves, scarf.moves);
+  assert.deepEqual(holding('Choice Band').moves, scarf.moves);
+  assert.equal(holding('Choice Band').item, 'Choice Band');
+  const build = { share: 0.4, item: 'Assault Vest', ability: '', moves: [] };
+  const items = (first, builds) =>
+    opposingItems('Garchomp', teams, 'M-C', first, builds);
+  assert.deepEqual(items(null, []), ['Choice Scarf', 'Life Orb']);
+  assert.deepEqual(items('Life Orb', [build, build]), [
+    'Life Orb',
+    'Assault Vest',
+    'Choice Scarf',
+  ]);
 });
