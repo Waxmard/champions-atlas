@@ -293,7 +293,10 @@
             {pokemon}
             {row}
             speed={row.opposing}
-            onopen={() => choose(pokemon)}
+            onopen={() => {
+              pick(pokemon);
+              endCompare();
+            }}
           />
         {/each}
       </ul>

@@ -4,6 +4,7 @@ import { battleSpeed, hit, isDamaging } from '../src/lib/battle-calc.ts';
 import {
   opposingNames,
   conditionOptions,
+  inForce,
   likelySet,
   opposingBuilds,
   opposingItems,
@@ -610,6 +611,33 @@ test('a condition toggles off when an ability sets it', () => {
   const sun = press('weather', 'Sun', [megaY, garchomp], incineroar());
   assert.equal(sun(null), 'Sun');
   assert.equal(sun('Sun'), null);
+});
+
+test('the last weather set counts for both sides: a Mega, then the slower', () => {
+  const pelipper = set('Pelipper', {
+    ability: 'Drizzle',
+    moves: ['Weather Ball'],
+  });
+  const sunny = (pokemon, extra) =>
+    set(pokemon, { moves: ['Heat Wave'], ...extra });
+  const megaY = sunny('Charizard', { item: 'Charizardite Y' });
+  const torkoal = sunny('Torkoal', { ability: 'Drought' });
+  const ninetales = sunny('Ninetales', { ability: 'Drought' });
+  for (const [own, weather, other] of [
+    [megaY, 'Sun', 'Rain'],
+    [torkoal, 'Sun', 'Rain'],
+    [ninetales, 'Rain', 'Sun'],
+  ]) {
+    const [row] = matchupRows([own], pelipper, 'doubles');
+    assert.equal(row.takes.weather, weather);
+    assert.equal(row.deals.weather, weather);
+    assert.equal(inForce('weather', weather, [own], pelipper, {}), true);
+    assert.equal(inForce('weather', other, [own], pelipper, {}), false);
+    assert.equal(toggled('weather', other, [own], pelipper, {}), other);
+  }
+  const team = [megaY, garchomp];
+  assert.equal(inForce('weather', 'Rain', team, pelipper, {}), true);
+  assert.equal(inForce('weather', 'Sun', team, pelipper, {}), false);
 });
 
 test('conditionOptions lists terrain from an ability or a move', () => {

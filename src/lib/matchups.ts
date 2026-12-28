@@ -17,7 +17,7 @@ import { canonicalName, knownName } from './canonical-names.ts';
 import { normalize, type Member, type Team } from './catalog.ts';
 import type { LadderData, UsageBuild } from './ladder.ts';
 import { canonicalMember } from './member-validation.ts';
-import { browsePokemon, pokemonId } from './pokemon-names.ts';
+import { browsePokemon, isMegaSpecies, pokemonId } from './pokemon-names.ts';
 import { fallsBackTo, rosterSpecies } from './rosters.ts';
 import { legalIn, speciesNames, weightedSets } from './set-stats.ts';
 import {
@@ -412,6 +412,23 @@ export function conditionOptions(
 
 export type FieldKind = keyof BattleField;
 
+function startingField(member: Member, opponent: Member): BattleField {
+  const own = autoField(member);
+  const theirs = autoField(opponent);
+  const [mega, opposingMega] = [member, opponent].map((set) =>
+    isMegaSpecies(resolveBattleForm(set).pokemon)
+  );
+  const setsLast =
+    mega === opposingMega
+      ? (battleSpeed(member) ?? 0) < (battleSpeed(opponent) ?? 0)
+      : mega;
+  const [last, first] = setsLast ? [own, theirs] : [theirs, own];
+  return {
+    weather: last.weather ?? first.weather,
+    terrain: last.terrain ?? first.terrain,
+  };
+}
+
 export function inForce(
   kind: FieldKind,
   value: string,
@@ -420,10 +437,12 @@ export function inForce(
   field: BattleField
 ): boolean {
   if (field[kind]) return field[kind] === value;
+  const [starting, ...others] = new Set(
+    members.map((member) => startingField(member, opponent)[kind])
+  );
   return (
-    autoField(opponent)[kind] === value ||
-    (members.length > 0 &&
-      members.every((member) => autoField(member)[kind] === value))
+    (others.length || !starting ? autoField(opponent)[kind] : starting) ===
+    value
   );
 }
 
@@ -444,20 +463,20 @@ export function matchupRows(
   format: BattleFormat,
   conditions: MatchupConditions = { trickRoom: false, intimidate: true }
 ): MatchupRow[] {
-  const theirs = autoField(opponent);
   const [first, second] = conditions.trickRoom
     ? (['slower', 'faster'] as const)
     : (['faster', 'slower'] as const);
   return members.map((member) => {
-    const own = autoField(member);
+    const starting = startingField(member, opponent);
     const field = {
-      weather: conditions.weather ?? own.weather ?? theirs.weather,
-      terrain: conditions.terrain ?? own.terrain ?? theirs.terrain,
+      ...conditions,
+      weather: conditions.weather ?? starting.weather,
+      terrain: conditions.terrain ?? starting.terrain,
     };
     const speed = battleSpeed(member, field);
     const opposing = battleSpeed(opponent, field);
-    const taken = hits(opponent, member, format, conditions);
-    const dealt = hits(member, opponent, format, conditions);
+    const taken = hits(opponent, member, format, field);
+    const dealt = hits(member, opponent, format, field);
     return {
       member,
       taken,
