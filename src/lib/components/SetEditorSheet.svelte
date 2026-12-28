@@ -197,27 +197,20 @@
     onpendingchange(false);
     return true;
   }
-  function rosterError(next: Member) {
-    return memberRosterError(next, teammates);
-  }
   async function chooseSet(
     next: Member,
     trusted = false,
     moveSlots?: string[]
-  ): Promise<boolean> {
+  ) {
     const candidate = structuredClone($state.snapshot(next));
-    const reason = rosterError(candidate);
-    if (reason) {
-      showError('pokemon', reason);
-      return false;
-    }
-    if (!trusted && !validateMember(candidate)) return false;
+    const reason = memberRosterError(candidate, teammates);
+    if (reason) return showError('pokemon', reason);
+    if (!trusted && !validateMember(candidate)) return;
     replacement = candidate;
     form = fields(candidate);
     if (moveSlots) form.moves = [...moveSlots];
-    const ok = await accept(candidate, !!moveSlots);
-    if (ok) (document.activeElement as HTMLElement | null)?.blur();
-    return ok;
+    if (await accept(candidate, !!moveSlots))
+      (document.activeElement as HTMLElement | null)?.blur();
   }
   async function chooseInGame(choice: CurrentSetChoice, displayed: Member) {
     const displayedSnapshot = canonicalSnapshot($state.snapshot(displayed));
