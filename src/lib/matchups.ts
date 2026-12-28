@@ -4,11 +4,13 @@ import {
   battleSpeed,
   fieldSetBy,
   hits,
+  intimidates,
   strongest,
   type BattleField,
   type BattleTerrain,
   type BattleWeather,
   type Hit,
+  type HitConditions,
 } from './battle-calc.ts';
 import { resolveBattleForm } from './battle-forms.ts';
 import { canonicalName, knownName } from './canonical-names.ts';
@@ -301,33 +303,26 @@ export interface MatchupCell {
 
 const range = (hit: Hit) => `${hit.min}–${hit.max}%`;
 const toneOf = (hit: Hit): MatchupCell['tone'] =>
-  hit.min >= 100 ? 'error' : hit.max >= 100 ? 'warning' : '';
+  hit.min >= 100 && !hit.guard ? 'error' : hit.max >= 100 ? 'warning' : '';
 
 const hitsToKo = (hit: Hit) => {
+  if (hit.guard) return 1.5;
   const found = hit.ko.match(/(\d+|O)HKO/);
   return found ? (found[1] === 'O' ? 1 : Number(found[1])) : Infinity;
 };
 
-const firstTurnOnly: Record<string, true> = {
-  'Fake Out': true,
-  'First Impression': true,
+const quickest = (all: readonly Hit[]): Hit[] => {
+  const best = Math.min(...all.map(hitsToKo));
+  return all.filter((hit) => hitsToKo(hit) === best);
 };
-const repeatable = (hit: Hit, count: number) =>
-  count === 1 || !firstTurnOnly[hit.move];
+
+const takenHit = (all: readonly Hit[]): Hit | undefined =>
+  strongest(quickest(all));
 
 export function dealtHit(all: readonly Hit[]): Hit | undefined {
-  const best = Math.min(
-    ...all.map((hit) => {
-      const count = hitsToKo(hit);
-      return repeatable(hit, count) ? count : Infinity;
-    })
-  );
-  if (best === Infinity) return strongest(all);
-  return all
-    .filter((hit) => hitsToKo(hit) === best && repeatable(hit, best))
-    .reduce((pick, hit) =>
-      (best === 1 ? hit.max < pick.max : hit.max > pick.max) ? hit : pick
-    );
+  const found = quickest(all);
+  if (!found.length || hitsToKo(found[0]) >= 2) return strongest(found);
+  return found.reduce((pick, hit) => (hit.max < pick.max ? hit : pick));
 }
 
 export interface MatchupRow {
@@ -352,7 +347,7 @@ function damageCell(kind: 'bulk' | 'power', hit: Hit | undefined): MatchupCell {
       tags: [],
       tone: bulk ? 'success' : '',
     };
-  const walled = hitsToKo(hit) > 2;
+  const walled = hitsToKo(hit) > 2 && (hit.max < 50 || !hit.ko);
   return {
     kind,
     label,
@@ -367,12 +362,13 @@ function damageCell(kind: 'bulk' | 'power', hit: Hit | undefined): MatchupCell {
       ...hit.notes,
       ...(hit.priority > 0 ? ['Priority'] : []),
       ...(hit.weather ? [hit.weather] : []),
+      ...(walled ? [] : hit.later),
     ],
     tone: bulk
       ? walled
         ? 'success'
         : toneOf(hit)
-      : hit.min >= 100
+      : hit.min >= 100 && !hit.guard
         ? 'success'
         : '',
   };
@@ -391,10 +387,11 @@ export function matchupCells(row: MatchupRow): MatchupCell[] {
   return [damageCell('bulk', row.takes), damageCell('power', row.deals)];
 }
 
-export type MatchupConditions = BattleField & { trickRoom: boolean };
+export type MatchupConditions = HitConditions & { trickRoom: boolean };
 
 interface ConditionOptions {
   trickRoom: boolean;
+  intimidate: boolean;
   weathers: BattleWeather[];
   terrains: BattleTerrain[];
 }
@@ -407,6 +404,7 @@ export function conditionOptions(
   const fields = sets.map(fieldSetBy);
   return {
     trickRoom: sets.some((set) => set.moves.includes('Trick Room')),
+    intimidate: sets.some(intimidates),
     weathers: [...new Set(fields.flatMap(({ weather }) => weather ?? []))],
     terrains: [...new Set(fields.flatMap(({ terrain }) => terrain ?? []))],
   };
@@ -444,7 +442,7 @@ export function matchupRows(
   members: readonly Member[],
   opponent: Member,
   format: BattleFormat,
-  conditions: MatchupConditions = { trickRoom: false }
+  conditions: MatchupConditions = { trickRoom: false, intimidate: true }
 ): MatchupRow[] {
   const theirs = autoField(opponent);
   const [first, second] = conditions.trickRoom
@@ -464,7 +462,7 @@ export function matchupRows(
       member,
       taken,
       dealt,
-      takes: strongest(taken),
+      takes: takenHit(taken),
       deals: dealtHit(dealt),
       speed,
       opposing,

@@ -8,6 +8,7 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Snowflake from '@lucide/svelte/icons/snowflake';
   import Sun from '@lucide/svelte/icons/sun';
+  import TrendingDown from '@lucide/svelte/icons/trending-down';
   import Wind from '@lucide/svelte/icons/wind';
   import Zap from '@lucide/svelte/icons/zap';
   import { tick, untrack } from 'svelte';
@@ -89,6 +90,7 @@
   const conditions = $derived(opponent.conditions);
   const hasConditions = $derived(
     opponent.options.trickRoom ||
+      opponent.options.intimidate ||
       opponent.options.weathers.length > 0 ||
       opponent.options.terrains.length > 0
   );
@@ -259,6 +261,14 @@
         icons[terrain]
       )}
     {/each}
+    {#if opponent.options.intimidate}
+      {@render toggle(
+        'Intimidate',
+        conditions.intimidate ?? false,
+        opponent.toggleIntimidate,
+        TrendingDown
+      )}
+    {/if}
   </div>
 {/snippet}
 

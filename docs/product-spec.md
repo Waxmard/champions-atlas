@@ -21,6 +21,9 @@ here; pin it with a test or a feature file.
 - Matchups are estimates from Smogon's damage calculator against each opposing
   Pokémon's likely set, inferred where the set lacks a spread, and never stored
   on a team.
+- A KO result counts what changes between uses: stat drops, one-time items and
+  abilities, healing, and moves that cannot be repeated. The percentage is always
+  one use at full HP.
 - Suggestions and estimates prefer the current regulation and fall back to
   earlier ones only for missing data; searching for a Pokémon by name looks at
   every regulation.

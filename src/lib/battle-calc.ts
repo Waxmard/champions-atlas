@@ -7,12 +7,16 @@ import type {
 } from '@smogon/calc/dist/data/interface.js';
 import { Field } from '@smogon/calc/dist/field.js';
 import { calculateChampions } from '@smogon/calc/dist/mechanics/champions.js';
-import { getFinalSpeed } from '@smogon/calc/dist/mechanics/util.js';
+import {
+  checkIntimidate,
+  getFinalSpeed,
+} from '@smogon/calc/dist/mechanics/util.js';
 import { Move } from '@smogon/calc/dist/move.js';
 import { Pokemon } from '@smogon/calc/dist/pokemon.js';
 import type { BattleFormat } from './battle-format.ts';
 import { championsItem, resolveBattleForm } from './battle-forms.ts';
 import { normalize, type Member } from './catalog.ts';
+import { chargesFirst, knockOut, type KnockOut } from './ko-chance.ts';
 import {
   CHAMPIONS_STATS,
   canonicalNature,
@@ -24,11 +28,10 @@ type BattleSet = Pick<
   'pokemon' | 'item' | 'ability' | 'nature' | 'spread' | 'moves'
 >;
 
-export interface Hit {
+export interface Hit extends KnockOut {
   move: string;
   min: number;
   max: number;
-  ko: string;
   priority: number;
   notes: string[];
   weather?: BattleWeather;
@@ -40,6 +43,10 @@ export type BattleTerrain = 'Grassy' | 'Electric' | 'Psychic' | 'Misty';
 export interface BattleField {
   weather?: BattleWeather | 'None' | null;
   terrain?: BattleTerrain | 'None' | null;
+}
+
+export interface HitConditions extends BattleField {
+  intimidate?: boolean;
 }
 
 interface SetField {
@@ -161,13 +168,15 @@ function strike(
     weather,
   });
   const calcMove = new Move(generation, move);
-  const result = calculateChampions(
-    generation,
-    attacker.clone(),
-    defender.clone(),
-    calcMove,
-    conditions.clone()
-  );
+  const calculate = (from: Pokemon, to: Pokemon) =>
+    calculateChampions(
+      generation,
+      from.clone(),
+      to.clone(),
+      calcMove.clone(),
+      conditions.clone()
+    );
+  const result = calculate(attacker, defender);
   const range = result.range();
   if (range[1] <= 0) return undefined;
   const hp = defender.maxHP();
@@ -182,13 +191,14 @@ function strike(
     desc.defenderItem,
     desc.defenderAbility,
     desc.terrain && `${desc.terrain} Terrain`,
+    chargesFirst(attacker, move, result.field) && 'Charges first',
   ].filter((note): note is string => Boolean(note));
   const percent = (damage: number) => Math.floor((damage * 1000) / hp) / 10;
   return {
     move,
     min: percent(range[0]),
     max: percent(range[1]),
-    ko: result.kochance().text,
+    ...knockOut(attacker, defender, calcMove, result, calculate),
     priority:
       calcMove.priority +
       Number(move === 'Grassy Glide' && terrain === 'Grassy'),
@@ -197,29 +207,54 @@ function strike(
   };
 }
 
+const intimidator = new Pokemon(generation, 'Incineroar', {
+  ability: 'Intimidate' as AbilityName,
+  abilityOn: true,
+});
+
+export const intimidates = (set: BattleSet): boolean =>
+  set.ability === 'Intimidate' ||
+  resolveBattleForm(set).ability === 'Intimidate';
+
+function pairUp(
+  attacker: BattleSet,
+  defender: BattleSet,
+  { intimidate }: HitConditions
+): [Pokemon, Pokemon] | undefined {
+  const from = withOrb(build(attacker));
+  const to = build(defender);
+  if (!from || !to) return undefined;
+  if (intimidate && intimidates(defender)) {
+    checkIntimidate(generation, intimidator, from);
+    if (from.boosts.atk < 0 && from.hasItem('White Herb')) {
+      from.boosts.atk = 0;
+      from.item = undefined;
+    }
+  }
+  return [from, to];
+}
+
 export function hit(
   attacker: BattleSet,
   defender: BattleSet,
   move: string,
   format: BattleFormat,
-  field: BattleField = {}
+  field: HitConditions = {}
 ): Hit | undefined {
-  const from = withOrb(build(attacker));
-  const to = build(defender);
-  return from && to ? strike(from, to, move, format, field) : undefined;
+  const pair = pairUp(attacker, defender, field);
+  return pair && strike(...pair, move, format, field);
 }
 
 export function hits(
   attacker: BattleSet,
   defender: BattleSet,
   format: BattleFormat,
-  field: BattleField = {}
+  field: HitConditions = {}
 ): Hit[] {
-  const from = withOrb(build(attacker));
-  const to = build(defender);
-  if (!from || !to) return [];
+  const pair = pairUp(attacker, defender, field);
+  if (!pair) return [];
   return attacker.moves.flatMap(
-    (move) => strike(from, to, move, format, field) ?? []
+    (move) => strike(...pair, move, format, field) ?? []
   );
 }
 

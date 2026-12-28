@@ -41,7 +41,12 @@ const blank = (format: BattleFormat, name = ''): OpponentView => ({
   item: null,
   build: 0,
   edit: null,
-  conditions: { trickRoom: false, weather: null, terrain: null },
+  conditions: {
+    trickRoom: false,
+    intimidate: true,
+    weather: null,
+    terrain: null,
+  },
 });
 
 let view = $state(blank('doubles'));
@@ -125,10 +130,10 @@ export function createOpponent(
   const options = $derived(
     member
       ? conditionOptions(members, member)
-      : { trickRoom: false, weathers: [], terrains: [] }
+      : { trickRoom: false, intimidate: false, weathers: [], terrains: [] }
   );
   const conditions = $derived.by((): MatchupConditions => {
-    const { trickRoom, weather, terrain } = view.conditions;
+    const { trickRoom, intimidate, weather, terrain } = view.conditions;
     const kept = <T extends string>(
       value: T | 'None' | null | undefined,
       offered: readonly T[]
@@ -136,6 +141,7 @@ export function createOpponent(
       value && (value === 'None' || offered.includes(value)) ? value : null;
     return {
       trickRoom: options.trickRoom && trickRoom,
+      intimidate: options.intimidate && intimidate,
       weather: kept(weather, options.weathers),
       terrain: kept(terrain, options.terrains),
     };
@@ -220,6 +226,9 @@ export function createOpponent(
     },
     toggleTrickRoom() {
       view.conditions.trickRoom = !conditions.trickRoom;
+    },
+    toggleIntimidate() {
+      view.conditions.intimidate = !conditions.intimidate;
     },
     toggleField<K extends FieldKind>(
       kind: K,

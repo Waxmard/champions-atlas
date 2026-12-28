@@ -50,6 +50,7 @@ const damage = (move, min, max, ko) => ({
   ko,
   priority: 0,
   notes: [],
+  later: [],
 });
 
 test('Regulation M-D Pokémon and moves calculate', () => {
@@ -136,7 +137,7 @@ test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
   );
   assert.equal(
     pick([
-      damage('Fake Out', 50, 60, 'guaranteed 2HKO'),
+      damage('Fake Out', 72, 85, 'First turn only'),
       damage('Flare Blitz', 70, 80, 'guaranteed 2HKO'),
     ]),
     'Flare Blitz'
@@ -679,4 +680,148 @@ test('an item lists its usage builds, then every other recorded set', () => {
     ['1 team', rare],
   ]);
   assert.deepEqual(holding('Choice Band'), []);
+});
+
+const gholdengo = (extra = {}) =>
+  set('Gholdengo', {
+    ability: 'Good as Gold',
+    nature: 'Modest',
+    spread: '32 SpA',
+    moves: ['Make It Rain'],
+    ...extra,
+  });
+
+test('a move that lowers its own stat is weaker on the second use', () => {
+  const plain = hit(gholdengo(), garchomp, 'Make It Rain', 'doubles');
+  assert.deepEqual(
+    [plain.ko, plain.later],
+    ['98.8% chance to 3HKO', ['-2 SpA after use']]
+  );
+  const herb = gholdengo({ item: 'White Herb' });
+  const restored = hit(herb, garchomp, 'Make It Rain', 'doubles');
+  assert.equal(restored.max, plain.max);
+  assert.deepEqual(
+    [restored.ko, restored.later],
+    ['guaranteed 2HKO', ['White Herb']]
+  );
+});
+
+test('a resist berry and Multiscale soften only the first hit', () => {
+  const claw = (defender) =>
+    hit(garchomp, set('Dragonite', defender), 'Dragon Claw', 'doubles').ko;
+  assert.equal(claw({ ability: 'Multiscale' }), 'guaranteed 2HKO');
+  assert.equal(
+    claw({ ability: 'Inner Focus', item: 'Haban Berry' }),
+    'guaranteed 2HKO'
+  );
+});
+
+test('Focus Sash stops one hit but not a second one', () => {
+  const target = (item) => set('Whimsicott', { ability: 'Prankster', item });
+  const rain = hit(
+    gholdengo(),
+    target('Focus Sash'),
+    'Make It Rain',
+    'singles'
+  );
+  assert.equal(rain.ko, 'OHKO without Focus Sash');
+  assert.equal(rain.guard, 'Focus Sash');
+  const row = { member: garchomp, order: null, takes: rain, deals: rain };
+  const [takes, deals] = matchupCells(row);
+  assert.equal(takes.tone, 'warning');
+  assert.equal(deals.tone, '');
+  assert.equal(
+    hit(gholdengo(), target(null), 'Make It Rain', 'singles').ko,
+    'guaranteed OHKO'
+  );
+  const twice = set('Aerodactyl', {
+    ability: 'Rock Head',
+    nature: 'Adamant',
+    spread: '32 Atk',
+    item: 'Life Orb',
+  });
+  assert.equal(
+    hit(twice, target('Focus Sash'), 'Dual Wingbeat', 'singles').ko,
+    'guaranteed OHKO'
+  );
+});
+
+test('Sitrus Berry and Stamina delay a KO', () => {
+  const quake = (pokemon, extra) => {
+    const { ko, later } = hit(
+      garchomp,
+      set(pokemon, extra),
+      'Earthquake',
+      'doubles'
+    );
+    return [ko, later];
+  };
+  const cat = { ability: 'Blaze', spread: '32 HP / 32 Def' };
+  assert.deepEqual(quake('Incineroar', cat), ['guaranteed 2HKO', []]);
+  assert.deepEqual(quake('Incineroar', { ...cat, item: 'Sitrus Berry' }), [
+    '71.5% chance to 2HKO',
+    ['Sitrus Berry'],
+  ]);
+  assert.deepEqual(
+    quake('Archaludon', { ability: 'Stamina', spread: '32 HP' }),
+    ['90.6% chance to 2HKO', ['Stamina']]
+  );
+});
+
+test('moves that cannot simply be used twice say so', () => {
+  const fakeOut = hit(incineroar(), garchomp, 'Fake Out', 'doubles');
+  assert.equal(fakeOut.ko, 'First turn only');
+  const sylveon = set('Sylveon', { ability: 'Pixilate' });
+  assert.deepEqual(hit(sylveon, rillaboom(), 'Hyper Beam', 'singles').later, [
+    'Every other turn',
+  ]);
+  const solar = (weather) =>
+    hit(set('Venusaur'), garchomp, 'Solar Beam', 'singles', { weather }).notes;
+  assert.ok(solar(null).includes('Charges first'));
+  assert.ok(!solar('Sun').includes('Charges first'));
+});
+
+test('a move that needs three hits is a wall only below half damage', () => {
+  const outcome = (deals) =>
+    matchupCells({ member: garchomp, order: null, deals })[1].outcome;
+  assert.equal(
+    outcome(damage('Draco Meteor', 62, 73, '4% chance to 3HKO')),
+    '4% chance to 3HKO'
+  );
+  assert.equal(
+    outcome(damage('Fake Out', 52, 61, 'First turn only')),
+    'First turn only'
+  );
+  assert.equal(
+    outcome(damage('Fake Out', 14, 17, 'First turn only')),
+    'Walled'
+  );
+});
+
+test('Intimidate lowers Attack until it is turned off', () => {
+  const notes = (extra, intimidate = true) =>
+    hit({ ...garchomp, ...extra }, incineroar(), 'Earthquake', 'doubles', {
+      intimidate,
+    }).notes;
+  assert.deepEqual(notes({}), ['-1 Atk']);
+  assert.deepEqual(notes({}, false), []);
+  assert.deepEqual(notes({ item: 'White Herb' }), []);
+  assert.deepEqual(notes({ ability: 'Defiant' }), ['+1 Atk']);
+  assert.deepEqual(notes({ ability: 'Clear Body' }), []);
+  const mega = set('Salamence', { item: 'Salamencite', ability: 'Intimidate' });
+  assert.equal(conditionOptions([garchomp], mega).intimidate, true);
+  assert.equal(conditionOptions([garchomp], rillaboom()).intimidate, false);
+  const [on] = matchupRows([garchomp], incineroar(), 'doubles');
+  assert.ok(on.deals.notes.includes('-1 Atk'));
+});
+
+test('a KO through a Focus Sash beats one the Sash stops', () => {
+  const held = {
+    ...damage('Make It Rain', 150, 180, 'OHKO without Focus Sash'),
+    guard: 'Focus Sash',
+  };
+  const through = damage('Dual Wingbeat', 160, 190, 'guaranteed OHKO');
+  const slow = damage('Shadow Ball', 60, 70, 'guaranteed 2HKO');
+  assert.equal(dealtHit([held, through]).move, 'Dual Wingbeat');
+  assert.equal(dealtHit([held, slow]).move, 'Make It Rain');
 });
