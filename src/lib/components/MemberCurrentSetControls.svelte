@@ -7,7 +7,7 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Save from '@lucide/svelte/icons/save';
   import type { Member } from '#lib/catalog.js';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
+  import CurrentSetRecorder from '#lib/components/CurrentSetRecorder.svelte';
   import MemberCard, {
     type EditableSetField,
   } from '#lib/components/MemberCard.svelte';
@@ -236,7 +236,7 @@
   {/snippet}
 </MemberCard>
 <div class="record-status">
-  <CurrentSetSaveButton
+  <CurrentSetRecorder
     bind:this={record}
     {teamId}
     {baseline}

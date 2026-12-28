@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pokemonId } from '../src/lib/pokemon-names.ts';
-import { unrecordedMembers } from '../src/lib/current-sets.ts';
 import {
   formatVp,
   setVpCost,
@@ -291,27 +290,6 @@ test('team VP cost fills a roster-only member from catalog sets', () => {
       'doubles'
     ).total,
     0
-  );
-});
-
-test('unrecorded members skip recorded Pokémon and take the first team', () => {
-  const pikachu = { ...weavile, pokemon: 'Pikachu', ability: 'Static' };
-  const garchomp = { ...weavile, pokemon: 'Garchomp-Mega' };
-  assert.deepEqual(
-    unrecordedMembers(
-      [{ id: pokemonId('Weavile'), member: weavile }],
-      [
-        { members: [weavile, pikachu] },
-        {
-          members: [
-            { ...pikachu, ability: 'Lightning Rod' },
-            garchomp,
-            { ...weavile, pokemon: 'Garchomp' },
-          ],
-        },
-      ]
-    ),
-    [pikachu, garchomp]
   );
 });
 

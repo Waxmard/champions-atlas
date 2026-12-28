@@ -1,15 +1,12 @@
 <script lang="ts">
   import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
-  import Copy from '@lucide/svelte/icons/copy';
   import Crosshair from '@lucide/svelte/icons/crosshair';
-  import FileText from '@lucide/svelte/icons/file-text';
   import Info from '@lucide/svelte/icons/info';
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { ResolvedPathname } from '$app/types';
   import BackBar from '#lib/components/BackBar.svelte';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import Matchups from '#lib/components/Matchups.svelte';
   import Modal from '#lib/components/Modal.svelte';
@@ -17,7 +14,7 @@
   import RecordPanel from '#lib/components/RecordPanel.svelte';
   import MemberCurrentSetControls from '#lib/components/MemberCurrentSetControls.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
-  import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
+  import Swaps from '#lib/components/Swaps.svelte';
   import Star from '@lucide/svelte/icons/star';
   import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -38,12 +35,10 @@
   import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'matchups' | 'text';
   const tools = [
-    ['details', 'Details', Info],
+    ['matchups', 'Matchups', Crosshair],
     ['swaps', 'Swaps', ArrowRightLeft],
-    ['text', 'Team text', FileText],
+    ['details', 'Details', Info],
   ] as const;
-  const tile =
-    'plate flex cursor-pointer items-center justify-center text-sm font-semibold transition-[background-color,scale] hover:bg-base-200 focus-visible:bg-base-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50';
   let {
     teamId,
     busy,
@@ -81,10 +76,7 @@
       flush: () => Promise<boolean>;
       dismiss: () => Promise<void>;
     }>(),
-    swapsRef = $state<{
-      previewing: () => boolean;
-      applyPreview: () => void;
-    }>(),
+    swap = $state.raw<{ slot: number; member: Member } | null>(null),
     queued = $state(0),
     appliedRevision = 0;
   let turn: Promise<unknown> = Promise.resolve();
@@ -177,6 +169,7 @@
       if (nameError) return false;
     }
     panel = next;
+    swap = null;
     return true;
   }
   function closePanel() {
@@ -390,7 +383,7 @@
       members: replaceSlot(team.members, slot, $state.snapshot(member)),
     }));
     if (applied) {
-      panel = null;
+      panel = swap = null;
       notify('Swap applied.');
     }
     return applied;
@@ -435,18 +428,6 @@
         aria-hidden="true"
       />
     </Button>
-    <Button
-      variant="quiet"
-      size="icon-compact"
-      class="min-h-11 min-w-11 phone-landscape:min-h-9"
-      aria-label="Copy team text"
-      title="Copy team text"
-      data-team-action="copy"
-      disabled={changed || editing || busy}
-      onclick={copyPaste}
-    >
-      <Copy class="size-4" aria-hidden="true" />
-    </Button>
     {#key draft.id}
       <SavedTeamActions
         teamId={draft.id}
@@ -454,7 +435,9 @@
         {baseline}
         {dirty}
         disabled={changed || editing || busy || stale}
-        deleteDisabled={editing || busy}
+        locked={editing || busy}
+        oncopy={copyPaste}
+        ontext={() => setPanel('text')}
         {ondelete}
         onerror={(message) => (errorMessage = message)}
       />
@@ -488,9 +471,7 @@
           </p>{/if}
       </div>
       {#key draft.id}
-        <div
-          class="flex min-w-0 flex-wrap items-center gap-x-2 [&>div>button]:order-1 [&>div>button]:h-auto [&>div>button]:min-h-11 [&>div>button]:w-full [&>div>button]:max-w-full [&>div>button]:justify-start [&>div>button]:gap-1 [&>div>button]:px-2 [&>div>button]:text-start [&>div>button]:whitespace-normal [&>div>p]:px-2"
-        >
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2">
           <RecordPanel
             record={draft.record ?? { wins: 0, losses: 0 }}
             disabled={changed || editing || busy || stale}
@@ -511,13 +492,6 @@
             <Swords class="size-4" aria-hidden="true" />
             <span>{draft.current ? 'Current team' : 'Make current'}</span>
           </Button>
-          <CurrentSetSaveButton
-            teamId={draft.id}
-            {baseline}
-            members={draft.members}
-            format={collections.savedFormat(draft)}
-            disabled={changed || editing || busy || stale}
-          />
         </div>
       {/key}
     {/if}
@@ -563,23 +537,12 @@
     aria-label="Team tools"
     class="mt-6 grid min-w-0 grid-cols-3 gap-3"
   >
-    <button
-      type="button"
-      class="{tile} col-span-3 min-h-11 gap-2 justify-self-center px-6 py-2.5"
-      aria-label="Matchups"
-      aria-haspopup="dialog"
-      disabled={changed}
-      onclick={() => setPanel('matchups')}
-    >
-      <Crosshair class="size-5 text-muted" aria-hidden="true" />
-      Matchups
-    </button>
     {#each tools as [id, label, Icon] (id)}
       <button
         type="button"
-        class="{tile} min-h-18 min-w-0 flex-col gap-1.5 px-2 py-2.5 phone-landscape:min-h-11 phone-landscape:flex-row phone-landscape:py-1.5"
+        class="plate flex min-h-18 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-sm font-semibold transition-[background-color,scale] hover:bg-base-200 focus-visible:bg-base-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 phone-landscape:min-h-11 phone-landscape:flex-row phone-landscape:py-1.5"
         aria-haspopup="dialog"
-        disabled={changed && id !== 'text'}
+        disabled={changed}
         onclick={() => setPanel(id)}
       >
         <Icon class="size-5 text-muted" aria-hidden="true" />
@@ -589,7 +552,7 @@
   </div>
   {#if panel}
     <Modal
-      title={tools.find(([id]) => id === panel)?.[1] ?? 'Matchups'}
+      title={tools.find(([id]) => id === panel)?.[1] ?? 'Team text'}
       onclose={closePanel}
       tall={panel === 'matchups'}
     >
@@ -605,14 +568,15 @@
           >
             Save team text
           </Button>
-        {:else if panel === 'swaps' && swapsRef?.previewing()}
+        {:else if swap}
+          {@const { slot, member } = swap}
           <Button variant="quiet" class="me-auto" onclick={close}>
             Cancel
           </Button>
           <Button
             variant="primary"
             disabled={changed || editing || busy || stale}
-            onclick={() => swapsRef?.applyPreview()}
+            onclick={() => applySwap(slot, member)}
           >
             Apply swap
           </Button>
@@ -673,14 +637,13 @@
           </div>
         </div>
       {:else if panel === 'swaps'}
-        <SwapSuggestions
-          bind:this={swapsRef}
+        <Swaps
           members={team.members}
           {teams}
           currentRegulation={current}
           favoriteTeams={favoriteSources}
           disabled={changed || editing || busy || stale}
-          onapply={applySwap}
+          onpreview={(next) => ((swap = next), true)}
         />
       {:else if panel === 'matchups'}
         <Matchups members={team.members} {teams} currentRegulation={current} />

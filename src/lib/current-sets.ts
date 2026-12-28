@@ -311,22 +311,6 @@ export function canAddCopy(
   );
 }
 
-export function unrecordedMembers(
-  sets: readonly CurrentSet[],
-  teams: readonly { members: readonly Member[] }[]
-): Member[] {
-  const seen = new Set(sets.map(({ member }) => inGameId(member)));
-  const members: Member[] = [];
-  for (const team of teams)
-    for (const member of team.members) {
-      const id = inGameId(member);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      members.push(member);
-    }
-  return members;
-}
-
 export function readCurrentSets(
   storage: Pick<Storage, 'getItem'>
 ): CurrentSet[] {

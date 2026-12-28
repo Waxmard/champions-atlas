@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SetEditorPokemonSuggestions from '#lib/components/SetEditorPokemonSuggestions.svelte';
+  import Swaps from '#lib/components/Swaps.svelte';
   import { createCurrentSetRegistry } from '#lib/current-set-registry.svelte.js';
   import { afterFrame } from '#lib/timers.js';
   import { reuseCurrentSet, type CurrentSetChoice } from '#lib/current-sets.js';
@@ -13,21 +13,14 @@
     type EditorView,
   } from '#lib/components/SetEditorHeader.svelte';
   import { normalize, type Member, type Team } from '../catalog.js';
-  import { formChoices, formId, pokemonId } from '../pokemon-names.js';
+  import { formChoices, pokemonId } from '../pokemon-names.js';
   import { knownName } from '#lib/canonical-names.js';
   import { parseSetBlock, updateSetText } from '#lib/paste.js';
   import {
     memberRosterError,
     memberValidationError,
-    repeatedItemError,
   } from '#lib/member-validation.js';
-  import { ladderFor, usageFor } from '#lib/catalog-runtime.svelte.js';
-  import { memberSetSignature } from '#lib/spread-provenance.js';
-  import {
-    onePerPokemon,
-    pokemonSuggestions,
-    SLOT_SUGGESTION_LIMIT,
-  } from '#lib/swap-suggestions.js';
+  import { usageFor } from '#lib/catalog-runtime.svelte.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { closestCopy } from '#lib/vp-cost.js';
   import type { BattleFormat } from '#lib/battle-format.js';
@@ -88,13 +81,11 @@
   let currentView = $state<EditorView>(initialView);
   let findingSlot = $state<number | null>(null);
   let replacement = $state<Member | null>(null);
-  let pokemonQuery = $state('');
   const ITEM_ROWS = 3;
   let visibleItemCount = $state(ITEM_ROWS);
   let visibleAbilityCount = $state(10);
   let extraMoveCount = $state(0);
   let moveType = $state<PokemonType | null>(null);
-  let visiblePokemonCount = $state(10);
   let stagedFrom = $state<Member | null>(null);
   let error = $state('');
   let errorField = $state<EditableSetField | null>(null);
@@ -150,8 +141,7 @@
       suggestions.moves.some(({ value }) => getMoveType(value) === type)
     )
   );
-  const norm = (value: string, query: string) =>
-    normalize(value).includes(normalize(query));
+  const swapMembers = $derived([stagedFrom ?? accepted, ...teammates]);
   type Flagged = { favorite?: true; original?: true; inGame?: true };
   const extraFavorites = (options: readonly Flagged[]) =>
     options.filter((opt) => opt.favorite && !opt.original && !opt.inGame)
@@ -163,20 +153,6 @@
     const end = limit + extraFavorites(options);
     return { visible: options.slice(0, end), hasMore: options.length > end };
   };
-  const pokemonMatches = $derived(
-    onePerPokemon(
-      pokemonSuggestions(
-        teammates,
-        teams,
-        currentRegulation,
-        accepted.pokemon,
-        pokemonQuery,
-        { limit: SLOT_SUGGESTION_LIMIT, ladder: ladderFor(currentRegulation) },
-        favoriteTeams
-      )
-    )
-  );
-  const pokemonPage = $derived(pageList(pokemonMatches, visiblePokemonCount));
   const itemPage = $derived(
     pageList(
       suggestions.items.filter(
@@ -191,35 +167,6 @@
   const movePage = $derived(
     pageList(moveSuggestions(findingSlot), 10 + extraMoveCount)
   );
-  const setSignature = (candidate: Member) =>
-    memberSetSignature(candidate) ?? canonicalSnapshot(fields(candidate));
-  const favoriteSlotSets = $derived.by(() => {
-    const currentKey = setSignature(accepted);
-    const rows: {
-      member: Member;
-      teamName: string;
-      reason: string;
-      key: string;
-    }[] = [];
-    for (const entry of favoriteMembersFor(
-      accepted,
-      favoriteTeams,
-      teammates
-    )) {
-      if (pokemonQuery.trim() && !norm(entry.member.pokemon, pokemonQuery))
-        continue;
-      const key = setSignature(entry.member);
-      if (key === currentKey || rows.some((row) => row.key === key)) continue;
-      rows.push({
-        ...entry,
-        reason:
-          rosterError(entry.member) ||
-          repeatedItemError(entry.member, teammates),
-        key,
-      });
-    }
-    return rows;
-  });
   $effect(() => onpendingchange(pending));
   function clearError() {
     error = '';
@@ -230,10 +177,9 @@
     error = message;
   }
   function resetQueries() {
-    pokemonQuery = '';
     moveType = null;
     visibleItemCount = ITEM_ROWS;
-    visibleAbilityCount = visiblePokemonCount = 10;
+    visibleAbilityCount = 10;
     extraMoveCount = 0;
   }
   async function accept(next: Member, preserveMoves = false) {
@@ -406,24 +352,6 @@
         canonicalSnapshot(form) === canonicalSnapshot(fields(replacement))
       )
         return await accept(structuredClone($state.snapshot(replacement)));
-      if (normalize(form.pokemon) !== normalize(acceptedFields.pokemon)) {
-        const targetKey = formId(form.pokemon.trim());
-        const favMatch = favoriteSlotSets.find(
-          (fav) => !fav.reason && formId(fav.member.pokemon) === targetKey
-        );
-        const match =
-          favMatch ??
-          pokemonMatches.find((opt) => formId(opt.pokemon) === targetKey);
-        if (match) {
-          return await chooseSet(match.member, true, undefined, true);
-        }
-        showError(
-          'pokemon',
-          rosterError({ ...accepted, pokemon: form.pokemon.trim() }) ||
-            'Choose a known Pokémon.'
-        );
-        return false;
-      }
       const matchChoice = (
         raw: string,
         prev: string,
@@ -530,13 +458,9 @@
   function focusError() {
     const focusTarget = () => {
       if (closing) return;
-      const sel = errorField === 'pokemon' ? '#set-pokemon-input' : '';
-      const el =
-        (sel ? editorElement?.querySelector<HTMLElement>(sel) : null) ??
-        editorElement?.querySelector<HTMLElement>(
-          '[role="alert"][tabindex="-1"]'
-        );
-      el?.focus({ preventScroll: true });
+      editorElement
+        ?.querySelector<HTMLElement>('[role="alert"][tabindex="-1"]')
+        ?.focus({ preventScroll: true });
     };
     afterFrame(focusTarget);
   }
@@ -548,6 +472,11 @@
   }
   async function unstage() {
     if (stagedFrom && (await accept(stagedFrom))) stagedFrom = null;
+  }
+  async function previewSwap(next: { slot: number; member: Member } | null) {
+    if (next) return chooseSet(next.member, true, undefined, true);
+    await unstage();
+    return true;
   }
   async function applySwap() {
     if (!(await flush())) return focusError();
@@ -580,13 +509,11 @@
     afterFrame(() => {
       const field = initialField === 'set' ? 'pokemon' : initialField;
       const inputId =
-        field === 'pokemon'
-          ? '#set-pokemon-input'
-          : field === 'moves'
-            ? '#set-move-1'
-            : field === 'spread'
-              ? '[data-ev-toggle]'
-              : '';
+        field === 'moves'
+          ? '#set-move-1'
+          : field === 'spread'
+            ? '[data-ev-toggle]'
+            : '';
       const target =
         (inputId ? editorElement?.querySelector<HTMLElement>(inputId) : null) ||
         editorElement?.querySelector<HTMLElement>(
@@ -729,33 +656,20 @@
         {/if}
       </section>
     {:else if currentView === 'pokemon'}
-      <SetEditorPokemonSuggestions
-        bind:pokemon={form.pokemon}
-        query={pokemonQuery}
-        accepted={(stagedFrom ?? accepted).pokemon}
-        options={pokemonPage.visible}
-        hasMore={pokemonPage.hasMore}
-        {favoriteSlotSets}
-        {error}
-        {errorField}
-        onshowmore={() => (visiblePokemonCount += 5)}
-        onchoose={(next) => chooseSet(next, true, undefined, true)}
-        onback={unstage}
-        oninputchange={(value) => {
-          pokemonQuery = value;
-          form.pokemon = value.trim() || acceptedFields.pokemon;
-          replacement = null;
-          visiblePokemonCount = 10;
-          clearError();
-        }}
-        oncommit={finishInput}
+      <Swaps
+        members={swapMembers}
+        {teams}
+        {currentRegulation}
+        {favoriteTeams}
+        slot={0}
+        onpreview={previewSwap}
       />
     {/if}
   </div>
   <footer
     class="shrink-0 border-t border-base-300 bg-base-100 px-5 pt-3 pb-3 sm:px-6 sm:pb-4 phone-landscape:col-span-2 phone-landscape:px-4 phone-landscape:py-1.5"
   >
-    {#if error && !((currentView === 'moves' && errorField === 'moves') || (currentView === 'details' && ['item', 'ability'].includes(errorField || '')) || (currentView === 'spread' && (errorField === 'spread' || errorField === 'nature')) || (currentView === 'pokemon' && errorField === 'pokemon'))}<p
+    {#if error && !((currentView === 'moves' && errorField === 'moves') || (currentView === 'details' && ['item', 'ability'].includes(errorField || '')) || (currentView === 'spread' && (errorField === 'spread' || errorField === 'nature')))}<p
         role="alert"
         tabindex="-1"
         class="mb-2 text-sm"

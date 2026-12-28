@@ -273,8 +273,8 @@
 
   {#if registry.sets?.length === 0}
     <p class="mt-6 text-body">
-      No in-game sets recorded yet. Add a Pokémon above, or record them from a
-      <a class="link" href={resolve('saved')}>Saved team</a>.
+      No in-game sets recorded yet. Add a Pokémon above, or make a
+      <a class="link" href={resolve('saved')}>Saved team</a> current.
     </p>
   {/if}
 

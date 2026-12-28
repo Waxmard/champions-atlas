@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Save from '@lucide/svelte/icons/save';
   import { tick } from 'svelte';
   import CurrentSetChooser from '#lib/components/CurrentSetChooser.svelte';
   import type { Member } from '#lib/catalog.js';
@@ -44,8 +43,8 @@
     teamId: string;
     baseline: string;
     members: Member[];
-    pokemon?: string;
-    memberIndex?: number;
+    pokemon: string;
+    memberIndex: number;
     disabled?: boolean;
     format: BattleFormat;
   }
@@ -59,7 +58,6 @@
     memberIndex,
     disabled = false,
   }: Props = $props();
-  const uid = $props.id();
   let alertMessage = $state('');
   let chooser = $state.raw<{
     member: Member;
@@ -97,19 +95,18 @@
 
   export function canRecord(): boolean {
     if (disabled || registry.sets === null) return false;
-    const scope = { members, format };
-    if (memberIndex !== undefined) {
-      const member = members[memberIndex];
-      return (
-        !!member &&
-        currentSetsWouldChange(registry.sets, [member], pins(), scope)
-      );
-    }
-    return currentSetsWouldChange(registry.sets, members, pins(), scope);
+    const member = members[memberIndex];
+    return (
+      !!member &&
+      currentSetsWouldChange(registry.sets, [member], pins(), {
+        members,
+        format,
+      })
+    );
   }
 
   export function canRecordNew(): boolean {
-    const member = memberIndex === undefined ? undefined : members[memberIndex];
+    const member = members[memberIndex];
     return (
       !disabled &&
       !!member &&
@@ -119,7 +116,7 @@
   }
 
   export function copyChoice(): { count: number; chosen: number } {
-    const member = memberIndex === undefined ? undefined : members[memberIndex];
+    const member = members[memberIndex];
     if (!member || !registry.sets) return { count: 0, chosen: 0 };
     const scope = { members, format };
     const copies = copiesFor(registry.sets, member, scope);
@@ -147,8 +144,7 @@
       !latest ||
       canonicalSnapshot({ name: latest.name, members: latest.members }) !==
         baseline ||
-      (memberIndex !== undefined &&
-        (!Number.isInteger(memberIndex) || !latest.members[memberIndex]))
+      !latest.members[memberIndex]
     ) {
       alertMessage = teamError;
       return null;
@@ -156,18 +152,12 @@
     return latest;
   }
 
-  function keepFocus(event: PointerEvent) {
-    event.preventDefault();
-  }
-
   function focusFallback(): HTMLElement | null {
-    if (memberIndex !== undefined)
-      return (
-        document
-          .getElementById(`pokemon-slot-${memberIndex}`)
-          ?.querySelector<HTMLElement>('[data-set-field="set"]') ?? null
-      );
-    return document.querySelector<HTMLElement>('[data-team-action="copy"]');
+    return (
+      document
+        .getElementById(`pokemon-slot-${memberIndex}`)
+        ?.querySelector<HTMLElement>('[data-set-field="set"]') ?? null
+    );
   }
 
   function restoreFocus(trigger: HTMLButtonElement, wasFocused: boolean) {
@@ -226,13 +216,9 @@
       ).length;
       if (skipped) {
         notify(severalSetsNotice(skipped));
-      } else if (memberIndex === undefined) {
-        notify("Recorded this team's in-game sets on this device.");
       } else {
-        const incoming = plan.incoming[0];
-        if (!incoming) throw new Error('Nothing to record.');
         notify(
-          `Recorded the in-game ${browsePokemon(pokemon ?? incoming.member.pokemon)} set on this device.`
+          `Recorded the in-game ${browsePokemon(pokemon)} set on this device.`
         );
       }
       if (changed) {
@@ -251,7 +237,7 @@
 
   export function choose(): void {
     alertMessage = '';
-    if (saving || chooser || disabled || memberIndex === undefined) return;
+    if (saving || chooser || disabled) return;
     try {
       const sets = registry.refresh();
       const latest = sets && liveTeam();
@@ -314,14 +300,9 @@
       }
       const latest = liveTeam();
       if (!latest) return;
-      const member =
-        memberIndex === undefined ? undefined : latest.members[memberIndex];
-      if (memberIndex !== undefined && !member)
-        throw new Error('This Pokémon is no longer on the team.');
-      const selectedMembers: Member[] = member ? [member] : latest.members;
       const plan = prepareCurrentSets(
         localStorage,
-        selectedMembers,
+        [latest.members[memberIndex]],
         latest.recordedCopies,
         { members: latest.members, format }
       );
@@ -346,8 +327,7 @@
 
   export function saveAsNew(event?: MouseEvent): void {
     alertMessage = '';
-    if (saving || chooser || added || disabled || memberIndex === undefined)
-      return;
+    if (saving || chooser || added || disabled) return;
     const trigger = event?.currentTarget as HTMLButtonElement | undefined;
     const triggerWasFocused = !!trigger && document.activeElement === trigger;
     saving = true;
@@ -415,30 +395,10 @@
   }
 </script>
 
-<div class={memberIndex === undefined ? 'contents' : 'px-2.5'}>
-  {#if memberIndex === undefined && canRecord()}
-    <Button
-      variant="quiet"
-      {disabled}
-      aria-describedby={`in-game-sets-description-${uid}`}
-      onpointerdown={keepFocus}
-      onclick={save}
-    >
-      <Save class="size-4" aria-hidden="true" />
-      Record all in-game sets
-    </Button>
-    <p
-      id={`in-game-sets-description-${uid}`}
-      class="provenance order-2 basis-full"
-    >
-      Keeps VP estimates accurate.
-    </p>
-  {/if}
+<div class="px-2.5">
   <p
     role="alert"
-    class="mt-2 text-sm {registry.error || alertMessage
-      ? ''
-      : 'sr-only'} {memberIndex === undefined ? 'order-last basis-full' : ''}"
+    class="mt-2 text-sm {registry.error || alertMessage ? '' : 'sr-only'}"
     style="color: var(--color-error-content)"
   >
     {registry.error || alertMessage}

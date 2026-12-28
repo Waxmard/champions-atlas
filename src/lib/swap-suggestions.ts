@@ -53,7 +53,7 @@ export const fitKey = (shared: number, ladder: number) =>
   shared >= CLOSE_SHARED ? shared : ladder;
 export const SLOT_SUGGESTION_LIMIT = 30;
 
-export interface PokemonSuggestion {
+interface PokemonSuggestion {
   pokemon: string;
   member: Member;
   sharedTeammates: number;

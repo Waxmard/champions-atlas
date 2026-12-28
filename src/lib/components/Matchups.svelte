@@ -5,6 +5,7 @@
   import { tick, untrack } from 'svelte';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
+  import MemberFilter from '#lib/components/MemberFilter.svelte';
   import MoveSlots from '#lib/components/MoveSlots.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SpreadNumbers from '#lib/components/SpreadNumbers.svelte';
@@ -240,34 +241,7 @@
 {/snippet}
 
 <div bind:this={root} class="min-w-0 space-y-3">
-  <div role="group" aria-label="Your Pokémon" class="grid grid-cols-7 gap-1">
-    <button
-      type="button"
-      class="grid min-h-11 min-w-0 place-items-center rounded-field text-sm font-semibold hover:bg-base-200 {own
-        ? ''
-        : ringed}"
-      aria-label="Show all"
-      aria-pressed={!own}
-      onclick={() => show(null)}
-    >
-      All
-    </button>
-    {#each members as member, index (index)}
-      <button
-        type="button"
-        class="grid min-h-11 min-w-0 place-items-center rounded-field text-sm font-semibold hover:bg-base-200 {focus ===
-        index
-          ? ringed
-          : ''}"
-        aria-label="Show only {member.pokemon}"
-        aria-pressed={focus === index}
-        title={member.pokemon}
-        onclick={() => show(index)}
-      >
-        <PokemonSprite pokemon={member.pokemon} />
-      </button>
-    {/each}
-  </div>
+  <MemberFilter {members} {focus} onchange={show} />
   {#if !opponent.name}
     <div class="field">
       <Search class="size-5 shrink-0 text-base-content/70" aria-hidden="true" />

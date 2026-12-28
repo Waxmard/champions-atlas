@@ -25,7 +25,7 @@ The reset runs only before a file's first journey, never in the middle of one. A
 ## Selector convention
 
 - `` `aria/<label>` `` is written only for a label that appears verbatim in `src` as a whole string literal or element text. `` `#<id>` `` is written only for an `id="…"` that appears verbatim in `src`.
-- Labels that hold a name or a count ("Remove <Pokémon>", "Move <title> up", "Record 2 in-game sets"), labels that appear more than once on one screen, and browser pop-ups are never written in those two forms. Describe them in words and drive them from `tab.observe()`.
+- Labels that hold a name or a count ("Remove <Pokémon>", "Move <title> up", "Add in-game set for <Pokémon>"), labels that appear more than once on one screen, and browser pop-ups are never written in those two forms. Describe them in words and drive them from `tab.observe()`.
 - Wait on text, a selector or a URL appearing. No fixed sleeps.
 
 ## Full sweep order
@@ -60,10 +60,10 @@ Which feature file to drive for a changed `.svelte` file. Names are relative to 
 - `CollectionPage.svelte` → [saved-collection](saved-collection.md), [wishlist](wishlist.md)
 - `SavedTeamActions.svelte` → [saved-collection](saved-collection.md)
 - `BackBar.svelte` → [saved-team-editor](saved-team-editor.md), [catalog-team-detail](catalog-team-detail.md)
-- `routes/saved/new/+page.svelte`, `SavedTeamEditor.svelte`, `Matchups.svelte`, `MoveSlots.svelte`, `MatchupCard.svelte`, `BenchmarkColumns.svelte`, `SpreadNumbers.svelte`, `SpreadStrip.svelte`, `SetEditorDetails.svelte`, `SetEditorHeader.svelte`, `SetEditorMoves.svelte`, `SetEditorPokemonSuggestions.svelte`, `EvEditor.svelte`, `StatRows.svelte`, `SpreadPicks.svelte`, `SourceIcons.svelte`, `SuggestionList.svelte`, `SuggestionRow.svelte`, `SwapSuggestions.svelte`, `SetPreview.svelte`, `TeamSources.svelte`, `TypeBadge.svelte`, `TypeMark.svelte` → [saved-team-editor](saved-team-editor.md)
+- `routes/saved/new/+page.svelte`, `SavedTeamEditor.svelte`, `Matchups.svelte`, `MemberFilter.svelte`, `MoveSlots.svelte`, `MatchupCard.svelte`, `BenchmarkColumns.svelte`, `SpreadNumbers.svelte`, `SpreadStrip.svelte`, `SetEditorDetails.svelte`, `SetEditorHeader.svelte`, `SetEditorMoves.svelte`, `EvEditor.svelte`, `StatRows.svelte`, `SpreadPicks.svelte`, `SourceIcons.svelte`, `SuggestionList.svelte`, `SuggestionRow.svelte`, `Swaps.svelte`, `SetPreview.svelte`, `TeamSources.svelte`, `TypeBadge.svelte`, `TypeMark.svelte` → [saved-team-editor](saved-team-editor.md)
 - `SetEditorSheet.svelte`, `SetEditorFooter.svelte`, `SetEditorDialog.svelte`, `MemberCard.svelte`, `SpreadStrip.svelte` → [saved-team-editor](saved-team-editor.md), [in-game-sets](in-game-sets.md)
 - `Modal.svelte`, `ui/button/button.svelte`, `PokemonSprite.svelte`, `ItemIcon.svelte` → [saved-team-editor](saved-team-editor.md), [browse-and-filters](browse-and-filters.md)
-- `routes/in-game-sets/+page.svelte`, `CurrentSetSaveButton.svelte`, `CurrentSetChooser.svelte`, `CurrentSetPrompt.svelte`, `RecordPanel.svelte` → [in-game-sets](in-game-sets.md)
+- `routes/in-game-sets/+page.svelte`, `CurrentSetRecorder.svelte`, `CurrentSetChooser.svelte`, `CurrentSetPrompt.svelte`, `RecordPanel.svelte` → [in-game-sets](in-game-sets.md)
 - `MemberCurrentSetControls.svelte`, `SetVpCost.svelte` → [in-game-sets](in-game-sets.md), [saved-team-editor](saved-team-editor.md)
 - `routes/wishlist/+page.svelte`, `WishlistList.svelte`, `WishlistTeamView.svelte` → [wishlist](wishlist.md)
 - `SettingsSheet.svelte`, `NotificationSettings.svelte` → not driven (iPhone app only): report the iPhone steps instead
