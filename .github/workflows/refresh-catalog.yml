@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment: preview
     outputs:
-      degraded: ${{ steps.import.outputs.degraded }}
+      degraded: ${{ steps.import.outputs.degraded }}${{ steps.import.outputs.degraded && steps.usage.outputs.stale && ', ' }}${{ steps.usage.outputs.stale }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -87,6 +87,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           MONTH: ${{ steps.ladder.outputs.overdue }}
       - name: Sync tournament usage
+        id: usage
         run: node scripts/sync-pikalytics.mjs --if-stale
       - name: Build catalog release
         run: npm run publish:catalog

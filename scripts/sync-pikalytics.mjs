@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalize } from '../src/lib/catalog.ts';
@@ -19,16 +19,18 @@ const sections = [
   ['items', 'Common Items'],
 ];
 
-export function parsePikalyticsIndex(markdown, format) {
-  const link = new RegExp(
-    `\\(https://www\\.pikalytics\\.com/ai/pokedex/${format}/([^)\\s]+)\\)`,
-    'g'
-  );
+export function parsePikalyticsIndex(markdown) {
   return [
     ...new Set(
-      [...markdown.matchAll(link)].map((match) => decodeURIComponent(match[1]))
+      [...markdown.matchAll(/^\| \d+ \| \*\*(.+?)\*\* \|/gm)].map(
+        (match) => match[1]
+      )
     ),
   ];
+}
+
+export function usageOverdue(fetchedAt, today) {
+  return Date.parse(today) - Date.parse(fetchedAt) >= 3 * 86400000;
 }
 
 export function parsePikalyticsPage(markdown) {
@@ -78,7 +80,7 @@ async function sync(regulation, today) {
   const source = `${pikalyticsIndex}${format}`;
   const usage = {};
   const skipped = [];
-  for (const name of parsePikalyticsIndex(await page(source), format)) {
+  for (const name of parsePikalyticsIndex(await page(source))) {
     const id = pokemonId(name);
     if (usage[id]) continue;
     await new Promise((done) => setTimeout(done, DELAY_MS));
@@ -123,6 +125,11 @@ async function main(
     await sync(regulation, today);
   } catch (error) {
     console.log(`::warning::Pikalytics sync failed: ${error.message}`);
+    if (process.env.GITHUB_OUTPUT && usageOverdue(existing.fetchedAt, today))
+      await appendFile(
+        process.env.GITHUB_OUTPUT,
+        `stale=Pikalytics usage (last updated ${existing.fetchedAt})\n`
+      );
   }
 }
 
