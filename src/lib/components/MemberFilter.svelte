@@ -11,7 +11,7 @@
   let { members, focus, onchange }: Props = $props();
 </script>
 
-<div role="group" aria-label="Your Pokémon" class="grid grid-cols-7 gap-1">
+<div role="group" aria-label="Your Pokémon" class="grid grid-cols-7">
   <button
     type="button"
     class="tap grid min-h-11 min-w-0 place-items-center text-sm font-semibold"

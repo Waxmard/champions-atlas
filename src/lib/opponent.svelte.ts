@@ -6,7 +6,6 @@ import {
   buildsFor,
   catalogState,
   ladderSpreadsFor,
-  usageFor,
 } from '#lib/catalog-runtime.svelte.js';
 import {
   conditionOptions,
@@ -17,22 +16,20 @@ import {
   type FieldKind,
   type MatchupConditions,
 } from '#lib/matchups.js';
-import { pokemonId } from '#lib/pokemon-names.js';
+import { withPreMegaAbility } from '#lib/movepools.js';
+import { baseForm, pokemonId } from '#lib/pokemon-names.js';
 import {
   recentFirst,
   recentOpponents,
   rememberOpponent,
 } from '#lib/recent-opponents.js';
-import { catalogSpreadSuggestions } from '#lib/spread-suggestions.js';
-import { catalogSuggestions } from '#lib/workbench.js';
 
 interface OpponentView {
   format: BattleFormat;
   name: string;
   item: string | null;
   build: number;
-  moves: string[] | null;
-  spreadIndex: number;
+  edit: Member | null;
   conditions: MatchupConditions;
 }
 
@@ -41,20 +38,12 @@ const blank = (format: BattleFormat, name = ''): OpponentView => ({
   name,
   item: null,
   build: 0,
-  moves: null,
-  spreadIndex: 0,
+  edit: null,
   conditions: { trickRoom: false, weather: null, terrain: null },
 });
 
 let view = $state(blank('doubles'));
 let recents = $state<string[]>([]);
-
-const setKey = ({
-  item,
-  ability,
-  moves,
-}: Pick<Member, 'item' | 'ability' | 'moves'>) =>
-  [item ?? '', ability ?? '', ...moves].map(normalize).join();
 
 export const replaceMove = (
   moves: readonly string[],
@@ -120,41 +109,12 @@ export function createOpponent(
         )
   );
   const base = $derived(likely?.member ?? null);
-  const spreads = $derived.by(() => {
-    if (!base) return [];
-    const others = catalogSpreadSuggestions(
-      base,
-      teams,
-      regulation,
-      5,
-      [],
-      ladderSpreadsFor()
-    ).filter(
-      ({ spread, nature }) => spread !== base.spread || nature !== base.nature
-    );
-    return [{ nature: base.nature, spread: base.spread }, ...others];
-  });
-  const member = $derived.by((): Member | null => {
-    if (!base) return null;
-    const { nature, spread } = spreads[view.spreadIndex] ?? base;
-    return { ...base, moves: view.moves ?? base.moves, nature, spread };
-  });
-  const moveOptions = $derived.by(() => {
-    if (!base) return [];
-    const held = member?.moves.map(normalize) ?? [];
-    return catalogSuggestions(
-      base,
-      teams,
-      regulation,
-      [],
-      undefined,
-      undefined,
-      [],
-      usageFor(regulation, base.pokemon)
+  const member = $derived(view.edit ?? base);
+  const shownBuilds = $derived(
+    allBuilds.filter(
+      (build) => normalize(build.item) === normalize(member?.item ?? '')
     )
-      .moves.map(({ value }) => value)
-      .filter((value) => !held.includes(normalize(value)));
-  });
+  );
   const options = $derived(
     member
       ? conditionOptions(members, member)
@@ -173,19 +133,13 @@ export function createOpponent(
       terrain: kept(terrain, options.terrains),
     };
   });
-  const note = $derived.by(() => {
-    if (!base) return '';
-    const build = view.moves ? undefined : builds[view.build];
-    return [
-      view.spreadIndex === 0 ? likely?.spreadNote : '',
-      build && setKey(build) === setKey(base)
-        ? `${Math.round(build.share * 100)}% of Pikalytics team sheets`
-        : '',
-      likely?.fromLadder && !view.moves ? 'Showdown ladder set' : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  });
+  const note = $derived(
+    view.edit || !likely
+      ? ''
+      : [likely.spreadNote, likely.fromLadder ? 'Showdown ladder set' : '']
+          .filter(Boolean)
+          .join(' · ')
+  );
 
   return {
     get name() {
@@ -204,19 +158,13 @@ export function createOpponent(
       return items;
     },
     get builds() {
-      return builds;
+      return shownBuilds;
     },
     get buildIndex() {
-      return view.build;
+      return view.edit ? -1 : view.build;
     },
-    get spreads() {
-      return spreads;
-    },
-    get spreadIndex() {
-      return view.spreadIndex;
-    },
-    get moveOptions() {
-      return moveOptions;
+    get edited() {
+      return view.edit !== null;
     },
     get options() {
       return options;
@@ -241,16 +189,28 @@ export function createOpponent(
         view = blank(catalogState.format, recents[0]);
     },
     useItem(next: string) {
-      view = { ...view, item: next, build: 0, moves: null, spreadIndex: 0 };
+      view = { ...view, item: next, build: 0, edit: null };
     },
     useBuild(index: number) {
-      view = { ...view, build: index, moves: null, spreadIndex: 0 };
+      view = { ...view, item: member?.item ?? null, build: index, edit: null };
     },
-    useSpread(index: number) {
-      view.spreadIndex = index;
-    },
-    useMove(slot: number, move: string) {
-      view.moves = replaceMove(member?.moves ?? [], slot, move);
+    edit(
+      patch: Partial<
+        Pick<
+          Member,
+          'pokemon' | 'item' | 'ability' | 'nature' | 'spread' | 'moves'
+        >
+      >
+    ) {
+      if (!member) return;
+      const next = { ...member, ...patch };
+      view = {
+        ...view,
+        edit:
+          'item' in patch
+            ? withPreMegaAbility({ ...next, pokemon: baseForm(next.pokemon) })
+            : next,
+      };
     },
     toggleTrickRoom() {
       view.conditions.trickRoom = !conditions.trickRoom;

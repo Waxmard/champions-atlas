@@ -53,7 +53,7 @@
       spread: string,
       nature?: string | null
     ) => Promise<boolean>;
-    oningame: (choice: CurrentSetChoice, displayed: Member) => void;
+    oningame?: (choice: CurrentSetChoice, displayed: Member) => void;
     onspreadinput: (next: ChampionsSpread) => void;
     natureRow: Snippet;
   } = $props();
@@ -168,7 +168,7 @@
 
   function pick(option: SpreadSuggestion) {
     if (option.inGame) {
-      if (inGameMember) oningame({ kind: 'spread' }, inGameMember);
+      if (inGameMember) oningame?.({ kind: 'spread' }, inGameMember);
     } else void onspreadchange(option.spread, option.nature);
     block?.scrollIntoView({
       block: 'nearest',
@@ -183,11 +183,11 @@
   <section
     bind:this={block}
     class="plate py-3"
-    aria-label="Your spread"
+    aria-label="Spread"
     data-ev-toggle
   >
     <div class="flex items-center gap-1 px-3">
-      <p class="term">Your spread</p>
+      <p class="term">Spread</p>
       <span class="flex items-center gap-1 text-muted">
         <SourceIcons
           original={!!picks.currentRow?.original}

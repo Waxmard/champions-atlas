@@ -11,18 +11,18 @@
     side,
     moves,
     cells,
-    options,
-    openSlot,
+    options = [],
+    openSlot = null,
     onslot,
     onchoose,
   }: {
     side: 'opposing' | 'your';
     moves: string[];
-    cells?: (MatchupCell | undefined)[];
-    options: string[];
-    openSlot: number | null;
+    cells: (MatchupCell | undefined)[];
+    options?: string[];
+    openSlot?: number | null;
     onslot: (openSlot: number | null) => void;
-    onchoose: (index: number, move: string) => void;
+    onchoose?: (index: number, move: string) => void;
   } = $props();
   const id = $props.id();
   let visible = $state(5);
@@ -35,22 +35,22 @@
   <div
     role="group"
     aria-label={side === 'your' ? 'Your moves' : 'Opposing moves'}
-    class="grid gap-1 {cells ? 'grid-cols-1' : 'grid-cols-2'}"
+    class="grid gap-1"
   >
     {#each slots as move, index (index)}
       {@const type = getMoveType(move)}
-      {@const cell = cells?.[index]}
+      {@const cell = cells[index]}
       <button
         type="button"
-        class="{openSlot === index ? 'tap' : 'type-tile'} {cells
-          ? 'flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-start text-sm'
-          : 'flex min-h-11 min-w-0 items-center gap-2 px-2.5 py-1.5 text-start text-sm leading-tight font-semibold'}"
+        class="{openSlot === index
+          ? 'tap'
+          : 'type-tile'} flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-start text-sm"
         style:--tile-tint={type ? TYPE_COLORS[type] : 'var(--color-primary)'}
-        aria-pressed={openSlot === index}
+        aria-pressed={side === 'your' ? openSlot === index : undefined}
         aria-label={move
-          ? `Change ${side} move ${index + 1}: ${move}`
+          ? `${side === 'your' ? 'Change' : 'Edit'} ${side} move ${index + 1}: ${move}`
           : `Choose ${side} move ${index + 1}`}
-        aria-describedby={cells && move ? `${id}-${index}` : undefined}
+        aria-describedby={move ? `${id}-${index}` : undefined}
         onclick={() => {
           visible = 5;
           onslot(openSlot === index ? null : index);
@@ -67,7 +67,7 @@
             <span class="block font-semibold wrap-break-word">
               {move || `Move ${index + 1}`}
             </span>
-            {#if cells && move}
+            {#if move}
               <span class="provenance block">
                 {cell ? [cell.outcome, ...cell.tags].join(' · ') : 'No damage'}
               </span>
@@ -92,10 +92,8 @@
         <PokemonPicker
           kind="move"
           {options}
-          onselect={(move) => onchoose(openSlot, move)}
-          label={side === 'your'
-            ? 'Find a move for your Pokémon'
-            : 'Find an opposing move'}
+          onselect={(move) => onchoose?.(openSlot, move)}
+          label="Find a move for your Pokémon"
           placeholder="Find a move…"
           empty="No matching moves."
           portal={false}
@@ -103,7 +101,7 @@
       {/key}
       <SuggestionList
         id="matchup-moves"
-        label="{side} move suggestions"
+        label="Your move suggestions"
         count={options.length}
         empty="No matching moves."
         hasMore={options.length > visible}
@@ -114,7 +112,7 @@
             label={'Use ' + move}
             glyph={{ kind: 'move', value: move }}
             primary={move}
-            onclick={() => onchoose(openSlot, move)}
+            onclick={() => onchoose?.(openSlot, move)}
           />
         {/each}
       </SuggestionList>

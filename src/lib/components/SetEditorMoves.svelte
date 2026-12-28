@@ -147,9 +147,9 @@
         <div
           class="flex min-h-11 min-w-0 items-center rounded-field {finding ===
           index
-            ? 'inset-ring-2 inset-ring-primary'
+            ? 'border border-transparent bg-primary/18'
             : ''}"
-          style={typeFill(type)}
+          style={finding === index ? undefined : typeFill(type)}
         >
           <button
             type="button"

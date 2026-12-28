@@ -27,7 +27,7 @@
     errorField: EditableSetField | null;
     onitemchange: (val: string) => void;
     onabilitychange: (val: string) => void;
-    oningame: (choice: CurrentSetChoice, displayed: Member) => void;
+    oningame?: (choice: CurrentSetChoice, displayed: Member) => void;
     oncommit: (blurOnSuccess?: boolean) => void;
     forms: FormChoice[];
     onformchange: (pokemon: string) => void;
@@ -58,7 +58,7 @@
 
   function choose(field: 'item' | 'ability', opt: CatalogSuggestion) {
     if (opt.inGame) {
-      if (inGameMember) oningame({ kind: field }, inGameMember);
+      if (inGameMember) oningame?.({ kind: field }, inGameMember);
       return;
     }
     (field === 'item' ? onitemchange : onabilitychange)(opt.value);

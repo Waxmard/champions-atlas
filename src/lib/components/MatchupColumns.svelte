@@ -53,7 +53,7 @@
 <dl aria-label={label} class="grid grid-cols-2 gap-1">
   {#each cells as cell (cell.kind)}
     <div
-      class="relative min-w-0 rounded-field p-2.5 {choosable[cell.kind]
+      class="relative min-w-0 rounded-field px-2 py-1.5 {choosable[cell.kind]
         ? 'tap'
         : ''}"
     >

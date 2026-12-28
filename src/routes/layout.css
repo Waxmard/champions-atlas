@@ -433,33 +433,25 @@
     box-shadow: 0 1px 3px
       color-mix(in oklab, var(--color-base-content) 22%, transparent);
   }
-  .tap,
-  .tap-rows ul[role='list'] > li > button {
+  .tap {
     border-radius: var(--radius-field);
+  }
+  .tap:is(:active, :focus-visible, :has(:focus-visible)) {
     background-color: color-mix(
       in oklab,
       var(--color-primary) 10%,
-      var(--color-base-100)
+      transparent
     );
   }
-  .tap:is(:active, :focus-visible, :has(:focus-visible)),
-  .tap-rows ul[role='list'] > li > button:is(:active, :focus-visible) {
-    background-color: color-mix(
-      in oklab,
-      var(--color-primary) 20%,
-      var(--color-base-100)
-    );
-  }
-  .tap[aria-pressed='true'],
-  .tap-rows ul[role='list'] > li > button[data-selected='true'] {
+  .tap[aria-pressed='true'] {
     --color-muted: var(--color-base-content);
     background-color: color-mix(
       in oklab,
-      var(--color-primary) 30%,
-      var(--color-base-100)
+      var(--color-primary) 18%,
+      transparent
     );
   }
-  .tap-rows button .provenance {
+  .type-tile .provenance {
     color: color-mix(
       in oklab,
       var(--color-base-content) 30%,

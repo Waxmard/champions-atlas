@@ -43,7 +43,7 @@
   });
 </script>
 
-<li class="min-w-0 space-y-1 text-sm">
+<li class="min-w-0 py-2 text-sm">
   <button
     type="button"
     class="tap flex min-h-11 w-full items-center gap-2 px-2 text-start font-bold wrap-anywhere"

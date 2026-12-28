@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+  import SectionNav from '#lib/components/SectionNav.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
 
   let {
@@ -46,23 +47,11 @@
       {SECTIONS.find(({ id }) => id === view)?.title}
     </span>
   </h2>
-  <nav
-    aria-label="Set sections"
-    class="mt-2 flex gap-1 phone-landscape:mt-0 phone-landscape:flex-1 phone-landscape:flex-col"
-  >
-    {#each SECTIONS as { id, label } (id)}
-      <button
-        type="button"
-        class="nav-pill flex-1 px-1 transition-[scale] duration-150 active:scale-95 {view ===
-        id
-          ? 'bg-info text-info-content'
-          : 'text-muted hover:bg-base-200 hover:text-base-content focus-visible:bg-base-200'}"
-        aria-current={view === id ? 'page' : undefined}
-        {onpointerdown}
-        onclick={() => onswitch(id)}
-      >
-        {label}
-      </button>
-    {/each}
-  </nav>
+  <SectionNav
+    sections={SECTIONS}
+    {view}
+    {onswitch}
+    {onpointerdown}
+    class="mt-2 phone-landscape:mt-0 phone-landscape:flex-1 phone-landscape:flex-col"
+  />
 </header>
