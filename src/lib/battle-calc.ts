@@ -19,7 +19,7 @@ import {
   parseChampionsSpread,
 } from './paste.ts';
 
-export type BattleSet = Pick<
+type BattleSet = Pick<
   Member,
   'pokemon' | 'item' | 'ability' | 'nature' | 'spread' | 'moves'
 >;
@@ -29,7 +29,6 @@ export interface Hit {
   min: number;
   max: number;
   ko: string;
-  koRolls: number;
   priority: number;
   notes: string[];
   weather?: BattleWeather;
@@ -47,9 +46,6 @@ interface SetField {
   weather?: BattleWeather;
   terrain?: BattleTerrain;
 }
-
-export const ROLLS = 16;
-export const NEAR_ALL = 15;
 
 const generation = Generations.get(0);
 
@@ -147,18 +143,6 @@ function withOrb(pokemon: Pokemon | undefined): Pokemon | undefined {
   return pokemon;
 }
 
-function koRollsOf(
-  damage: number | number[] | number[][],
-  range: [number, number],
-  hp: number
-): number {
-  if (Array.isArray(damage) && damage.length === ROLLS)
-    if (damage.every((roll) => typeof roll === 'number'))
-      return (damage as number[]).filter((roll) => roll >= hp).length;
-  if (range[0] >= hp) return ROLLS;
-  return range[1] < hp ? 0 : ROLLS / 2;
-}
-
 function strike(
   attacker: Pokemon,
   defender: Pokemon,
@@ -205,7 +189,6 @@ function strike(
     min: percent(range[0]),
     max: percent(range[1]),
     ko: result.kochance().text,
-    koRolls: koRollsOf(result.damage, range, hp),
     priority:
       calcMove.priority +
       Number(move === 'Grassy Glide' && terrain === 'Grassy'),
@@ -245,15 +228,6 @@ export const strongest = (found: readonly Hit[]): Hit | undefined =>
     (best, hit) => (!best || hit.max > best.max ? hit : best),
     undefined
   );
-
-export function strongestHit(
-  attacker: BattleSet,
-  defender: BattleSet,
-  format: BattleFormat,
-  field: BattleField = {}
-): Hit | undefined {
-  return strongest(hits(attacker, defender, format, field));
-}
 
 export function battleSpeed(
   set: BattleSet,

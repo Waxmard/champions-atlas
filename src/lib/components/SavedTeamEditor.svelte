@@ -554,7 +554,7 @@
     <Modal
       title={tools.find(([id]) => id === panel)?.[1] ?? 'Team text'}
       onclose={closePanel}
-      tall={panel === 'matchups'}
+      tall={panel === 'matchups' || panel === 'swaps'}
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
@@ -643,7 +643,7 @@
           currentRegulation={current}
           favoriteTeams={favoriteSources}
           disabled={changed || editing || busy || stale}
-          onpreview={(next) => ((swap = next), true)}
+          onpreview={(next) => (swap = next)}
         />
       {:else if panel === 'matchups'}
         <Matchups members={team.members} {teams} currentRegulation={current} />

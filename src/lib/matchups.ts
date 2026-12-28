@@ -1,15 +1,11 @@
 import type { BattleFormat } from './battle-format.ts';
 import {
-  NEAR_ALL,
-  ROLLS,
   autoField,
   battleSpeed,
   fieldSetBy,
   hits,
   strongest,
-  strongestHit,
   type BattleField,
-  type BattleSet,
   type BattleTerrain,
   type BattleWeather,
   type Hit,
@@ -222,11 +218,6 @@ export function threatSets(
   return sets;
 }
 
-interface BenchmarkCell {
-  label: string;
-  pokemon?: string;
-}
-
 export interface MatchupCell {
   kind: 'bulk' | 'power';
   label: string;
@@ -268,65 +259,6 @@ export function dealtHit(all: readonly Hit[]): Hit | undefined {
     .reduce((pick, hit) =>
       (best === 1 ? hit.max < pick.max : hit.max > pick.max) ? hit : pick
     );
-}
-
-const lowest = (found: Hit[]) =>
-  found.reduce<Hit | undefined>(
-    (low, hit) => (!low || hit.min < low.min ? hit : low),
-    undefined
-  );
-
-export function benchmarks(
-  set: BattleSet,
-  threats: readonly Member[],
-  format: BattleFormat
-): BenchmarkCell[] {
-  if (resolveBattleForm(set).error || !threats.length) return [];
-  const own = pokemonId(set.pokemon);
-  const speed = battleSpeed(set);
-  let outspeeds: { name: string; speed: number } | undefined;
-  let outsped: { name: string; speed: number } | undefined;
-  let survives: { name: string; hit: Hit } | undefined;
-  let koBy: { name: string; hit: Hit } | undefined;
-  let ohko: { name: string; hit: Hit } | undefined;
-  let twoHko: { name: string; hit: Hit } | undefined;
-  for (const threat of threats) {
-    if (pokemonId(threat.pokemon) === own) continue;
-    const name = resolveBattleForm(threat).pokemon;
-    const threatSpeed = battleSpeed(threat);
-    if (speed !== undefined && threatSpeed !== undefined) {
-      if (threatSpeed < speed && (!outspeeds || threatSpeed > outspeeds.speed))
-        outspeeds = { name, speed: threatSpeed };
-      if (threatSpeed > speed && (!outsped || threatSpeed < outsped.speed))
-        outsped = { name, speed: threatSpeed };
-    }
-    const taken = strongestHit(threat, set, format);
-    if (taken && taken.koRolls > ROLLS - NEAR_ALL) {
-      if (!koBy || taken.max < koBy.hit.max) koBy = { name, hit: taken };
-    } else if (taken && (!survives || taken.max > survives.hit.max))
-      survives = { name, hit: taken };
-    const dealt = hits(set, threat, format);
-    const one = lowest(dealt.filter((hit) => hit.koRolls >= NEAR_ALL));
-    const two = strongest(
-      dealt.filter((hit) => hit.min >= 50 && !firstTurnOnly[hit.move])
-    );
-    if (one) {
-      if (!ohko || one.min < ohko.hit.min) ohko = { name, hit: one };
-    } else if (two && (!twoHko || two.min < twoHko.hit.min))
-      twoHko = { name, hit: two };
-  }
-  const cell = (label: string, found?: { name: string }): BenchmarkCell => ({
-    label,
-    ...(found && { pokemon: found.name }),
-  });
-  return [
-    cell('Outspeeds', outspeeds),
-    cell('Survives', survives),
-    cell('OHKOs', ohko),
-    cell('Outsped by', outsped),
-    cell("KO'd by", koBy),
-    cell('2HKOs', twoHko),
-  ];
 }
 
 export interface MatchupRow {

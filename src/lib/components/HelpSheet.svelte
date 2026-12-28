@@ -55,11 +55,6 @@
       legend: true,
     },
     {
-      id: 'benchmarks',
-      title: 'Benchmarks',
-      body: "What a spread does against the 20 most used Pokémon in the current regulation, each on its most common set: the fastest one it outspeeds and the slowest one it doesn't, the hardest hit it survives and the weakest one it doesn't, and the bulkiest ones it knocks out in one hit and in two. Tap them to see every matchup, or search for any other Pokémon.",
-    },
-    {
       id: 'vp',
       title: 'VP',
       body: 'The in-game cost of changing a Pokémon. Estimated spend is roughly what this team would cost you. Details a team leaves out are priced from the most common catalog set.',

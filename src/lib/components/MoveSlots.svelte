@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { cellTones } from '#lib/components/BenchmarkColumns.svelte';
+  import { cellTones } from '#lib/components/MatchupColumns.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';

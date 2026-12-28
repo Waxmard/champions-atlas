@@ -18,9 +18,9 @@ here; pin it with a test or a feature file.
 - Never fabricate unknown placements, tiers, spreads, natures, or legality. An
   unknown detail never satisfies a filter. A borrowed or inferred spread stays
   labelled apart from sourced data.
-- Benchmarks and Matchups are estimates from Smogon's damage calculator against
-  each opposing Pokémon's likely set, inferred where the set lacks a spread, and
-  never stored on a team.
+- Matchups are estimates from Smogon's damage calculator against each opposing
+  Pokémon's likely set, inferred where the set lacks a spread, and never stored
+  on a team.
 - Suggestions and estimates prefer the current regulation and fall back to
   earlier ones only for missing data; searching for a Pokémon by name looks at
   every regulation.

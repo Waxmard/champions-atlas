@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { battleSpeed, hit, isDamaging } from '../src/lib/battle-calc.ts';
 import {
-  NEAR_ALL,
-  battleSpeed,
-  hit,
-  hits,
-  isDamaging,
-  strongestHit,
-} from '../src/lib/battle-calc.ts';
-import {
-  benchmarks,
   opposingNames,
   conditionOptions,
   likelySet,
@@ -48,14 +40,13 @@ const garchomp = set('Garchomp', {
   spread: '32 Atk / 32 Spe',
   moves: ['Earthquake'],
 });
-const incineroar = (spread = null) =>
-  set('Incineroar', { ability: 'Intimidate', spread, moves: ['Flare Blitz'] });
-const damage = (move, min, max, ko, koRolls = 0) => ({
+const incineroar = () =>
+  set('Incineroar', { ability: 'Intimidate', moves: ['Flare Blitz'] });
+const damage = (move, min, max, ko) => ({
   move,
   min,
   max,
   ko,
-  koRolls,
   priority: 0,
   notes: [],
 });
@@ -97,48 +88,6 @@ test('battleSpeed uses nature and Speed points', () => {
     143
   );
   assert.equal(battleSpeed(set('Missingno')), undefined);
-});
-
-test('benchmarks name one threat per kind and skip the own species', () => {
-  const mine = set('Basculegion', {
-    ability: 'Swift Swim',
-    nature: 'Jolly',
-    spread: '32 HP / 32 Atk / 32 Spe',
-    moves: ['Wave Crash', 'Last Respects'],
-  });
-  const threats = [
-    rillaboom(),
-    garchomp,
-    incineroar('32 HP'),
-    set('Basculegion', { moves: ['Wave Crash'], spread: '32 Atk' }),
-  ];
-
-  assert.deepEqual(benchmarks(mine, threats, 'doubles'), [
-    { label: 'Outspeeds', pokemon: 'Rillaboom' },
-    { label: 'Survives', pokemon: 'Garchomp' },
-    { label: 'OHKOs', pokemon: 'Incineroar' },
-    { label: 'Outsped by', pokemon: 'Garchomp' },
-    { label: "KO'd by", pokemon: 'Rillaboom' },
-    { label: '2HKOs', pokemon: 'Garchomp' },
-  ]);
-});
-
-test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
-  const bulkFor = (points) =>
-    benchmarks(
-      { ...incineroar(`${points} HP`), moves: [] },
-      [garchomp],
-      'doubles'
-    ).find((cell) => cell.label === 'Survives');
-  const rollsAt = (points) =>
-    strongestHit(garchomp, incineroar(`${points} HP`), 'doubles').koRolls;
-  const points = Array.from({ length: 33 }, (_, index) => index);
-  const edge = points.find((point) => rollsAt(point) === 1);
-  const short = points.find((point) => rollsAt(point) === 2);
-  assert.notEqual(edge, undefined);
-  assert.notEqual(short, undefined);
-  assert.equal(bulkFor(edge).pokemon, 'Garchomp');
-  assert.equal(bulkFor(short).pokemon, undefined);
 });
 
 test('matchupRows order and damage lines', () => {
@@ -216,7 +165,7 @@ test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
   assert.equal(dealtHit([]), undefined);
 });
 
-test('benchmarks name the weakest move that still OHKOs', () => {
+test('matchupRows deals the weakest move that still OHKOs', () => {
   const attacker = set('Gholdengo', {
     item: 'Choice Specs',
     ability: 'Good as Gold',
@@ -226,14 +175,9 @@ test('benchmarks name the weakest move that still OHKOs', () => {
   });
   const threat = set('Whimsicott', { ability: 'Prankster' });
   for (const move of attacker.moves)
-    assert.ok(hit(attacker, threat, move, 'singles').koRolls >= NEAR_ALL);
-  const power = benchmarks(attacker, [threat], 'singles').find(
-    (cell) => cell.label === 'OHKOs'
-  );
-  assert.equal(power.pokemon, 'Whimsicott');
+    assert.ok(hit(attacker, threat, move, 'singles').min >= 100);
   const [row] = matchupRows([attacker], threat, 'singles');
   assert.equal(row.deals.move, 'Flash Cannon');
-  assert.deepEqual(row.takes, strongestHit(threat, attacker, 'singles'));
 });
 
 test('a 2HKO names the strongest move', () => {
@@ -250,17 +194,6 @@ test('a 2HKO names the strongest move', () => {
     'singles'
   );
   assert.equal(row.deals.move, 'Steel Beam');
-  const attacker = gholdengo(['Flash Cannon', 'Make It Rain']);
-  const threat = set('Rillaboom');
-  assert.ok(
-    hits(attacker, threat, 'singles').every(
-      (hit) => hit.min >= 50 && hit.koRolls < NEAR_ALL
-    )
-  );
-  const power = benchmarks(attacker, [threat], 'singles').find(
-    (cell) => cell.label === '2HKOs'
-  );
-  assert.equal(power.pokemon, 'Rillaboom');
 });
 
 test('matchupCells label speed by move order and damage by result', () => {

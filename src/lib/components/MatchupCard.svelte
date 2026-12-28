@@ -1,11 +1,9 @@
 <script lang="ts">
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import X from '@lucide/svelte/icons/x';
-  import BenchmarkColumns from '#lib/components/BenchmarkColumns.svelte';
+  import MatchupColumns from '#lib/components/MatchupColumns.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
   import { resolveBattleForm } from '#lib/battle-forms.js';
   import {
     hitSummary,
@@ -22,7 +20,6 @@
     trickRoom = false,
     note = '',
     onopen,
-    onremove,
   }: {
     pokemon: string;
     row: MatchupRow;
@@ -30,7 +27,6 @@
     trickRoom?: boolean;
     note?: string;
     onopen?: () => void;
-    onremove?: () => void;
   } = $props();
   const id = $props.id();
   let picked = $state({ bulk: '', power: '' });
@@ -71,25 +67,14 @@
   {:else}
     <p class="flex items-center gap-2 font-bold wrap-anywhere">
       {@render heading()}
-      {#if onremove}
-        <Button
-          variant="quiet"
-          size="icon-compact"
-          class="hit-area size-7 shrink-0 p-0 max-md:size-7"
-          aria-label="Remove benchmark"
-          onclick={onremove}
-        >
-          <X class="size-4" />
-        </Button>
-      {/if}
     </p>
   {/if}
   {#if resolveBattleForm(row.member).error}
     <p class="provenance">Can't calculate this set.</p>
   {:else}
-    <BenchmarkColumns
+    <MatchupColumns
       cells={matchupCells({ ...row, takes, deals })}
-      label="Benchmarks for {pokemon}"
+      label="Matchup for {pokemon}"
       {choosable}
       {choosing}
       onchoose={(kind) => (choosing = choosing === kind ? null : kind)}

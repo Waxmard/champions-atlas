@@ -75,7 +75,7 @@
     focusInitialSection: () => void;
     flush: () => Promise<boolean>;
     dismiss: () => Promise<void>;
-    view: () => 'pokemon' | 'details' | 'moves' | 'spread';
+    view: () => 'details' | 'moves' | 'spread';
   }>();
   const siblings = $derived(
     groups.find((group) => group.copies.some(({ id }) => id === editing?.id))
@@ -119,7 +119,7 @@
   function openEditor(copy: CurrentSet, field: EditableSetField) {
     editing = {
       id: copy.id,
-      field: field === 'pokemon' || field === 'set' ? 'item' : field,
+      field,
       member: structuredClone($state.snapshot(copy.member)),
     };
   }
@@ -377,7 +377,6 @@
         teams={catalogState.catalog.teams}
         currentRegulation={catalogState.catalog.currentRegulation}
         initialField={current.field}
-        lockPokemon
         onchange={(next) => saveCopy(current.id, next)}
         onclose={closeEditor}
         onpendingchange={() => {}}

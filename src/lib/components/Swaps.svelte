@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import MemberFilter from '#lib/components/MemberFilter.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SetPreview from '#lib/components/SetPreview.svelte';
@@ -29,11 +29,8 @@
     teams: Team[];
     currentRegulation: string;
     favoriteTeams?: SavedTeam[];
-    slot?: number;
     disabled?: boolean;
-    onpreview: (
-      swap: { slot: number; member: Member } | null
-    ) => boolean | Promise<boolean>;
+    onpreview: (swap: { slot: number; member: Member } | null) => void;
   }
 
   let {
@@ -41,11 +38,10 @@
     teams,
     currentRegulation,
     favoriteTeams = [],
-    slot,
     disabled = false,
     onpreview,
   }: Props = $props();
-  let focus = $state<number | null>(untrack(() => slot ?? null));
+  let focus = $state<number | null>(null);
   let query = $state('');
   let extra = $state(0);
   let preview = $state.raw<{ title: string; member: Member } | null>(null);
@@ -147,7 +143,7 @@
     focus = index;
     extra = 0;
   }
-  async function openPreview(
+  function openPreview(
     from: HTMLElement | null,
     index: number,
     member: Member,
@@ -155,12 +151,12 @@
   ) {
     opener = from;
     listScroll = list?.parentElement?.scrollTop ?? 0;
-    const title = headline(index, note);
-    if (await onpreview({ slot: index, member })) preview = { title, member };
+    onpreview({ slot: index, member });
+    preview = { title: headline(index, note), member };
   }
   async function closePreview() {
     const scroller = list?.parentElement;
-    await onpreview(null);
+    onpreview(null);
     preview = null;
     await tick();
     if (scroller) scroller.scrollTop = listScroll;
@@ -170,7 +166,7 @@
     query = pokemon;
     if (focus === null || searched.length !== 1) return;
     const [row] = searched;
-    void openPreview(null, row.slot, row.member, favoriteLabel(row));
+    openPreview(null, row.slot, row.member, favoriteLabel(row));
   }
 </script>
 
@@ -212,9 +208,7 @@
 {/if}
 
 <div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-3">
-  {#if slot === undefined}
-    <MemberFilter {members} {focus} onchange={show} />
-  {/if}
+  <MemberFilter {members} {focus} onchange={show} />
   {#if disabled}
     <p class="provenance">Finish editing or fix team text to apply a swap.</p>
   {/if}

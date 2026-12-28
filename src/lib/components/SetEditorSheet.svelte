@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Swaps from '#lib/components/Swaps.svelte';
   import { createCurrentSetRegistry } from '#lib/current-set-registry.svelte.js';
   import { afterFrame } from '#lib/timers.js';
   import { reuseCurrentSet, type CurrentSetChoice } from '#lib/current-sets.js';
@@ -37,7 +36,6 @@
     teams: Team[];
     currentRegulation: string;
     initialField: EditableSetField;
-    lockPokemon?: boolean;
     teammates?: Member[];
     originalMembers?: Member[];
     favoriteTeams?: SavedTeam[];
@@ -51,7 +49,6 @@
     teams,
     currentRegulation,
     initialField,
-    lockPokemon = false,
     teammates = [],
     originalMembers = [],
     favoriteTeams = [],
@@ -86,7 +83,6 @@
   let visibleAbilityCount = $state(10);
   let extraMoveCount = $state(0);
   let moveType = $state<PokemonType | null>(null);
-  let stagedFrom = $state<Member | null>(null);
   let error = $state('');
   let errorField = $state<EditableSetField | null>(null);
   let closing = false;
@@ -109,7 +105,6 @@
     canonicalSnapshot(form) !== canonicalSnapshot(acceptedFields) ||
       replacement !== null
   );
-  const pending = $derived(dirty || stagedFrom !== null);
   const originalMember = $derived(
     originalMemberFor(draftMember, originalMembers)
   );
@@ -141,7 +136,6 @@
       suggestions.moves.some(({ value }) => getMoveType(value) === type)
     )
   );
-  const swapMembers = $derived([stagedFrom ?? accepted, ...teammates]);
   type Flagged = { favorite?: true; original?: true; inGame?: true };
   const extraFavorites = (options: readonly Flagged[]) =>
     options.filter((opt) => opt.favorite && !opt.original && !opt.inGame)
@@ -167,7 +161,7 @@
   const movePage = $derived(
     pageList(moveSuggestions(findingSlot), 10 + extraMoveCount)
   );
-  $effect(() => onpendingchange(pending));
+  $effect(() => onpendingchange(dirty));
   function clearError() {
     error = '';
     errorField = null;
@@ -185,8 +179,8 @@
   async function accept(next: Member, preserveMoves = false) {
     if (closing) return false;
     const moves = form.moves.map((move) => move.trim());
-    if (!stagedFrom) saved = true;
-    if (!stagedFrom && !(await onchange(next))) {
+    saved = true;
+    if (!(await onchange(next))) {
       showError(
         'set',
         'Could not save this input. Your edits are still here. Close and reopen the editor, then try again.'
@@ -200,7 +194,7 @@
     if (preserveMoves) form.moves = moves;
     acceptedFields = structuredClone($state.snapshot(form));
     clearError();
-    onpendingchange(stagedFrom !== null);
+    onpendingchange(false);
     return true;
   }
   function rosterError(next: Member) {
@@ -209,8 +203,7 @@
   async function chooseSet(
     next: Member,
     trusted = false,
-    moveSlots?: string[],
-    stage = false
+    moveSlots?: string[]
   ): Promise<boolean> {
     const candidate = structuredClone($state.snapshot(next));
     const reason = rosterError(candidate);
@@ -219,7 +212,6 @@
       return false;
     }
     if (!trusted && !validateMember(candidate)) return false;
-    if (stage) stagedFrom ??= structuredClone($state.snapshot(accepted));
     replacement = candidate;
     form = fields(candidate);
     if (moveSlots) form.moves = [...moveSlots];
@@ -466,26 +458,6 @@
   }
   async function done() {
     if (!(await flush()) && !undoFailed) return focusError();
-    if (stagedFrom) return;
-    closing = true;
-    onclose();
-  }
-  async function unstage() {
-    if (stagedFrom && (await accept(stagedFrom))) stagedFrom = null;
-  }
-  async function previewSwap(next: { slot: number; member: Member } | null) {
-    if (next) return chooseSet(next.member, true, undefined, true);
-    await unstage();
-    return true;
-  }
-  async function applySwap() {
-    if (!(await flush())) return focusError();
-    if (!(await onchange(structuredClone($state.snapshot(accepted)))))
-      return showError(
-        'set',
-        'Could not save this swap. Your edits are still here. Close and reopen the editor, then try again.'
-      );
-    stagedFrom = null;
     closing = true;
     onclose();
   }
@@ -502,22 +474,20 @@
     focusError();
   }
   export async function dismiss() {
-    if (!stagedFrom) await done();
-    else await requestClose();
+    return done();
   }
   export function focusInitialSection() {
     afterFrame(() => {
-      const field = initialField === 'set' ? 'pokemon' : initialField;
       const inputId =
-        field === 'moves'
+        initialField === 'moves'
           ? '#set-move-1'
-          : field === 'spread'
+          : initialField === 'spread'
             ? '[data-ev-toggle]'
             : '';
       const target =
         (inputId ? editorElement?.querySelector<HTMLElement>(inputId) : null) ||
         editorElement?.querySelector<HTMLElement>(
-          '[data-editor-section="' + field + '"]'
+          '[data-editor-section="' + initialField + '"]'
         );
       if (target && contentElement && target !== editorHeading)
         contentElement.scrollTop = Math.max(
@@ -543,7 +513,6 @@
       : currentView}
     pokemon={accepted.pokemon}
     onswitch={switchView}
-    {lockPokemon}
     onpointerdown={keepFocus}
   />
   <div
@@ -655,15 +624,6 @@
           </p>
         {/if}
       </section>
-    {:else if currentView === 'pokemon'}
-      <Swaps
-        members={swapMembers}
-        {teams}
-        {currentRegulation}
-        {favoriteTeams}
-        slot={0}
-        onpreview={previewSwap}
-      />
     {/if}
   </div>
   <footer
@@ -681,10 +641,9 @@
       pokemon={accepted.pokemon}
       member={draftMember}
       {scope}
-      {pending}
-      swap={stagedFrom !== null}
+      pending={dirty}
       oncancel={requestClose}
-      ondone={stagedFrom ? applySwap : done}
+      ondone={done}
     />
   </footer>
 </div>

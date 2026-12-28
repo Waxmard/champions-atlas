@@ -436,7 +436,6 @@
         teams={catalogState.catalog.teams}
         currentRegulation={catalogState.catalog.currentRegulation}
         initialField="item"
-        lockPokemon
         onchange={saveAdded}
         onclose={() => (added = null)}
         onpendingchange={() => {}}

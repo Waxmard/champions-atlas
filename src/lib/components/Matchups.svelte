@@ -40,14 +40,12 @@
     members,
     teams,
     currentRegulation,
-    start = null,
   }: {
     members: Member[];
     teams: Team[];
     currentRegulation: string;
-    start?: number | null;
   } = $props();
-  let focus = $state<number | null>(untrack(() => start)),
+  let focus = $state<number | null>(null),
     search = $state(''),
     visible = $state(20),
     picker = $state<
@@ -68,9 +66,7 @@
     teams,
     regulation: currentRegulation,
   }));
-  untrack(() => {
-    if (start === null) opponent.restore();
-  });
+  untrack(() => opponent.restore());
   const own = $derived(focus === null ? null : mine[focus]);
   const shown = $derived(own ? [own] : mine);
   const format = $derived(catalogState.format);
