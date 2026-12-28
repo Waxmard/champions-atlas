@@ -10,7 +10,6 @@
     member,
     scope,
     pending,
-    swap,
     oncancel,
     ondone,
   }: {
@@ -18,7 +17,6 @@
     member: Member;
     scope?: TeamScope;
     pending: boolean;
-    swap: boolean;
     oncancel: () => void;
     ondone: () => void;
   } = $props();
@@ -53,6 +51,6 @@
     Cancel
   </Button>
   <Button variant="primary" onpointerdown={keepFocus} onclick={ondone}>
-    {swap ? 'Apply swap' : 'Done'}
+    Done
   </Button>
 </div>

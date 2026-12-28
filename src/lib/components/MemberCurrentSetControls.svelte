@@ -7,7 +7,7 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Save from '@lucide/svelte/icons/save';
   import type { Member } from '#lib/catalog.js';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
+  import CurrentSetRecorder from '#lib/components/CurrentSetRecorder.svelte';
   import MemberCard, {
     type EditableSetField,
   } from '#lib/components/MemberCard.svelte';
@@ -50,11 +50,12 @@
     saveAsNew: (event: MouseEvent) => void;
     canRecordNew: () => boolean;
     choose: () => void;
-    copyChoice: () => { count: number; chosen: number };
+    copyChoice: () => { count: number; chosen: number } | null;
   }>();
   const canRecord = $derived(record?.canRecord() ?? false);
   const canRecordNew = $derived(record?.canRecordNew() ?? false);
-  const copies = $derived(record?.copyChoice() ?? { count: 0, chosen: 0 });
+  const choice = $derived(record?.copyChoice() ?? null);
+  const copies = $derived(choice ?? { count: 0, chosen: 0 });
   let actionsOpen = $state(false);
   let setButton = $state<HTMLButtonElement | null>(null);
   let returnToSet = false;
@@ -121,9 +122,9 @@
       onclick={() => record?.choose()}
     >
       <Gamepad2 class="size-4" aria-hidden="true" />
-      {#if copies.count !== 1}
+      {#if choice}
         <span class="text-xs font-semibold tabular-nums" aria-hidden="true">
-          {copies.count === 0 ? '+' : copies.count}
+          {choice.count}
         </span>
       {/if}
     </Button>
@@ -236,7 +237,7 @@
   {/snippet}
 </MemberCard>
 <div class="record-status">
-  <CurrentSetSaveButton
+  <CurrentSetRecorder
     bind:this={record}
     {teamId}
     {baseline}

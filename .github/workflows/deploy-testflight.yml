@@ -87,7 +87,7 @@ jobs:
           name: web-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: build
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   deploy-ios-testflight:
     name: Upload iOS to TestFlight

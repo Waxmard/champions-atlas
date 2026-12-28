@@ -5,7 +5,6 @@ export type HelpTopic =
   | 'ev-spreads'
   | 'nature'
   | 'atlas-picks'
-  | 'benchmarks'
   | 'vp'
   | 'in-game'
   | 'replica'

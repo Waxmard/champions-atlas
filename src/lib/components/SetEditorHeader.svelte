@@ -1,21 +1,19 @@
 <script lang="ts" module>
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
-  export type EditorView = 'pokemon' | 'details' | 'moves' | 'spread';
+  export type EditorView = 'details' | 'moves' | 'spread';
   const SECTIONS: { id: EditorView; label: string; title: string }[] = [
-    { id: 'pokemon', label: 'Pokémon', title: 'Pokémon' },
     { id: 'details', label: 'Details', title: 'Item and ability' },
     { id: 'spread', label: 'EVs', title: 'EV spread' },
     { id: 'moves', label: 'Moves', title: 'Moves' },
   ];
   export function getInitialView(field: EditableSetField): EditorView {
-    if (field === 'set' || field === 'pokemon') return 'pokemon';
-    if (field === 'item' || field === 'ability') return 'details';
-    if (field === 'nature') return 'spread';
-    return field;
+    if (field === 'moves' || field === 'spread') return field;
+    return field === 'nature' ? 'spread' : 'details';
   }
 </script>
 
 <script lang="ts">
+  import SectionNav from '#lib/components/SectionNav.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
 
   let {
@@ -24,12 +22,10 @@
     section,
     pokemon,
     onswitch,
-    lockPokemon = false,
     onpointerdown,
   }: {
     heading?: HTMLElement;
     view: EditorView;
-    lockPokemon?: boolean;
     section: string;
     pokemon: string;
     onswitch: (view: EditorView) => void;
@@ -51,23 +47,11 @@
       {SECTIONS.find(({ id }) => id === view)?.title}
     </span>
   </h2>
-  <nav
-    aria-label="Set sections"
-    class="mt-2 flex gap-1 phone-landscape:mt-0 phone-landscape:flex-1 phone-landscape:flex-col"
-  >
-    {#each SECTIONS.filter(({ id }) => !lockPokemon || id !== 'pokemon') as { id, label } (id)}
-      <button
-        type="button"
-        class="nav-pill flex-1 px-1 transition-[scale] duration-150 active:scale-95 {view ===
-        id
-          ? 'bg-info text-info-content'
-          : 'text-muted hover:bg-base-200 hover:text-base-content focus-visible:bg-base-200'}"
-        aria-current={view === id ? 'page' : undefined}
-        {onpointerdown}
-        onclick={() => onswitch(id)}
-      >
-        {label}
-      </button>
-    {/each}
-  </nav>
+  <SectionNav
+    sections={SECTIONS}
+    {view}
+    {onswitch}
+    {onpointerdown}
+    class="mt-2 phone-landscape:mt-0 phone-landscape:flex-1 phone-landscape:flex-col"
+  />
 </header>

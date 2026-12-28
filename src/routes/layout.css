@@ -433,6 +433,31 @@
     box-shadow: 0 1px 3px
       color-mix(in oklab, var(--color-base-content) 22%, transparent);
   }
+  .tap {
+    border-radius: var(--radius-field);
+  }
+  .tap:is(:active, :focus-visible, :has(:focus-visible)) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 10%,
+      transparent
+    );
+  }
+  .tap[aria-pressed='true'] {
+    --color-muted: var(--color-base-content);
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 18%,
+      transparent
+    );
+  }
+  .type-tile .provenance {
+    color: color-mix(
+      in oklab,
+      var(--color-base-content) 30%,
+      var(--color-muted)
+    );
+  }
 
   .nav-pill {
     display: inline-flex;

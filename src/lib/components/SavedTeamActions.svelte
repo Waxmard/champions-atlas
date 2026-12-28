@@ -3,7 +3,9 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Bookmark from '@lucide/svelte/icons/bookmark';
+  import Copy from '@lucide/svelte/icons/copy';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import FileText from '@lucide/svelte/icons/file-text';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { Button } from '#lib/components/ui/button/index.js';
   import { notify } from '#lib/notifications.js';
@@ -18,7 +20,9 @@
     baseline: string;
     disabled: boolean;
     dirty: boolean;
-    deleteDisabled: boolean;
+    locked: boolean;
+    oncopy: () => void;
+    ontext: () => void;
     ondelete: () => void;
     onerror: (message: string) => void;
   }
@@ -29,7 +33,9 @@
     baseline,
     disabled,
     dirty,
-    deleteDisabled,
+    locked,
+    oncopy,
+    ontext,
     ondelete,
     onerror,
   }: Props = $props();
@@ -91,6 +97,14 @@
       sideOffset={8}
       class="surface popover-motion z-50 min-w-48 p-1 text-base-content shadow-lg outline-none"
     >
+      <DropdownMenu.Item class="option-row" disabled={locked} onSelect={oncopy}>
+        <Copy class="size-4" aria-hidden="true" />
+        Copy team text
+      </DropdownMenu.Item>
+      <DropdownMenu.Item class="option-row" disabled={locked} onSelect={ontext}>
+        <FileText class="size-4" aria-hidden="true" />
+        Team text
+      </DropdownMenu.Item>
       <DropdownMenu.Item
         class="option-row"
         disabled={moveDisabled}
@@ -101,7 +115,7 @@
       </DropdownMenu.Item>
       <DropdownMenu.Item
         class="option-row text-error-content"
-        disabled={deleteDisabled || pending || movedId === teamId}
+        disabled={locked || pending || movedId === teamId}
         onSelect={ondelete}
       >
         <Trash2 class="size-4" aria-hidden="true" />

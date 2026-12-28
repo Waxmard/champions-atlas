@@ -49,7 +49,7 @@
     ) => Promise<boolean>;
     onspreaddraft: (spread: string) => void;
     onnaturechange: (nature: string) => void;
-    oningame: (choice: CurrentSetChoice, displayed: Member) => void;
+    oningame?: (choice: CurrentSetChoice, displayed: Member) => void;
   } = $props();
 
   const AXES = CHAMPIONS_STATS.slice(1);
@@ -75,7 +75,7 @@
     natureSuggestions.find(({ value }) => normalize(value) === normalize(name));
   function chooseNature(name: string) {
     if (optionFor(name)?.inGame) {
-      if (inGameMember) oningame({ kind: 'nature' }, inGameMember);
+      if (inGameMember) oningame?.({ kind: 'nature' }, inGameMember);
     } else onnaturechange(name);
     natureOpen = false;
   }

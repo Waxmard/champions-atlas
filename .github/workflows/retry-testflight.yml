@@ -1,0 +1,33 @@
+name: Retry TestFlight
+
+on:
+  schedule:
+    - cron: '17 1,4 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  retry-upload:
+    name: Retry upload when no Mac was available
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Retry upload
+        run: |
+          runs="repos/$GH_REPO/actions/workflows/deploy-testflight.yml/runs?branch=main&per_page=1"
+          run="$(gh api "$runs" --jq '.workflow_runs[] | select(.conclusion == "failure") | .id')"
+          if [ -z "$run" ]; then
+            echo 'The newest deploy has not failed; nothing to retry.'
+            exit 0
+          fi
+          unassigned="$(gh api "repos/$GH_REPO/actions/runs/$run/jobs" --jq '[.jobs[] | select(.name == "Upload iOS to TestFlight" and .conclusion == "cancelled" and .runner_id == 0)] | length')"
+          if [ "$unassigned" = 0 ]; then
+            echo "Deploy $run did not stop for lack of a Mac; nothing to retry."
+            exit 0
+          fi
+          gh run rerun "$run" --failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

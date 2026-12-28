@@ -23,6 +23,20 @@ test('a map that matches the source passes', () => {
   );
 });
 
+test('a collapsed section written as an aria label is reported', () => {
+  assert.deepEqual(
+    checkFeatureMap({
+      readme: '- [help](help.md): Help',
+      features: { 'help.md': 'click `aria/Glossary`' },
+      source: '<Disclosure label="Glossary" class="mt-3">',
+      sources: [],
+    }),
+    [
+      'help.md: "Glossary" is a collapsed section, which aria/ never matches: click its <summary> by CSS',
+    ]
+  );
+});
+
 test('unlisted files, dangling links, missing labels and ids are reported', () => {
   const readme =
     '- [browse](browse.md): filters\n- [gone](gone.md): removed\n\n## Source map\n\n- `ModalFooter.svelte` → [browse](browse.md)';

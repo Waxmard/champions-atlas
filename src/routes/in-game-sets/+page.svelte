@@ -75,7 +75,7 @@
     focusInitialSection: () => void;
     flush: () => Promise<boolean>;
     dismiss: () => Promise<void>;
-    view: () => 'pokemon' | 'details' | 'moves' | 'spread';
+    view: () => 'details' | 'moves' | 'spread';
   }>();
   const siblings = $derived(
     groups.find((group) => group.copies.some(({ id }) => id === editing?.id))
@@ -119,7 +119,7 @@
   function openEditor(copy: CurrentSet, field: EditableSetField) {
     editing = {
       id: copy.id,
-      field: field === 'pokemon' || field === 'set' ? 'item' : field,
+      field,
       member: structuredClone($state.snapshot(copy.member)),
     };
   }
@@ -215,8 +215,7 @@
     <p
       class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
     >
-      Sets recorded from your Pokémon Champions box. VP estimates use the
-      closest copy. Add another copy with +.
+      VP estimates use the closest copy.
     </p>
   </header>
 
@@ -273,8 +272,8 @@
 
   {#if registry.sets?.length === 0}
     <p class="mt-6 text-body">
-      No in-game sets recorded yet. Add a Pokémon above, or record them from a
-      <a class="link" href={resolve('saved')}>Saved team</a>.
+      No in-game sets recorded yet. Add a Pokémon above, or make a
+      <a class="link" href={resolve('saved')}>Saved team</a> current.
     </p>
   {/if}
 
@@ -377,7 +376,6 @@
         teams={catalogState.catalog.teams}
         currentRegulation={catalogState.catalog.currentRegulation}
         initialField={current.field}
-        lockPokemon
         onchange={(next) => saveCopy(current.id, next)}
         onclose={closeEditor}
         onpendingchange={() => {}}

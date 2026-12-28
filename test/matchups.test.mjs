@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { battleSpeed, hit, isDamaging } from '../src/lib/battle-calc.ts';
 import {
-  NEAR_ALL,
-  battleSpeed,
-  hit,
-  hits,
-  isDamaging,
-  strongestHit,
-} from '../src/lib/battle-calc.ts';
-import {
-  benchmarks,
   opposingNames,
   conditionOptions,
+  inForce,
   likelySet,
+  opposingBuilds,
+  opposingItems,
+  toggled,
   matchupCells,
   matchupRows,
   setMatchups,
@@ -46,16 +42,16 @@ const garchomp = set('Garchomp', {
   spread: '32 Atk / 32 Spe',
   moves: ['Earthquake'],
 });
-const incineroar = (spread = null) =>
-  set('Incineroar', { ability: 'Intimidate', spread, moves: ['Flare Blitz'] });
-const damage = (move, min, max, ko, koRolls = 0) => ({
+const incineroar = () =>
+  set('Incineroar', { ability: 'Intimidate', moves: ['Flare Blitz'] });
+const damage = (move, min, max, ko) => ({
   move,
   min,
   max,
   ko,
-  koRolls,
   priority: 0,
   notes: [],
+  later: [],
 });
 
 test('Regulation M-D Pokémon and moves calculate', () => {
@@ -97,48 +93,6 @@ test('battleSpeed uses nature and Speed points', () => {
   assert.equal(battleSpeed(set('Missingno')), undefined);
 });
 
-test('benchmarks name one threat per kind and skip the own species', () => {
-  const mine = set('Basculegion', {
-    ability: 'Swift Swim',
-    nature: 'Jolly',
-    spread: '32 HP / 32 Atk / 32 Spe',
-    moves: ['Wave Crash', 'Last Respects'],
-  });
-  const threats = [
-    rillaboom(),
-    garchomp,
-    incineroar('32 HP'),
-    set('Basculegion', { moves: ['Wave Crash'], spread: '32 Atk' }),
-  ];
-
-  const [speedCell, bulk, power] = benchmarks(mine, threats, 'doubles');
-  assert.equal(speedCell.label, 'Outspeeds');
-  assert.equal(speedCell.pokemon, 'Rillaboom');
-  assert.equal(bulk.label, 'Survives');
-  assert.equal(bulk.pokemon, 'Garchomp');
-  assert.equal(power.label, 'OHKOs');
-  assert.equal(power.pokemon, 'Incineroar');
-  assert.equal(benchmarks(mine, threats, 'doubles').length, 3);
-});
-
-test('a 15 of 16 survival is labelled and a 14 of 16 is not listed', () => {
-  const bulkFor = (points) =>
-    benchmarks(
-      { ...incineroar(`${points} HP`), moves: [] },
-      [garchomp],
-      'doubles'
-    ).find((cell) => cell.kind === 'bulk');
-  const rollsAt = (points) =>
-    strongestHit(garchomp, incineroar(`${points} HP`), 'doubles').koRolls;
-  const points = Array.from({ length: 33 }, (_, index) => index);
-  const edge = points.find((point) => rollsAt(point) === 1);
-  const short = points.find((point) => rollsAt(point) === 2);
-  assert.notEqual(edge, undefined);
-  assert.notEqual(short, undefined);
-  assert.equal(bulkFor(edge).pokemon, 'Garchomp');
-  assert.equal(bulkFor(short).pokemon, undefined);
-});
-
 test('matchupRows order and damage lines', () => {
   const [row] = matchupRows([garchomp], incineroar(), 'doubles');
   assert.equal(row.order, 'faster');
@@ -150,6 +104,19 @@ test('matchupRows order and damage lines', () => {
     'doubles'
   );
   assert.equal(none.takes, undefined);
+  const [every] = matchupRows(
+    [{ ...garchomp, moves: ['Protect', 'Dragon Claw', 'Earthquake'] }],
+    { ...incineroar(), moves: ['Fake Out', 'Protect', 'Flare Blitz'] },
+    'doubles'
+  );
+  assert.deepEqual(
+    every.taken.map(({ move }) => move),
+    ['Fake Out', 'Flare Blitz']
+  );
+  assert.deepEqual(
+    every.dealt.map(({ move }) => move),
+    ['Dragon Claw', 'Earthquake']
+  );
 });
 
 test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
@@ -171,7 +138,7 @@ test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
   );
   assert.equal(
     pick([
-      damage('Fake Out', 50, 60, 'guaranteed 2HKO'),
+      damage('Fake Out', 72, 85, 'First turn only'),
       damage('Flare Blitz', 70, 80, 'guaranteed 2HKO'),
     ]),
     'Flare Blitz'
@@ -201,7 +168,7 @@ test('dealtHit shows the weakest OHKO and the strongest slower KO', () => {
   assert.equal(dealtHit([]), undefined);
 });
 
-test('benchmarks name the weakest move that still OHKOs', () => {
+test('matchupRows deals the weakest move that still OHKOs', () => {
   const attacker = set('Gholdengo', {
     item: 'Choice Specs',
     ability: 'Good as Gold',
@@ -211,14 +178,9 @@ test('benchmarks name the weakest move that still OHKOs', () => {
   });
   const threat = set('Whimsicott', { ability: 'Prankster' });
   for (const move of attacker.moves)
-    assert.ok(hit(attacker, threat, move, 'singles').koRolls >= NEAR_ALL);
-  const power = benchmarks(attacker, [threat], 'singles').find(
-    (cell) => cell.kind === 'power'
-  );
-  assert.equal(power.pokemon, 'Whimsicott');
+    assert.ok(hit(attacker, threat, move, 'singles').min >= 100);
   const [row] = matchupRows([attacker], threat, 'singles');
   assert.equal(row.deals.move, 'Flash Cannon');
-  assert.deepEqual(row.takes, strongestHit(threat, attacker, 'singles'));
 });
 
 test('a 2HKO names the strongest move', () => {
@@ -235,18 +197,6 @@ test('a 2HKO names the strongest move', () => {
     'singles'
   );
   assert.equal(row.deals.move, 'Steel Beam');
-  const attacker = gholdengo(['Flash Cannon', 'Make It Rain']);
-  const threat = set('Rillaboom');
-  assert.ok(
-    hits(attacker, threat, 'singles').every(
-      (hit) => hit.min >= 50 && hit.koRolls < NEAR_ALL
-    )
-  );
-  const power = benchmarks(attacker, [threat], 'singles').find(
-    (cell) => cell.kind === 'power'
-  );
-  assert.equal(power.label, '2HKOs');
-  assert.equal(power.pokemon, 'Rillaboom');
 });
 
 test('matchupCells label speed by move order and damage by result', () => {
@@ -376,7 +326,8 @@ test('hits carry the weather they count', () => {
     undefined
   );
   assert.equal(
-    hit(charizard, garchomp, 'Heat Wave', 'singles', 'Sun').weather,
+    hit(charizard, garchomp, 'Heat Wave', 'singles', { weather: 'Sun' })
+      .weather,
     'Sun'
   );
   const megaY = { ...charizard, item: 'Charizardite Y' };
@@ -385,6 +336,35 @@ test('hits carry the weather they count', () => {
   assert.ok(
     matchupCells({ member: megaY, deals, order: null })[1].tags.includes('Sun')
   );
+  assert.equal(
+    hit(megaY, garchomp, 'Dragon Pulse', 'singles').weather,
+    undefined
+  );
+});
+
+test('an attacker with Toxic Boost counts its Toxic Orb', () => {
+  const zangoose = (ability) =>
+    set('Zangoose', {
+      item: 'Toxic Orb',
+      ability,
+      nature: 'Jolly',
+      spread: '32 Atk',
+      moves: ['Facade'],
+    });
+  const boosted = hit(zangoose('Toxic Boost'), garchomp, 'Facade', 'singles');
+  const plain = hit(zangoose('Immunity'), garchomp, 'Facade', 'singles');
+  assert.ok(boosted.max > plain.max * 3);
+  assert.ok(boosted.notes.includes('Toxic Boost'));
+  const taken = hit(garchomp, zangoose('Toxic Boost'), 'Earthquake', 'singles');
+  assert.ok(!taken.ko.includes('toxic damage'));
+});
+
+test('an orb leaves an immune type without a status', () => {
+  const speed = (pokemon, item) =>
+    battleSpeed(set(pokemon, { item, ability: 'Quick Feet' }));
+  assert.ok(speed('Garchomp', 'Toxic Orb') > speed('Garchomp', null));
+  assert.equal(speed('Gengar', 'Toxic Orb'), speed('Gengar', null));
+  assert.equal(speed('Charizard', 'Flame Orb'), speed('Charizard', null));
 });
 
 test('setMatchups lists every other threat in order', () => {
@@ -537,4 +517,339 @@ test('likelySet takes a Pikalytics build and a catalog spread', () => {
   assert.deepEqual(likely.member.moves, moves);
   assert.equal(likely.member.spread, SPREAD);
   assert.equal(likely.spreadNote, 'most used spread');
+});
+
+test('a Pokémon without a recorded set uses the ladder', () => {
+  const teams = [team('a', [catalogSet('Garchomp')], { regulation: 'M-D' })];
+  const spread = '32 HP / 2 Def / 32 SpA';
+  const ladder = {
+    regulation: 'M-C',
+    partners: {},
+    spreads: { rotomwash: { Modest: { [spread]: 0.4 } } },
+    usage: {
+      rotomwash: {
+        items: { sitrusberry: 0.2, leftovers: 0.6 },
+        abilities: { levitate: 1 },
+        moves: {
+          protect: 0.3,
+          hydropump: 0.9,
+          thunderbolt: 0.7,
+          voltswitch: 0.8,
+          willowisp: 0.6,
+        },
+      },
+      incineroar: { items: {}, abilities: {}, moves: {} },
+    },
+  };
+  assert.deepEqual(opposingNames(teams, 'M-D', ladder), [
+    'Garchomp',
+    'Rotom-Wash',
+  ]);
+  assert.deepEqual(opposingNames(teams, 'M-D'), ['Garchomp']);
+  const likely = likelySet('Rotom-Wash', teams, 'M-D', undefined, ladder);
+  assert.equal(likely.fromLadder, true);
+  assert.equal(likely.spreadNote, 'most used spread');
+  assert.deepEqual(likely.member.moves, [
+    'Hydro Pump',
+    'Volt Switch',
+    'Thunderbolt',
+    'Will-O-Wisp',
+  ]);
+  assert.equal(likely.member.item, 'Leftovers');
+  assert.equal(likely.member.nature, 'Modest');
+  assert.equal(likely.member.spread, spread);
+  assert.equal(likelySet('Rotom-Wash', teams, 'M-D'), null);
+  assert.equal(
+    likelySet('Garchomp', teams, 'M-D', undefined, ladder).fromLadder,
+    false
+  );
+});
+
+test('terrain and weather can be turned off', () => {
+  const surge = rillaboom({ ability: 'Grassy Surge' });
+  const off = { terrain: 'None' };
+  const on = hit(surge, garchomp, 'Wood Hammer', 'doubles');
+  const without = hit(surge, garchomp, 'Wood Hammer', 'doubles', off);
+  assert.ok(on.notes.includes('Grassy Terrain'));
+  assert.ok(!without.notes.includes('Grassy Terrain'));
+  assert.ok(without.max < on.max);
+  assert.equal(
+    hit(surge, garchomp, 'Grassy Glide', 'doubles', off).priority,
+    0
+  );
+  const megaY = set('Charizard', {
+    item: 'Charizardite Y',
+    moves: ['Heat Wave'],
+  });
+  assert.equal(
+    hit(megaY, garchomp, 'Heat Wave', 'singles', { weather: 'None' }).weather,
+    undefined
+  );
+});
+
+test('row Speed follows the weather in force', () => {
+  const venusaur = set('Venusaur', { ability: 'Chlorophyll' });
+  const megaY = set('Charizard', { item: 'Charizardite Y' });
+  const opposing = (conditions) =>
+    matchupRows([megaY], venusaur, 'doubles', conditions)[0].opposing;
+  assert.equal(opposing(), battleSpeed(venusaur) * 2);
+  assert.equal(
+    opposing({ trickRoom: false, weather: 'None' }),
+    battleSpeed(venusaur)
+  );
+});
+
+test('a condition toggles off when an ability sets it', () => {
+  const surge = rillaboom({ ability: 'Grassy Surge' });
+  const press = (kind, value, members, opponent) => (current) =>
+    toggled(kind, value, members, opponent, { [kind]: current });
+  const grassy = press('terrain', 'Grassy', [garchomp], surge);
+  assert.equal(grassy(null), 'None');
+  assert.equal(grassy('None'), 'Grassy');
+  assert.equal(grassy('Grassy'), 'None');
+  const megaY = set('Charizard', { item: 'Charizardite Y' });
+  const sun = press('weather', 'Sun', [megaY, garchomp], incineroar());
+  assert.equal(sun(null), 'Sun');
+  assert.equal(sun('Sun'), null);
+});
+
+test('the last weather set counts for both sides: a Mega, then the slower', () => {
+  const pelipper = set('Pelipper', {
+    ability: 'Drizzle',
+    moves: ['Weather Ball'],
+  });
+  const sunny = (pokemon, extra) =>
+    set(pokemon, { moves: ['Heat Wave'], ...extra });
+  const megaY = sunny('Charizard', { item: 'Charizardite Y' });
+  const torkoal = sunny('Torkoal', { ability: 'Drought' });
+  const ninetales = sunny('Ninetales', { ability: 'Drought' });
+  for (const [own, weather, other] of [
+    [megaY, 'Sun', 'Rain'],
+    [torkoal, 'Sun', 'Rain'],
+    [ninetales, 'Rain', 'Sun'],
+  ]) {
+    const [row] = matchupRows([own], pelipper, 'doubles');
+    assert.equal(row.takes.weather, weather);
+    assert.equal(row.deals.weather, weather);
+    assert.equal(inForce('weather', weather, [own], pelipper, {}), true);
+    assert.equal(inForce('weather', other, [own], pelipper, {}), false);
+    assert.equal(toggled('weather', other, [own], pelipper, {}), other);
+  }
+  const team = [megaY, garchomp];
+  assert.equal(inForce('weather', 'Rain', team, pelipper, {}), true);
+  assert.equal(inForce('weather', 'Sun', team, pelipper, {}), false);
+});
+
+test('conditionOptions lists terrain from an ability or a move', () => {
+  const terrains = (opponent) =>
+    conditionOptions([garchomp], opponent).terrains;
+  assert.deepEqual(terrains(rillaboom({ ability: 'Grassy Surge' })), [
+    'Grassy',
+  ]);
+  assert.deepEqual(terrains(rillaboom({ moves: ['Grassy Terrain'] })), [
+    'Grassy',
+  ]);
+  assert.deepEqual(terrains(rillaboom()), []);
+});
+
+test('each opposing item brings its own recorded set', () => {
+  const scarf = catalogSet('Garchomp', {
+    item: 'Choice Scarf',
+    ability: 'Rough Skin',
+    moves: ['Earthquake', 'Dragon Claw', 'Rock Slide', 'Stomping Tantrum'],
+  });
+  const orb = catalogSet('Garchomp', {
+    item: 'Life Orb',
+    ability: 'Rough Skin',
+    moves: ['Earthquake', 'Poison Jab', 'Swords Dance', 'Protect'],
+  });
+  const teams = [
+    team('a', [scarf]),
+    team('b', [scarf]),
+    team('c', [scarf]),
+    team('d', [orb]),
+  ];
+  const holding = (item) =>
+    likelySet('Garchomp', teams, 'M-C', undefined, undefined, item).member;
+  assert.deepEqual(holding('Life Orb').moves, orb.moves);
+  assert.deepEqual(holding('Choice Scarf').moves, scarf.moves);
+  assert.deepEqual(holding('Choice Band').moves, scarf.moves);
+  assert.equal(holding('Choice Band').item, 'Choice Band');
+  const build = { share: 0.4, item: 'Assault Vest', ability: '', moves: [] };
+  const items = (first, builds) =>
+    opposingItems('Garchomp', teams, 'M-C', first, builds);
+  assert.deepEqual(items(null, []), ['Choice Scarf', 'Life Orb']);
+  assert.deepEqual(items('Life Orb', [build, build]), [
+    'Life Orb',
+    'Assault Vest',
+    'Choice Scarf',
+  ]);
+});
+
+test('an item lists its usage builds, then every other recorded set', () => {
+  const orb = (moves) =>
+    catalogSet('Garchomp', { item: 'Life Orb', ability: 'Rough Skin', moves });
+  const listed = ['Earthquake', 'Poison Jab', 'Swords Dance', 'Protect'];
+  const common = ['Earthquake', 'Dragon Claw', 'Rock Slide', 'Protect'];
+  const rare = ['Earthquake', 'Dragon Claw', 'Fire Fang', 'Protect'];
+  const teams = [listed.toReversed(), rare, common, common, common].map(
+    (moves, index) => team(`t${index}`, [orb(moves)])
+  );
+  const usage = [
+    { share: 0.4, item: 'Life Orb', ability: 'Rough Skin', moves: listed },
+  ];
+  const holding = (item) =>
+    opposingBuilds('Garchomp', teams, 'M-C', item, usage).map(
+      ({ evidence, moves }) => [evidence, moves]
+    );
+  assert.deepEqual(holding('Life Orb'), [
+    ['40%', listed],
+    ['3 teams', common],
+    ['1 team', rare],
+  ]);
+  assert.deepEqual(holding('Choice Band'), []);
+});
+
+const gholdengo = (extra = {}) =>
+  set('Gholdengo', {
+    ability: 'Good as Gold',
+    nature: 'Modest',
+    spread: '32 SpA',
+    moves: ['Make It Rain'],
+    ...extra,
+  });
+
+test('a move that lowers its own stat is weaker on the second use', () => {
+  const plain = hit(gholdengo(), garchomp, 'Make It Rain', 'doubles');
+  assert.deepEqual(
+    [plain.ko, plain.later],
+    ['98.8% chance to 3HKO', ['-2 SpA after use']]
+  );
+  const herb = gholdengo({ item: 'White Herb' });
+  const restored = hit(herb, garchomp, 'Make It Rain', 'doubles');
+  assert.equal(restored.max, plain.max);
+  assert.deepEqual(
+    [restored.ko, restored.later],
+    ['guaranteed 2HKO', ['White Herb']]
+  );
+});
+
+test('a resist berry and Multiscale soften only the first hit', () => {
+  const claw = (defender) =>
+    hit(garchomp, set('Dragonite', defender), 'Dragon Claw', 'doubles').ko;
+  assert.equal(claw({ ability: 'Multiscale' }), 'guaranteed 2HKO');
+  assert.equal(
+    claw({ ability: 'Inner Focus', item: 'Haban Berry' }),
+    'guaranteed 2HKO'
+  );
+});
+
+test('Focus Sash stops one hit but not a second one', () => {
+  const target = (item) => set('Whimsicott', { ability: 'Prankster', item });
+  const rain = hit(
+    gholdengo(),
+    target('Focus Sash'),
+    'Make It Rain',
+    'singles'
+  );
+  assert.equal(rain.ko, 'OHKO without Focus Sash');
+  assert.equal(rain.guard, 'Focus Sash');
+  const row = { member: garchomp, order: null, takes: rain, deals: rain };
+  const [takes, deals] = matchupCells(row);
+  assert.equal(takes.tone, 'warning');
+  assert.equal(deals.tone, '');
+  assert.equal(
+    hit(gholdengo(), target(null), 'Make It Rain', 'singles').ko,
+    'guaranteed OHKO'
+  );
+  const twice = set('Aerodactyl', {
+    ability: 'Rock Head',
+    nature: 'Adamant',
+    spread: '32 Atk',
+    item: 'Life Orb',
+  });
+  assert.equal(
+    hit(twice, target('Focus Sash'), 'Dual Wingbeat', 'singles').ko,
+    'guaranteed OHKO'
+  );
+});
+
+test('Sitrus Berry and Stamina delay a KO', () => {
+  const quake = (pokemon, extra) => {
+    const { ko, later } = hit(
+      garchomp,
+      set(pokemon, extra),
+      'Earthquake',
+      'doubles'
+    );
+    return [ko, later];
+  };
+  const cat = { ability: 'Blaze', spread: '32 HP / 32 Def' };
+  assert.deepEqual(quake('Incineroar', cat), ['guaranteed 2HKO', []]);
+  assert.deepEqual(quake('Incineroar', { ...cat, item: 'Sitrus Berry' }), [
+    '71.5% chance to 2HKO',
+    ['Sitrus Berry'],
+  ]);
+  assert.deepEqual(
+    quake('Archaludon', { ability: 'Stamina', spread: '32 HP' }),
+    ['90.6% chance to 2HKO', ['Stamina']]
+  );
+});
+
+test('moves that cannot simply be used twice say so', () => {
+  const fakeOut = hit(incineroar(), garchomp, 'Fake Out', 'doubles');
+  assert.equal(fakeOut.ko, 'First turn only');
+  const sylveon = set('Sylveon', { ability: 'Pixilate' });
+  assert.deepEqual(hit(sylveon, rillaboom(), 'Hyper Beam', 'singles').later, [
+    'Every other turn',
+  ]);
+  const solar = (weather) =>
+    hit(set('Venusaur'), garchomp, 'Solar Beam', 'singles', { weather }).notes;
+  assert.ok(solar(null).includes('Charges first'));
+  assert.ok(!solar('Sun').includes('Charges first'));
+});
+
+test('a move that needs three hits is a wall only below half damage', () => {
+  const outcome = (deals) =>
+    matchupCells({ member: garchomp, order: null, deals })[1].outcome;
+  assert.equal(
+    outcome(damage('Draco Meteor', 62, 73, '4% chance to 3HKO')),
+    '4% chance to 3HKO'
+  );
+  assert.equal(
+    outcome(damage('Fake Out', 52, 61, 'First turn only')),
+    'First turn only'
+  );
+  assert.equal(
+    outcome(damage('Fake Out', 14, 17, 'First turn only')),
+    'Walled'
+  );
+});
+
+test('Intimidate lowers Attack until it is turned off', () => {
+  const notes = (extra, intimidate = true) =>
+    hit({ ...garchomp, ...extra }, incineroar(), 'Earthquake', 'doubles', {
+      intimidate,
+    }).notes;
+  assert.deepEqual(notes({}), ['-1 Atk']);
+  assert.deepEqual(notes({}, false), []);
+  assert.deepEqual(notes({ item: 'White Herb' }), []);
+  assert.deepEqual(notes({ ability: 'Defiant' }), ['+1 Atk']);
+  assert.deepEqual(notes({ ability: 'Clear Body' }), []);
+  const mega = set('Salamence', { item: 'Salamencite', ability: 'Intimidate' });
+  assert.equal(conditionOptions([garchomp], mega).intimidate, true);
+  assert.equal(conditionOptions([garchomp], rillaboom()).intimidate, false);
+  const [on] = matchupRows([garchomp], incineroar(), 'doubles');
+  assert.ok(on.deals.notes.includes('-1 Atk'));
+});
+
+test('a KO through a Focus Sash beats one the Sash stops', () => {
+  const held = {
+    ...damage('Make It Rain', 150, 180, 'OHKO without Focus Sash'),
+    guard: 'Focus Sash',
+  };
+  const through = damage('Dual Wingbeat', 160, 190, 'guaranteed OHKO');
+  const slow = damage('Shadow Ball', 60, 70, 'guaranteed 2HKO');
+  assert.equal(dealtHit([held, through]).move, 'Dual Wingbeat');
+  assert.equal(dealtHit([held, slow]).move, 'Make It Rain');
 });

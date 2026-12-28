@@ -10,6 +10,7 @@ import {
 import {
   parsePikalyticsIndex,
   parsePikalyticsPage,
+  usageOverdue,
 } from '../scripts/sync-pikalytics.mjs';
 import {
   ladderScore,
@@ -108,19 +109,24 @@ test('Pikalytics pages reduce to shares of 2% or more and skip unreadable number
     ).builds,
     [{ share: 0.553, item: 'Assault Vest', ability: 'Grassy Surge', moves }]
   );
-  const format = 'gen9championsvgc2026regmd';
-  const link = (path) => `[AI](https://www.pikalytics.com/ai/pokedex/${path})`;
+  const indeedee =
+    '| 14 | **Indeedee-F** | 13.25% | 49.449% | 5385-5505 | [View](https://www.pikalytics.com/pokemon/indeedee-f) | [AI](https://www.pikalytics.com/ai/pokemon/indeedee-f) |';
   assert.deepEqual(
     parsePikalyticsIndex(
       [
-        link(`${format}/Indeedee-F`),
-        link(`${format}/Indeedee-F`),
-        link('gen9championsou/Garchomp'),
-      ].join(' '),
-      format
+        indeedee,
+        indeedee,
+        '| 1 | **Sneasler** | 30.30% | 50.287% | 65462-64714-1 | [View](https://www.pikalytics.com/pokedex/gen9championsvgc2026regmc/Sneasler) | [AI](https://www.pikalytics.com/ai/pokedex/gen9championsvgc2026regmc/Sneasler) |',
+        '| 1 | Rillaboom, Sneasler | 2627 | 26.3% |',
+      ].join('\n')
     ),
-    ['Indeedee-F']
+    ['Indeedee-F', 'Sneasler']
   );
+});
+
+test('Pikalytics usage is overdue once it is 3 days old', () => {
+  assert.equal(usageOverdue('2026-12-17', '2026-12-19'), false);
+  assert.equal(usageOverdue('2026-12-17', '2026-12-20'), true);
 });
 
 test('usage rows prefer the current regulation, then the newest earlier one, a Mega reading its base species', () => {

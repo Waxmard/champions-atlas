@@ -1,8 +1,7 @@
-<script lang="ts">
+<script lang="ts" module>
   import type { MatchupCell } from '#lib/matchups.js';
 
-  let { cells, label }: { cells: MatchupCell[]; label: string } = $props();
-  const tones: Record<MatchupCell['tone'], string> = {
+  export const cellTones: Record<MatchupCell['tone'], string> = {
     '': '',
     success: 'text-success-content',
     warning: 'text-warning-content',
@@ -10,12 +9,18 @@
   };
 </script>
 
-<dl aria-label={label} class="grid grid-cols-2 divide-x divide-base-300">
+<script lang="ts">
+  let { cells, label }: { cells: MatchupCell[]; label: string } = $props();
+</script>
+
+<dl aria-label={label} class="grid grid-cols-2 gap-1">
   {#each cells as cell (cell.kind)}
-    <div class="min-w-0 px-3 first:ps-0 last:pe-0">
+    <div class="min-w-0 px-2 py-1.5">
       <dt class="text-tiny font-bold text-muted">{cell.label}</dt>
       <dd class="min-w-0 wrap-anywhere">
-        <span class="block text-sm leading-snug font-bold {tones[cell.tone]}">
+        <span
+          class="block text-sm leading-snug font-bold {cellTones[cell.tone]}"
+        >
           {cell.outcome}
         </span>
         {#if cell.move}

@@ -1,19 +1,20 @@
 <script lang="ts">
-  import Copy from '@lucide/svelte/icons/copy';
+  import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
+  import Crosshair from '@lucide/svelte/icons/crosshair';
+  import Info from '@lucide/svelte/icons/info';
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { ResolvedPathname } from '$app/types';
   import BackBar from '#lib/components/BackBar.svelte';
-  import CurrentSetSaveButton from '#lib/components/CurrentSetSaveButton.svelte';
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
+  import Matchups from '#lib/components/Matchups.svelte';
   import Modal from '#lib/components/Modal.svelte';
   import SavedTeamActions from '#lib/components/SavedTeamActions.svelte';
   import RecordPanel from '#lib/components/RecordPanel.svelte';
   import MemberCurrentSetControls from '#lib/components/MemberCurrentSetControls.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
-  import SwapSuggestions from '#lib/components/SwapSuggestions.svelte';
-  import TeamMatchups from '#lib/components/TeamMatchups.svelte';
+  import Swaps from '#lib/components/Swaps.svelte';
   import Star from '@lucide/svelte/icons/star';
   import Swords from '@lucide/svelte/icons/swords';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -33,11 +34,10 @@
   import { autoRecordTeam } from '#lib/current-set-registry.svelte.js';
   import { SavedTeamError } from '#lib/team-store.js';
   type TeamPanel = 'details' | 'swaps' | 'matchups' | 'text';
-  const panels = [
-    ['details', 'Details'],
-    ['swaps', 'Swaps'],
-    ['matchups', 'Matchups'],
-    ['text', 'Team text'],
+  const tools = [
+    ['matchups', 'Matchups', Crosshair],
+    ['swaps', 'Swaps', ArrowRightLeft],
+    ['details', 'Details', Info],
   ] as const;
   let {
     teamId,
@@ -75,10 +75,6 @@
       focusInitialSection: () => void;
       flush: () => Promise<boolean>;
       dismiss: () => Promise<void>;
-    }>(),
-    swapsRef = $state<{
-      previewing: () => boolean;
-      applyPreview: () => void;
     }>(),
     queued = $state(0),
     appliedRevision = 0;
@@ -407,6 +403,18 @@
       variant="quiet"
       size="icon-compact"
       class="min-h-11 min-w-11 phone-landscape:min-h-9"
+      aria-label="Team matchups"
+      title="Team matchups"
+      aria-haspopup="dialog"
+      disabled={changed || editing || busy}
+      onclick={() => setPanel('matchups')}
+    >
+      <Crosshair class="size-4" aria-hidden="true" />
+    </Button>
+    <Button
+      variant="quiet"
+      size="icon-compact"
+      class="min-h-11 min-w-11 phone-landscape:min-h-9"
       aria-label="Favorite"
       aria-pressed={!!draft.favorite}
       title={draft.favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -418,18 +426,6 @@
         aria-hidden="true"
       />
     </Button>
-    <Button
-      variant="quiet"
-      size="icon-compact"
-      class="min-h-11 min-w-11 phone-landscape:min-h-9"
-      aria-label="Copy team text"
-      title="Copy team text"
-      data-team-action="copy"
-      disabled={changed || editing || busy}
-      onclick={copyPaste}
-    >
-      <Copy class="size-4" aria-hidden="true" />
-    </Button>
     {#key draft.id}
       <SavedTeamActions
         teamId={draft.id}
@@ -437,7 +433,9 @@
         {baseline}
         {dirty}
         disabled={changed || editing || busy || stale}
-        deleteDisabled={editing || busy}
+        locked={editing || busy}
+        oncopy={copyPaste}
+        ontext={() => setPanel('text')}
         {ondelete}
         onerror={(message) => (errorMessage = message)}
       />
@@ -471,9 +469,7 @@
           </p>{/if}
       </div>
       {#key draft.id}
-        <div
-          class="flex min-w-0 flex-wrap items-center gap-x-2 [&>div>button]:order-1 [&>div>button]:h-auto [&>div>button]:min-h-11 [&>div>button]:w-full [&>div>button]:max-w-full [&>div>button]:justify-start [&>div>button]:gap-1 [&>div>button]:px-2 [&>div>button]:text-start [&>div>button]:whitespace-normal [&>div>p]:px-2"
-        >
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2">
           <RecordPanel
             record={draft.record ?? { wins: 0, losses: 0 }}
             disabled={changed || editing || busy || stale}
@@ -494,13 +490,6 @@
             <Swords class="size-4" aria-hidden="true" />
             <span>{draft.current ? 'Current team' : 'Make current'}</span>
           </Button>
-          <CurrentSetSaveButton
-            teamId={draft.id}
-            {baseline}
-            members={draft.members}
-            format={collections.savedFormat(draft)}
-            disabled={changed || editing || busy || stale}
-          />
         </div>
       {/key}
     {/if}
@@ -512,6 +501,7 @@
         <TeamSetGrid
           members={draft.members}
           format={collections.savedFormat(activeTeam)}
+          showSpend={!activeTeam.current}
         >
           {#snippet renderMember(index)}
             <MemberCurrentSetControls
@@ -536,33 +526,47 @@
 </div>
 {#if ready && !storageError && draft}
   {@const team = draft}
-  {#if changed}
-    <p role="status" class="provenance mt-1">
-      Save or reset team text before changing the team.
-    </p>
-  {/if}
   <div
     role="group"
     aria-label="Team tools"
-    class="surface mt-2 grid min-w-0 grid-cols-4 items-center p-1"
+    class="mt-6 grid min-w-0 grid-cols-3 gap-3"
   >
-    {#each panels as [id, label] (id)}
+    {#each tools as [id, label, Icon] (id)}
       <button
         type="button"
-        class="inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-[calc(var(--radius-field)-4px)] px-1.5 text-xs font-bold text-base-content/70 transition-[color,background-color,scale] outline-none hover:bg-base-200 hover:text-base-content active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 max-md:min-h-11 sm:gap-1.5 sm:px-3 sm:text-sm"
+        class="plate flex min-h-18 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 px-2 py-2.5 text-sm font-semibold transition-[background-color,scale] hover:bg-base-200 focus-visible:bg-base-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 phone-landscape:min-h-11 phone-landscape:flex-row phone-landscape:py-1.5"
         aria-haspopup="dialog"
-        disabled={changed && id !== 'text'}
+        disabled={changed}
         onclick={() => setPanel(id)}
       >
+        <Icon class="size-5 text-muted" aria-hidden="true" />
         {label}
       </button>
     {/each}
   </div>
-  {#if panel}
-    <Modal
-      title={panels.find(([id]) => id === panel)?.[1] ?? ''}
+  {#if panel === 'swaps'}
+    <Swaps
+      members={team.members}
+      {teams}
+      currentRegulation={current}
+      favoriteTeams={favoriteSources}
+      disabled={changed || editing || busy || stale}
+      error={errorMessage}
+      onapply={applySwap}
       onclose={closePanel}
-      tall={panel === 'matchups'}
+    />
+  {:else if panel === 'matchups'}
+    <Matchups
+      members={team.members}
+      {teams}
+      currentRegulation={current}
+      error={errorMessage}
+      onclose={closePanel}
+    />
+  {:else if panel}
+    <Modal
+      title={panel === 'details' ? 'Details' : 'Team text'}
+      onclose={closePanel}
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
@@ -576,19 +580,6 @@
           >
             Save team text
           </Button>
-        {:else if panel === 'swaps' && swapsRef?.previewing()}
-          <Button variant="quiet" class="me-auto" onclick={close}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            disabled={changed || editing || busy || stale}
-            onclick={() => swapsRef?.applyPreview()}
-          >
-            Apply swap
-          </Button>
-        {:else if panel === 'matchups'}
-          <Button variant="quiet" onclick={close}>Close</Button>
         {:else}
           <Button variant="primary" onclick={close}>Done</Button>
         {/if}
@@ -632,33 +623,13 @@
             >
               View catalog details
             </a>{/if}
-          <div class="min-w-0 space-y-1">
-            <p class="provenance">
-              {dirty ? 'Unsaved input.' : 'Saved on this device.'}
+          {#if dirty}<p class="provenance">Unsaved input.</p>{/if}
+          {#if team.name !== team.original.name}
+            <p class="provenance max-w-full min-w-0 wrap-anywhere">
+              Original: {team.original.name}
             </p>
-            {#if team.name !== team.original.name}
-              <p class="provenance max-w-full min-w-0 wrap-anywhere">
-                Original: {team.original.name}
-              </p>
-            {/if}
-          </div>
+          {/if}
         </div>
-      {:else if panel === 'swaps'}
-        <SwapSuggestions
-          bind:this={swapsRef}
-          members={team.members}
-          {teams}
-          currentRegulation={current}
-          favoriteTeams={favoriteSources}
-          disabled={changed || editing || busy || stale}
-          onapply={applySwap}
-        />
-      {:else if panel === 'matchups'}
-        <TeamMatchups
-          members={team.members}
-          {teams}
-          currentRegulation={current}
-        />
       {:else}
         <p class="provenance max-w-[68ch]">
           Team text normalizes to Pokémon Champions format (EVs out of 32, no
@@ -673,18 +644,6 @@
         {#if pasteError}<p role="alert" class="mt-1 text-sm text-error-content">
             {pasteError}
           </p>{/if}
-        <div class="mt-1 flex flex-wrap gap-2">
-          <Button
-            variant="quiet"
-            disabled={!changed || editing || busy}
-            onclick={() => {
-              if (draft) pasteText = exportPaste(draft.members);
-              pasteError = '';
-            }}
-          >
-            Reset text
-          </Button>
-        </div>
       {/if}
     </Modal>
   {/if}

@@ -6,7 +6,6 @@
   import { page } from '$app/state';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import Folder from '@lucide/svelte/icons/folder';
-  import Save from '@lucide/svelte/icons/save';
   import Star from '@lucide/svelte/icons/star';
   import { battleFormats, type BattleFormat } from '#lib/battle-format.js';
   import { afterFrame } from '#lib/timers.js';
@@ -23,17 +22,9 @@
   import { matchesTeam, type MemberFilter } from '#lib/catalog.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
-    announceCurrentSetsChanged,
     autoRecordTeam,
     createCurrentSetRegistry,
-    currentSetOwnerMatches,
   } from '#lib/current-set-registry.svelte.js';
-  import {
-    prepareCurrentSets,
-    readCurrentSets,
-    saveCurrentSets,
-    unrecordedMembers,
-  } from '#lib/current-sets.js';
   import { storedFilters, storeFilters } from '#lib/list-filters.js';
   import { hasCompleteEvs } from '#lib/paste.js';
   import { notify } from '#lib/notifications.js';
@@ -71,7 +62,6 @@
     removeTeam,
     empty,
     emptyTitle,
-    tagline,
     addAction,
     setFavorite,
     setCurrent,
@@ -99,7 +89,6 @@
     removeTeam: (store: TeamStore, id: string) => Promise<readonly SavedTeam[]>;
     empty: string;
     emptyTitle: string;
-    tagline: string;
     addAction?: Snippet<[string]>;
     busy?: boolean;
     setFavorite?: (
@@ -177,11 +166,6 @@
           : matching
     );
   });
-  const unrecorded = $derived(
-    collection === 'saved' && currentSets.sets
-      ? unrecordedMembers(currentSets.sets, entries)
-      : []
-  );
   let pendingId = $state('');
   let listRegion = $state<HTMLDivElement>();
   let listScroll: { x: number; y: number } | null = null;
@@ -361,42 +345,6 @@
           ? error.message
           : `Could not reorder ${label}. Existing saved teams have been left untouched.`;
       return false;
-    }
-  }
-
-  function recordUnrecorded() {
-    errorMessage = '';
-    inlineError = false;
-    try {
-      if (!currentSetOwnerMatches()) {
-        currentSets.refresh();
-        errorMessage = currentSets.error;
-        return;
-      }
-      const members = unrecordedMembers(
-        readCurrentSets(localStorage),
-        orderTeams(teamStore.teams(), catalogState.format)
-      );
-      if (!members.length) {
-        currentSets.refresh();
-        notify('No in-game sets to record.');
-        return;
-      }
-      saveCurrentSets(
-        localStorage,
-        prepareCurrentSets(localStorage, members),
-        new Map()
-      );
-      announceCurrentSetsChanged();
-      notify(
-        `Recorded ${members.length} in-game ${members.length === 1 ? 'set' : 'sets'} on this device.`
-      );
-    } catch (error) {
-      currentSets.refresh();
-      errorMessage =
-        error instanceof Error
-          ? error.message
-          : 'Could not record in-game sets. Existing in-game sets were left untouched.';
     }
   }
 
@@ -582,28 +530,12 @@
   class="app-container pt-2 pb-8 sm:pb-12 {showEmpty ? 'flex flex-col' : ''}"
 >
   <div bind:this={listRegion} data-page-under hidden={selectedId !== null}>
-    <PageHeader title={label} {tagline}>
+    <PageHeader title={label}>
       {#snippet action()}
         {#if !showEmpty}{@render addAction?.('-me-2 shrink-0 px-2')}{/if}
       {/snippet}
     </PageHeader>
     {@render importForm?.()}
-    {#if unrecorded.length}
-      <Button
-        type="button"
-        variant="quiet"
-        class="min-h-11"
-        disabled={!ready || !!pendingId || busy}
-        onclick={recordUnrecorded}
-      >
-        <Save class="size-4" aria-hidden="true" />
-        <span>
-          Record {unrecorded.length} in-game {unrecorded.length === 1
-            ? 'set'
-            : 'sets'}
-        </span>
-      </Button>
-    {/if}
     {#if !inlineError && errorMessage}
       {@render alert(errorMessage)}
     {/if}

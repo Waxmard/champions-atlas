@@ -18,9 +18,12 @@ here; pin it with a test or a feature file.
 - Never fabricate unknown placements, tiers, spreads, natures, or legality. An
   unknown detail never satisfies a filter. A borrowed or inferred spread stays
   labelled apart from sourced data.
-- Benchmarks and Matchups are estimates from Smogon's damage calculator against
-  each opposing Pokémon's likely set, inferred where the set lacks a spread, and
-  never stored on a team.
+- Matchups are estimates from Smogon's damage calculator against each opposing
+  Pokémon's likely set, inferred where the set lacks a spread, and never stored
+  on a team.
+- A KO result counts what changes between uses: stat drops, one-time items and
+  abilities, healing, and moves that cannot be repeated. The percentage is always
+  one use at full HP.
 - Suggestions and estimates prefer the current regulation and fall back to
   earlier ones only for missing data; searching for a Pokémon by name looks at
   every regulation.
@@ -30,18 +33,8 @@ here; pin it with a test or a feature file.
 - Recording in-game sets changes only Champion's Atlas, never Pokémon
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
-- A saved team uses one recorded copy per Pokémon: the one chosen from the
-  controller button on its card, or the one last recorded into. Without either,
-  it uses a copy holding the team's set, else the only copy holding an item,
-  else asks when the team becomes current and skips it otherwise. Choosing
-  never changes a recorded set, and recording replaces only the chosen copy.
-- Recorded sets are named and shown under the base form (Charizard, not
-  Charizard-Mega-Y) and keep whatever item they hold; a Mega team member still
-  matches its base-form recorded set.
-- Tatsugiri forms share recorded copies, except on a doubles team with Dondozo
-  and a Commander Tatsugiri, where only copies of its form count for it.
-- A Greninja with Battle Bond is its own Pokémon for recorded sets, as in the
-  game, and never shares copies with other Greninja.
+- Recording replaces only the copy a team uses. When that copy is undecided,
+  ask or skip; never guess.
 - Never overwrite unreadable saved data, and never drop teams to make sync
   fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.
@@ -79,8 +72,12 @@ an X in its header; the X icon only clears a field or removes a chip or row.
   pressed: **Apply swap**, **Save team text**, **Use set**.
 - **Close** (quiet) is the only button on a pop-up with nothing to change:
   help, a full set, published paste text.
-- **Back** (quiet) sits at the top of a view inside a pop-up and returns to the
-  previous view without closing.
+- **Back** (quiet) sits at the right of the title bar in Matchups and Swaps, and
+  at the top of a view inside other pop-ups. It goes up one view without
+  closing.
+- Matchups and Swaps keep your team's icons in the footer, left of **Close**.
+  Tapping one shows only that Pokémon; tapping it again shows the whole team.
+  Views opened inside them hide the icons.
 - Swiping down, tapping outside, and Escape do what Done does. Where the
   primary button is a named action they do what Cancel does.
 - Destructive actions use the red quiet style and confirm with the system

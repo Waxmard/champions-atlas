@@ -99,7 +99,7 @@
           bind:this={openButton}
           type="button"
           class="-my-2 h-11 min-w-0 flex-1 truncate rounded-field text-start text-detail font-bold text-base-content disabled:pointer-events-none disabled:opacity-50"
-          aria-label={`Change ${member.pokemon}`}
+          aria-label={`Edit ${member.pokemon}`}
           data-set-field="pokemon"
           title={member.pokemon}
           {disabled}
@@ -157,7 +157,7 @@
         <button
           type="button"
           class="grid size-14 place-items-center rounded-field hover:bg-base-100/60 disabled:pointer-events-none disabled:opacity-50"
-          aria-label={`Change ${member.pokemon}`}
+          aria-label={`Edit ${member.pokemon}`}
           {disabled}
           onclick={() => onedit('pokemon')}
         >

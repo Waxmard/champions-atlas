@@ -43,21 +43,15 @@
       style:background={band}
     >
       <PokemonSprite pokemon={member.pokemon} size={56} />
-      <div class="min-w-[min(6rem,100%)] flex-1">
-        <h3 class="term">Pokémon</h3>
-        <p
-          class="text-lg leading-tight font-extrabold wrap-anywhere whitespace-pre-wrap"
-        >
-          {member.pokemon || 'Unknown'}
-        </p>
-      </div>
+      <p
+        class="min-w-[min(6rem,100%)] flex-1 text-lg leading-tight font-extrabold wrap-anywhere whitespace-pre-wrap"
+      >
+        {member.pokemon || 'Unknown'}
+      </p>
     </div>
   </section>
 
   <section class="plate min-w-0 p-3.5 sm:p-4">
-    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <h3 class="term">Item, ability, and nature</h3>
-    </div>
     <dl class="grid gap-2 text-sm">
       <div class="min-w-0">
         <dt class="term">Held item</dt>
@@ -197,12 +191,4 @@
       {/each}
     </ol>
   </section>
-
-  {#if member.set?.trim()}
-    <section class="plate min-w-0 p-3.5 sm:p-4">
-      <h3 class="term mb-2">Set text</h3>
-      <pre
-        class="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{member.set}</pre>
-    </section>
-  {/if}
 </div>

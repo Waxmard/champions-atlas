@@ -329,12 +329,6 @@
     {/if}
 
     <section aria-label="Pokémon sets" class="mt-4">
-      <h2
-        class="mb-2 border-b border-base-300 pb-2 text-heading leading-tight font-extrabold"
-      >
-        Pokémon sets
-      </h2>
-
       {#if team.pasteError}<p class="provenance mb-3">
           Some published details could not be loaded. {team.pasteError}
         </p>{/if}
