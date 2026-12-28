@@ -315,7 +315,9 @@
         id="swap-suggestions"
         label="Suggested swaps"
         count={suggested.length}
-        empty="No catalog team or ladder pairing fits this team yet. Search for a Pokémon above."
+        empty={focus === null
+          ? 'No catalog team or ladder pairing fits this team yet. Search for a Pokémon above.'
+          : `No suggested swaps for ${members[focus].pokemon} yet. Search for a Pokémon above.`}
         hasMore={suggested.length > visibleCount}
         onshowmore={() => (extra += 5)}
         class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
