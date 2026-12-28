@@ -9,6 +9,7 @@
     onclose: () => void;
     closeLabel?: 'Done' | 'Close';
     tall?: boolean;
+    onback?: () => void;
     actions?: Snippet<[() => void]>;
     children: Snippet;
   }
@@ -18,6 +19,7 @@
     onclose,
     closeLabel = 'Done',
     tall = false,
+    onback,
     actions,
     children,
   }: Props = $props();
@@ -28,6 +30,13 @@
     if (document.activeElement instanceof HTMLElement)
       document.activeElement.blur();
     onclose();
+  }
+
+  async function goBack() {
+    onback?.();
+    await tick();
+    if (document.activeElement === document.body)
+      heading?.focus({ preventScroll: true });
   }
 
   function openDialog(node: HTMLDialogElement) {
@@ -71,7 +80,7 @@
     : ''}"
 >
   <header
-    class="flex shrink-0 items-center border-b border-base-300 px-4 py-3 phone-landscape:py-2"
+    class="flex shrink-0 items-center gap-2 border-b border-base-300 px-4 py-3 phone-landscape:py-2"
   >
     <h2
       {id}
@@ -81,6 +90,15 @@
     >
       {title}
     </h2>
+    {#if onback}
+      <Button
+        variant="quiet"
+        class="-my-3 -me-3 min-h-11 shrink-0 phone-landscape:min-h-9"
+        onclick={goBack}
+      >
+        Back
+      </Button>
+    {/if}
   </header>
   <div
     class="min-h-0 flex-auto overflow-y-auto overscroll-contain p-4 phone-landscape:py-2"

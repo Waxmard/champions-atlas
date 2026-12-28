@@ -8,7 +8,6 @@
   import SetEditorMoves from '#lib/components/SetEditorMoves.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
   import { resolveBattleForm } from '#lib/battle-forms.js';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
   import { usageFor } from '#lib/catalog-runtime.svelte.js';
@@ -37,7 +36,6 @@
     own = '',
     onchoose,
     oncompare,
-    onback,
   }: {
     opponent: ReturnType<typeof createOpponent>;
     member: Member;
@@ -47,7 +45,6 @@
     own?: string;
     onchoose: (pokemon: string) => void;
     oncompare?: () => void;
-    onback: () => void;
   } = $props();
   let view = $state<Section>(untrack(() => (slot === null ? 'sets' : 'moves')));
   let finding = $state(untrack(() => slot));
@@ -137,7 +134,6 @@
     class="sticky -top-4 z-10 -mt-4 space-y-1 bg-base-100 pt-5 pb-1 phone-landscape:static phone-landscape:mt-0 phone-landscape:pt-0"
   >
     <div class="flex items-center gap-2">
-      <Button variant="quiet" class="min-h-11" onclick={onback}>Back</Button>
       <OpponentPicker
         {pokemon}
         names={opponent.names}

@@ -175,6 +175,9 @@
     const [row] = searched;
     openPreview(null, row.slot, row.member, favoriteLabel(row));
   }
+  const onback = $derived(
+    preview ? closePreview : focus !== null ? () => show(null) : undefined
+  );
 </script>
 
 {#snippet swapRow(row: SwapSuggestion)}
@@ -224,14 +227,11 @@
   onfocus={show}
   {error}
   actions={preview ? applyActions : undefined}
+  {onback}
   {onclose}
 >
   {#if preview}
-    <SetPreview
-      title={preview.title}
-      member={preview.member}
-      onback={closePreview}
-    />
+    <SetPreview title={preview.title} member={preview.member} />
   {/if}
 
   <div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-3">

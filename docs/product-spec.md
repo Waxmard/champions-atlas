@@ -69,8 +69,9 @@ an X in its header; the X icon only clears a field or removes a chip or row.
   pressed: **Apply swap**, **Save team text**, **Use set**.
 - **Close** (quiet) is the only button on a pop-up with nothing to change:
   help, a full set, published paste text.
-- **Back** (quiet) sits at the top of a view inside a pop-up and returns to the
-  previous view without closing.
+- **Back** (quiet) sits at the right of the title bar in Matchups and Swaps, and
+  at the top of a view inside other pop-ups. It goes up one view without
+  closing.
 - Matchups and Swaps keep your team's icons in the footer, left of **Close**.
   Tapping one shows only that Pokémon; tapping it again shows the whole team.
   Views opened inside them hide the icons.

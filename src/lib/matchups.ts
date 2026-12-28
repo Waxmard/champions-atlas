@@ -300,8 +300,6 @@ export interface MatchupCell {
 }
 
 const range = (hit: Hit) => `${hit.min}–${hit.max}%`;
-export const hitSummary = (hit: Hit) =>
-  [range(hit), hit.ko].filter(Boolean).join(' · ');
 const toneOf = (hit: Hit): MatchupCell['tone'] =>
   hit.min >= 100 ? 'error' : hit.max >= 100 ? 'warning' : '';
 

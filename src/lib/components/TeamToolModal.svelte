@@ -13,6 +13,7 @@
     showTeam?: boolean;
     error?: string;
     actions?: Snippet<[() => void]>;
+    onback?: () => void;
     onclose: () => void;
     children: Snippet;
   }
@@ -25,12 +26,13 @@
     showTeam = true,
     error = '',
     actions: toolActions,
+    onback,
     onclose,
     children,
   }: Props = $props();
 </script>
 
-<Modal {title} {onclose} tall>
+<Modal {title} {onclose} {onback} tall>
   {#snippet actions(close)}
     {#if toolActions}
       {@render toolActions(close)}

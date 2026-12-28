@@ -2,15 +2,13 @@
   import { onMount } from 'svelte';
   import type { Member } from '#lib/catalog.js';
   import SetDetails from '#lib/components/SetDetails.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
 
   interface Props {
     title: string;
     member: Member;
-    onback: () => void;
   }
 
-  let { title, member, onback }: Props = $props();
+  let { title, member }: Props = $props();
   let root = $state<HTMLDivElement>();
   let heading = $state<HTMLHeadingElement>();
 
@@ -21,13 +19,12 @@
 </script>
 
 <div bind:this={root} class="enter-fade min-w-0 space-y-3">
-  <div
-    class="sticky top-0 z-10 flex min-w-0 flex-wrap items-center justify-between gap-2 bg-base-100 py-2"
+  <h3
+    bind:this={heading}
+    tabindex="-1"
+    class="term sticky top-0 z-10 min-w-0 bg-base-100 py-2 wrap-anywhere"
   >
-    <h3 bind:this={heading} tabindex="-1" class="term min-w-0 wrap-anywhere">
-      {title}
-    </h3>
-    <Button variant="quiet" onclick={onback}>Back</Button>
-  </div>
+    {title}
+  </h3>
   <SetDetails {member} />
 </div>

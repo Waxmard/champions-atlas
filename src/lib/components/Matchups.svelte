@@ -68,6 +68,7 @@
     threats = $state.raw<Member[] | null>(null),
     root = $state<HTMLElement>();
   let scroll = 0;
+  let teamScroll = 0;
   let opener: Element | null = null;
 
   const mine = $derived(
@@ -145,9 +146,9 @@
     parts.filter(Boolean).join(' · ');
 
   const scroller = () => root?.closest('.overflow-y-auto');
-  async function toStart() {
+  async function scrollTo(top: number) {
     await tick();
-    scroller()?.scrollTo(0, 0);
+    scroller()?.scrollTo(0, top);
   }
   function edit(index: number | null) {
     scroll = scroller()?.scrollTop ?? 0;
@@ -156,12 +157,12 @@
   }
   async function back() {
     editing = null;
-    await tick();
-    scroller()?.scrollTo(0, scroll);
+    await scrollTo(scroll);
     if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
   }
   function choose(pokemon: string) {
     const stay = !!editor;
+    teamScroll = 0;
     opponent.choose(pokemon);
     comparing = false;
     slot = null;
@@ -171,7 +172,7 @@
       return;
     }
     editing = null;
-    void toStart();
+    void scrollTo(0);
   }
   function pick(pokemon: string) {
     if (pokemonId(pokemon) !== pokemonId(opponent.name)) choose(pokemon);
@@ -180,19 +181,23 @@
     comparing = true;
     editing = null;
     slot = null;
-    void toStart();
+    void scrollTo(0);
   }
   function endCompare() {
     comparing = false;
-    void toStart();
+    void scrollTo(0);
   }
   function show(index: number | null) {
     const viewChanges = (index === null) !== (focus === null);
+    if (viewChanges && index !== null) teamScroll = scroller()?.scrollTop ?? 0;
     focus = index;
     slot = null;
     if (index === null) comparing = false;
-    if (viewChanges) void toStart();
+    if (viewChanges) void scrollTo(index === null ? teamScroll : 0);
   }
+  const onback = $derived(
+    editor ? back : comparing ? endCompare : own ? () => show(null) : undefined
+  );
   function chooseOwnMove(index: number, move: string) {
     if (focus === null || !own) return;
     ownMoves[focus] = replaceMove(own.moves, index, move);
@@ -335,6 +340,7 @@
   {focus}
   onfocus={show}
   showTeam={!editor}
+  {onback}
   {error}
   {onclose}
 >
@@ -350,7 +356,6 @@
           own={own?.pokemon}
           onchoose={pick}
           oncompare={own ? compare : undefined}
-          onback={back}
         />
       {/key}
     {/if}
@@ -369,9 +374,6 @@
           instead={own ? mostUsed : undefined}
         />
       {:else if comparing}
-        <Button variant="quiet" class="min-h-11" onclick={endCompare}>
-          Back
-        </Button>
         {@render mostUsed()}
       {:else}
         {@render opponentRow(opponent.member)}
