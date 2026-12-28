@@ -1,4 +1,5 @@
 const TIMEOUT = 10_000;
+const MAX_FADE = 2_000;
 const TABS = ['Browse', 'Saved', 'Wishlist'];
 const ACTIONS = ['click', 'fill', 'type', 'check', 'uncheck', 'select'];
 
@@ -8,18 +9,20 @@ export async function start(browser, url = 'http://127.0.0.1:5199') {
   await page.setDialogs('accept');
 
   const settle = async () => {
-    await page.evaluate(async () => {
-      await Promise.allSettled(
-        document
-          .getAnimations()
-          .filter(
-            (animation) =>
-              animation.playState === 'running' &&
-              animation.effect?.getComputedTiming().endTime !== Infinity
-          )
-          .map((animation) => animation.finished)
-      );
-    });
+    await page.evaluate(async (maxFade) => {
+      const fades = document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.playState === 'running' &&
+            animation.effect?.getComputedTiming().endTime !== Infinity
+        )
+        .map((animation) => animation.finished);
+      await Promise.race([
+        Promise.allSettled(fades),
+        new Promise((resolve) => setTimeout(resolve, maxFade)),
+      ]);
+    }, MAX_FADE);
     await page.waitForSelector('dialog[data-closing]', {
       hidden: true,
       timeout: TIMEOUT,
