@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/Waxmard/champions-atlas/compare/v0.32.0...v0.33.0) (2026-12-28)
+
+
+### Features
+
+* let players edit the opposing set in Matchups ([#198](https://github.com/Waxmard/champions-atlas/issues/198)) ([6db9a1f](https://github.com/Waxmard/champions-atlas/commit/6db9a1fd965bb3e484b3fd69b2197b9c4f4dd1fe))
+
 ## [0.32.0](https://github.com/Waxmard/champions-atlas/compare/v0.31.0...v0.32.0) (2026-12-22)
 
 
