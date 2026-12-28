@@ -1,10 +1,9 @@
 name: Retry TestFlight
 
 on:
-  workflow_run:
-    workflows: [Deploy TestFlight]
-    types: [completed]
-    branches: [main]
+  schedule:
+    - cron: '17 1,4 * * *'
+  workflow_dispatch:
 
 permissions:
   actions: write
@@ -12,40 +11,23 @@ permissions:
 jobs:
   retry-upload:
     name: Retry upload when no Mac was available
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 5
     steps:
       - name: Retry upload
         run: |
-          run="repos/$GH_REPO/actions/runs/$RUN_ID"
-          retries=0
-          while true; do
-            unassigned="$(gh api "$run/attempts/$ATTEMPT/jobs" --jq '[.jobs[] | select(.name == "Upload iOS to TestFlight" and .conclusion == "cancelled" and .runner_id == 0)] | length')"
-            if [ "$unassigned" = 0 ]; then
-              echo "Attempt $ATTEMPT did not stop for lack of a Mac; nothing to retry."
-              exit 0
-            fi
-            if [ "$retries" -ge 6 ]; then
-              echo "::error::No Mac was available after $retries retries. Start Deploy TestFlight again later."
-              exit 1
-            fi
-            sleep 1800
-            newest="$(gh api "repos/$GH_REPO/actions/workflows/deploy-testflight.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')"
-            current="$(gh api "$run" --jq .run_attempt)"
-            if [ "$newest" != "$RUN_ID" ] || [ "$current" != "$ATTEMPT" ]; then
-              echo 'A newer deploy or attempt has started; stopping.'
-              exit 0
-            fi
-            gh run rerun "$RUN_ID" --failed
-            retries=$((retries + 1))
-            ATTEMPT=$((ATTEMPT + 1))
-            until [ "$(gh api "$run" --jq ".run_attempt >= $ATTEMPT and .status == \"completed\"")" = true ]; do
-              sleep 60
-            done
-          done
+          runs="repos/$GH_REPO/actions/workflows/deploy-testflight.yml/runs?branch=main&per_page=1"
+          run="$(gh api "$runs" --jq '.workflow_runs[] | select(.conclusion == "failure") | .id')"
+          if [ -z "$run" ]; then
+            echo 'The newest deploy has not failed; nothing to retry.'
+            exit 0
+          fi
+          unassigned="$(gh api "repos/$GH_REPO/actions/runs/$run/jobs" --jq '[.jobs[] | select(.name == "Upload iOS to TestFlight" and .conclusion == "cancelled" and .runner_id == 0)] | length')"
+          if [ "$unassigned" = 0 ]; then
+            echo "Deploy $run did not stop for lack of a Mac; nothing to retry."
+            exit 0
+          fi
+          gh run rerun "$run" --failed
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
