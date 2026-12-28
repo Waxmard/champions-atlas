@@ -14,15 +14,17 @@
     format,
     renderMember,
     onopen,
+    showSpend = true,
   }: {
     members: Member[];
     format: BattleFormat;
     renderMember?: Snippet<[number]>;
     onopen?: (index: number) => void;
+    showSpend?: boolean;
   } = $props();
   const currentSets = createCurrentSetRegistry();
   const cost = $derived(
-    currentSets.sets
+    showSpend && currentSets.sets
       ? teamVpCost(currentSets.sets, members, catalogState.vpCatalog, format)
       : null
   );

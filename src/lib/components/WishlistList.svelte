@@ -214,7 +214,7 @@
       {/snippet}
       <TeamCard
         team={displayTeam(entry)}
-        currentSets={currentSets.sets}
+        currentSets={entry.current ? null : currentSets.sets}
         {heading}
         titleActions={sortable && !entry.current ? titleActions : undefined}
         leadingActions={onuse

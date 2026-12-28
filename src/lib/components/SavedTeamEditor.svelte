@@ -501,6 +501,7 @@
         <TeamSetGrid
           members={draft.members}
           format={collections.savedFormat(activeTeam)}
+          showSpend={!activeTeam.current}
         >
           {#snippet renderMember(index)}
             <MemberCurrentSetControls
@@ -525,11 +526,6 @@
 </div>
 {#if ready && !storageError && draft}
   {@const team = draft}
-  {#if changed}
-    <p role="status" class="provenance mt-1">
-      Save or reset team text before changing the team.
-    </p>
-  {/if}
   <div
     role="group"
     aria-label="Team tools"
@@ -627,16 +623,12 @@
             >
               View catalog details
             </a>{/if}
-          <div class="min-w-0 space-y-1">
-            <p class="provenance">
-              {dirty ? 'Unsaved input.' : 'Saved on this device.'}
+          {#if dirty}<p class="provenance">Unsaved input.</p>{/if}
+          {#if team.name !== team.original.name}
+            <p class="provenance max-w-full min-w-0 wrap-anywhere">
+              Original: {team.original.name}
             </p>
-            {#if team.name !== team.original.name}
-              <p class="provenance max-w-full min-w-0 wrap-anywhere">
-                Original: {team.original.name}
-              </p>
-            {/if}
-          </div>
+          {/if}
         </div>
       {:else}
         <p class="provenance max-w-[68ch]">
@@ -652,18 +644,6 @@
         {#if pasteError}<p role="alert" class="mt-1 text-sm text-error-content">
             {pasteError}
           </p>{/if}
-        <div class="mt-1 flex flex-wrap gap-2">
-          <Button
-            variant="quiet"
-            disabled={!changed || editing || busy}
-            onclick={() => {
-              if (draft) pasteText = exportPaste(draft.members);
-              pasteError = '';
-            }}
-          >
-            Reset text
-          </Button>
-        </div>
       {/if}
     </Modal>
   {/if}

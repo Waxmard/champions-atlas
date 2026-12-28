@@ -28,7 +28,6 @@
   setFavorite={setTeamFavorite}
   setCurrent={setCurrentTeam}
   {addAction}
-  tagline="Edit your teams and track wins."
   emptyTitle="No saved teams yet"
   empty="Choose Save on a team in Browse or Wishlist, or add a custom team."
 />

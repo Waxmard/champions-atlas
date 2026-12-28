@@ -215,8 +215,7 @@
     <p
       class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
     >
-      Sets recorded from your Pokémon Champions box. VP estimates use the
-      closest copy. Add another copy with +.
+      VP estimates use the closest copy.
     </p>
   </header>
 

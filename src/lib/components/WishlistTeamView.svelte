@@ -87,11 +87,8 @@
   </div>
 </div>
 
-<section aria-label="Pokémon sets" class="mt-8">
-  <div
-    class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-2.5"
-  >
-    <h2 class="text-heading leading-tight font-extrabold">Pokémon sets</h2>
+<section aria-label="Pokémon sets" class="mt-4">
+  <div class="mb-2 flex justify-end">
     <Button variant="quiet" class="min-h-11" onclick={copyTeam}>
       <Copy aria-hidden="true" />Copy team text
     </Button>

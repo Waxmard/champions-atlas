@@ -62,7 +62,6 @@
     removeTeam,
     empty,
     emptyTitle,
-    tagline,
     addAction,
     setFavorite,
     setCurrent,
@@ -90,7 +89,6 @@
     removeTeam: (store: TeamStore, id: string) => Promise<readonly SavedTeam[]>;
     empty: string;
     emptyTitle: string;
-    tagline: string;
     addAction?: Snippet<[string]>;
     busy?: boolean;
     setFavorite?: (
@@ -532,7 +530,7 @@
   class="app-container pt-2 pb-8 sm:pb-12 {showEmpty ? 'flex flex-col' : ''}"
 >
   <div bind:this={listRegion} data-page-under hidden={selectedId !== null}>
-    <PageHeader title={label} {tagline}>
+    <PageHeader title={label}>
       {#snippet action()}
         {#if !showEmpty}{@render addAction?.('-me-2 shrink-0 px-2')}{/if}
       {/snippet}

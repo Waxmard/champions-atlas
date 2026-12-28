@@ -252,10 +252,7 @@
 </svelte:head>
 
 <main id="main" class="app-container pt-2 pb-6 sm:pb-8 phone-landscape:pb-2">
-  <PageHeader
-    title="Explore teams"
-    tagline="Find a team for the Pokémon you want to use."
-  />
+  <PageHeader title="Explore teams" />
 
   {#if storageError}<p role="status" aria-live="polite" class="provenance mt-2">
       Filters can't be remembered on this device.

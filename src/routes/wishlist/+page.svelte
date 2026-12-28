@@ -566,9 +566,7 @@
           autocorrect="off"
           spellcheck="false"
           aria-invalid={invalidLink || undefined}
-          aria-describedby={invalidLink
-            ? 'wishlist-help wishlist-error'
-            : 'wishlist-help'}
+          aria-describedby={invalidLink ? 'wishlist-error' : undefined}
           disabled={!ready}
           readonly={importPending || queuePending}
           bind:this={importInput}
@@ -580,9 +578,6 @@
             }
           }}
         />
-        <p id="wishlist-help" class="provenance mt-2">
-          Paste a pokepast.es link or its 16-character ID.
-        </p>
         {#if invalidLink && errorMessage}
           <p
             id="wishlist-error"
@@ -627,6 +622,5 @@
   empty="Choose Wishlist on a team in Browse, or add a Poképaste."
   {importForm}
   {addAction}
-  tagline="Bookmark teams to try."
   {shareRecovery}
 />

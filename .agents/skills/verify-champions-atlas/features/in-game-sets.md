@@ -31,7 +31,7 @@ Recording a saved team's sets as in-game sets, the in-game sets page (`/in-game-
 
 - Open `${url}/in-game-sets` on empty storage → "No in-game sets recorded yet." with the search box and no sections.
 - Browse → click the first team card → click `aria/Save` → URL becomes `/saved?team=<id>` and the page shows `aria/Make current`.
-- Click `aria/Make current` → the notice "Recorded this team's in-game sets on this device." and the button reads "Current team". Click it again to turn it off, so later results record nothing.
+- Click `aria/Make current` → the notice "Recorded this team's in-game sets on this device.", the button reads "Current team", and no "Estimated spend" line shows under the cards. Click it again to turn it off, so later results record nothing → "Estimated spend" shows under the cards.
 - Click the "Record" button (its observed name is "Record 0 wins, 0 losses", so find it in `tab.observe()`) → the pop-up opens with "No games yet".
 - Click `aria/Win` → the Win tile reads 1, the Loss tile 0, and the line under them "100% win rate · 1 game"; click `aria/Done` → the row reads "1W – 0L · 100%". After `tab.reload()` the row still reads "1W – 0L · 100%". No confirm, notice or dialog appears after Win.
 - Reopen the pop-up, click `aria/Edit` → the pop-up keeps its height and the four steppers replace `aria/Win` and `aria/Loss`; click the "Add a loss" button → the tiles read 1 and 1, "50% win rate · 2 games"; click "Remove a loss" → back to 1 and 0; click `aria/Reset` (accept the confirm) → "No games yet" and both tiles read 0; click `aria/Edit` again → `aria/Win` and `aria/Loss` are back; click `aria/Done`.
