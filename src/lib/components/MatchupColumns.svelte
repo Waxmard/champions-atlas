@@ -50,15 +50,19 @@
   {/if}
 {/snippet}
 
-<dl aria-label={label} class="grid grid-cols-2 divide-x divide-base-300">
+<dl aria-label={label} class="grid grid-cols-2 gap-1">
   {#each cells as cell (cell.kind)}
-    <div class="min-w-0 px-3 first:ps-0 last:pe-0">
+    <div
+      class="relative min-w-0 rounded-field p-2.5 {choosable[cell.kind]
+        ? 'tap'
+        : ''}"
+    >
       <dt class="text-tiny font-bold text-muted">{cell.label}</dt>
       <dd class="min-w-0 wrap-anywhere">
         {#if choosable[cell.kind]}
           <button
             type="button"
-            class="block min-h-11 w-full rounded-field text-start hover:bg-base-200/70"
+            class="block min-h-11 w-full text-start after:absolute after:inset-0"
             aria-expanded={choosing === cell.kind}
             aria-label={`Change ${cell.label} move: ${cell.move}`}
             onclick={() => onchoose(cell.kind)}

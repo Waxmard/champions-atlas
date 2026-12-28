@@ -1,7 +1,16 @@
 <script lang="ts">
+  import Brain from '@lucide/svelte/icons/brain';
+  import Check from '@lucide/svelte/icons/check';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
-  import CloudSun from '@lucide/svelte/icons/cloud-sun';
+  import CloudFog from '@lucide/svelte/icons/cloud-fog';
+  import CloudRain from '@lucide/svelte/icons/cloud-rain';
+  import Leaf from '@lucide/svelte/icons/leaf';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Search from '@lucide/svelte/icons/search';
+  import Snowflake from '@lucide/svelte/icons/snowflake';
+  import Sun from '@lucide/svelte/icons/sun';
+  import Wind from '@lucide/svelte/icons/wind';
+  import Zap from '@lucide/svelte/icons/zap';
   import { tick, untrack } from 'svelte';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
@@ -12,8 +21,11 @@
   import SpreadStrip from '#lib/components/SpreadStrip.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
-  import { Button } from '#lib/components/ui/button/index.js';
-  import { battleSpeed } from '#lib/battle-calc.js';
+  import {
+    battleSpeed,
+    type BattleTerrain,
+    type BattleWeather,
+  } from '#lib/battle-calc.js';
   import { resolveBattleForm } from '#lib/battle-forms.js';
   import { normalize, type Member, type Team } from '#lib/catalog.js';
   import {
@@ -48,9 +60,7 @@
   let focus = $state<number | null>(null),
     search = $state(''),
     visible = $state(20),
-    picker = $state<
-      'spread' | 'build' | 'opposing' | 'your' | 'conditions' | null
-    >(null),
+    picker = $state<'spread' | 'build' | 'opposing' | 'your' | null>(null),
     slot = $state(0),
     ownMoves = $state<Record<number, string[]>>({}),
     threats = $state.raw<Member[] | null>(null),
@@ -120,9 +130,16 @@
       .moves.map(({ value }) => value)
       .filter((value) => !held.has(normalize(value)));
   });
-  const pressed =
-    'bg-primary text-primary-content hover:bg-primary hover:text-primary-content';
-  const ringed = 'inset-ring-2 inset-ring-primary';
+  const icons: Record<BattleWeather | BattleTerrain, typeof Sun> = {
+    Sun,
+    Rain: CloudRain,
+    Sand: Wind,
+    Snow: Snowflake,
+    Grassy: Leaf,
+    Electric: Zap,
+    Psychic: Brain,
+    Misty: CloudFog,
+  };
 
   const setLine = (member: Member, speed?: number, note = '') =>
     [
@@ -177,47 +194,50 @@
     });
 </script>
 
-{#snippet toggle(label: string, on: boolean, onclick: () => void)}
-  <Button
-    variant="quiet"
-    class="min-h-11 {on ? pressed : ''}"
+{#snippet toggle(
+  label: string,
+  on: boolean,
+  onclick: () => void,
+  offIcon: typeof Sun
+)}
+  {@const Icon = on ? Check : offIcon}
+  <button
+    type="button"
+    class="tap hit-area inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-detail font-semibold aria-pressed:bg-primary aria-pressed:text-primary-content"
     aria-pressed={on}
     {onclick}
   >
+    <Icon class="size-4" aria-hidden="true" />
     {label}
-  </Button>
+  </button>
 {/snippet}
 
 {#snippet conditionToggles(member: Member)}
-  <div role="group" aria-label="Battle conditions" class="space-y-1">
-    <div class="flex flex-wrap gap-2">
-      {#if opponent.options.trickRoom}
-        {@render toggle(
-          'Trick Room',
-          conditions.trickRoom,
-          opponent.toggleTrickRoom
-        )}
-      {/if}
-      {#each opponent.options.weathers as weather (weather)}
-        {@render toggle(
-          weather,
-          inForce('weather', weather, shown, member, conditions),
-          () => opponent.toggleField('weather', weather, shown)
-        )}
-      {/each}
-      {#each opponent.options.terrains as terrain (terrain)}
-        {@render toggle(
-          `${terrain} Terrain`,
-          inForce('terrain', terrain, shown, member, conditions),
-          () => opponent.toggleField('terrain', terrain, shown)
-        )}
-      {/each}
-    </div>
-    {#if !own}
-      <p class="provenance">
-        Tap a condition to turn it on or off for every card.
-      </p>
+  <div role="group" aria-label="Battle conditions" class="flex flex-wrap gap-2">
+    {#if opponent.options.trickRoom}
+      {@render toggle(
+        'Trick Room',
+        conditions.trickRoom,
+        opponent.toggleTrickRoom,
+        RotateCcw
+      )}
     {/if}
+    {#each opponent.options.weathers as weather (weather)}
+      {@render toggle(
+        weather,
+        inForce('weather', weather, shown, member, conditions),
+        () => opponent.toggleField('weather', weather, shown),
+        icons[weather]
+      )}
+    {/each}
+    {#each opponent.options.terrains as terrain (terrain)}
+      {@render toggle(
+        `${terrain} Terrain`,
+        inForce('terrain', terrain, shown, member, conditions),
+        () => opponent.toggleField('terrain', terrain, shown),
+        icons[terrain]
+      )}
+    {/each}
   </div>
 {/snippet}
 
@@ -236,7 +256,7 @@
   />
 {/snippet}
 
-<div bind:this={root} class="min-w-0 space-y-3">
+<div bind:this={root} class="tap-rows min-w-0 space-y-3">
   <MemberFilter {members} {focus} onchange={show} />
   {#if !opponent.name}
     <div class="field">
@@ -260,7 +280,7 @@
       {:else if !threats}
         <p class="provenance">Calculating…</p>
       {:else}
-        <ul aria-label="Matchups" class="min-w-0 space-y-2">
+        <ul aria-label="Matchups" class="min-w-0 space-y-4">
           {#each cards as { pokemon, row } (pokemon)}
             <MatchupCard
               {pokemon}
@@ -300,45 +320,30 @@
         {/each}
       </SuggestionList>
     {/if}
-  {:else if !opponent.member}
-    <div class="flex items-center gap-2">
-      <p class="provenance">No set on record for {opponent.name}.</p>
-      <Button variant="quiet" class="ms-auto min-h-11" onclick={opponent.clear}>
-        Change
-      </Button>
-    </div>
   {:else}
+    {@const pokemon = opponent.member
+      ? resolveBattleForm(opponent.member).pokemon
+      : opponent.name}
+    <button
+      type="button"
+      class="tap flex min-h-11 w-full items-center gap-2 px-2 text-start font-bold"
+      aria-label="Change opposing Pokémon: {pokemon}"
+      onclick={() => {
+        opponent.clear();
+        picker = null;
+        void toStart();
+      }}
+    >
+      <PokemonSprite {pokemon} />
+      <span class="min-w-0 flex-1 wrap-anywhere">{pokemon}</span>
+      <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
+    </button>
+    {#if !opponent.member}
+      <p class="provenance">No set on record.</p>
+    {/if}
+  {/if}
+  {#if opponent.member}
     {@const member = opponent.member}
-    {@const form = resolveBattleForm(member)}
-    <div class="flex items-center gap-2">
-      <PokemonSprite pokemon={form.pokemon} />
-      <p class="term min-w-0 flex-1 wrap-anywhere">{form.pokemon}</p>
-      {#if !own && hasConditions}
-        <Button
-          size="icon-compact"
-          class="min-h-11 min-w-11 {conditions.trickRoom ||
-          conditions.weather ||
-          conditions.terrain
-            ? pressed
-            : ''}"
-          aria-label="Conditions"
-          aria-expanded={picker === 'conditions'}
-          onclick={() => flip('conditions')}
-        >
-          <CloudSun class="size-5" aria-hidden="true" />
-        </Button>
-      {/if}
-      <Button
-        variant="quiet"
-        class="min-h-11"
-        onclick={() => {
-          opponent.clear();
-          picker = null;
-        }}
-      >
-        Change
-      </Button>
-    </div>
     {#if opponent.items.length > 1}
       <div
         role="group"
@@ -349,9 +354,7 @@
           {@const on = normalize(item) === normalize(member.item ?? '')}
           <button
             type="button"
-            class="grid min-h-11 min-w-0 place-items-center rounded-field hover:bg-base-200 {on
-              ? ringed
-              : ''}"
+            class="tap grid min-h-11 min-w-0 place-items-center"
             aria-label="Use {item} set"
             aria-pressed={on}
             title={item}
@@ -366,15 +369,29 @@
       </div>
     {/if}
     <div class="space-y-1">
-      <button
-        type="button"
-        class="min-h-11 w-full rounded-field px-1 py-1 text-start hover:bg-base-200/70"
-        aria-label="Change opposing EV spread"
-        aria-expanded={picker === 'spread'}
-        onclick={() => flip('spread')}
-      >
-        <SpreadStrip spread={member.spread} nature={member.nature} />
-      </button>
+      {#if opponent.spreads.length > 1}
+        <button
+          type="button"
+          class="tap flex min-h-11 w-full items-center gap-2 px-2 py-1.5 text-start"
+          aria-label="Change opposing EV spread"
+          aria-expanded={picker === 'spread'}
+          onclick={() => flip('spread')}
+        >
+          <span class="min-w-0 flex-1">
+            <SpreadStrip spread={member.spread} nature={member.nature} />
+          </span>
+          <ChevronDown
+            class="size-4 shrink-0 transition-transform {picker === 'spread'
+              ? 'rotate-180'
+              : ''}"
+            aria-hidden="true"
+          />
+        </button>
+      {:else}
+        <div class="px-2">
+          <SpreadStrip spread={member.spread} nature={member.nature} />
+        </div>
+      {/if}
       {#if picker === 'spread'}
         <div>
           <div
@@ -426,7 +443,7 @@
       {#if opponent.builds.length > 1}
         <button
           type="button"
-          class="flex min-h-11 w-full items-center gap-1 rounded-field px-1 py-1 text-start hover:bg-base-200/70"
+          class="tap flex min-h-11 w-full items-center gap-1 px-3 py-1 text-start"
           aria-label="Change opposing build"
           aria-expanded={picker === 'build'}
           onclick={() => flip('build')}
@@ -468,13 +485,13 @@
         {/if}
       {/if}
     </div>
-    {#if hasConditions && (own || picker === 'conditions')}
+    {#if hasConditions}
       {@render conditionToggles(member)}
     {/if}
     {#if own}
       {@const row = rows[0]}
       {@const ownForm = resolveBattleForm(own)}
-      <div class="surface min-w-0 space-y-1 p-3">
+      <div class="min-w-0 space-y-1 px-2">
         <div class="flex items-center gap-2">
           <PokemonSprite pokemon={ownForm.pokemon} />
           <p class="term min-w-0 flex-1 wrap-anywhere">{ownForm.pokemon}</p>
@@ -514,23 +531,23 @@
               <p class="provenance min-w-0 flex-1">
                 Trying other moves. Your team keeps its own.
               </p>
-              <Button
-                variant="quiet"
-                class="min-h-11"
+              <button
+                type="button"
+                class="tap min-h-11 shrink-0 px-3 text-sm font-semibold"
                 onclick={() => {
                   delete ownMoves[index];
                   picker = null;
                 }}
               >
                 Reset moves
-              </Button>
+              </button>
             </div>
           {/if}
         </section>
       {/if}
     {:else}
       {@render opposingMoves(member)}
-      <ul aria-label="Matchups" class="min-w-0 space-y-2">
+      <ul aria-label="Matchups" class="min-w-0 space-y-4">
         {#each rows as row, index (`${opponent.name}-${index}`)}
           <MatchupCard
             pokemon={row.member.pokemon}

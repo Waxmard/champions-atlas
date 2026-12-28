@@ -26,7 +26,7 @@
     speed?: number;
     trickRoom?: boolean;
     note?: string;
-    onopen?: () => void;
+    onopen: () => void;
   } = $props();
   const id = $props.id();
   let picked = $state({ bulk: '', power: '' });
@@ -43,32 +43,22 @@
   });
 </script>
 
-{#snippet heading()}
-  <PokemonSprite {pokemon} />
-  <span class="min-w-0 flex-1">{pokemon}</span>
-  {#if row.order !== null}
-    <span class="provenance shrink-0 font-normal">
-      {speedLabel(row, trickRoom)}{speed === undefined ? '' : ` · ${speed}`}
-    </span>
-  {/if}
-{/snippet}
-
-<li class="surface min-w-0 space-y-1.5 p-2 text-sm">
-  {#if onopen}
-    <button
-      type="button"
-      class="flex min-h-11 w-full items-center gap-2 rounded-field text-start font-bold wrap-anywhere hover:bg-base-200/70"
-      aria-label="Open {pokemon}"
-      onclick={onopen}
-    >
-      {@render heading()}
-      <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
-    </button>
-  {:else}
-    <p class="flex items-center gap-2 font-bold wrap-anywhere">
-      {@render heading()}
-    </p>
-  {/if}
+<li class="min-w-0 space-y-1 text-sm">
+  <button
+    type="button"
+    class="tap flex min-h-11 w-full items-center gap-2 px-2 text-start font-bold wrap-anywhere"
+    aria-label="Open {pokemon}"
+    onclick={onopen}
+  >
+    <PokemonSprite {pokemon} />
+    <span class="min-w-0 flex-1">{pokemon}</span>
+    {#if row.order !== null}
+      <span class="provenance shrink-0 font-normal">
+        {speedLabel(row, trickRoom)}{speed === undefined ? '' : ` · ${speed}`}
+      </span>
+    {/if}
+    <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
+  </button>
   {#if resolveBattleForm(row.member).error}
     <p class="provenance">Can't calculate this set.</p>
   {:else}

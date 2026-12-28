@@ -5,7 +5,7 @@
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import TypeMark from '#lib/components/TypeMark.svelte';
   import type { MatchupCell } from '#lib/matchups.js';
-  import { getMoveType, typeFill, typeRowWash } from '#lib/types.js';
+  import { getMoveType, TYPE_COLORS } from '#lib/types.js';
 
   let {
     side,
@@ -42,15 +42,10 @@
       {@const cell = cells?.[index]}
       <button
         type="button"
-        class="{cells
-          ? 'option-row surface w-full py-1.5'
-          : 'flex min-h-11 min-w-0 items-center gap-2 rounded-field px-2.5 py-1.5 text-start text-sm leading-tight font-semibold'} {openSlot ===
-        index
-          ? 'inset-ring-2 inset-ring-primary'
-          : ''}"
-        style={cells
-          ? type && `background-image: ${typeRowWash(type)}`
-          : typeFill(type)}
+        class="{openSlot === index ? 'tap' : 'type-tile'} {cells
+          ? 'flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-start text-sm'
+          : 'flex min-h-11 min-w-0 items-center gap-2 px-2.5 py-1.5 text-start text-sm leading-tight font-semibold'}"
+        style:--tile-tint={type ? TYPE_COLORS[type] : 'var(--color-primary)'}
         aria-pressed={openSlot === index}
         aria-label={move
           ? `Change ${side} move ${index + 1}: ${move}`

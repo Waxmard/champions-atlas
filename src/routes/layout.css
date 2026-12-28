@@ -433,6 +433,39 @@
     box-shadow: 0 1px 3px
       color-mix(in oklab, var(--color-base-content) 22%, transparent);
   }
+  .tap,
+  .tap-rows ul[role='list'] > li > button {
+    border-radius: var(--radius-field);
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 10%,
+      var(--color-base-100)
+    );
+  }
+  .tap:is(:active, :focus-visible, :has(:focus-visible)),
+  .tap-rows ul[role='list'] > li > button:is(:active, :focus-visible) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 20%,
+      var(--color-base-100)
+    );
+  }
+  .tap[aria-pressed='true'],
+  .tap-rows ul[role='list'] > li > button[data-selected='true'] {
+    --color-muted: var(--color-base-content);
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 30%,
+      var(--color-base-100)
+    );
+  }
+  .tap-rows button .provenance {
+    color: color-mix(
+      in oklab,
+      var(--color-base-content) 30%,
+      var(--color-muted)
+    );
+  }
 
   .nav-pill {
     display: inline-flex;
