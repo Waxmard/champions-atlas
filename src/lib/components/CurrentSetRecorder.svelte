@@ -115,9 +115,9 @@
     );
   }
 
-  export function copyChoice(): { count: number; chosen: number } {
+  export function copyChoice(): { count: number; chosen: number } | null {
     const member = members[memberIndex];
-    if (!member || !registry.sets) return { count: 0, chosen: 0 };
+    if (!member || !registry.sets) return null;
     const scope = { members, format };
     const copies = copiesFor(registry.sets, member, scope);
     const target = targetCopy(

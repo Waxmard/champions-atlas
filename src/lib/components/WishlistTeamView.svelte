@@ -3,8 +3,10 @@
   import Copy from '@lucide/svelte/icons/copy';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Folder from '@lucide/svelte/icons/folder';
+  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import FullSetDialog from '#lib/components/FullSetDialog.svelte';
+  import MemberCard from '#lib/components/MemberCard.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import {
@@ -13,6 +15,8 @@
     reportUrl,
     type Team,
   } from '#lib/catalog.js';
+  import { createCurrentSetRegistry } from '#lib/current-set-registry.svelte.js';
+  import { copiesFor } from '#lib/current-sets.js';
   import { reportTitle } from '#lib/source-labels.js';
   import { savedFormat, savedTeamHeading } from '#lib/team-collections.js';
   import { copyText } from '#lib/clipboard.js';
@@ -33,6 +37,11 @@
     onremove: () => void;
   } = $props();
   const heading = $derived(savedTeamHeading(entry));
+  const currentSets = createCurrentSetRegistry();
+  const scope = $derived({
+    members: entry.members,
+    format: savedFormat(entry),
+  });
   let selectedIndex = $state<number | null>(null);
   let failedCopyText = $state('');
   const selectedMember = $derived(
@@ -106,11 +115,28 @@
         value={failedCopyText}></textarea>
     </label>
   {/if}
-  <TeamSetGrid
-    members={entry.members}
-    format={savedFormat(entry)}
-    onopen={(index) => (selectedIndex = index)}
-  />
+  <TeamSetGrid members={entry.members} format={scope.format}>
+    {#snippet renderMember(index)}
+      {@const member = entry.members[index]}
+      <MemberCard {member} onopen={() => (selectedIndex = index)}>
+        {#snippet actions()}
+          {#if currentSets.sets}
+            {@const count = copiesFor(currentSets.sets, member, scope).length}
+            {@const label = `${count} in-game ${count === 1 ? 'set' : 'sets'} for ${member.pokemon}`}
+            <span
+              role="img"
+              aria-label={label}
+              title={label}
+              class="col-start-2 flex h-9 items-center justify-center gap-1 text-base-content/70 max-md:h-10"
+            >
+              <Gamepad2 class="size-4" aria-hidden="true" />
+              <span class="text-xs font-semibold tabular-nums">{count}</span>
+            </span>
+          {/if}
+        {/snippet}
+      </MemberCard>
+    {/snippet}
+  </TeamSetGrid>
 </section>
 
 <section aria-labelledby="original-evidence-heading" class="mt-10">
@@ -241,7 +267,7 @@
 {#if selectedMember}
   <FullSetDialog
     member={selectedMember}
-    scope={{ members: entry.members, format: savedFormat(entry) }}
+    {scope}
     onclose={() => (selectedIndex = null)}
   />
 {/if}
