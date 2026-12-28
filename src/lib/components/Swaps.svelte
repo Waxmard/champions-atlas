@@ -1,10 +1,10 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import MemberFilter from '#lib/components/MemberFilter.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import SetPreview from '#lib/components/SetPreview.svelte';
   import SuggestionList from '#lib/components/SuggestionList.svelte';
   import SuggestionRow from '#lib/components/SuggestionRow.svelte';
+  import TeamToolModal from '#lib/components/TeamToolModal.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { regulationLabel, type Member, type Team } from '#lib/catalog.js';
   import { ladderFor, ladderSpreadsFor } from '#lib/catalog-runtime.svelte.js';
@@ -30,7 +30,9 @@
     currentRegulation: string;
     favoriteTeams?: SavedTeam[];
     disabled?: boolean;
-    onpreview: (swap: { slot: number; member: Member } | null) => void;
+    error?: string;
+    onapply: (slot: number, member: Member) => void;
+    onclose: () => void;
   }
 
   let {
@@ -39,12 +41,18 @@
     currentRegulation,
     favoriteTeams = [],
     disabled = false,
-    onpreview,
+    error = '',
+    onapply,
+    onclose,
   }: Props = $props();
   let focus = $state<number | null>(null);
   let query = $state('');
   let extra = $state(0);
-  let preview = $state.raw<{ title: string; member: Member } | null>(null);
+  let preview = $state.raw<{
+    title: string;
+    slot: number;
+    member: Member;
+  } | null>(null);
   let list = $state<HTMLDivElement>();
   let listScroll = 0;
   let opener: HTMLElement | null = null;
@@ -142,6 +150,7 @@
   function show(index: number | null) {
     focus = index;
     extra = 0;
+    if (list?.parentElement) list.parentElement.scrollTop = 0;
   }
   function openPreview(
     from: HTMLElement | null,
@@ -151,12 +160,10 @@
   ) {
     opener = from;
     listScroll = list?.parentElement?.scrollTop ?? 0;
-    onpreview({ slot: index, member });
-    preview = { title: headline(index, note), member };
+    preview = { title: headline(index, note), slot: index, member };
   }
   async function closePreview() {
     const scroller = list?.parentElement;
-    onpreview(null);
     preview = null;
     await tick();
     if (scroller) scroller.scrollTop = listScroll;
@@ -199,104 +206,124 @@
   />
 {/snippet}
 
-{#if preview}
-  <SetPreview
-    title={preview.title}
-    member={preview.member}
-    onback={closePreview}
-  />
-{/if}
-
-<div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-3">
-  <MemberFilter {members} {focus} onchange={show} />
-  {#if disabled}
-    <p class="provenance">Finish editing or fix team text to apply a swap.</p>
-  {/if}
-  <PokemonPicker
-    portal={false}
-    {options}
-    onselect={pick}
+{#snippet applyActions(close: () => void)}
+  <Button variant="quiet" class="me-auto" onclick={close}>Cancel</Button>
+  <Button
+    variant="primary"
     {disabled}
-    label="Swap in a specific Pokémon"
-    placeholder="Search any Pokémon…"
-    disabledPlaceholder=""
-  />
-  {#if query}
-    <div class="flex items-center justify-between gap-2">
-      <span class="term min-w-0 truncate">{query}</span>
-      <Button
-        variant="quiet"
-        class="min-h-11"
-        {disabled}
-        onclick={() => (query = '')}
-      >
-        Clear
-      </Button>
-    </div>
-    <SuggestionList
-      id="swap-search-suggestions"
-      label={`Swap suggestions for ${query}`}
-      count={searched.length}
-      empty={`No usable current ${regulation} set with ${query} for this team.`}
-      class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
-    >
-      {#each searched as row (swapRowKey(row))}
-        {@render swapRow(row)}
-      {/each}
-    </SuggestionList>
-  {:else}
-    {#if focus === null && ideas.length}
-      <p class="provenance max-w-[68ch]">
-        Suggestions are built from catalog teams{ladderFor(currentRegulation)
-          ? ` and ${ladderRegulation} ladder pairings`
-          : ''}. Tap one to preview the whole set before applying it.
-      </p>
+    onclick={() => preview && onapply(preview.slot, preview.member)}
+  >
+    Apply swap
+  </Button>
+{/snippet}
+
+<TeamToolModal
+  title="Swaps"
+  {members}
+  {focus}
+  onfocus={show}
+  {error}
+  actions={preview ? applyActions : undefined}
+  {onclose}
+>
+  {#if preview}
+    <SetPreview
+      title={preview.title}
+      member={preview.member}
+      onback={closePreview}
+    />
+  {/if}
+
+  <div bind:this={list} hidden={!!preview} class="enter-fade min-w-0 space-y-3">
+    {#if disabled}
+      <p class="provenance">Finish editing or fix team text to apply a swap.</p>
     {/if}
-    {#if favoriteSets.length}
-      <p class="term">Favorite sets</p>
+    <PokemonPicker
+      portal={false}
+      {options}
+      onselect={pick}
+      {disabled}
+      label="Swap in a specific Pokémon"
+      placeholder="Search any Pokémon…"
+      disabledPlaceholder=""
+    />
+    {#if query}
+      <div class="flex items-center justify-between gap-2">
+        <span class="term min-w-0 truncate">{query}</span>
+        <Button
+          variant="quiet"
+          class="min-h-11"
+          {disabled}
+          onclick={() => (query = '')}
+        >
+          Clear
+        </Button>
+      </div>
       <SuggestionList
-        id="swap-favorite-sets"
-        label="Favorite sets for this Pokémon"
-        count={favoriteSets.length}
+        id="swap-search-suggestions"
+        label={`Swap suggestions for ${query}`}
+        count={searched.length}
+        empty={`No usable current ${regulation} set with ${query} for this team.`}
         class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
       >
-        {#each favoriteSets as fav (fav.key)}
-          <SuggestionRow
-            label={`Preview favorite ${fav.member.pokemon} set from ${fav.teamName}`}
-            glyph={{ kind: 'pokemon', value: fav.member.pokemon }}
-            primary={fav.member.pokemon}
-            secondary={joined([
-              fav.teamName,
-              fav.member.item,
-              fav.member.ability,
-              fav.member.nature,
-            ])}
-            effect={fav.reason}
-            disabled={disabled || !!fav.reason}
-            onclick={(event) =>
-              focus !== null &&
-              openPreview(
-                event.currentTarget as HTMLElement,
-                focus,
-                fav.member,
-                `Favorite (${fav.teamName})`
-              )}
-          />
+        {#each searched as row (swapRowKey(row))}
+          {@render swapRow(row)}
+        {/each}
+      </SuggestionList>
+    {:else}
+      {#if focus === null && ideas.length}
+        <p class="provenance max-w-[68ch]">
+          Suggestions are built from catalog teams{ladderFor(currentRegulation)
+            ? ` and ${ladderRegulation} ladder pairings`
+            : ''}. Tap one to preview the whole set before applying it.
+        </p>
+      {/if}
+      {#if favoriteSets.length}
+        <p class="term">Favorite sets</p>
+        <SuggestionList
+          id="swap-favorite-sets"
+          label="Favorite sets for this Pokémon"
+          count={favoriteSets.length}
+          class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
+        >
+          {#each favoriteSets as fav (fav.key)}
+            <SuggestionRow
+              label={`Preview favorite ${fav.member.pokemon} set from ${fav.teamName}`}
+              glyph={{ kind: 'pokemon', value: fav.member.pokemon }}
+              primary={fav.member.pokemon}
+              secondary={joined([
+                fav.teamName,
+                fav.member.item,
+                fav.member.ability,
+                fav.member.nature,
+              ])}
+              effect={fav.reason}
+              disabled={disabled || !!fav.reason}
+              onclick={(event) =>
+                focus !== null &&
+                openPreview(
+                  event.currentTarget as HTMLElement,
+                  focus,
+                  fav.member,
+                  `Favorite (${fav.teamName})`
+                )}
+            />
+          {/each}
+        </SuggestionList>
+      {/if}
+      <SuggestionList
+        id="swap-suggestions"
+        label="Suggested swaps"
+        count={suggested.length}
+        empty="No catalog team or ladder pairing fits this team yet. Search for a Pokémon above."
+        hasMore={suggested.length > visibleCount}
+        onshowmore={() => (extra += 5)}
+        class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
+      >
+        {#each suggested.slice(0, visibleCount) as row (swapRowKey(row))}
+          {@render swapRow(row)}
         {/each}
       </SuggestionList>
     {/if}
-    <SuggestionList
-      id="swap-suggestions"
-      label="Suggested swaps"
-      count={suggested.length}
-      empty="No catalog team or ladder pairing fits this team yet. Search for a Pokémon above."
-      hasMore={suggested.length > visibleCount}
-      onshowmore={() => (extra += 5)}
-      class="phone-landscape:grid-cols-2 phone-landscape:gap-x-3"
-    >
-      {#each suggested.slice(0, visibleCount) as row (swapRowKey(row))}
-        {@render swapRow(row)}
-      {/each}
-    </SuggestionList>
-  {/if}
-</div>
+  </div>
+</TeamToolModal>

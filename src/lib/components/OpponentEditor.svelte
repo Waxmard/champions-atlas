@@ -1,9 +1,8 @@
 <script lang="ts">
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import { onMount, tick, untrack } from 'svelte';
   import EvEditor from '#lib/components/EvEditor.svelte';
   import ItemIcon from '#lib/components/ItemIcon.svelte';
-  import PokemonSprite from '#lib/components/PokemonSprite.svelte';
+  import OpponentPicker from '#lib/components/OpponentPicker.svelte';
   import SectionNav from '#lib/components/SectionNav.svelte';
   import SetEditorDetails from '#lib/components/SetEditorDetails.svelte';
   import SetEditorMoves from '#lib/components/SetEditorMoves.svelte';
@@ -25,6 +24,7 @@
     { id: 'spread', label: 'EVs' },
     { id: 'moves', label: 'Moves' },
   ];
+  const BUILD_ROWS = 4;
   const ITEM_ROWS = 3;
   const MOVE_ROWS = 10;
 
@@ -34,7 +34,9 @@
     teams,
     currentRegulation,
     slot,
-    onchangepokemon,
+    own = '',
+    onchoose,
+    oncompare,
     onback,
   }: {
     opponent: ReturnType<typeof createOpponent>;
@@ -42,12 +44,15 @@
     teams: Team[];
     currentRegulation: string;
     slot: number | null;
-    onchangepokemon: () => void;
+    own?: string;
+    onchoose: (pokemon: string) => void;
+    oncompare?: () => void;
     onback: () => void;
   } = $props();
   let view = $state<Section>(untrack(() => (slot === null ? 'sets' : 'moves')));
   let finding = $state(untrack(() => slot));
   let moveType = $state<PokemonType | null>(null);
+  let buildRows = $state(BUILD_ROWS);
   let itemRows = $state(ITEM_ROWS);
   let moveRows = $state(MOVE_ROWS);
   let root = $state<HTMLElement>();
@@ -102,6 +107,7 @@
   function show(next: Section) {
     view = next;
     find(null);
+    buildRows = BUILD_ROWS;
     itemRows = ITEM_ROWS;
     toTop();
   }
@@ -128,79 +134,81 @@
   class="enter-fade min-w-0 space-y-3 [&_[data-move-row]]:scroll-mt-32 phone-landscape:[&_[data-move-row]]:scroll-mt-2 [&_section]:scroll-mt-32 phone-landscape:[&_section]:scroll-mt-2"
 >
   <div
-    class="sticky -top-4 z-10 -mt-4 space-y-2 bg-base-100 pt-6 pb-2 phone-landscape:static phone-landscape:mt-0 phone-landscape:pt-0"
+    class="sticky -top-4 z-10 -mt-4 space-y-1 bg-base-100 pt-5 pb-1 phone-landscape:static phone-landscape:mt-0 phone-landscape:pt-0"
   >
     <div class="flex items-center gap-2">
       <Button variant="quiet" class="min-h-11" onclick={onback}>Back</Button>
+      <OpponentPicker
+        {pokemon}
+        names={opponent.names}
+        recentIds={opponent.recentIds}
+        current={opponent.name}
+        {own}
+        {onchoose}
+        {oncompare}
+      />
       <h3
         bind:this={heading}
         tabindex="-1"
-        class="flex min-w-0 flex-1 items-center gap-2 font-bold wrap-anywhere"
+        class="min-w-0 flex-1 font-bold wrap-anywhere"
       >
-        <PokemonSprite {pokemon} />
-        <span class="min-w-0">{pokemon}</span>
+        {pokemon}
       </h3>
     </div>
     <SectionNav sections={SECTIONS} {view} onswitch={show} />
   </div>
   {#if view === 'sets'}
-    <button
-      type="button"
-      class="tap flex min-h-11 w-full items-center gap-2 px-2 text-start text-sm font-semibold"
-      onclick={onchangepokemon}
-    >
-      <span class="min-w-0 flex-1">Change Pokémon</span>
-      <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
-    </button>
     {#if opponent.items.length}
-      <div class="space-y-1">
-        <p class="term">Item</p>
-        <div
-          role="group"
-          aria-label="Opposing item"
-          class="grid grid-cols-6 gap-1"
-        >
-          {#each opponent.items as item (item)}
-            <button
-              type="button"
-              class="tap grid min-h-11 min-w-0 place-items-center"
-              aria-label="Use {item} set"
-              aria-pressed={normalize(item) === normalize(member.item ?? '')}
-              title={item}
-              onclick={() => opponent.useItem(item)}
-            >
-              <ItemIcon {item} size={24} />
-            </button>
-          {/each}
-        </div>
+      <div
+        role="group"
+        aria-label="Opposing item"
+        class="grid grid-cols-6 gap-1"
+      >
+        {#each opponent.items as item (item)}
+          <button
+            type="button"
+            class="tap grid min-h-11 min-w-0 place-items-center"
+            aria-label="Use {item} set"
+            aria-pressed={normalize(item) === normalize(member.item ?? '')}
+            title={item}
+            onclick={() => {
+              opponent.useItem(item);
+              buildRows = BUILD_ROWS;
+            }}
+          >
+            <ItemIcon {item} size={24} />
+          </button>
+        {/each}
       </div>
     {/if}
-    {#if opponent.builds.length}
-      <div>
-        <p class="term">Common builds</p>
-        <SuggestionList
-          id="matchup-build"
-          label="Opposing build suggestions"
-          count={opponent.builds.length}
-        >
-          {#each opponent.builds as option, index (index)}
-            <SuggestionRow
-              label={'Use build ' + (index + 1)}
-              selected={index === opponent.buildIndex}
-              onclick={() => opponent.useBuild(index)}
-            >
-              <span class="min-w-0 flex-1 py-1.5">
-                {option.item} · {option.ability} · {Math.round(
-                  option.share * 100
-                )}%
-                <span class="provenance mt-0.5 block">
-                  {option.moves.join(' · ')}
-                </span>
+    {#if member.item}
+      <SuggestionList
+        id="matchup-build"
+        label="Opposing build suggestions"
+        count={opponent.builds.length}
+        empty="No recorded sets with this item."
+        hasMore={opponent.builds.length > buildRows}
+        onshowmore={() => (buildRows += 5)}
+      >
+        {#each opponent.builds.slice(0, buildRows) as build, index (index)}
+          {@const { ability } = resolveBattleForm({
+            ...build,
+            pokemon: member.pokemon,
+          })}
+          <SuggestionRow
+            label={'Use build ' + (index + 1)}
+            selected={index === opponent.buildIndex}
+            onclick={() => opponent.useBuild(index)}
+          >
+            <span class="min-w-0 flex-1 py-1.5">
+              {ability ? `${ability} · ` : ''}{build.evidence}
+              <span class="provenance mt-0.5 block">
+                {build.moves.join(' · ')}
               </span>
-            </SuggestionRow>
-          {/each}
-        </SuggestionList>
-      </div>
+            </span>
+          </SuggestionRow>
+        {/each}
+      </SuggestionList>
     {/if}
     {#if opponent.note}
       <p class="provenance first-letter:uppercase">{opponent.note}</p>

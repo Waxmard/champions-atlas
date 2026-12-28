@@ -5,6 +5,7 @@ import {
   opposingNames,
   conditionOptions,
   likelySet,
+  opposingBuilds,
   opposingItems,
   toggled,
   matchupCells,
@@ -654,4 +655,28 @@ test('each opposing item brings its own recorded set', () => {
     'Assault Vest',
     'Choice Scarf',
   ]);
+});
+
+test('an item lists its usage builds, then every other recorded set', () => {
+  const orb = (moves) =>
+    catalogSet('Garchomp', { item: 'Life Orb', ability: 'Rough Skin', moves });
+  const listed = ['Earthquake', 'Poison Jab', 'Swords Dance', 'Protect'];
+  const common = ['Earthquake', 'Dragon Claw', 'Rock Slide', 'Protect'];
+  const rare = ['Earthquake', 'Dragon Claw', 'Fire Fang', 'Protect'];
+  const teams = [listed.toReversed(), rare, common, common, common].map(
+    (moves, index) => team(`t${index}`, [orb(moves)])
+  );
+  const usage = [
+    { share: 0.4, item: 'Life Orb', ability: 'Rough Skin', moves: listed },
+  ];
+  const holding = (item) =>
+    opposingBuilds('Garchomp', teams, 'M-C', item, usage).map(
+      ({ evidence, moves }) => [evidence, moves]
+    );
+  assert.deepEqual(holding('Life Orb'), [
+    ['40%', listed],
+    ['3 teams', common],
+    ['1 team', rare],
+  ]);
+  assert.deepEqual(holding('Choice Band'), []);
 });

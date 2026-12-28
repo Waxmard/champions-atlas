@@ -6,20 +6,19 @@
   import CloudRain from '@lucide/svelte/icons/cloud-rain';
   import Leaf from '@lucide/svelte/icons/leaf';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import Search from '@lucide/svelte/icons/search';
   import Snowflake from '@lucide/svelte/icons/snowflake';
   import Sun from '@lucide/svelte/icons/sun';
   import Wind from '@lucide/svelte/icons/wind';
   import Zap from '@lucide/svelte/icons/zap';
   import { tick, untrack } from 'svelte';
   import MatchupCard from '#lib/components/MatchupCard.svelte';
-  import MemberFilter from '#lib/components/MemberFilter.svelte';
   import MoveSlots from '#lib/components/MoveSlots.svelte';
   import OpponentEditor from '#lib/components/OpponentEditor.svelte';
+  import OpponentList from '#lib/components/OpponentList.svelte';
+  import OpponentPicker from '#lib/components/OpponentPicker.svelte';
   import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SpreadStrip from '#lib/components/SpreadStrip.svelte';
-  import SuggestionList from '#lib/components/SuggestionList.svelte';
-  import SuggestionRow from '#lib/components/SuggestionRow.svelte';
+  import TeamToolModal from '#lib/components/TeamToolModal.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import {
     battleSpeed,
@@ -51,15 +50,18 @@
     members,
     teams,
     currentRegulation,
+    error = '',
+    onclose,
   }: {
     members: Member[];
     teams: Team[];
     currentRegulation: string;
+    error?: string;
+    onclose: () => void;
   } = $props();
   const id = $props.id();
   let focus = $state<number | null>(null),
-    search = $state(''),
-    visible = $state(20),
+    comparing = $state(false),
     slot = $state<number | null>(null),
     editing = $state<{ slot: number | null } | null>(null),
     ownMoves = $state<Record<number, string[]>>({}),
@@ -79,6 +81,7 @@
     regulation: currentRegulation,
   }));
   untrack(() => opponent.restore());
+  const editor = $derived(opponent.member ? editing : null);
   const own = $derived(focus === null ? null : mine[focus]);
   const shown = $derived(own ? [own] : mine);
   const format = $derived(catalogState.format);
@@ -93,12 +96,7 @@
       ? matchupRows(shown, opponent.member, format, conditions)
       : []
   );
-  const filtered = $derived(
-    opponent.names.filter((pokemon) =>
-      normalize(pokemon).includes(normalize(search))
-    )
-  );
-  const listing = $derived(!opponent.name && !!own && !search.trim());
+  const listing = $derived(!!own && (comparing || !opponent.name));
   $effect(() => {
     if (!listing) return;
     const all = teams;
@@ -162,26 +160,38 @@
     scroller()?.scrollTo(0, scroll);
     if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
   }
-  function changePokemon() {
-    opponent.clear();
+  function choose(pokemon: string) {
+    const stay = !!editor;
+    opponent.choose(pokemon);
+    comparing = false;
+    slot = null;
+    if (stay && opponent.member) {
+      editing = { slot: null };
+      scroll = 0;
+      return;
+    }
+    editing = null;
+    void toStart();
+  }
+  function pick(pokemon: string) {
+    if (pokemonId(pokemon) !== pokemonId(opponent.name)) choose(pokemon);
+  }
+  function compare() {
+    comparing = true;
     editing = null;
     slot = null;
     void toStart();
   }
-  function choose(pokemon: string) {
-    opponent.choose(pokemon);
-    search = '';
-    visible = 20;
-    slot = null;
+  function endCompare() {
+    comparing = false;
     void toStart();
   }
   function show(index: number | null) {
+    const viewChanges = (index === null) !== (focus === null);
     focus = index;
     slot = null;
-  }
-  function open(index: number) {
-    show(index);
-    void toStart();
+    if (index === null) comparing = false;
+    if (viewChanges) void toStart();
   }
   function chooseOwnMove(index: number, move: string) {
     if (focus === null || !own) return;
@@ -247,219 +257,215 @@
   </div>
 {/snippet}
 
-{#snippet opponentRow(
-  action: string,
-  pokemon: string,
-  line: string,
-  onclick: () => void
-)}
-  <button
-    type="button"
-    class="tap flex min-h-11 w-full items-center gap-2 px-2 py-1 text-start"
-    aria-label="{action} opposing Pokémon: {pokemon}"
-    aria-describedby="{id}-opponent"
-    {onclick}
-  >
-    <PokemonSprite {pokemon} />
-    <span class="min-w-0 flex-1">
-      <span class="block font-bold wrap-anywhere">{pokemon}</span>
-      <span id="{id}-opponent" class="provenance block">{line}</span>
-    </span>
-    <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
-  </button>
+{#snippet mostUsed()}
+  {#if own}
+    {@const speed = battleSpeed(own)}
+    <p class="provenance max-w-[68ch]">
+      {own.pokemon}{speed === undefined ? '' : ` (${speed} Speed)`} against the most
+      used Pokémon, each on its most common set.
+    </p>
+    {#if resolveBattleForm(own).error}
+      <p class="provenance">Can't calculate this set.</p>
+    {:else if !threats}
+      <p class="provenance">Calculating…</p>
+    {:else}
+      <ul
+        aria-label="Matchups"
+        class="min-w-0 divide-y divide-base-300 border-t border-base-300"
+      >
+        {#each cards as { pokemon, row } (pokemon)}
+          <MatchupCard
+            {pokemon}
+            {row}
+            speed={row.opposing}
+            onopen={() => choose(pokemon)}
+          />
+        {/each}
+      </ul>
+    {/if}
+  {/if}
 {/snippet}
 
-<div bind:this={root} class="min-w-0">
-  {#if editing && opponent.member}
-    <OpponentEditor
-      {opponent}
-      member={opponent.member}
-      {teams}
-      {currentRegulation}
-      slot={editing.slot}
-      onchangepokemon={changePokemon}
-      onback={back}
+{#snippet opponentRow(member: Member | null)}
+  {@const pokemon = member ? resolveBattleForm(member).pokemon : opponent.name}
+  <div class="flex items-center gap-1">
+    <OpponentPicker
+      {pokemon}
+      names={opponent.names}
+      recentIds={opponent.recentIds}
+      current={opponent.name}
+      own={own?.pokemon}
+      onchoose={pick}
+      oncompare={own ? compare : undefined}
     />
-  {/if}
-  <div hidden={!!editing} class="min-w-0 space-y-3">
-    <MemberFilter {members} {focus} onchange={show} />
-    {#if !opponent.name}
-      <div class="field">
-        <Search
-          class="size-5 shrink-0 text-base-content/70"
-          aria-hidden="true"
-        />
-        <input
-          aria-label="Opposing Pokémon"
-          placeholder="Find an opposing Pokémon…"
-          bind:value={search}
-          oninput={() => (visible = 20)}
-          class="min-w-0 flex-1 bg-transparent text-base focus:outline-none"
-        />
+    {#if member}
+      {@const speed = own ? rows[0]?.opposing : battleSpeed(member, conditions)}
+      <button
+        type="button"
+        class="tap flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-start"
+        aria-label="Edit opposing Pokémon: {pokemon}"
+        aria-describedby="{id}-opponent"
+        onclick={() => edit(null)}
+      >
+        <span class="min-w-0 flex-1">
+          <span class="block font-bold wrap-anywhere">{pokemon}</span>
+          <span id="{id}-opponent" class="provenance block">
+            {setLine([
+              member.nature ?? 'Neutral nature',
+              speed !== undefined && `${speed} Speed`,
+              member.item ?? 'No item',
+              opponent.edited && 'Edited',
+            ])}
+          </span>
+        </span>
+        <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
+      </button>
+    {:else}
+      <div class="min-w-0 flex-1 px-2 py-1">
+        <p class="font-bold wrap-anywhere">{pokemon}</p>
+        <p class="provenance">No set on record.</p>
       </div>
-      {#if own && listing}
-        {@const speed = battleSpeed(own)}
-        <p class="provenance max-w-[68ch]">
-          {own.pokemon}{speed === undefined ? '' : ` (${speed} Speed)`} against the
-          most used Pokémon, each on its most common set.
-        </p>
-        {#if resolveBattleForm(own).error}
-          <p class="provenance">Can't calculate this set.</p>
-        {:else if !threats}
-          <p class="provenance">Calculating…</p>
-        {:else}
-          <ul
-            aria-label="Matchups"
-            class="min-w-0 divide-y divide-base-300 border-t border-base-300"
-          >
-            {#each cards as { pokemon, row } (pokemon)}
-              <MatchupCard
-                {pokemon}
-                {row}
-                speed={row.opposing}
-                onopen={() => choose(pokemon)}
-              />
-            {/each}
-          </ul>
-        {/if}
-      {:else}
+    {/if}
+  </div>
+{/snippet}
+
+<TeamToolModal
+  title="Matchups"
+  {members}
+  {focus}
+  onfocus={show}
+  showTeam={!editor}
+  {error}
+  {onclose}
+>
+  <div bind:this={root} class="min-w-0">
+    {#if editor && opponent.member}
+      {#key editor}
+        <OpponentEditor
+          {opponent}
+          member={opponent.member}
+          {teams}
+          {currentRegulation}
+          slot={editor.slot}
+          own={own?.pokemon}
+          onchoose={pick}
+          oncompare={own ? compare : undefined}
+          onback={back}
+        />
+      {/key}
+    {/if}
+    <div hidden={!!editor} class="min-w-0 space-y-3">
+      {#if !opponent.name}
         {#if !own}
           <p class="provenance max-w-[68ch]">
             Pick an opposing Pokémon to see how each of your Pokémon fares
             against its most common set.
           </p>
         {/if}
-        <SuggestionList
-          id="matchup-pokemon"
-          label="Opposing Pokémon list"
-          count={filtered.length}
-          empty="No matching Pokémon."
-          hasMore={filtered.length > visible}
-          moreLabel="Show 20 more"
-          onshowmore={() => (visible += 20)}
-        >
-          {#each filtered.slice(0, visible) as pokemon (pokemon)}
-            <SuggestionRow
-              label={'Pick ' + pokemon}
-              primary={pokemon}
-              secondary={opponent.recentIds.includes(pokemonId(pokemon))
-                ? 'Recent'
-                : ''}
-              glyph={{ kind: 'pokemon', value: pokemon }}
-              onclick={() => choose(pokemon)}
-            />
-          {/each}
-        </SuggestionList>
+        <OpponentList
+          names={opponent.names}
+          recentIds={opponent.recentIds}
+          onchoose={choose}
+          instead={own ? mostUsed : undefined}
+        />
+      {:else if comparing}
+        <Button variant="quiet" class="min-h-11" onclick={endCompare}>
+          Back
+        </Button>
+        {@render mostUsed()}
+      {:else}
+        {@render opponentRow(opponent.member)}
       {/if}
-    {:else if !opponent.member}
-      {@render opponentRow(
-        'Change',
-        opponent.name,
-        'No set on record.',
-        changePokemon
-      )}
-    {/if}
-    {#if opponent.member}
-      {@const member = opponent.member}
-      {@const speed = own ? rows[0]?.opposing : battleSpeed(member, conditions)}
-      {@render opponentRow(
-        'Edit',
-        resolveBattleForm(member).pokemon,
-        setLine([
-          member.nature ?? 'Neutral nature',
-          speed !== undefined && `${speed} Speed`,
-          member.item ?? 'No item',
-          opponent.edited && 'Edited',
-        ]),
-        () => edit(null)
-      )}
-      {#if hasConditions}
-        {@render conditionToggles(member)}
-      {/if}
-      {#if own}
-        {@const row = rows[0]}
-        {@const ownForm = resolveBattleForm(own)}
-        <div class="min-w-0 space-y-1 px-2">
-          <div class="flex items-center gap-2">
-            <PokemonSprite pokemon={ownForm.pokemon} />
-            <p class="term min-w-0 flex-1 wrap-anywhere">{ownForm.pokemon}</p>
-            {#if row.order !== null}
-              <span class="provenance shrink-0">
-                {speedLabel(row, conditions.trickRoom)} · {row.speed}
-              </span>
+      {#if opponent.member && !comparing}
+        {@const member = opponent.member}
+        {#if hasConditions}
+          {@render conditionToggles(member)}
+        {/if}
+        {#if own}
+          {@const row = rows[0]}
+          {@const ownForm = resolveBattleForm(own)}
+          <div class="min-w-0 space-y-1 px-2">
+            <div class="flex items-center gap-2">
+              <PokemonSprite pokemon={ownForm.pokemon} />
+              <p class="term min-w-0 flex-1 wrap-anywhere">{ownForm.pokemon}</p>
+              {#if row.order !== null}
+                <span class="provenance shrink-0">
+                  {speedLabel(row, conditions.trickRoom)} · {row.speed}
+                </span>
+              {/if}
+            </div>
+            <SpreadStrip spread={own.spread} nature={own.nature} />
+            <p class="provenance">
+              {setLine([
+                own.nature ?? 'Neutral nature',
+                ownForm.ability ?? 'No ability',
+                own.item ?? 'No item',
+              ])}
+            </p>
+            {#if !own.spread}
+              <p class="provenance">No EVs set</p>
             {/if}
           </div>
-          <SpreadStrip spread={own.spread} nature={own.nature} />
-          <p class="provenance">
-            {setLine([
-              own.nature ?? 'Neutral nature',
-              ownForm.ability ?? 'No ability',
-              own.item ?? 'No item',
-            ])}
-          </p>
-          {#if !own.spread}
-            <p class="provenance">No EVs set</p>
+          {#if ownForm.error}
+            <p class="provenance">Can't calculate this set.</p>
+          {:else}
+            <section class="space-y-1">
+              <h3 class="term px-2">Takes</h3>
+              <MoveSlots
+                side="opposing"
+                moves={member.moves}
+                cells={takesCells(row, member.moves)}
+                onslot={edit}
+              />
+            </section>
+            <section class="space-y-1">
+              <h3 class="term px-2">Deals</h3>
+              <MoveSlots
+                side="your"
+                moves={own.moves}
+                cells={dealsCells(row)}
+                options={ownOptions}
+                openSlot={slot}
+                onslot={(next) => (slot = next)}
+                onchoose={chooseOwnMove}
+              />
+              {#if focus !== null && ownMoves[focus]}
+                {@const index = focus}
+                <div class="flex items-center gap-2">
+                  <p class="provenance min-w-0 flex-1">
+                    Trying other moves. Your team keeps its own.
+                  </p>
+                  <Button
+                    class="min-h-11 shrink-0"
+                    onclick={() => {
+                      delete ownMoves[index];
+                      slot = null;
+                    }}
+                  >
+                    Reset moves
+                  </Button>
+                </div>
+              {/if}
+            </section>
           {/if}
-        </div>
-        {#if ownForm.error}
-          <p class="provenance">Can't calculate this set.</p>
         {:else}
-          <section class="space-y-1">
-            <h3 class="term px-2">Takes</h3>
-            <MoveSlots
-              side="opposing"
-              moves={member.moves}
-              cells={takesCells(row, member.moves)}
-              onslot={edit}
-            />
-          </section>
-          <section class="space-y-1">
-            <h3 class="term px-2">Deals</h3>
-            <MoveSlots
-              side="your"
-              moves={own.moves}
-              cells={dealsCells(row)}
-              options={ownOptions}
-              openSlot={slot}
-              onslot={(next) => (slot = next)}
-              onchoose={chooseOwnMove}
-            />
-            {#if focus !== null && ownMoves[focus]}
-              {@const index = focus}
-              <div class="flex items-center gap-2">
-                <p class="provenance min-w-0 flex-1">
-                  Trying other moves. Your team keeps its own.
-                </p>
-                <Button
-                  class="min-h-11 shrink-0"
-                  onclick={() => {
-                    delete ownMoves[index];
-                    slot = null;
-                  }}
-                >
-                  Reset moves
-                </Button>
-              </div>
-            {/if}
-          </section>
+          <ul
+            aria-label="Matchups"
+            class="min-w-0 divide-y divide-base-300 border-t border-base-300"
+          >
+            {#each rows as row, index (`${opponent.name}-${index}`)}
+              <MatchupCard
+                pokemon={row.member.pokemon}
+                {row}
+                speed={row.speed}
+                trickRoom={conditions.trickRoom}
+                note={ownMoves[index] ? 'Trying other moves' : ''}
+                onopen={() => show(index)}
+              />
+            {/each}
+          </ul>
         {/if}
-      {:else}
-        <ul
-          aria-label="Matchups"
-          class="min-w-0 divide-y divide-base-300 border-t border-base-300"
-        >
-          {#each rows as row, index (`${opponent.name}-${index}`)}
-            <MatchupCard
-              pokemon={row.member.pokemon}
-              {row}
-              speed={row.speed}
-              trickRoom={conditions.trickRoom}
-              note={ownMoves[index] ? 'Trying other moves' : ''}
-              onopen={() => open(index)}
-            />
-          {/each}
-        </ul>
       {/if}
-    {/if}
+    </div>
   </div>
-</div>
+</TeamToolModal>

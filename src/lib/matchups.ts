@@ -86,6 +86,77 @@ const buildMember = (
   return isKnownMember(member) ? canonicalMember(member) : null;
 };
 
+interface OpposingBuild extends Pick<Member, 'item' | 'ability' | 'moves'> {
+  evidence: string;
+}
+
+export const setKey = (
+  member: Pick<Member, 'pokemon' | 'item' | 'ability' | 'moves'>
+): string =>
+  [
+    member.item ?? '',
+    resolveBattleForm(member).ability ?? '',
+    ...[...member.moves].sort(),
+  ]
+    .map(normalize)
+    .join();
+
+export function opposingBuilds(
+  name: string,
+  teams: Team[],
+  regulation: string,
+  item: string,
+  builds: readonly UsageBuild[]
+): OpposingBuild[] {
+  const held = normalize(item);
+  const usage = builds.filter((build) => normalize(build.item) === held);
+  const listed = new Set(
+    usage.map((build) => setKey({ ...build, pokemon: name }))
+  );
+  const groups = new Map<
+    string,
+    { member: Member; weight: number; count: number }
+  >();
+  for (const { member: recorded, weight } of weightedSets(
+    name,
+    teams,
+    regulation,
+    legalIn(regulation)
+  )) {
+    if (
+      weight <= 0 ||
+      !recorded.moves.length ||
+      normalize(canonicalName('item', recorded.item ?? '')) !== held ||
+      !isKnownMember(recorded)
+    )
+      continue;
+    const member = canonicalMember(recorded);
+    const key = setKey(member);
+    if (listed.has(key)) continue;
+    const group = groups.get(key);
+    if (group) {
+      group.weight += weight;
+      group.count++;
+    } else groups.set(key, { member, weight, count: 1 });
+  }
+  return [
+    ...usage.map(({ share, item, ability, moves }) => ({
+      item,
+      ability,
+      moves,
+      evidence: `${Math.round(share * 100)}%`,
+    })),
+    ...[...groups.values()]
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ member: { item, ability, moves }, count }) => ({
+        item,
+        ability,
+        moves,
+        evidence: count === 1 ? '1 team' : `${count} teams`,
+      })),
+  ];
+}
+
 const topNames = (shares: Record<string, number>, count: number): string[] =>
   Object.entries(shares)
     .sort(([, a], [, b]) => b - a)
@@ -110,7 +181,7 @@ export function likelySet(
   name: string,
   teams: Team[],
   regulation: string,
-  build?: UsageBuild,
+  build?: Pick<Member, 'item' | 'ability' | 'moves'>,
   ladder?: LadderData,
   item?: string
 ): {

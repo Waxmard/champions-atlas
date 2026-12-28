@@ -71,6 +71,9 @@ an X in its header; the X icon only clears a field or removes a chip or row.
   help, a full set, published paste text.
 - **Back** (quiet) sits at the top of a view inside a pop-up and returns to the
   previous view without closing.
+- Matchups and Swaps keep your team's icons in the footer, left of **Close**.
+  Tapping one shows only that Pokémon; tapping it again shows the whole team.
+  Views opened inside them hide the icons.
 - Swiping down, tapping outside, and Escape do what Done does. Where the
   primary button is a named action they do what Cancel does.
 - Destructive actions use the red quiet style and confirm with the system

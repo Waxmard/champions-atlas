@@ -10,8 +10,10 @@ import {
 import {
   conditionOptions,
   likelySet,
+  opposingBuilds,
   opposingItems,
   opposingNames,
+  setKey,
   toggled,
   type FieldKind,
   type MatchupConditions,
@@ -93,9 +95,9 @@ export function createOpponent(
         )
       : []
   );
-  const builds = $derived(
-    allBuilds.filter((build) => normalize(build.item) === normalize(item ?? ''))
-  );
+  const buildsWith = (held: string | null) =>
+    held ? opposingBuilds(view.name, teams, regulation, held, allBuilds) : [];
+  const builds = $derived(buildsWith(item));
   const likely = $derived(
     view.item === null && view.build === 0
       ? standard
@@ -110,11 +112,16 @@ export function createOpponent(
   );
   const base = $derived(likely?.member ?? null);
   const member = $derived(view.edit ?? base);
-  const shownBuilds = $derived(
-    allBuilds.filter(
-      (build) => normalize(build.item) === normalize(member?.item ?? '')
-    )
-  );
+  const heldItem = $derived(member?.item ?? null);
+  const shownBuilds = $derived(buildsWith(heldItem));
+  const buildIndex = $derived.by(() => {
+    if (!member) return -1;
+    const { pokemon } = member;
+    const key = setKey(member);
+    return shownBuilds.findIndex(
+      (build) => setKey({ ...build, pokemon }) === key
+    );
+  });
   const options = $derived(
     member
       ? conditionOptions(members, member)
@@ -161,7 +168,7 @@ export function createOpponent(
       return shownBuilds;
     },
     get buildIndex() {
-      return view.edit ? -1 : view.build;
+      return buildIndex;
     },
     get edited() {
       return view.edit !== null;
@@ -181,15 +188,14 @@ export function createOpponent(
       view = blank(catalogState.format, listed);
       recents = rememberOpponent(localStorage, catalogState.format, listed);
     },
-    clear() {
-      view = blank(catalogState.format);
-    },
     restore() {
       if (!view.name && recents[0])
         view = blank(catalogState.format, recents[0]);
     },
     useItem(next: string) {
-      view = { ...view, item: next, build: 0, edit: null };
+      const opening =
+        normalize(next) === normalize(standard?.member.item ?? '');
+      view = { ...view, item: opening ? null : next, build: 0, edit: null };
     },
     useBuild(index: number) {
       view = { ...view, item: member?.item ?? null, build: index, edit: null };

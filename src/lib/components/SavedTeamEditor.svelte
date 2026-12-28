@@ -76,7 +76,6 @@
       flush: () => Promise<boolean>;
       dismiss: () => Promise<void>;
     }>(),
-    swap = $state.raw<{ slot: number; member: Member } | null>(null),
     queued = $state(0),
     appliedRevision = 0;
   let turn: Promise<unknown> = Promise.resolve();
@@ -169,7 +168,6 @@
       if (nameError) return false;
     }
     panel = next;
-    swap = null;
     return true;
   }
   function closePanel() {
@@ -383,7 +381,7 @@
       members: replaceSlot(team.members, slot, $state.snapshot(member)),
     }));
     if (applied) {
-      panel = swap = null;
+      panel = null;
       notify('Swap applied.');
     }
     return applied;
@@ -550,11 +548,29 @@
       </button>
     {/each}
   </div>
-  {#if panel}
-    <Modal
-      title={tools.find(([id]) => id === panel)?.[1] ?? 'Team text'}
+  {#if panel === 'swaps'}
+    <Swaps
+      members={team.members}
+      {teams}
+      currentRegulation={current}
+      favoriteTeams={favoriteSources}
+      disabled={changed || editing || busy || stale}
+      error={errorMessage}
+      onapply={applySwap}
       onclose={closePanel}
-      tall={panel === 'matchups' || panel === 'swaps'}
+    />
+  {:else if panel === 'matchups'}
+    <Matchups
+      members={team.members}
+      {teams}
+      currentRegulation={current}
+      error={errorMessage}
+      onclose={closePanel}
+    />
+  {:else if panel}
+    <Modal
+      title={panel === 'details' ? 'Details' : 'Team text'}
+      onclose={closePanel}
     >
       {#snippet actions(close)}
         {#if panel === 'text'}
@@ -568,20 +584,6 @@
           >
             Save team text
           </Button>
-        {:else if swap}
-          {@const { slot, member } = swap}
-          <Button variant="quiet" class="me-auto" onclick={close}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            disabled={changed || editing || busy || stale}
-            onclick={() => applySwap(slot, member)}
-          >
-            Apply swap
-          </Button>
-        {:else if panel === 'matchups'}
-          <Button variant="quiet" onclick={close}>Close</Button>
         {:else}
           <Button variant="primary" onclick={close}>Done</Button>
         {/if}
@@ -636,17 +638,6 @@
             {/if}
           </div>
         </div>
-      {:else if panel === 'swaps'}
-        <Swaps
-          members={team.members}
-          {teams}
-          currentRegulation={current}
-          favoriteTeams={favoriteSources}
-          disabled={changed || editing || busy || stale}
-          onpreview={(next) => (swap = next)}
-        />
-      {:else if panel === 'matchups'}
-        <Matchups members={team.members} {teams} currentRegulation={current} />
       {:else}
         <p class="provenance max-w-[68ch]">
           Team text normalizes to Pokémon Champions format (EVs out of 32, no
