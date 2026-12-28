@@ -30,18 +30,8 @@ here; pin it with a test or a feature file.
 - Recording in-game sets changes only Champion's Atlas, never Pokémon
   Champions. Recorded sets are independent of teams: team edits and deletions
   leave them alone, and the app keeps no history or backup of them.
-- A saved team uses one recorded copy per Pokémon: the one chosen from the
-  controller button on its card, or the one last recorded into. Without either,
-  it uses a copy holding the team's set, else the only copy holding an item,
-  else asks when the team becomes current and skips it otherwise. Choosing
-  never changes a recorded set, and recording replaces only the chosen copy.
-- Recorded sets are named and shown under the base form (Charizard, not
-  Charizard-Mega-Y) and keep whatever item they hold; a Mega team member still
-  matches its base-form recorded set.
-- Tatsugiri forms share recorded copies, except on a doubles team with Dondozo
-  and a Commander Tatsugiri, where only copies of its form count for it.
-- A Greninja with Battle Bond is its own Pokémon for recorded sets, as in the
-  game, and never shares copies with other Greninja.
+- Recording replaces only the copy a team uses. When that copy is undecided,
+  ask or skip; never guess.
 - Never overwrite unreadable saved data, and never drop teams to make sync
   fit. Separate copies of a team are never merged.
 - Saved teams work without an account and survive reload and reopening.

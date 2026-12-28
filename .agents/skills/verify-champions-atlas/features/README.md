@@ -9,25 +9,7 @@ A user-facing sitemap of the app: what each feature is, how a user reaches it, h
 Every feature file starts from this state unless it says otherwise:
 
 - `make verify-up` has run and the tab from `../SKILL.md` is open.
-- Storage is empty. Reset it from a page that does not load the app, then load the app:
-
-  ```js
-  await tab.goto(`${url}/favicon.svg`);
-  await tab.evaluate(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
-    for (const name of ['champions-atlas-teams', 'champions-atlas-catalog'])
-      await new Promise((resolve, reject) => {
-        const request = indexedDB.deleteDatabase(name);
-        request.onsuccess = resolve;
-        request.onerror = () => reject(request.error);
-        request.onblocked = () => reject(new Error(`${name} is still open`));
-      });
-  });
-  await tab.goto(`${url}/`);
-  ```
-
-- The Help pop-up that opens on first load is closed with `aria/Close`, and `dialog[open]` is hidden. "Explore teams" is already on the page behind the pop-up, so waiting for it does not prove the pop-up closed.
+- Storage is empty and the first-run Help pop-up is closed: `await tab.reset()`.
 
 The reset runs only before a file's first journey, never in the middle of one. A journey that needs more than this (a saved team, a Wishlist entry, a recorded set) says how to create it through the UI.
 

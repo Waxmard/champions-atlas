@@ -34,16 +34,19 @@ In a JavaScript `eval` cell:
 
 ```js
 const url = 'http://127.0.0.1:5199';
-const tab = await browser.open({ name: 'verify', app: 'own' });
-await tab.emulate({ device: 'iPhone 15' });
-await tab.setDialogs('accept');
+const { start } = await import(
+  `${process.cwd()}/.agents/skills/verify-champions-atlas/drive.mjs`
+);
+const tab = await start(browser, url);
+await tab.reset();
 ```
 
-- `app: 'own'` keeps the drive out of the user's Chrome.
+- Always open the tab with `start`, never `browser.open`. It uses omp's own browser at iPhone size and accepts `confirm()` pop-ups. Its clicks, fills and waits allow 10 s for the control and let fades finish first. On a miss, the error lists the controls on screen.
 - Start every feature file from the baseline in [features/README.md](features/README.md).
 - Code edits arrive by hot reload. `tab.reload()` is the persistence round-trip.
 - Static controls: `` `aria/<label>` `` or `` `#<id>` `` exactly as the feature file writes them. Controls whose label holds a name or a count: `tab.observe()`, then `tab.id(n)` on the element whose label matches.
-- Wait with `waitForText`, `waitForSelector` or `waitForUrl`.
+- Bottom navigation: `tab.nav('Browse')`, `tab.nav('Saved')`, `tab.nav('Wishlist')`. Never select these links by `href`: the Browse and Saved addresses change with the last team opened.
+- Wait with `waitForText`, `waitForSelector` or `waitForUrl`. After closing a pop-up: `tab.waitForSelector('dialog[open]', { hidden: true })`.
 
 ## Evidence
 
@@ -71,12 +74,12 @@ Report the outcome as one of `clean`, `changed`, or `blocked`, with the evidence
 
 ## Gotchas
 
-- A click that opens a `confirm()` pop-up (delete, move, remove, reset, discard) hangs unless `tab.setDialogs('accept')` ran first.
 - On fresh storage the Help pop-up opens by itself and covers the page. The baseline closes it.
 - A bare `/` reopens the last page visited. After the baseline reset it shows Browse; later, use the Browse link in the bottom navigation.
-- "Wishlist", "Saved" and "Browse" name both a bottom navigation link and other controls (every team card has a Wishlist button). Drive the navigation with `nav[aria-label="Main"] a[href="/wishlist"]` and its siblings.
-- Pages and pop-ups fade in and out. A click during the fade can fail with "could not confirm the click reached the element", and a screenshot can catch a half-faded frame. Wait for the next control, or for `dialog[open]` to be hidden after closing a pop-up, then act; on that error, re-observe and click again.
-- Pop-ups are `<dialog>` elements: wait on `dialog[open]`, not `[role="dialog"]`.
+- "Wishlist", "Saved" and "Browse" name both a bottom navigation link and other controls (every team card has a Wishlist button). Use `tab.nav` for the navigation.
+- `tab.id(n).click()` does not wait for fades. Call `tab.observe()` right before it, which does.
+- Pop-ups are `<dialog>` elements: wait on `dialog[open]`, not `[role="dialog"]`. When one pop-up sits on another, closing the top one leaves a `dialog[open]`, so wait for a control in the lower one instead.
+- Collapsed sections are `<summary>` elements, which `aria/` never matches. Click them by CSS.
 - Notices disappear after about 3 s: wait for the text, then screenshot at once.
 - `tab.waitFor` takes a selector string, not a function.
 - An open saved or Wishlist team keeps its list in the page, hidden. CSS selectors can hit those hidden rows; `aria/` selectors and `tab.observe()` skip them.
