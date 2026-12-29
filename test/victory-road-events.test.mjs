@@ -4,7 +4,10 @@ import {
   foldEventTeams,
   parseCalendar,
   parseEventPage,
+  victoryRoadEventsSource,
 } from '../scripts/victory-road-events.mjs';
+import { victoryRoadName } from '../scripts/catalog-sources.mjs';
+import { collectionEvent } from '../src/lib/source-labels.ts';
 import {
   eventPage,
   eventRow,
@@ -16,6 +19,59 @@ import {
 const url = 'https://victoryroad.pro/2027-singapore-pbl/';
 const event = 'Singapore PBL 2027';
 const paste = (id) => `https://www.vrpastes.com/${id}`;
+
+function fetchEvents(fetchCached, importedRegulation) {
+  const degraded = [];
+  const result = victoryRoadEventsSource.fetch({
+    fetchCached,
+    activeRegulations: new Set(['M-D']),
+    currentRegulation: 'M-D',
+    previousTeams: importedRegulation
+      ? [
+          {
+            regulation: importedRegulation,
+            reports: [
+              { event: collectionEvent(victoryRoadName), sourceUrl: url },
+            ],
+          },
+        ]
+      : [],
+    noteDegraded: (name, message) => degraded.push({ name, message }),
+  });
+  return result.then(({ parsed }) => ({ parsed, degraded }));
+}
+
+test('a missing calendar stops the run only when open-regulation teams came from it', async () => {
+  await assert.rejects(
+    fetchEvents(async () => null, 'M-D'),
+    /calendar was not found/
+  );
+  assert.deepEqual(await fetchEvents(async () => null, 'M-C'), {
+    parsed: [],
+    degraded: [],
+  });
+});
+
+test('a new event page that fails is reported, but a missing or unplayed one is not', async () => {
+  const calendar = `<table><tr><td><a href="${url}">Singapore</a></td><td><a href="https://victoryroad.pro/champions-regulations/">M-D</a></td></tr></table>`;
+  const run = (page) =>
+    fetchEvents(async (name, address, validate) => {
+      if (name === 'vr-calendar.html') return calendar;
+      const html = page();
+      if (html !== null) validate(html);
+      return html;
+    });
+
+  const failed = await run(() => {
+    throw new Error('500 fetching page');
+  });
+  assert.equal(failed.degraded.length, 1);
+  assert.equal(failed.degraded[0].name, 'Victory Road events');
+  assert.match(failed.degraded[0].message, /500 fetching page/);
+  assert.equal((await run(() => '<p>New layout</p>')).degraded.length, 1);
+  assert.deepEqual((await run(() => null)).degraded, []);
+  assert.deepEqual((await run(() => eventPage(''))).degraded, []);
+});
 
 test('the season calendar keeps dated Champions events and drops the rest', () => {
   const row = (slug, regulation) =>

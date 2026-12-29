@@ -200,7 +200,7 @@ export const victoryRoadEventsSource = {
       { optional: true }
     );
     if (calendar === null) {
-      if (imported.size)
+      if ([...imported.values()].some((name) => wanted.includes(name)))
         throw new Error(
           'Victory Road events: the calendar was not found, but earlier teams came from its events.'
         );
@@ -231,7 +231,10 @@ export const victoryRoadEventsSource = {
           indexRefresh,
           { optional: true }
         );
-        if (html === null) throw new Error('the page was not found');
+        if (html === null)
+          throw Object.assign(new Error('the page was not found'), {
+            reason: 'not_found',
+          });
         parsed.push(parseEventPage(html, event));
       } catch (error) {
         if (imported.has(event.url))
@@ -239,10 +242,10 @@ export const victoryRoadEventsSource = {
             `Victory Road events: ${event.url} failed, but earlier teams came from it (${error.message}).`,
             { cause: error }
           );
-        if (error.reason !== 'no_candidates')
-          console.log(
-            `Victory Road events: skipped ${event.url} (${error.message}).`
-          );
+        const message = `Victory Road events: skipped ${event.url} (${error.message}).`;
+        if (error.reason === 'not_found') console.log(message);
+        else if (error.reason !== 'no_candidates')
+          noteDegraded('Victory Road events', message);
       }
     }
     return { parsed, hashTexts: [JSON.stringify(parsed)] };

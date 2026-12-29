@@ -284,7 +284,8 @@ To start a run now, use
 Failures:
 
 - A failed run, or one that published with old data, sends the
-  [admin alert](#refresh-alerts).
+  [admin alert](#refresh-alerts). A run that fails at checkout doesn't, because
+  the alert script comes from that checkout.
 - A failed Scheduler call (expired token, GitHub down) emails
   maxward4@gmail.com through the Cloud Monitoring alert policy **Refresh Catalog
   trigger failed**, which matches `resource.type="cloud_scheduler_job" AND
