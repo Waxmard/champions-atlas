@@ -618,7 +618,7 @@
           </div>
           <TeamSources {team} currentRegulation={current} />
           {#if match}<a
-              class="inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
+              class="hit-area inline-flex min-h-7 min-w-0 link items-center text-sm wrap-anywhere"
               href={resolve(`teams/${match.id}`)}
             >
               View catalog details

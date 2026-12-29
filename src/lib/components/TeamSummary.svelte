@@ -32,10 +32,10 @@
         class="me-2 inline-block size-2 rounded-full bg-primary align-middle"
       ></span>{/if}{name}
   </h2>
-  {#if context || spend}<p class="provenance mt-1 flex flex-wrap gap-x-2">
-      <span class="wrap-anywhere">{context}</span>{#if spend}<span
-          class="ms-auto"
-        >
+  {#if context || spend}<p class="provenance mt-1 flex flex-wrap gap-x-3">
+      {#if context}<span class="wrap-anywhere">
+          {context}
+        </span>{/if}{#if spend}<span>
           Estimated spend · {spend}
         </span>{/if}
     </p>{/if}

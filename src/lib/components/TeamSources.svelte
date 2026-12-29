@@ -59,7 +59,7 @@
   </dl>
 {/if}
 {#if team.original.regulationInference}<a
-    class="inline-flex min-h-11 link items-center"
+    class="hit-area inline-flex min-h-7 link items-center"
     href={team.original.regulationInference.sourceUrl}
     target="_blank"
     rel="external noreferrer"
@@ -91,7 +91,7 @@
                 </span> <span class="provenance">{result.platform}</span>
               </p>{/if}
             {#if url}{#if safeUrl(url)}<a
-                  class="inline-flex min-h-11 link items-center"
+                  class="hit-area inline-flex min-h-7 link items-center"
                   href={url}
                   target="_blank"
                   rel="external noreferrer"
@@ -110,7 +110,7 @@
 {/if}
 {#if team.original.pasteUrl}
   {#if isPasteUrl(team.original.pasteUrl)}<a
-      class="inline-flex min-h-11 link items-center wrap-anywhere"
+      class="hit-area inline-flex min-h-7 link items-center wrap-anywhere"
       href={team.original.pasteUrl}
       rel="external noreferrer"
       target="_blank"

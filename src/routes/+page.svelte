@@ -457,7 +457,7 @@
         </Button>
       </div>
     {/if}
-    <p class="provenance mt-8 max-w-3xl">
+    <p class="provenance mt-6 max-w-3xl">
       Teams last updated {catalog.updatedAt.slice(0, 10)}. Teams and result
       claims via {#each catalog.sources as source, index (source.url)}<a
           class="underline underline-offset-2"

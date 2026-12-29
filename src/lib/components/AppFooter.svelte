@@ -1,5 +1,5 @@
 <footer
-  class="app-container mt-2 mb-[var(--app-tabbar-height)] border-t border-base-content/25 py-6"
+  class="app-container mb-[var(--app-tabbar-height)] border-t border-base-content/25 py-4"
 >
   <p class="provenance max-w-4xl">
     An independent fan project. Pokémon belongs to its respective owners.

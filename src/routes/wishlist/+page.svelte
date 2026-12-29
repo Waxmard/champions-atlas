@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import { DropdownMenu } from 'bits-ui';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import type { ResolvedPathname } from '$app/types';
   import { page } from '$app/state';
   import CollectionPage from '#lib/components/CollectionPage.svelte';
+  import MoreActions from '#lib/components/MoreActions.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import { Button } from '#lib/components/ui/button/index.js';
   import HelpButton from '#lib/components/HelpButton.svelte';
@@ -91,6 +93,10 @@
       });
     }
   });
+
+  function openImport() {
+    void goto(resolve('wishlist#import-pokepaste'), { reset: false });
+  }
 
   async function closeImport() {
     await goto(resolve('wishlist'), { replace: true, reset: false });
@@ -508,18 +514,29 @@
     </div>
   {/if}
 {/snippet}
-{#snippet addAction(className: string)}
+{#snippet addAction(header: boolean)}
   {#if page.url.hash !== '#import-pokepaste'}
-    <Button
-      id="wishlist-actions"
-      variant="quiet"
-      class="gap-1 {className}"
-      onclick={() =>
-        void goto(resolve('wishlist#import-pokepaste'), { reset: false })}
-    >
-      <Plus class="size-4" aria-hidden="true" />
-      Add a Poképaste
-    </Button>
+    {#if header}
+      <MoreActions
+        id="wishlist-actions"
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <DropdownMenu.Item class="option-row" onSelect={openImport}>
+          <Plus class="size-4" aria-hidden="true" />
+          Add a Poképaste
+        </DropdownMenu.Item>
+      </MoreActions>
+    {:else}
+      <Button
+        id="wishlist-actions"
+        variant="quiet"
+        class="gap-1"
+        onclick={openImport}
+      >
+        <Plus class="size-4" aria-hidden="true" />
+        Add a Poképaste
+      </Button>
+    {/if}
   {/if}
 {/snippet}
 {#snippet importForm()}
@@ -527,24 +544,20 @@
     <section
       id="import-pokepaste"
       aria-label="Add a Poképaste"
-      class="mt-3 max-w-3xl"
+      class="mt-1 max-w-3xl"
     >
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold">Add a Poképaste</h2>
         <Button
           variant="quiet"
+          class="-me-3"
           disabled={importPending || queuePending}
           onclick={closeImport}
         >
           Close import
         </Button>
       </div>
-      <form
-        aria-label="Import Poképaste"
-        class="mt-2"
-        novalidate
-        onsubmit={submitPokepaste}
-      >
+      <form aria-label="Import Poképaste" novalidate onsubmit={submitPokepaste}>
         <div class="flex items-center gap-1">
           <label for="pokepaste-link" class="term block">
             Poképaste link or ID
@@ -559,7 +572,7 @@
           name="pokepaste"
           type="text"
           inputmode="url"
-          class="input mt-2 min-h-11 w-full"
+          class="input mt-1 min-h-11 w-full"
           required
           autocomplete="off"
           autocapitalize="none"
@@ -587,7 +600,7 @@
             {errorMessage}
           </p>
         {/if}
-        <div class="mt-4 flex flex-wrap items-center gap-3">
+        <div class="mt-3 flex flex-wrap items-center gap-3">
           <Button
             type="submit"
             variant="primary"

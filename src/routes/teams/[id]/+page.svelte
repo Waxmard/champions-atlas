@@ -6,12 +6,12 @@
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import BookmarkCheck from '@lucide/svelte/icons/bookmark-check';
   import Copy from '@lucide/svelte/icons/copy';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import FileText from '@lucide/svelte/icons/file-text';
   import Folder from '@lucide/svelte/icons/folder';
   import BackBar from '#lib/components/BackBar.svelte';
   import Modal from '#lib/components/Modal.svelte';
+  import MoreActions from '#lib/components/MoreActions.svelte';
   import FullSetDialog from '#lib/components/FullSetDialog.svelte';
   import HelpButton from '#lib/components/HelpButton.svelte';
   import TeamSetGrid from '#lib/components/TeamSetGrid.svelte';
@@ -157,23 +157,80 @@
     href={resolve(`?${page.url.searchParams}`)}
     label="teams"
     onclick={back}
-  />
+  >
+    <Button
+      variant="quiet"
+      disabled={!ready || savedError !== '' || pending}
+      onclick={useTeam}
+    >
+      <Folder class="size-4" aria-hidden="true" />
+      <span>Save</span>
+    </Button>
+    <Button
+      variant="quiet"
+      size="icon-compact"
+      class="catalog-wishlist-button min-h-11 min-w-11 transition-[scale] ease-(--motion-ease) hover:text-base-content/70 phone-landscape:min-h-9"
+      aria-label="Wishlist"
+      aria-pressed={wishlisted}
+      title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+      disabled={!ready || savedError !== '' || pending}
+      onclick={wishlist}
+    >
+      {#if wishlisted}
+        <BookmarkCheck class="size-4" aria-hidden="true" />
+      {:else}
+        <Bookmark class="size-4" aria-hidden="true" />
+      {/if}
+    </Button>
+    {#if paste || isPasteUrl(team.pasteUrl)}
+      <MoreActions>
+        {#if paste}
+          <DropdownMenu.Item
+            class="option-row"
+            onSelect={() =>
+              copy(
+                paste,
+                isPasteUrl(team.pasteUrl) ? 'Team paste' : 'Published sets'
+              )}
+          >
+            <Copy class="size-4" aria-hidden="true" />
+            {isPasteUrl(team.pasteUrl) ? 'Copy team' : 'Copy published sets'}
+          </DropdownMenu.Item>
+        {/if}
+        {#if isPasteUrl(team.pasteUrl)}
+          <DropdownMenu.Item class="option-row">
+            {#snippet child({ props })}
+              <a
+                {...props}
+                href={team.pasteUrl}
+                target="_blank"
+                rel="external noreferrer"
+              >
+                <ExternalLink class="size-4" aria-hidden="true" />
+                Open original paste
+              </a>
+            {/snippet}
+          </DropdownMenu.Item>
+        {/if}
+      </MoreActions>
+    {/if}
+  </BackBar>
 
-  <div class="mt-4">
+  <div class="mt-3">
     <div class="min-w-0">
       <h1
-        class="w-fit max-w-3xl font-display text-title leading-tight font-bold tracking-tight wrap-anywhere sm:text-3xl"
+        class="font-display text-xl leading-tight font-bold tracking-tight wrap-anywhere"
       >
         {heading.title}
       </h1>
-      <p class="provenance mt-1">
+      <p class="provenance">
         {team.creator
           ? `By ${team.creator}`
           : channels.length
             ? `Shared by ${channels.join(', ')}`
             : 'By an unlisted creator'}
       </p>
-      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
         {#if team.regulation === 'Unknown' || team.regulationSetByUser}
           <select
             aria-label="Regulation"
@@ -199,7 +256,7 @@
         </span>
         {#if team.regulationInference}
           <a
-            class="provenance inline-flex min-h-11 link items-center gap-1.5"
+            class="provenance hit-area inline-flex min-h-7 link items-center gap-1.5"
             href={team.regulationInference.sourceUrl}
             target="_blank"
             rel="external noreferrer"
@@ -214,96 +271,6 @@
           Shared {team.publishedAt || 'date unknown'}
         </span>
       </div>
-    </div>
-
-    <div
-      class="mt-2 grid gap-2 {paste || isPasteUrl(team.pasteUrl)
-        ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem]'
-        : 'grid-cols-2'}"
-    >
-      <Button
-        variant="quiet"
-        class="min-h-11 w-full min-w-0 justify-center"
-        disabled={!ready || savedError !== '' || pending}
-        onclick={useTeam}
-      >
-        <Folder class="size-4" aria-hidden="true" />
-        <span>Save</span>
-      </Button>
-      <Button
-        variant="quiet"
-        class="catalog-wishlist-button min-h-11 w-full min-w-0 justify-center transition-[scale] ease-(--motion-ease) hover:text-base-content/70"
-        aria-label="Wishlist"
-        aria-pressed={wishlisted}
-        title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
-        disabled={!ready || savedError !== '' || pending}
-        onclick={wishlist}
-      >
-        {#if wishlisted}
-          <BookmarkCheck class="size-4" aria-hidden="true" />
-        {:else}
-          <Bookmark class="size-4" aria-hidden="true" />
-        {/if}
-        <span>Wishlist</span>
-      </Button>
-      {#if paste || isPasteUrl(team.pasteUrl)}
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger>
-            {#snippet child({ props })}
-              <Button
-                {...props}
-                variant="quiet"
-                size="icon-compact"
-                class="h-11 min-h-11 w-11 min-w-11"
-                aria-label="More actions"
-              >
-                <Ellipsis class="size-4" aria-hidden="true" />
-              </Button>
-            {/snippet}
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              side="bottom"
-              align="end"
-              sideOffset={8}
-              class="surface popover-motion z-50 min-w-48 p-1 text-base-content shadow-lg outline-none"
-            >
-              {#if paste}
-                <DropdownMenu.Item
-                  class="option-row"
-                  onSelect={() =>
-                    copy(
-                      paste,
-                      isPasteUrl(team.pasteUrl)
-                        ? 'Team paste'
-                        : 'Published sets'
-                    )}
-                >
-                  <Copy class="size-4" aria-hidden="true" />
-                  {isPasteUrl(team.pasteUrl)
-                    ? 'Copy team'
-                    : 'Copy published sets'}
-                </DropdownMenu.Item>
-              {/if}
-              {#if isPasteUrl(team.pasteUrl)}
-                <DropdownMenu.Item class="option-row">
-                  {#snippet child({ props })}
-                    <a
-                      {...props}
-                      href={team.pasteUrl}
-                      target="_blank"
-                      rel="external noreferrer"
-                    >
-                      <ExternalLink class="size-4" aria-hidden="true" />
-                      Open original paste
-                    </a>
-                  {/snippet}
-                </DropdownMenu.Item>
-              {/if}
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-      {/if}
     </div>
 
     {#if savedError || actionError}<p
@@ -328,12 +295,12 @@
       </label>
     {/if}
 
-    <section aria-label="Pokémon sets" class="mt-4">
-      {#if team.pasteError}<p class="provenance mb-3">
+    <section aria-label="Pokémon sets" class="mt-3">
+      {#if team.pasteError}<p class="provenance mb-2">
           Some published details could not be loaded. {team.pasteError}
         </p>{/if}
 
-      {#if !isPasteUrl(team.pasteUrl)}<p class="provenance mb-3">
+      {#if !isPasteUrl(team.pasteUrl)}<p class="provenance mb-2">
           {team.paste
             ? 'Only published details are included; missing set fields remain unknown.'
             : 'Only the published roster is available; set details are unknown.'}
@@ -348,14 +315,14 @@
       />
     </section>
 
-    <section aria-labelledby="results-heading" class="mt-10">
+    <section aria-labelledby="results-heading" class="mt-6">
       <h2
         id="results-heading"
         class="border-b border-base-300 pb-2 text-heading font-extrabold wrap-break-word"
       >
         Results & sources
       </h2>
-      <ul class="plate mt-4 divide-y">
+      <ul class="plate mt-3 divide-y">
         {#each sourceRows(team.reports) as row, index (index)}
           {#if row.kind === 'youtube'}
             <li
@@ -446,7 +413,7 @@
     {#if paste}
       <Button
         variant="quiet"
-        class="-ms-3 mt-6"
+        class="-ms-3 mt-3"
         aria-haspopup="dialog"
         onclick={() => (pasteOpen = true)}
       >
@@ -488,9 +455,8 @@
     display: inline-flex;
     align-items: center;
     max-width: 100%;
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 0;
     color: var(--color-muted);
-    background: var(--color-base-200);
     border: none;
     border-radius: var(--radius-field);
     font-size: 0.8125rem;
@@ -503,6 +469,7 @@
 
   .detail-badge[data-grade='qualified'],
   .detail-badge[data-grade='source'] {
+    padding-inline: 0.5rem;
     color: var(--color-primary);
     background: color-mix(
       in oklab,
@@ -512,6 +479,7 @@
   }
 
   .detail-badge[data-grade='strong'] {
+    padding-inline: 0.5rem;
     color: var(--color-accent-content);
     background: var(--color-accent);
   }

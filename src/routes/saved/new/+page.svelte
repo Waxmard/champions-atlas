@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import PageHeader from '#lib/components/PageHeader.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { newCustomTeam, saveTeam } from '#lib/workbench.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
@@ -32,31 +33,21 @@
 </script>
 
 <svelte:head><title>Add custom team — Champion's Atlas</title></svelte:head>
-<main id="main" class="app-container py-8 sm:py-12">
-  <header class="border-b pb-4">
-    <div>
-      <h1
-        class="font-display text-title leading-tight font-bold tracking-tight wrap-break-word sm:text-4xl"
-      >
-        Add custom team
-      </h1>
-      <p
-        class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
-      >
-        Build your team in
-        <a
-          class="text-primary underline"
-          href="https://play.pokemonshowdown.com/teambuilder"
-          rel="external noreferrer"
-          target="_blank"
-        >
-          Pokémon Showdown Teambuilder
-        </a>, then paste its exported text.
-      </p>
-    </div>
-  </header>
+<main id="main" class="app-container pt-2 pb-6 sm:pb-10">
+  <PageHeader title="Add custom team" />
+  <p class="mt-1 max-w-[58ch] text-body leading-relaxed text-base-content/70">
+    Build your team in
+    <a
+      class="text-primary underline"
+      href="https://play.pokemonshowdown.com/teambuilder"
+      rel="external noreferrer"
+      target="_blank"
+    >
+      Pokémon Showdown Teambuilder
+    </a>, then paste its exported text.
+  </p>
 
-  <form aria-label="Custom team import" class="mt-6 max-w-3xl" onsubmit={save}>
+  <form aria-label="Custom team import" class="mt-4 max-w-3xl" onsubmit={save}>
     <label class="term block">
       Team name
       <input
@@ -66,7 +57,7 @@
         bind:value={name}
       />
     </label>
-    <label class="term mt-6 block">
+    <label class="term mt-4 block">
       Team text
       <span class="plate mt-2 block border-base-content/55">
         <textarea

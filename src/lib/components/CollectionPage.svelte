@@ -89,7 +89,7 @@
     removeTeam: (store: TeamStore, id: string) => Promise<readonly SavedTeam[]>;
     empty: string;
     emptyTitle: string;
-    addAction?: Snippet<[string]>;
+    addAction?: Snippet<[boolean]>;
     busy?: boolean;
     setFavorite?: (
       store: TeamStore,
@@ -527,12 +527,12 @@
 
 <main
   id="main"
-  class="app-container pt-2 pb-8 sm:pb-12 {showEmpty ? 'flex flex-col' : ''}"
+  class="app-container pt-2 pb-6 sm:pb-10 {showEmpty ? 'flex flex-col' : ''}"
 >
   <div bind:this={listRegion} data-page-under hidden={selectedId !== null}>
     <PageHeader title={label}>
       {#snippet action()}
-        {#if !showEmpty}{@render addAction?.('-me-2 shrink-0 px-2')}{/if}
+        {#if !showEmpty}{@render addAction?.(true)}{/if}
       {/snippet}
     </PageHeader>
     {@render importForm?.()}
@@ -665,7 +665,7 @@
         <Button href={resolve('?browse=all')} variant="primary">
           Browse teams
         </Button>
-        {@render addAction?.('')}
+        {@render addAction?.(false)}
       </div>
       {#if otherFormat}
         <p class="provenance mt-4 max-w-[34ch]">
@@ -681,16 +681,31 @@
     {#if !loaded || storageError || !selectedEntry}
       <h1 class="sr-only">{label}</h1>
     {/if}
-    {#if loaded && !storageError && selectedEntry && collection === 'saved'}
+    {#if loaded && !storageError && selectedEntry}
       {#key selectedEntry.id}
-        <SavedTeamEditor
-          teamId={selectedEntry.id}
-          busy={!!pendingId}
-          backHref={resolve(collection)}
-          {notices}
-          onchange={refresh}
-          ondelete={() => remove(selectedEntry)}
-        />
+        {#if collection === 'saved'}
+          <SavedTeamEditor
+            teamId={selectedEntry.id}
+            busy={!!pendingId}
+            backHref={resolve(collection)}
+            {notices}
+            onchange={refresh}
+            ondelete={() => remove(selectedEntry)}
+          />
+        {:else}
+          <WishlistTeamView
+            entry={selectedEntry}
+            match={resolveCatalogTeam(
+              selectedEntry.original,
+              catalogState.catalog.teams
+            )}
+            disabled={!ready || !!pendingId}
+            backHref={resolve(collection)}
+            {notices}
+            onuse={() => use(selectedEntry)}
+            onremove={() => remove(selectedEntry)}
+          />
+        {/if}
       {/key}
     {:else}
       <BackBar href={resolve(collection)} {label} />
@@ -699,19 +714,6 @@
         {@render loading()}
       {:else if storageError}
         {@render alert(storageError)}
-      {:else if selectedEntry}
-        {#key selectedEntry.id}
-          <WishlistTeamView
-            entry={selectedEntry}
-            match={resolveCatalogTeam(
-              selectedEntry.original,
-              catalogState.catalog.teams
-            )}
-            disabled={!ready || !!pendingId}
-            onuse={() => use(selectedEntry)}
-            onremove={() => remove(selectedEntry)}
-          />
-        {/key}
       {:else}
         <div class="plate mt-6 max-w-xl px-4 py-3">
           <p role="status" class="text-body leading-relaxed">

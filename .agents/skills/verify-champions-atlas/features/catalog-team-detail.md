@@ -4,16 +4,16 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 
 ## Sub-features
 
-- Back link: "Back to teams" returns to Browse with the filters and page the user left.
+- Back bar: "Back to teams" returns to Browse with the filters and page the user left. Save, Wishlist and More actions sit in the same bar, which stays on screen while scrolling.
 - Header: the team name as the heading, a creator line ("By <creator>", "Shared by <channels>", or "By an unlisted creator"), a regulation badge (for example "Regulation M-C") with an "About regulations" help button, a result badge (for example "33rd"), and "Shared <date>".
 - Regulation select (`aria/Regulation`): replaces the badge only when the team's regulation is unknown or was set by the user. Option "Regulation unknown" plus one option per legal regulation; after a choice, "Set by you" shows. Not reachable with the current catalog (see Gotchas).
 - Save: the `aria/Save` button saves the team to Saved and opens it at `/saved?team=<saved id>`.
-- Wishlist: a bookmark button labelled `Wishlist`, pressed state shown by `aria-pressed`, title "Add to Wishlist" or "Remove from Wishlist". Notices "Added to Wishlist." and "Removed from Wishlist.".
+- Wishlist: an icon-only bookmark button labelled `Wishlist`, pressed state shown by `aria-pressed`, title "Add to Wishlist" or "Remove from Wishlist". Notices "Added to Wishlist." and "Removed from Wishlist.".
 - More actions: `aria/More actions`, shown only when the team has a paste. Menu items "Copy team" (or "Copy published sets" when the paste is not a link) with the notice "Team paste copied." (or "Published sets copied."), and "Open original paste" (opens the link in a new tab; only for a paste link).
 - Pokémon sets: a card per member. Tapping one opens a pop-up titled "<Pokémon> set" with item, ability, nature, EV spread and moves, closed with Close.
 - Results & sources (`#results-heading`): one row per report with the event ("X link" when an X post names no event, "Event not listed" for other unnamed sources), the platform, the player count when known, and "Original source"; YouTube rows show the channel with "Watch on YouTube" or "View channel". A row for a tournament flagged for possible custom rules also shows the same warning icon button (`aria/About possible custom rules`) beside the event and a "Tournament rules" link beside "Original source". A line "Sheet entries: ..." follows when the team has sheet ids.
 - Published paste text: `aria/Published paste text`, shown only when the team has a paste. Opens a pop-up with the same title, the paste notes when present, and the paste text; Close closes it.
-- Error line: a red alert under the buttons when Save or Wishlist cannot run, or "Copy unavailable. Select and copy the text in the field below." with a "Team text to copy" field when the clipboard is blocked.
+- Error line: a red alert under the title block when Save or Wishlist cannot run, or "Copy unavailable. Select and copy the text in the field below." with a "Team text to copy" field when the clipboard is blocked.
 
 ## How to get to it (user POV)
 
@@ -31,7 +31,7 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 - More actions: `aria/More actions` → a menu with "Copy team" and "Open original paste"; choose "Copy team" (`text/Copy team`) → notice "Team paste copied." and `tab.clipboardRead()` returns the paste starting with the first Pokémon's set.
 - Member pop-up: tap a card's "View full set for <Pokémon>" button (read the name from `tab.observe()`) → pop-up "<Pokémon> set" showing Held item, Ability, Nature, EV spread and Moves; `aria/Close` → gone.
 - Results & sources: scroll `#results-heading` into view → the section shows the event name, "Original source", and the "Sheet entries: ..." line. Do not click "Original source" (external link).
-- Save (do this last; it leaves the page): scroll to the top, wait for Save to be enabled, `aria/Save` → URL becomes `/saved?team=<id>` and the saved team view opens with the team name. `tab.reload()` → the same saved team is still open.
+- Save (do this last; it leaves the page): scroll to the last card (Save, Wishlist and More actions are still on screen), wait for Save to be enabled, `aria/Save` → URL becomes `/saved?team=<id>` and the saved team view opens with the team name. `tab.reload()` → the same saved team is still open.
 - Replica code is absent here: open a team that has a rental code (for example `/teams/m-c-1c28663a353949b6`, read the code from the saved copy) → body text has no code and no "replica" text. `aria/Save`, then the "Details" button on the saved team → the pop-up shows "Original replica code" with the code and "Copy replica code"; click it → "Replica code copied." shows under the button.
 
 ## Gotchas

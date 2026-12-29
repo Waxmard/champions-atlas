@@ -58,7 +58,7 @@ Which feature file to drive for a changed `.svelte` file. Names are relative to 
 - `TeamSetGrid.svelte`, `SetDetails.svelte` → [catalog-team-detail](catalog-team-detail.md), [saved-team-editor](saved-team-editor.md)
 - `routes/saved/+page.svelte` → [saved-collection](saved-collection.md)
 - `CollectionPage.svelte` → [saved-collection](saved-collection.md), [wishlist](wishlist.md)
-- `SavedTeamActions.svelte` → [saved-collection](saved-collection.md)
+- `SavedTeamActions.svelte`, `MoreActions.svelte` → [saved-collection](saved-collection.md), [wishlist](wishlist.md)
 - `BackBar.svelte` → [saved-team-editor](saved-team-editor.md), [catalog-team-detail](catalog-team-detail.md)
 - `routes/saved/new/+page.svelte`, `SavedTeamEditor.svelte`, `Matchups.svelte`, `MemberFilter.svelte`, `MoveSlots.svelte`, `OpponentEditor.svelte`, `OpponentList.svelte`, `OpponentPicker.svelte`, `TeamToolModal.svelte`, `SectionNav.svelte`, `MatchupCard.svelte`, `MatchupColumns.svelte`, `SpreadNumbers.svelte`, `SpreadStrip.svelte`, `SetEditorDetails.svelte`, `SetEditorHeader.svelte`, `SetEditorMoves.svelte`, `EvEditor.svelte`, `StatRows.svelte`, `SpreadPicks.svelte`, `SourceIcons.svelte`, `SuggestionList.svelte`, `SuggestionRow.svelte`, `Swaps.svelte`, `SetPreview.svelte`, `TeamSources.svelte`, `TypeBadge.svelte`, `TypeMark.svelte` → [saved-team-editor](saved-team-editor.md)
 - `SetEditorSheet.svelte`, `SetEditorFooter.svelte`, `SetEditorDialog.svelte`, `MemberCard.svelte`, `SpreadStrip.svelte` → [saved-team-editor](saved-team-editor.md), [in-game-sets](in-game-sets.md)
