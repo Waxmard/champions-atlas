@@ -31,7 +31,6 @@
     removeCopy,
     severalSetsNotice,
   } from '#lib/current-set-registry.svelte.js';
-  import { liveSavedTeam } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -79,9 +78,10 @@
   }>();
   let saving = false;
   const registry = createCurrentSetRegistry();
+  const storedTeam = () => teamStore.teams().find(({ id }) => id === teamId);
   const pins = () => {
     try {
-      return liveSavedTeam(teamStore, teamId)?.recordedCopies;
+      return storedTeam()?.recordedCopies;
     } catch {
       return undefined;
     }
@@ -139,7 +139,7 @@
   }
 
   function liveTeam() {
-    const latest = liveSavedTeam(teamStore, teamId);
+    const latest = storedTeam();
     if (
       !latest ||
       canonicalSnapshot({ name: latest.name, members: latest.members }) !==

@@ -38,7 +38,10 @@
   const types = $derived(getPokemonTypes(member.pokemon));
   const band = $derived(typeBand(types));
   function clickablePlate(node: HTMLElement) {
-    const handleClick = () => {
+    const handleClick = (event: MouseEvent) => {
+      const button =
+        event.target instanceof Element && event.target.closest('button');
+      if (button && button !== openButton) return;
       if (!onedit && onopen && !disabled) {
         openButton?.focus({ preventScroll: true });
         onopen();
