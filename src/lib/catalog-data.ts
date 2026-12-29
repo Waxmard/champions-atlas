@@ -375,6 +375,13 @@ export function mergeYoutubeCopies(teams: readonly Team[]): Team[] {
         seen.add(key);
         reports.push(report);
       }
-      return { ...team, reports, mergedIds: merged.map((copy) => copy.id) };
+      return {
+        ...team,
+        reports,
+        mergedIds: [
+          ...(team.mergedIds ?? []),
+          ...merged.map((copy) => copy.id),
+        ],
+      };
     });
 }

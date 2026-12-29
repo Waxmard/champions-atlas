@@ -7,7 +7,7 @@ import { collectionEvent } from '../src/lib/source-labels.ts';
 export const victoryRoadUrl = 'https://victoryroad.pro/champions-replica/';
 export const devonCorpUrl =
   'https://devoncorp.press/resources/38-teams-for-pokemon-champions-regulation-m-a';
-const victoryRoadName = 'Victory Road';
+export const victoryRoadName = 'Victory Road';
 const devonCorpName = 'DevonCorp';
 
 const vrHeaders = [
@@ -51,7 +51,7 @@ function walk(node, visit) {
   for (const child of node.childNodes || []) walk(child, visit);
 }
 
-function descendants(node, predicate) {
+export function descendants(node, predicate) {
   const found = [];
   walk(node, (child) => {
     if (predicate(child)) found.push(child);
@@ -69,7 +69,7 @@ function text(node) {
   return (node.childNodes || []).map(text).join('');
 }
 
-function cleanText(node) {
+export function cleanText(node) {
   return text(node).replace(/\s+/g, ' ').trim();
 }
 
@@ -90,7 +90,7 @@ function textLines(node) {
   return lines.map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
-function links(node) {
+export function links(node) {
   return descendants(node, (child) => child.tagName === 'a').map((anchor) => ({
     href: attr(anchor, 'href'),
     label: cleanText(anchor),
@@ -123,7 +123,7 @@ function uniqueReports(reports) {
   });
 }
 
-function canonicalVictoryPaste(href) {
+export function canonicalVictoryPaste(href) {
   let value = href;
   const trailingVrSlash =
     /^(https:\/\/(?:www\.)?vrpastes\.com\/[A-Za-z0-9]{8})\/$/.exec(value);
@@ -140,7 +140,7 @@ function parseRegulationHeading(value) {
   );
 }
 
-function tableRows(table) {
+export function tableRows(table) {
   const rows = [];
   const visit = (node) => {
     for (const child of node.childNodes || []) {
@@ -153,30 +153,30 @@ function tableRows(table) {
   return rows;
 }
 
-function rowCells(row) {
+export function rowCells(row) {
   return (row.childNodes || []).filter(
     (child) => child.tagName === 'td' || child.tagName === 'th'
   );
 }
 
-function headerInfo(rows) {
+export function headerInfo(rows, headers = vrHeaders) {
   for (let index = 0; index < rows.length; index += 1) {
     const labels = rowCells(rows[index]).map(cleanText);
     const columns = new Map(
       labels.map((label, cellIndex) => [label, cellIndex])
     );
-    if (vrHeaders.every((label) => columns.has(label))) {
+    if (headers.every((label) => columns.has(label))) {
       return { index, columns };
     }
   }
   return null;
 }
 
-function cellFor(cells, columns, name) {
+export function cellFor(cells, columns, name) {
   return cells[columns.get(name)] || null;
 }
 
-function playerName(cell) {
+export function playerName(cell) {
   return (
     descendants(
       cell,
@@ -187,7 +187,7 @@ function playerName(cell) {
   );
 }
 
-function speciesRoster(cell) {
+export function speciesRoster(cell) {
   return descendants(cell, (node) => node.tagName === 'img')
     .map(
       (image) =>

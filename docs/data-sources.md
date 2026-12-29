@@ -1,7 +1,7 @@
 # Catalog snapshot
 
 The catalog holds Pokémon Champions teams, mostly doubles, from the VGCPastes M-D, M-C, and M-B
-spreadsheets, Victory Road's Champions replica-team page, DevonCorp's M-A
+spreadsheets, Victory Road's Champions replica-team and event pages, DevonCorp's M-A
 collection, the published Poch.ms leaderboard, Smogon's singles sample-team
 threads, hand-added teams from videos and posts without paste links, and direct
 paste links from the complete public upload histories of the configured YouTube
@@ -24,6 +24,13 @@ Sources:
   Champions M-C and M-B teams under explicit regulation headings. The importer
   reads only those regulation tables and stops at the page's past formats
   section, which still holds Scarlet and Violet teams.
+- Victory Road event pages, found through its
+  [2027 season calendar](https://victoryroad.pro/2027-season-calendar/), cover
+  Regulation M-D onward. The importer takes places 1 to 32 in each division,
+  including Seniors and Juniors, and leaves out Global Challenges, which list no
+  paste links. An event team whose sets and placing match a VGCPastes team for
+  the same event is folded into that team. If a page that supplied teams before
+  can no longer be read, the import fails and the published catalog stays.
 - [DevonCorp M-A teams](https://devoncorp.press/resources/38-teams-for-pokemon-champions-regulation-m-a)
   is one fixed M-A collection. The importer reads its article body only, and
   never the site-wide pages or the `/api/` and `format=json` variants that its

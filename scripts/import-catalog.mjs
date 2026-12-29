@@ -43,11 +43,16 @@ import { youtubeSource } from './youtube-priors.mjs';
 import { relinkYoutubeTeam } from './youtube-source.mjs';
 import { fetchCached as fetchCachedSource } from './catalog-cache.mjs';
 import { writeYoutubeDecisions } from './youtube-decisions.mjs';
+import {
+  foldEventTeams,
+  victoryRoadEventsSource,
+} from './victory-road-events.mjs';
 const currentRegulation = process.env.CURRENT_REGULATION || 'M-D';
 const activeRegulations = new Set([currentRegulation, ...openRegulations]);
 const catalogSources = [
   sheetSource,
   victoryRoadSource,
+  victoryRoadEventsSource,
   devonCorpSource,
   pochSource,
   smogonSource,
@@ -268,6 +273,13 @@ async function main() {
     }
   );
   await writeYoutubeDecisions(cache, youtube.decisions);
+  const { teams: indexed, foldedIds } = foldEventTeams(
+    unique,
+    publicTeams,
+    loaded
+      .get(victoryRoadEventsSource)
+      .parsed.flatMap(({ candidates }) => candidates)
+  );
   const directTeams = [];
   for (const source of ofKind('direct'))
     directTeams.push(
@@ -278,13 +290,14 @@ async function main() {
       )
     );
   const linked = enrichLinkedSpreads(
-    deduplicate([...unique, ...publicTeams, ...directTeams]),
+    deduplicate([...indexed, ...directTeams]),
     linkedSpreadPairs(youtube.admitted),
     { active: youtube.active, previousTeams: activePreviousTeams }
   );
-  const listed = new Set(
-    linked.teams.flatMap((team) => [team.id, team.pasteUrl || team.id])
-  );
+  const listed = new Set([
+    ...foldedIds,
+    ...linked.teams.flatMap((team) => [team.id, team.pasteUrl || team.id]),
+  ]);
   const retainedOpen = fullHistory
     ? []
     : previousTeams.filter(

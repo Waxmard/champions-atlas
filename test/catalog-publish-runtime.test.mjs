@@ -423,6 +423,22 @@ test('buildCatalogRelease batches teams missing from the previous release and ca
       ids: [catalog.teams[1].id],
     });
 
+    const [published, renamed] = catalog.teams;
+    await writeFile(
+      catalogPath,
+      JSON.stringify({
+        ...catalog,
+        teams: [
+          published,
+          { ...renamed, id: 'new-id', mergedIds: [renamed.id] },
+        ],
+      }),
+      'utf8'
+    );
+    const refolded = await build(first.bundle, 'refolded');
+    assert.equal(refolded.bundle.latestBatch, undefined);
+    await writeFile(catalogPath, JSON.stringify(catalog), 'utf8');
+
     const carried = await build(
       {
         ...added.bundle,
@@ -555,7 +571,9 @@ test('YouTube copies fold only into the single earlier original with identical s
   });
   const copyOf = (id, regulation, overrides = {}) =>
     team(id, regulation, '2026-11-14', [collection, video(id)], overrides);
-  const original = team('original', 'M-C', '2026-11-02', [result]);
+  const original = team('original', 'M-C', '2026-11-02', [result], {
+    mergedIds: ['event-copy'],
+  });
   const kept = [
     original,
     team('two-a', 'M-B', '2026-11-01', [result]),
@@ -590,7 +608,7 @@ test('YouTube copies fold only into the single earlier original with identical s
     video('copy'),
     video('second-copy'),
   ]);
-  assert.deepEqual(merged[0].mergedIds, ['copy', 'second-copy']);
+  assert.deepEqual(merged[0].mergedIds, ['event-copy', 'copy', 'second-copy']);
   assert.deepEqual(original.reports, [result]);
   assert.deepEqual(merged.slice(1), kept.slice(1));
 });

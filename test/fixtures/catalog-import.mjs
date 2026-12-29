@@ -173,6 +173,19 @@ export const victoryRoadPage = (rows) =>
       'https://pokepast.es/0123456789abcdef'
     ),
   ]);
+
+export const eventRow = (place, player, paste, code = '', roster = vrRoster) =>
+  `<tr><td><b>${place}</b></td><td>4-1</td><td></td><td><b>${player}</b></td><td></td>` +
+  `<td>${rosterHtml(roster)}</td>` +
+  `<td>${paste && `<a href="${paste}"><img title="Export"/></a>`}</td><td>${code}</td></tr>`;
+
+export const eventTable = (rows) =>
+  `<table><thead><tr><th>#</th><th>Swiss</th><th>Flag</th><th>Player</th><th>Prize</th>` +
+  `<th>Team</th><th>OTS</th><th>Replica</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+export const eventPage = (results) =>
+  `<h1>2027 Singapore Premier Ball League</h1><h2>Teams and results</h2>${results}`;
+
 export const youtubeVictoryRoadUrl = 'https://www.vrpastes.com/AbC12345';
 export const youtubeVictoryRoadHtml = victoryRoadPage([
   vrRow('Fixture Player', rosterHtml(vrRoster), youtubeVictoryRoadUrl),
