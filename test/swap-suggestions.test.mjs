@@ -127,6 +127,18 @@ test('catalogSuggestions hides items a teammate already holds', () => {
       (entry) => entry.value === 'Life Orb' && entry.original
     )
   );
+  const recorded = { ...rotom, item: 'Leftovers' };
+  const held = catalogSuggestions(
+    { ...rotom, item: 'Life Orb' },
+    [source],
+    'M-C',
+    [teammate],
+    recorded,
+    recorded
+  );
+  assert.ok(!held.items.some((entry) => entry.value === 'Leftovers'));
+  assert.equal(held.abilities[0].value, 'Levitate');
+  assert.equal(held.abilities[0].original && held.abilities[0].inGame, true);
 });
 
 test('catalogSuggestions ranks current usage, merges normalized values, and isolates forms', () => {
