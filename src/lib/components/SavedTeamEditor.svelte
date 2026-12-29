@@ -253,10 +253,12 @@
   };
   const resetRecord = () =>
     persistChange((team) => ({ ...team, record: { wins: 0, losses: 0 } }));
-  const toggleFavorite = () =>
-    persistChange(({ favorite, ...team }) =>
+  const toggleFavorite = async () => {
+    const saved = await persistChange(({ favorite, ...team }) =>
       favorite ? team : { ...team, favorite: true }
     );
+    if (!saved && errorMessage) notify(errorMessage);
+  };
   const toggleCurrent = () => enqueue(toggleCurrentNow);
   async function toggleCurrentNow() {
     if (!draft) return;
@@ -437,7 +439,10 @@
         oncopy={copyPaste}
         ontext={() => setPanel('text')}
         {ondelete}
-        onerror={(message) => (errorMessage = message)}
+        onerror={(message) => {
+          errorMessage = message;
+          if (message) notify(message);
+        }}
       />
     {/key}
   {/if}

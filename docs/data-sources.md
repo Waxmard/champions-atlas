@@ -148,9 +148,9 @@ checks for newer validated bundles on launch, reconnection, and foreground.
 
 The TestFlight workflow also imports the catalog. Both workflows set
 `YOUTUBE_REFRESH=1` and recrawl YouTube discovery.
-A failed import, tagging run, or build stops the upload or publication. Structural
-failures and source fetch failures without an eligible cache fallback throw before
-the atomic catalog write, preserving the previous catalog. See [Assets and source
+A failed import, tagging run, or build stops the upload or publication. A source
+that fails without a usable cached copy throws before the atomic catalog write,
+preserving the previous catalog. See [Assets and source
 cache](#assets-and-source-cache) for fallback conditions. Dev, build, and typecheck
 generate a missing catalog or rebuild one containing an ineligible team or one
 built for a different current regulation. Otherwise
@@ -171,10 +171,14 @@ scanned, the import aborts before catalog replacement.
 development server or rebuild after adding assets.
 
 Stale-cache fallback (`ALLOW_STALE_SOURCE_CACHE=1`) is on for Deploy TestFlight
-and the daily refresh; local imports can opt in. When the daily refresh used a
-cached copy or skipped a YouTube channel, it still publishes, then marks the run
-failed and comments on the "Refresh Catalog failed" issue. Deploy TestFlight
-shows a warning and passes. A source with no usable cache stays fatal.
+and the daily refresh; local imports can opt in. Any failed refresh uses the last
+good copy: a network error, an HTTP error, a redirect, or a page that no longer
+parses. A source with no usable copy stays fatal. An imported Victory Road event
+that drops off the calendar is still read from its own page.
+
+When the daily refresh used a cached copy or skipped a YouTube channel, it still
+publishes and passes, and [pushes an alert to admins](firebase.md#refresh-alerts)
+that names the sources. Deploy TestFlight only shows warnings.
 
 ## Reuse conditions
 

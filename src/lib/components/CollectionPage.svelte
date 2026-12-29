@@ -371,6 +371,7 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not move this team to Saved. Check app storage access and available space. Nothing was changed.';
+      notify(errorMessage);
       pendingId = '';
       refresh();
       return;
@@ -386,7 +387,7 @@
       errorMessage = 'Could not open Saved. Your team was saved.';
       refresh();
     }
-    notify('Team moved to Saved.');
+    notify(errorMessage || 'Team moved to Saved.');
     pendingId = '';
   }
 
@@ -439,6 +440,7 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not remove this team. Existing saved teams have been left untouched.';
+      notify(errorMessage);
       pendingId = '';
       refresh();
       return;
@@ -452,6 +454,7 @@
         await goto(resolve(collection));
       } catch {
         errorMessage = `Team removed, but ${label} could not be opened.`;
+        notify(errorMessage);
         return;
       }
     }

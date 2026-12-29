@@ -173,6 +173,7 @@ export const victoryRoadEventsSource = {
     activeRegulations,
     currentRegulation,
     previousTeams,
+    noteDegraded,
   }) {
     const wanted = supportedRegulations
       .slice(
@@ -182,16 +183,15 @@ export const victoryRoadEventsSource = {
       .filter((name) => fullHistory || activeRegulations.has(name));
     if (!wanted.length) return { parsed: [], hashTexts: [] };
 
-    const imported = new Set(
-      previousTeams.flatMap((team) =>
-        (team?.reports ?? [])
-          .filter(
-            ({ event, sourceUrl }) =>
-              event === collection && sourceUrl !== victoryRoadUrl
-          )
-          .map(({ sourceUrl }) => sourceUrl)
-      )
-    );
+    const imported = new Map();
+    for (const team of previousTeams)
+      for (const { event, sourceUrl } of team?.reports ?? [])
+        if (
+          event === collection &&
+          sourceUrl !== victoryRoadUrl &&
+          !imported.has(sourceUrl)
+        )
+          imported.set(sourceUrl, team.regulation);
     const calendar = await fetchCached(
       'vr-calendar.html',
       calendarUrl,
@@ -208,9 +208,21 @@ export const victoryRoadEventsSource = {
       return { parsed: [], hashTexts: [] };
     }
 
+    const events = parseCalendar(calendar).filter(({ regulation }) =>
+      wanted.includes(regulation)
+    );
+    const listed = new Set(events.map(({ url }) => url));
+    for (const [url, regulation] of imported) {
+      if (listed.has(url) || !wanted.includes(regulation)) continue;
+      events.push({ url, slug: url.split('/').at(-2), regulation });
+      noteDegraded(
+        'Victory Road events',
+        `${url} is no longer on the calendar; its page is still imported.`
+      );
+    }
+
     const parsed = [];
-    for (const event of parseCalendar(calendar)) {
-      if (!wanted.includes(event.regulation)) continue;
+    for (const event of events) {
       try {
         const html = await fetchCached(
           `vr-event-${event.slug}.html`,
@@ -307,15 +319,28 @@ export function foldEventTeams(sheetTeams, publicTeams, candidates) {
     if (sheetTeam) matches.set(sheetTeam, { team, url: entry.url });
   }
   const folded = new Set([...matches.values()].map(({ team }) => team));
+  const foldedIds = new Set([...folded].map(({ id }) => id));
   const merge = (sheetTeam) => {
     const match = matches.get(sheetTeam);
     if (!match) return sheetTeam;
+    const copies = publicTeams.filter(
+      (team) => team.id === match.team.id && !folded.has(team)
+    );
+    const reports = [
+      ...sheetTeam.reports,
+      { event: collection, rank: '', sourceUrl: match.url },
+      ...copies.flatMap((team) => team.reports),
+    ];
     return {
       ...sheetTeam,
-      replicaCode: sheetTeam.replicaCode ?? match.team.replicaCode,
+      replicaCode:
+        [sheetTeam, match.team, ...copies].find(
+          ({ replicaCode }) => replicaCode
+        )?.replicaCode ?? null,
       reports: [
-        ...sheetTeam.reports,
-        { event: collection, rank: '', sourceUrl: match.url },
+        ...new Map(
+          reports.map((report) => [JSON.stringify(report), report])
+        ).values(),
       ],
       mergedIds: [...(sheetTeam.mergedIds ?? []), match.team.id],
     };
@@ -323,8 +348,8 @@ export function foldEventTeams(sheetTeams, publicTeams, candidates) {
   return {
     teams: [
       ...sheetTeams.map(merge),
-      ...publicTeams.filter((team) => !folded.has(team)),
+      ...publicTeams.filter((team) => !foldedIds.has(team.id)),
     ],
-    foldedIds: [...folded].map(({ id }) => id),
+    foldedIds: [...foldedIds],
   };
 }

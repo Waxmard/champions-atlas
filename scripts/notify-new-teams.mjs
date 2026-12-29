@@ -1,6 +1,4 @@
-import { sign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { connect } from 'node:http2';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -13,17 +11,18 @@ import { pokemonId } from '../src/lib/pokemon-names.ts';
 import { battleFormats, teamFormat } from '../src/lib/battle-format.ts';
 import { openRegulations } from './champions-eligibility.mjs';
 import { hasCompleteEvs } from '../src/lib/paste.ts';
+import {
+  deliver,
+  documentsUrl,
+  firestore,
+  googleAccessToken,
+  openApns,
+  pushAccount,
+  registeredDevices,
+} from './push-delivery.mjs';
 
-const BUNDLE_ID = 'com.maxwellward.championsatlas';
-const APPLE_TEAM_ID = '48TY2FP59S';
 const COLLAPSE_ID = 'catalog-new-teams';
 const POKEMON_COLLAPSE_ID = 'catalog-pokemon-teams';
-const APNS_HOSTS = [
-  'https://api.push.apple.com',
-  'https://api.sandbox.push.apple.com',
-];
-const REQUIRED_ENV = ['APNS_KEY_ID', 'APNS_KEY_P8', 'FIREBASE_SERVICE_ACCOUNT'];
-const FIRESTORE = 'https://firestore.googleapis.com/v1/';
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
@@ -132,111 +131,6 @@ export function devicePrefs(fields = {}) {
   };
 }
 
-function jwt(header, claims, signInput) {
-  const encode = (value) =>
-    Buffer.from(JSON.stringify(value)).toString('base64url');
-  const input = `${encode(header)}.${encode(claims)}`;
-  return `${input}.${signInput(Buffer.from(input)).toString('base64url')}`;
-}
-
-async function googleAccessToken(account) {
-  const now = Math.floor(Date.now() / 1000);
-  const assertion = jwt(
-    { alg: 'RS256', typ: 'JWT' },
-    {
-      iss: account.client_email,
-      scope: 'https://www.googleapis.com/auth/datastore',
-      aud: 'https://oauth2.googleapis.com/token',
-      iat: now,
-      exp: now + 600,
-    },
-    (input) => sign('RSA-SHA256', input, account.private_key)
-  );
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion,
-    }),
-  });
-  if (!response.ok)
-    throw new Error(`Google sign-in failed: HTTP ${response.status}.`);
-  return (await response.json()).access_token;
-}
-
-async function firestore(accessToken, url, init = {}) {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      'content-type': 'application/json',
-    },
-  });
-  if (response.status === 404) return null;
-  if (!response.ok)
-    throw new Error(`Firestore request failed: HTTP ${response.status}.`);
-  return response.json();
-}
-
-function failureReason(body) {
-  try {
-    return JSON.parse(body).reason;
-  } catch {
-    return body;
-  }
-}
-
-function send(session, authorization, deviceToken, payload, collapseId) {
-  const { promise, resolve: done, reject } = Promise.withResolvers();
-  const request = session.request({
-    ':method': 'POST',
-    ':path': `/3/device/${deviceToken}`,
-    authorization,
-    'apns-topic': BUNDLE_ID,
-    'apns-push-type': 'alert',
-    'apns-collapse-id': collapseId,
-    'apns-expiration': String(Math.floor(Date.now() / 1000) + 86400),
-  });
-  let status = 0;
-  let body = '';
-  request.setEncoding('utf8');
-  request.on('response', (headers) => {
-    status = headers[':status'];
-  });
-  request.on('data', (chunk) => {
-    body += chunk;
-  });
-  request.on('end', () => done({ status, reason: failureReason(body) }));
-  request.on('error', reject);
-  request.end(payload);
-  return promise;
-}
-
-export async function deliver(
-  sessions,
-  authorization,
-  deviceToken,
-  payload,
-  collapseId
-) {
-  for (const session of sessions) {
-    const { status, reason } = await send(
-      session,
-      authorization,
-      deviceToken,
-      payload,
-      collapseId
-    );
-    if (status === 200) return 'sent';
-    if (status === 410) return 'dead';
-    if (status === 400 && reason === 'BadDeviceToken') continue;
-    if (status >= 400 && status < 500 && status !== 403 && status !== 429)
-      return `rejected: ${status} ${reason}`;
-    return `failed: ${status} ${reason}`;
-  }
-  return 'dead';
-}
-
 export function devicePushes(bundle, prefs, due) {
   return due
     .filter((format) => prefs.formats.includes(format))
@@ -260,12 +154,7 @@ export async function notifyNewTeams({
   hostingDir = '.cache/hosting',
   env = process.env,
 } = {}) {
-  const missing = REQUIRED_ENV.filter((name) => !env[name]);
-  if (missing.length)
-    throw new Error(
-      `Missing required environment variable(s): ${missing.join(' ')}`
-    );
-  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
+  const account = pushAccount(env);
   const manifest = JSON.parse(
     await readFile(join(hostingDir, catalogManifestPath), 'utf8')
   );
@@ -293,7 +182,7 @@ export async function notifyNewTeams({
   if (!withBatch.length) return 'No batch of new teams yet; nothing sent.';
 
   const accessToken = await googleAccessToken(account);
-  const documents = `${FIRESTORE}projects/${account.project_id}/databases/(default)/documents`;
+  const documents = documentsUrl(account);
   const due = testIds.length
     ? withBatch
     : dueFormats(
@@ -305,21 +194,16 @@ export async function notifyNewTeams({
     'The latest batch has no current-regulation teams; nothing sent.';
 
   if (due.some((format) => newTeamsAlert(bundle, true, format))) {
-    const devices = [];
-    let pageToken = '';
-    do {
-      const page = await firestore(
-        accessToken,
-        `${documents}/pushTokens?pageSize=300&mask.fieldPaths=newTeams&mask.fieldPaths=newTeamsWithoutEvs&mask.fieldPaths=pokemon&mask.fieldPaths=pokemonWithoutEvs&mask.fieldPaths=doubles&mask.fieldPaths=singles&pageToken=${encodeURIComponent(pageToken)}`
-      );
-      devices.push(
-        ...(page?.documents ?? []).map((document) => ({
-          name: document.name,
-          prefs: devicePrefs(document.fields),
-        }))
-      );
-      pageToken = page?.nextPageToken ?? '';
-    } while (pageToken);
+    const devices = (
+      await registeredDevices(accessToken, documents, [
+        'newTeams',
+        'newTeamsWithoutEvs',
+        'pokemon',
+        'pokemonWithoutEvs',
+        'doubles',
+        'singles',
+      ])
+    ).map(({ name, fields }) => ({ name, prefs: devicePrefs(fields) }));
     const onlyDevice = env.ANNOUNCE_DEVICE?.trim();
     if (
       onlyDevice &&
@@ -327,20 +211,7 @@ export async function notifyNewTeams({
     )
       throw new Error(`Unknown device: ${onlyDevice}`);
 
-    const authorization = `bearer ${jwt(
-      { alg: 'ES256', kid: env.APNS_KEY_ID },
-      { iss: APPLE_TEAM_ID, iat: Math.floor(Date.now() / 1000) },
-      (input) =>
-        sign('sha256', input, {
-          key: env.APNS_KEY_P8,
-          dsaEncoding: 'ieee-p1363',
-        })
-    )}`;
-    const sessions = APNS_HOSTS.map((host) =>
-      connect(host).on('error', (error) =>
-        console.error(`APNs connection to ${host} failed: ${error.message}`)
-      )
-    );
+    const { sessions, authorization } = openApns(env);
     const counts = { sent: 0, dead: 0, rejected: 0, failed: 0 };
     try {
       for (const { name, prefs } of devices) {
@@ -357,9 +228,11 @@ export async function notifyNewTeams({
           if (outcome === 'sent') counts.sent++;
           else if (outcome === 'dead') {
             counts.dead++;
-            await firestore(accessToken, `${FIRESTORE}${name}`, {
-              method: 'DELETE',
-            });
+            await firestore(
+              accessToken,
+              `${documents}/pushTokens/${name.split('/').pop()}`,
+              { method: 'DELETE' }
+            );
             break;
           } else if (outcome.startsWith('rejected')) {
             counts.rejected++;

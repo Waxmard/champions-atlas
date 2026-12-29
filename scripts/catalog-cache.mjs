@@ -26,27 +26,6 @@ export async function fetchWithRetry(address, options, timeoutMs = 30000) {
   }
 }
 
-const transientCodes = new Set([
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_BODY_TIMEOUT',
-  'UND_ERR_SOCKET',
-  'ETIMEDOUT',
-  'ECONNRESET',
-  'ECONNREFUSED',
-  'EAI_AGAIN',
-  'ENETUNREACH',
-  'EHOSTUNREACH',
-  'EPIPE',
-]);
-
-const transientError = (error) =>
-  error.name !== 'AbortError' &&
-  (error.name === 'TimeoutError' ||
-    error.cause?.name === 'TimeoutError' ||
-    transientCodes.has(error.code) ||
-    transientCodes.has(error.cause?.code));
-
 export async function fetchCached(
   name,
   address,
@@ -82,25 +61,18 @@ export async function fetchCached(
     throw new Error(missingMessage);
   }
 
-  let response;
   let text;
   try {
-    response = await fetchWithRetry(address, fetchOptions);
+    const response = await fetchWithRetry(address, fetchOptions);
     if (optional && response.status === 404) {
-      try {
-        return await readCached();
-      } catch {
-        return null;
-      }
+      const cached = await readCached().catch(() => null);
+      if (cached !== null) onStale?.(name, '404');
+      return cached;
     }
     if (!response.ok) throw new Error(`${response.status} fetching ${address}`);
-    text = await response.text();
+    text = validated(await response.text());
   } catch (refreshError) {
-    const eligible =
-      response && !response.ok
-        ? isTransient(response.status)
-        : transientError(refreshError);
-    if (!allowStale || !eligible) throw refreshError;
+    if (!allowStale) throw refreshError;
     let cached;
     let cacheFailure;
     try {
@@ -108,18 +80,23 @@ export async function fetchCached(
     } catch (cacheError) {
       cacheFailure = cacheError;
     }
+    if (cacheFailure?.code === 'ENOENT') throw refreshError;
     if (cacheFailure)
-      throw new Error(
-        `Cached source ${name} is unusable after failed refresh: ${cacheFailure.message}`,
-        { cause: refreshError }
+      throw Object.assign(
+        new Error(
+          `Cached source ${name} is unusable after failed refresh: ${cacheFailure.message}`,
+          { cause: refreshError }
+        ),
+        { reason: refreshError.reason }
       );
+    const reason =
+      refreshError.cause?.code || refreshError.code || refreshError.message;
     console.warn(
-      `Using validated cached source ${name} (${address}) after refresh failure: ${refreshError.cause?.code || refreshError.code || refreshError.message}`
+      `Using validated cached source ${name} (${address}) after refresh failure: ${reason}`
     );
-    onStale?.(name);
+    onStale?.(name, reason);
     return cached;
   }
-  validated(text);
   await writeFile(path, text);
   return text;
 }

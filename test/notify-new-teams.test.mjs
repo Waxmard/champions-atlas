@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
+import { deliver } from '../scripts/push-delivery.mjs';
 import {
-  deliver,
   devicePrefs,
   devicePushes,
   dueFormats,

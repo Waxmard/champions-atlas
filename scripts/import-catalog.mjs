@@ -121,7 +121,9 @@ async function main() {
     throw new Error('PASTE_LIMIT must be a non-negative integer');
   const checkSheet = process.env.CHECK_SHEET === '1';
   await mkdir(cache, { recursive: true });
-  const staleSources = new Set();
+  const degraded = [];
+  const noteDegraded = (name, message) => degraded.push({ name, message });
+  let fetching = '';
   function fetchCached(
     name,
     address,
@@ -138,7 +140,13 @@ async function main() {
       fetchOptions,
       missingMessage,
       optional,
-      onStale: (source) => staleSources.add(source),
+      onStale: (file, reason) => {
+        const source = fetching || file;
+        noteDegraded(
+          source,
+          `Source ${source}: ${file} could not be refreshed (${reason}); its last good copy was used.`
+        );
+      },
     });
   }
   if (process.argv.includes('--if-missing') && !checkSheet) {
@@ -212,10 +220,14 @@ async function main() {
     offline: process.env.OFFLINE === '1',
     apiKey: process.env.YOUTUBE_API_KEY,
     canonicalNames: null,
+    noteDegraded,
   };
   const loaded = new Map();
-  for (const source of catalogSources)
+  for (const source of catalogSources) {
+    fetching = source.name;
     loaded.set(source, (await source.fetch?.(ctx)) ?? {});
+  }
+  fetching = '';
   const ofKind = (kind) =>
     catalogSources.filter((source) => source.kind === kind);
 
@@ -359,26 +371,21 @@ async function main() {
   console.log(
     `Imported ${catalogTeams.length} teams; ${stats.enriched}/${stats.attempted} pastes enriched, ${stats.failed} failed. Catalog written atomically.${sprites ? ` ${sprites.wanted} sprites ready, ${sprites.failed} failed.` : ''}${items ? ` ${items.wanted} item icons ready, ${items.failed} failed.` : ''}`
   );
-  await reportDegraded(staleSources, youtube.failures);
+  for (const { handle, message } of youtube.failures)
+    noteDegraded(
+      `@${handle}`,
+      `YouTube channel @${handle} was not scanned; its earlier teams stay in the catalog. ${message}`
+    );
+  await reportDegraded(degraded);
 }
 
-async function reportDegraded(staleSources, youtubeFailures) {
-  for (const name of staleSources)
-    console.log(
-      `::warning::Source ${name} could not be refreshed; used its cached copy.`
-    );
-  for (const { handle, message } of youtubeFailures)
-    console.log(
-      `::warning::YouTube channel @${handle} was not scanned; its earlier teams stay in the catalog. ${message}`
-    );
-  const degraded = [
-    ...staleSources,
-    ...youtubeFailures.map(({ handle }) => `@${handle}`),
-  ];
-  if (degraded.length && process.env.GITHUB_OUTPUT)
+async function reportDegraded(degraded) {
+  for (const { message } of degraded) console.log(`::warning::${message}`);
+  const names = new Set(degraded.map(({ name }) => name));
+  if (names.size && process.env.GITHUB_OUTPUT)
     await appendFile(
       process.env.GITHUB_OUTPUT,
-      `degraded=${degraded.join(', ')}\n`
+      `degraded=${[...names].join(', ')}\n`
     );
 }
 

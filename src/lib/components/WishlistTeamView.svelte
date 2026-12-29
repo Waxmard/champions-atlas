@@ -61,7 +61,11 @@
     const text = exportPaste(entry.members);
     const copied = await copyText(text);
     failedCopyText = copied ? '' : text;
-    if (copied) notify('Team text copied.');
+    notify(
+      copied
+        ? 'Team text copied.'
+        : 'Copy unavailable. Select and copy the team text at the top of the page.'
+    );
   }
 
   function safeSourceUrl(value: string): boolean {

@@ -177,6 +177,41 @@ test('an event team folds into the sheet team with the same sets and placing', (
   );
 });
 
+test('folding removes every copy of the event team and keeps its reports', () => {
+  const original = sheetTeam('sheet', 'Top 8');
+  const matched = eventEntry('event', 6, { replicaCode: null });
+  const tweet = { event: 'X post', rank: '', sourceUrl: 'https://x.com/a' };
+  const replicaPage = {
+    event: 'Victory Road collection',
+    rank: '',
+    sourceUrl: 'https://victoryroad.pro/champions-replica/',
+  };
+  const copy = {
+    ...matched.team,
+    replicaCode: 'CODE-copy',
+    reports: [tweet, replicaPage, tweet],
+  };
+  const { teams, foldedIds } = foldEventTeams(
+    [original],
+    [matched.team, copy],
+    [matched.candidate]
+  );
+  assert.deepEqual(foldedIds, ['event']);
+  assert.deepEqual(teams, [
+    {
+      ...original,
+      replicaCode: 'CODE-copy',
+      reports: [
+        ...original.reports,
+        { event: 'Victory Road collection', rank: '', sourceUrl: url },
+        tweet,
+        replicaPage,
+      ],
+      mergedIds: ['event'],
+    },
+  ]);
+});
+
 test('players sharing identical sets fold by placing, one event team each', () => {
   const { teams, foldedIds } = fold(
     [sheetTeam('low', 'Top 16'), sheetTeam('high', 'Champion')],

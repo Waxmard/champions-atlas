@@ -13,7 +13,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { fetchCached } from '../scripts/catalog-cache.mjs';
-import { parseSheet, sheet } from '../scripts/sheet-source.mjs';
+import {
+  parseSheet,
+  sheet,
+  sheetSource,
+  sheetTabGid,
+} from '../scripts/sheet-source.mjs';
 import { victoryRoadUrl, devonCorpUrl } from '../scripts/catalog-sources.mjs';
 import { pochUrl } from '../src/lib/source-labels.ts';
 import { smogonEntries } from '../scripts/smogon-source.mjs';
@@ -95,18 +100,16 @@ for (const allowStale of [true, false]) {
   });
 }
 
-for (const status of [429, 503, 404, 200]) {
+for (const status of [429, 503, 404, 403, 200]) {
   test(`cache boundary: HTTP ${status}`, async (t) => {
     const ctx = await boundary(t);
     ctx.install(() => new Response(fresh, { status }));
-    if (status === 404)
-      await assert.rejects(ctx.load(), { message: `404 fetching ${address}` });
-    else assert.equal(await ctx.load(), status === 200 ? fresh : cached);
+    assert.equal(await ctx.load(), status === 200 ? fresh : cached);
     assert.equal(ctx.requests.length, status === 429 || status === 503 ? 3 : 1);
     assert.equal(
       ctx.warnings.filter((warning) => warning.startsWith('Using validated'))
         .length,
-      status === 429 || status === 503 ? 1 : 0
+      status === 200 ? 0 : 1
     );
     assert.equal(await ctx.bytes(), status === 200 ? fresh : cached);
   });
@@ -131,15 +134,32 @@ for (const [label, content] of [
   ['malformed', '{'],
   ['oversized', ' '.repeat(5000001)],
 ]) {
-  test(`cache boundary: fresh ${label} content is fatal`, async (t) => {
+  test(`cache boundary: fresh ${label} content falls back`, async (t) => {
     const ctx = await boundary(t);
     ctx.install(() => new Response(content));
-    await assert.rejects(ctx.load());
+    assert.equal(await ctx.load(), cached);
     assert.equal(ctx.requests.length, 1);
-    assert.equal(ctx.warnings.length, 0);
+    assert.equal(ctx.warnings.length, 1);
+    assert.match(ctx.warnings[0], /^Using validated/);
     assert.equal(await ctx.bytes(), cached);
+    await assert.rejects(ctx.load({ allowStale: false }));
   });
 }
+
+test('cache boundary: a missing cache keeps the validator reason', async (t) => {
+  const ctx = await boundary(t, null);
+  ctx.install(() => new Response(fresh));
+  await assert.rejects(
+    ctx.load({
+      validate: () => {
+        throw Object.assign(new Error('no usable teams'), {
+          reason: 'no_candidates',
+        });
+      },
+    }),
+    { message: 'no usable teams', reason: 'no_candidates' }
+  );
+});
 
 for (const [label, content] of [
   ['missing', null],
@@ -155,6 +175,10 @@ for (const [label, content] of [
       throw error;
     });
     await assert.rejects(ctx.load(), (caught) => {
+      if (label === 'missing') {
+        assert.equal(caught, error);
+        return true;
+      }
       assert.equal(caught.cause, error);
       assert.match(
         caught.message,
@@ -187,17 +211,17 @@ for (const [label, error] of [
     new TypeError('fetch failed', { cause: new Error('unexpected redirect') }),
   ],
 ]) {
-  test(`cache boundary: ${label} cannot use stale cache`, async (t) => {
+  test(`cache boundary: ${label} uses the stale cache`, async (t) => {
     const ctx = await boundary(t);
     ctx.install(() => {
       throw error;
     });
-    await assert.rejects(ctx.load(), (caught) => caught === error);
+    assert.equal(await ctx.load(), cached);
     assert.equal(await ctx.bytes(), cached);
     assert.equal(
       ctx.warnings.filter((warning) => warning.startsWith('Using validated'))
         .length,
-      0
+      1
     );
   });
 }
@@ -477,7 +501,10 @@ async function importerFixture(
   };
 }
 
-for (const failedName of ['victory-road.html', 'M-C.csv']) {
+for (const [failedName, sourceName] of [
+  ['victory-road.html', 'Victory Road'],
+  ['M-C.csv', 'VGCPastes'],
+]) {
   test(`import refresh: ${failedName} valid cache fallback imports real sheet teams`, async (t) => {
     const result = await importerFixture(t, failedName, true);
     assert.equal(result.status, 0, result.stderr);
@@ -490,12 +517,12 @@ for (const failedName of ['victory-road.html', 'M-C.csv']) {
     assert.match(
       result.stdout,
       new RegExp(
-        `::warning::Source ${failedName.replaceAll('.', '\\.')} could not be refreshed`
+        `::warning::Source ${sourceName}: ${failedName.replaceAll('.', '\\.')} could not be refreshed \\(UND_ERR_CONNECT_TIMEOUT\\)`
       )
     );
     assert.equal(
       await readFile(join(result.directory, 'github-output'), 'utf8'),
-      `degraded=${failedName}\n`
+      `degraded=${sourceName}\n`
     );
     const catalog = JSON.parse(result.bytes);
     assert.deepEqual(
@@ -823,10 +850,59 @@ test('item icons resolve source aliases, preserve local names, and fail safely',
 });
 
 test('cache boundary: optional 404 keeps a valid cached copy', async (t) => {
+  const reported = [];
+  const options = {
+    optional: true,
+    allowStale: false,
+    onStale: (...args) => reported.push(args),
+  };
   const ctx = await boundary(t);
   ctx.install(() => new Response('', { status: 404 }));
-  assert.equal(await ctx.load({ optional: true }), cached);
+  assert.equal(await ctx.load(options), cached);
+  assert.deepEqual(reported, [[name, '404']]);
   const empty = await boundary(t, null);
   empty.install(() => new Response('', { status: 404 }));
-  assert.equal(await empty.load({ optional: true }), null);
+  assert.equal(await empty.load(options), null);
+  assert.equal(reported.length, 1);
+});
+
+test('a regulation tab that disappears from the sheet falls back to the saved tab list', async (t) => {
+  const { cache, install } = await boundary(t, null);
+  const tab = (regulation, gid) =>
+    `items.push({name: "Champions ${regulation}", pageUrl: "https:\\/\\/docs.google.com\\/x?gid=${gid}", gid: "${gid}"`;
+  const withoutTab = tab('M-C', '2001945654');
+  assert.equal(sheetTabGid(withoutTab, 'M-D'), null);
+  await writeFile(
+    join(cache, 'sheet-tabs.html'),
+    `${withoutTab}\n${tab('M-D', '111')}`
+  );
+  install((requested) => {
+    if (requested === `${sheet}/htmlview`) return new Response(withoutTab);
+    if (requested === sheetAddress('111'))
+      return new Response(sheetCsv('M-C', 'Fresh M-D').replace('MC1', 'MD1'));
+    throw new Error(`Unexpected URL: ${requested}`);
+  });
+  const reported = [];
+  const { teams } = await sheetSource.fetch({
+    cache,
+    fetchCached: (file, requested, validate, refresh, options) =>
+      fetchCached(file, requested, {
+        cache,
+        validate,
+        refresh,
+        allowStale: true,
+        onStale: (stale) => reported.push(stale),
+        ...options,
+      }),
+    indexRefresh: true,
+    fullHistory: false,
+    activeRegulations: new Set(['M-D']),
+    currentRegulation: 'M-D',
+    previousTeams: [{ regulation: 'M-D', sheetIds: ['MD1'] }],
+  });
+  assert.deepEqual(
+    teams.map((team) => [team.regulation, team.name]),
+    [['M-D', 'Fresh M-D']]
+  );
+  assert.deepEqual(reported, ['sheet-tabs.html']);
 });

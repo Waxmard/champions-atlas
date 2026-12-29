@@ -624,6 +624,20 @@ test('event results import from the calendar, and losing an imported page stops 
     assert.equal(team.replicaCode, 'ABC');
     assert.match(output, /Victory Road events: 1 discovered — 1 accepted/);
 
+    await writeFile(
+      join(cache, 'vr-calendar.html'),
+      '<table><tr><td><a href="https://victoryroad.pro/2027-other-pbl/">Other</a></td><td><a href="https://victoryroad.pro/champions-regulations/">M-D</a></td></tr></table>'
+    );
+    assert.match(
+      runImport(directory, { CURRENT_REGULATION: 'M-D' }),
+      /2027-singapore-pbl\/ is no longer on the calendar/
+    );
+    assert.ok(
+      (await readCatalog(directory)).teams.some(
+        ({ creator }) => creator === 'Jude Lee'
+      )
+    );
+
     await rm(join(cache, 'vr-event-2027-singapore-pbl.html'));
     assert.throws(
       () => runImport(directory, { CURRENT_REGULATION: 'M-D' }),

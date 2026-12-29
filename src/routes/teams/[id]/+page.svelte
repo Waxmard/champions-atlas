@@ -104,7 +104,7 @@
     const result = await toggleCatalogWishlist(team);
     refreshSaved();
     actionError = result.error;
-    if (result.status) notify(result.status);
+    notify(result.error || result.status);
     pending = false;
   }
   function setRegulation(select: HTMLSelectElement) {
@@ -120,8 +120,10 @@
     pending = true;
     actionError = '';
     const error = await openCatalogTeam(team);
-    if (error) actionError = error;
-    else refreshSaved();
+    if (error) {
+      actionError = error;
+      notify(error);
+    } else refreshSaved();
     pending = false;
   }
 
@@ -144,7 +146,11 @@
       ? ''
       : 'Copy unavailable. Select and copy the text in the field below.';
     failedCopyText = ok ? '' : text;
-    if (ok) notify(`${label} copied.`);
+    notify(
+      ok
+        ? `${label} copied.`
+        : 'Copy unavailable. Select and copy the team text at the top of the page.'
+    );
   }
 </script>
 

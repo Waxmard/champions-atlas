@@ -316,7 +316,10 @@
         showChooser(open.member, sets, open.scope);
       else clearChooser();
     } catch (caught) {
-      reportError(caught);
+      const detail = caught instanceof Error ? caught.message : String(caught);
+      alertMessage = detail.startsWith(readErrorPrefix)
+        ? detail
+        : `Could not remove the in-game set. ${detail}`;
       closeChooser();
     }
   }

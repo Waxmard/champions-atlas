@@ -68,6 +68,7 @@
       await goto(resolve('wishlist'));
     } catch {
       onerror('Team moved to Wishlist, but Wishlist could not be opened.');
+      return;
     } finally {
       pending = false;
     }

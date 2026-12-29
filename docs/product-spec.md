@@ -46,7 +46,8 @@ here; pin it with a test or a feature file.
 - Opening an editor never focuses a text field, so no keyboard opens. Focus is
   shown as a fill, not a ring or outline.
 - A deliberate action shows one temporary status message. Autosaved fields,
-  reordering, and background sync show none. Operation errors use alerts.
+  reordering, and background sync show none. Operation errors use alerts; a
+  failed action in the sticky top bar also shows a status message.
 
 ## On-screen text
 

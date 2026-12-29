@@ -13,7 +13,7 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 - Pokémon sets: a card per member. Tapping one opens a pop-up titled "<Pokémon> set" with item, ability, nature, EV spread and moves, closed with Close.
 - Results & sources (`#results-heading`): one row per report with the event ("X link" when an X post names no event, "Event not listed" for other unnamed sources), the platform, the player count when known, and "Original source"; YouTube rows show the channel with "Watch on YouTube" or "View channel". A row for a tournament flagged for possible custom rules also shows the same warning icon button (`aria/About possible custom rules`) beside the event and a "Tournament rules" link beside "Original source". A line "Sheet entries: ..." follows when the team has sheet ids.
 - Published paste text: `aria/Published paste text`, shown only when the team has a paste. Opens a pop-up with the same title, the paste notes when present, and the paste text; Close closes it.
-- Error line: a red alert under the title block when Save or Wishlist cannot run, or "Copy unavailable. Select and copy the text in the field below." with a "Team text to copy" field when the clipboard is blocked.
+- Error line: a red alert under the title block when Save or Wishlist cannot run, or "Copy unavailable. Select and copy the text in the field below." with a "Team text to copy" field when the clipboard is blocked. The same failure also shows as a notice, so it is visible while scrolled; a blocked copy reads "Copy unavailable. Select and copy the team text at the top of the page.".
 
 ## How to get to it (user POV)
 
