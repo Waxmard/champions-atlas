@@ -25,7 +25,7 @@ The reset runs only before a file's first journey, never in the middle of one. A
 ## Selector convention
 
 - `` `aria/<label>` `` is written only for a label that appears verbatim in `src` as a whole string literal or element text. `` `#<id>` `` is written only for an `id="…"` that appears verbatim in `src`.
-- Labels that hold a name or a count ("Remove <Pokémon>", "Move <title> up", "Add in-game set for <Pokémon>"), labels that appear more than once on one screen, and browser pop-ups are never written in those two forms. Describe them in words and drive them from `tab.observe()`.
+- Labels that hold a name or a count ("Remove <Pokémon>", "Move <title> up", "No in-game sets for <Pokémon>"), labels that appear more than once on one screen, and browser pop-ups are never written in those two forms. Describe them in words and drive them from `tab.observe()`.
 - Wait on text, a selector or a URL appearing. No fixed sleeps.
 
 ## Full sweep order

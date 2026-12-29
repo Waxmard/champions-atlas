@@ -113,7 +113,7 @@
         ? 'text-primary hover:text-primary'
         : ''}"
       aria-label={copies.count === 0
-        ? `Add in-game set for ${member.pokemon}`
+        ? `No in-game sets for ${member.pokemon}`
         : copies.count === 1
           ? `In-game set for ${member.pokemon}`
           : copies.chosen

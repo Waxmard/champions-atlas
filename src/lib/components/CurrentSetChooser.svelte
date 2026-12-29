@@ -19,6 +19,7 @@
     choice = $bindable(''),
     inUse = '',
     onuse,
+    onremove,
     onclose,
   }: {
     member: Member;
@@ -27,6 +28,7 @@
     choice?: string;
     inUse?: string;
     onuse: (id: string) => void;
+    onremove?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -68,6 +70,16 @@
     <Button type="button" variant="quiet" class="me-auto" onclick={onclose}>
       Cancel
     </Button>
+    {#if onremove}
+      <Button
+        type="button"
+        variant="danger-quiet"
+        disabled={!choice}
+        onclick={onremove}
+      >
+        Remove set
+      </Button>
+    {/if}
     <Button
       type="button"
       variant="primary"
