@@ -35,6 +35,7 @@
     resolveCatalogTeam,
     savedFormat,
     savedTeamHeading,
+    sortByRecency,
     sortByWinRate,
   } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
@@ -111,12 +112,13 @@
   } = $props();
 
   let entries = $state<SavedTeam[]>([]);
+  let storedIds = $state.raw<string[]>([]);
   let otherFormat = $state<BattleFormat | null>(null);
   let filters = $state<MemberFilter[]>([]);
   let favoritesOnly = $state(false);
   let withEvsOnly = $state(false);
   let regulations = $state.raw<string[]>([]);
-  type Sort = 'manual' | 'record' | 'vp';
+  type Sort = 'manual' | 'recent' | 'record' | 'vp';
   let sort = $state<Sort>('manual');
   const sortKey = $derived(
     collection === 'saved' ? savedSortKey : wishlistSortKey
@@ -126,13 +128,18 @@
     (
       [
         ['manual', 'Manual order'],
+        ['recent', 'Recently saved'],
         ['record', 'Win rate'],
         ['vp', vpSortLabel(!!currentSets.sets?.length, sort === 'vp')],
       ] as const
-    ).filter(([key]) => key !== 'record' || collection === 'saved')
+    ).filter(
+      ([key]) =>
+        collection === 'saved' || (key !== 'recent' && key !== 'record')
+    )
   );
   const parseSort = (value: string | null): Sort =>
-    value === 'vp' || (value === 'record' && collection === 'saved')
+    value === 'vp' ||
+    ((value === 'recent' || value === 'record') && collection === 'saved')
       ? value
       : 'manual';
   const filtered = $derived(
@@ -154,16 +161,18 @@
         (!withEvsOnly || hasCompleteEvs(entry))
     );
     return currentFirst(
-      sort === 'record'
-        ? sortByWinRate(matching)
-        : sort === 'vp'
-          ? sortByVpCost(
-              matching,
-              currentSets.sets,
-              catalogState.vpCatalog,
-              savedFormat
-            )
-          : matching
+      sort === 'recent'
+        ? sortByRecency(matching, storedIds)
+        : sort === 'record'
+          ? sortByWinRate(matching)
+          : sort === 'vp'
+            ? sortByVpCost(
+                matching,
+                currentSets.sets,
+                catalogState.vpCatalog,
+                savedFormat
+              )
+            : matching
     );
   });
   let pendingId = $state('');
@@ -218,6 +227,7 @@
   export function refresh() {
     try {
       const saved = teamStore.teams();
+      storedIds = saved.map(({ id }) => id);
       entries = orderTeams(saved, catalogState.format);
       otherFormat =
         battleFormats.find(
