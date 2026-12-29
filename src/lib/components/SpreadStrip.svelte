@@ -46,13 +46,13 @@
     title={nature ? `${nature} nature` : undefined}
   >
     {#each CHAMPIONS_STATS as stat (stat)}
-      {@const tone = (
-        effect?.raised === stat
+      {const tone = $derived(
+        (effect?.raised === stat
           ? 'raised'
           : effect?.lowered === stat
             ? 'lowered'
-            : ''
-      ) as Tone}
+            : '') as Tone
+      )}
       <span class="min-w-0">
         <span class="block text-micro leading-[1.4] font-bold {hue[tone]}">
           {stat}{#if tone}<span class="sr-only">, {tone} by nature</span>{/if}

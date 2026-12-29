@@ -23,7 +23,7 @@
 
 <span class="grid grid-cols-6 text-center font-semibold tabular-nums">
   {#each CHAMPIONS_STATS as stat (stat)}
-    {@const value = evs?.[stat] ?? 0}
+    {const value = $derived(evs?.[stat] ?? 0)}
     <span
       class={(baseline ? value !== baseline[stat] : value)
         ? ''

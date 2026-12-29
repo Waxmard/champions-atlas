@@ -68,7 +68,7 @@
           />
         {/if}
         {#each filtered.slice(0, visible) as pokemon (pokemon)}
-          {@const id = pokemonId(pokemon)}
+          {const id = $derived(pokemonId(pokemon))}
           <SuggestionRow
             label={'Pick ' + pokemon}
             primary={pokemon}

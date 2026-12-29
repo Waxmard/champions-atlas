@@ -318,7 +318,7 @@
 </main>
 
 {#if editing}
-  {@const current = editing}
+  {const current = $derived(editing)}
   <SetEditorDialog
     label={`Edit in-game ${current.member.pokemon} set`}
     ondismiss={() => editorRef?.dismiss()}

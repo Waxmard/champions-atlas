@@ -42,8 +42,8 @@
 </div>
 <ul class="mt-3 grid grid-cols-3 gap-2" aria-label="Team members">
   {#each members as member, index (index)}
-    {@const types = getPokemonTypes(member.pokemon)}
-    {@const band = typeBand(types)}
+    {const types = $derived(getPokemonTypes(member.pokemon))}
+    {const band = $derived(typeBand(types))}
     <li class="flex min-w-0 flex-col gap-0.5">
       <p
         class="truncate px-0.5 text-xs leading-tight font-bold text-muted"

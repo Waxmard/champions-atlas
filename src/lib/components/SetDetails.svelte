@@ -94,12 +94,13 @@
         title={member.nature ? `${member.nature} nature` : undefined}
       >
         {#each CHAMPIONS_STATS as stat (stat)}
-          {@const tone =
+          {const tone = $derived(
             effect?.raised === stat
               ? 'raised'
               : effect?.lowered === stat
                 ? 'lowered'
-                : ''}
+                : ''
+          )}
           <div class="min-w-0">
             <dt
               class="text-tiny leading-[1.4] font-bold {tone === 'raised'
@@ -174,8 +175,8 @@
     </div>
     <ol role="list" class="grid min-w-0 gap-1 text-sm sm:grid-cols-2">
       {#each [0, 1, 2, 3] as index (index)}
-        {@const move = member.moves[index]?.trim() ?? ''}
-        {@const type = move ? getMoveType(move) : null}
+        {const move = $derived(member.moves[index]?.trim() ?? '')}
+        {const type = $derived(move ? getMoveType(move) : null)}
         <li
           class="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-field px-2.5 py-1 text-start text-base-content"
           style={typeFill(type)}

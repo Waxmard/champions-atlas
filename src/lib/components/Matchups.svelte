@@ -223,7 +223,7 @@
   onclick: () => void,
   offIcon: typeof Sun
 )}
-  {@const Icon = on ? Check : offIcon}
+  {const Icon = $derived(on ? Check : offIcon)}
   <button
     type="button"
     class="tap hit-area inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-detail font-semibold text-muted aria-pressed:text-base-content"
@@ -274,7 +274,7 @@
 
 {#snippet mostUsed()}
   {#if own}
-    {@const speed = battleSpeed(own)}
+    {const speed = $derived(battleSpeed(own))}
     <p class="provenance max-w-[68ch]">
       {own.pokemon}{speed === undefined ? '' : ` (${speed} Speed)`} against the most
       used Pokémon, each on its most common set.
@@ -305,7 +305,9 @@
 {/snippet}
 
 {#snippet opponentRow(member: Member | null)}
-  {@const pokemon = member ? resolveBattleForm(member).pokemon : opponent.name}
+  {const pokemon = $derived(
+    member ? resolveBattleForm(member).pokemon : opponent.name
+  )}
   <div class="flex items-center gap-1">
     <OpponentPicker
       {pokemon}
@@ -317,7 +319,9 @@
       oncompare={own ? compare : undefined}
     />
     {#if member}
-      {@const speed = own ? rows[0]?.opposing : battleSpeed(member, conditions)}
+      {const speed = $derived(
+        own ? rows[0]?.opposing : battleSpeed(member, conditions)
+      )}
       <button
         type="button"
         class="tap flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-start"
@@ -392,13 +396,13 @@
         {@render opponentRow(opponent.member)}
       {/if}
       {#if opponent.member && !comparing}
-        {@const member = opponent.member}
+        {const member = $derived(opponent.member)}
         {#if hasConditions}
           {@render conditionToggles(member)}
         {/if}
         {#if own}
-          {@const row = rows[0]}
-          {@const ownForm = resolveBattleForm(own)}
+          {const row = $derived(rows[0])}
+          {const ownForm = $derived(resolveBattleForm(own))}
           <div class="min-w-0 space-y-1 px-2">
             <div class="flex items-center gap-2">
               <PokemonSprite pokemon={ownForm.pokemon} />
@@ -445,7 +449,7 @@
                 onchoose={chooseOwnMove}
               />
               {#if focus !== null && ownMoves[focus]}
-                {@const index = focus}
+                {const index = $derived(focus)}
                 <div class="flex items-center gap-2">
                   <p class="provenance min-w-0 flex-1">
                     Trying other moves. Your team keeps its own.

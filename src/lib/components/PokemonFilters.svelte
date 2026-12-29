@@ -141,9 +141,9 @@
 {#if filters.length || toggles.length}
   <ul class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-3">
     {#each filters as filter, index (filter.pokemon)}
-      {@const count = [filter.item, filter.ability, filter.move].filter(
-        Boolean
-      ).length}
+      {const count = $derived(
+        [filter.item, filter.ability, filter.move].filter(Boolean).length
+      )}
       <li class="max-w-full min-w-0">
         <RemovableChip
           label={filter.pokemon}
@@ -191,9 +191,15 @@
     <div class="space-y-3">
       {@render controls?.()}
       {#each filters as filter, index (filter.pokemon)}
-        {@const items = getMemberOptions(teams, filter.pokemon, 'item')}
-        {@const abilities = getMemberOptions(teams, filter.pokemon, 'ability')}
-        {@const moves = getMemberOptions(teams, filter.pokemon, 'move')}
+        {const items = $derived(
+          getMemberOptions(teams, filter.pokemon, 'item')
+        )}
+        {const abilities = $derived(
+          getMemberOptions(teams, filter.pokemon, 'ability')
+        )}
+        {const moves = $derived(
+          getMemberOptions(teams, filter.pokemon, 'move')
+        )}
         <div
           role="group"
           aria-label={`${filter.pokemon} constraints`}

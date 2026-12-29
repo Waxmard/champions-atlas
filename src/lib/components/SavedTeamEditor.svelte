@@ -462,7 +462,7 @@
         {storageError || errorMessage}
       </p>{/if}
     {#if !storageError && draft}
-      {@const heading = collections.savedTeamHeading(draft)}
+      {const heading = $derived(collections.savedTeamHeading(draft))}
       <div class="min-w-0">
         <h1
           class="line-clamp-2 font-display text-xl leading-tight font-bold tracking-tight wrap-anywhere"
@@ -500,7 +500,7 @@
     {/if}
   </div>
   {#if ready && !storageError && draft}
-    {@const activeTeam = draft}
+    {const activeTeam = $derived(draft)}
     {#key draft.id}
       <section aria-label="Your team" class="enter-fade team-sheet min-w-0">
         <TeamSetGrid
@@ -530,7 +530,7 @@
   {/if}
 </div>
 {#if ready && !storageError && draft}
-  {@const team = draft}
+  {const team = $derived(draft)}
   <div
     role="group"
     aria-label="Team tools"
@@ -599,7 +599,9 @@
         </p>
       {/if}
       {#if panel === 'details'}
-        {@const match = collections.resolveCatalogTeam(team.original, teams)}
+        {const match = $derived(
+          collections.resolveCatalogTeam(team.original, teams)
+        )}
         <div class="min-w-0 space-y-3">
           <div class="min-w-0">
             <label class="term block">
@@ -654,7 +656,7 @@
   {/if}
 {/if}
 {#if activeEditIndex !== null && draft && editorMember}
-  {@const editIndex = activeEditIndex}
+  {const editIndex = $derived(activeEditIndex)}
   <SetEditorDialog
     label={`Edit ${editorMember.pokemon} set`}
     ondismiss={() => editorRef?.dismiss()}

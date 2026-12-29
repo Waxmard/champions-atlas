@@ -103,7 +103,7 @@
             {:else if kind === 'pokemon'}
               <SpeciesLabel {pokemon} spriteSize={32} />
             {:else}
-              {@const text = effect?.(pokemon)}
+              {const text = $derived(effect?.(pokemon))}
               <span class="flex min-w-0 items-center gap-2">
                 {#if kind === 'item'}
                   <ItemIcon item={pokemon} size={20} />

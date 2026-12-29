@@ -153,20 +153,22 @@
 
 <ul class="grid gap-1.5 phone-landscape:gap-1">
   {#each CHAMPIONS_STATS as stat (stat)}
-    {@const open = selected === stat}
-    {@const tone =
+    {const open = $derived(selected === stat)}
+    {const tone = $derived(
       effect?.raised === stat
         ? 'raised'
         : effect?.lowered === stat
           ? 'lowered'
-          : ''}
-    {@const real = championsStat(pokemon, stat, values[stat], nature)}
-    {@const fill =
+          : ''
+    )}
+    {const real = $derived(championsStat(pokemon, stat, values[stat], nature))}
+    {const fill = $derived(
       tone === 'raised'
         ? 'bg-error-content'
         : tone === 'lowered'
           ? 'bg-info-content'
-          : 'bg-primary'}
+          : 'bg-primary'
+    )}
     <li
       class="flex flex-wrap items-center gap-x-2 rounded-field border px-2 {open
         ? 'border-primary bg-primary/10'
@@ -210,8 +212,8 @@
         {/if}
       </button>
       {#if open}
-        {@const target = balanceChampionsStat(values, stat)}
-        {@const delta = target[stat] - values[stat]}
+        {const target = $derived(balanceChampionsStat(values, stat))}
+        {const delta = $derived(target[stat] - values[stat])}
         <span class="flex shrink-0 items-center gap-1">
           <Button
             variant="quiet"

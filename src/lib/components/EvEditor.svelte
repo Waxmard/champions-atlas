@@ -89,7 +89,11 @@
 </script>
 
 {#if natureOpen}
-  <section aria-label="Nature" class="enter-fade grid gap-3" use:scrollToStart>
+  <section
+    aria-label="Nature"
+    class="enter-fade grid gap-3"
+    {@attach scrollToStart}
+  >
     <div>
       <Button
         variant="quiet"
@@ -117,10 +121,10 @@
           {raised}<ChevronsUp class="size-3" />
         </span>
         {#each AXES as lowered (lowered)}
-          {@const name = natureAt(raised, lowered)}
+          {const name = $derived(natureAt(raised, lowered))}
           {#if name}
-            {@const option = optionFor(name)}
-            {@const active = normalize(name) === normalize(nature)}
+            {const option = $derived(optionFor(name))}
+            {const active = $derived(normalize(name) === normalize(nature))}
             <button
               type="button"
               class="grid min-h-11 min-w-0 content-center justify-items-center gap-0.5 overflow-hidden rounded-field border text-tiny phone-landscape:min-h-9 phone-landscape:text-detail {active

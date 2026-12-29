@@ -349,14 +349,12 @@
               </Button>
             </li>
           {:else}
-            {@const report = row.report}
-            {@const result = evidence(
-              report,
-              team.regulation,
-              currentRegulation
+            {const report = $derived(row.report)}
+            {const result = $derived(
+              evidence(report, team.regulation, currentRegulation)
             )}
-            {@const url = reportUrl(team.id, report)}
-            {@const rulesUrl = flaggedRulesUrl(team.id, report)}
+            {const url = $derived(reportUrl(team.id, report))}
+            {const rulesUrl = $derived(flaggedRulesUrl(team.id, report))}
             <li
               class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >

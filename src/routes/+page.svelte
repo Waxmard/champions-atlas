@@ -394,10 +394,12 @@
               currentSets={currentSets.sets}
             >
               {#snippet trailingActions()}
-                {@const busy =
-                  !ready || savedError !== '' || pending.has(team.id)}
-                {@const isWishlisted =
-                  wishlistedCatalogEntries(saved, team).length > 0}
+                {const busy = $derived(
+                  !ready || savedError !== '' || pending.has(team.id)
+                )}
+                {const isWishlisted = $derived(
+                  wishlistedCatalogEntries(saved, team).length > 0
+                )}
                 <Button
                   type="button"
                   variant="quiet"

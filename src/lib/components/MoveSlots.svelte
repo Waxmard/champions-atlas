@@ -38,8 +38,8 @@
     class="grid gap-1"
   >
     {#each slots as move, index (index)}
-      {@const type = getMoveType(move)}
-      {@const cell = cells[index]}
+      {const type = $derived(getMoveType(move))}
+      {const cell = $derived(cells[index])}
       <button
         type="button"
         class="{openSlot === index

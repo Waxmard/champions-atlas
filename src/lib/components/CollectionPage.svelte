@@ -659,7 +659,7 @@
     {/if}
   </div>
   {#if showEmpty}
-    {@const EmptyIcon = collection === 'saved' ? Folder : Bookmark}
+    {const EmptyIcon = $derived(collection === 'saved' ? Folder : Bookmark)}
     <section
       aria-labelledby="collection-empty"
       class="flex flex-1 flex-col items-center justify-center py-10 text-center"

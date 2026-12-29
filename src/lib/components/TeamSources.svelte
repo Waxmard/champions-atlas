@@ -77,12 +77,10 @@
     {#if team.original.reports?.length}
       <ul class="divide-y divide-base-300">
         {#each team.original.reports as report, index (index)}
-          {@const result = evidence(
-            report,
-            team.original.regulation,
-            currentRegulation
+          {const result = $derived(
+            evidence(report, team.original.regulation, currentRegulation)
           )}
-          {@const url = reportUrl(team.original.id, report)}
+          {const url = $derived(reportUrl(team.original.id, report))}
           <li class="space-y-1 py-3 wrap-anywhere">
             <p class="font-bold">{reportTitle(report)}</p>
             {#if !result.none}<p>

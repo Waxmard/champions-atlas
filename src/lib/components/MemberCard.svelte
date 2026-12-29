@@ -48,11 +48,7 @@
       }
     };
     node.addEventListener('click', handleClick);
-    return {
-      destroy() {
-        node.removeEventListener('click', handleClick);
-      },
-    };
+    return () => node.removeEventListener('click', handleClick);
   }
 </script>
 
@@ -85,7 +81,7 @@
 {/snippet}
 
 <div
-  use:clickablePlate
+  {@attach clickablePlate}
   class="plate flex {onedit || actions
     ? 'h-[24rem]'
     : 'h-[21rem]'} min-h-max min-w-0 flex-col leading-[1.4] text-base-content {!onedit &&
@@ -207,8 +203,8 @@
 
     <ol role="list" class="mt-auto grid min-w-0 gap-1 text-sm leading-[1.2]">
       {#each [0, 1, 2, 3] as index (index)}
-        {@const move = member.moves[index]?.trim() ?? ''}
-        {@const type = move ? getMoveType(move) : null}
+        {const move = $derived(member.moves[index]?.trim() ?? '')}
+        {const type = $derived(move ? getMoveType(move) : null)}
         <li class="min-w-0">
           {#if onedit}
             <button

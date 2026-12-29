@@ -216,7 +216,7 @@
     {#if entry.original.reports?.length}
       <ul class="divide-y divide-base-300">
         {#each entry.original.reports as report, index (index)}
-          {@const url = reportUrl(entry.original.id, report)}
+          {const url = $derived(reportUrl(entry.original.id, report))}
           <li class="space-y-1 py-3 wrap-anywhere">
             <p class="font-bold">{reportTitle(report)}</p>
             {#if report.rank}<p>{report.rank}</p>{/if}
