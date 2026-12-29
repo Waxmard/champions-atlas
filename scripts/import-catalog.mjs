@@ -241,7 +241,7 @@ async function main() {
       !rejectIneligibleTeam(`${team.regulation} sheet`, team, noteReason)
   );
   const canonicalNames = new Map();
-  for (const team of unique)
+  for (const team of [...frozenTeams, ...unique])
     for (const member of team.members) {
       const resolved = resolveBattleForm(member);
       const key = normalize(resolved.error ? member.pokemon : resolved.pokemon);

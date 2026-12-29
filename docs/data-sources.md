@@ -17,7 +17,8 @@ is doubles-only.
 Sources:
 
 - VGCPastes M-D: the importer finds the current regulation's tab by its
-  `Champions M-D` name, and keeps refreshing M-C while that regulation is open.
+  `Champions M-D` name. Earlier regulations are closed: their teams stay in the
+  catalog, and only a full-history rebuild reads their tabs again.
 - [VGCPastes M-C](https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw/edit#gid=2001945654)
 - [VGCPastes M-B](https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw/edit#gid=1458357160)
 - [Victory Road replica teams](https://victoryroad.pro/champions-replica/) lists

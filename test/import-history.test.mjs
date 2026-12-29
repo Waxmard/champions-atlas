@@ -230,22 +230,43 @@ test('cold then warm: frozen history retained deeply equal, current add/update/r
 test('open regulation keeps unlisted teams and takes new ones; closing it freezes it', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'atlas-history-open-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  const megaPokemon = ['Floette-Eternal-Mega', ...mcPokemon.slice(1)];
+  const megaItems = ['Floettite', ...mcItems.slice(1)];
   const rows = (...ids) =>
     sheetCsv(
       ids.map(([id, hash]) =>
         sheetRow(id, {
-          pokemon: mcPokemon,
-          items: mcItems,
+          pokemon: megaPokemon,
+          items: megaItems,
           paste: `https://pokepast.es/${hash}`,
         })
       )
     );
   const paste = pokePasteJson(
-    pasteText(mcPokemon, mcItems),
+    pasteText(megaPokemon, megaItems),
     'Format: gen9vgcregulationmc'
   );
+  const tournament = '6ab431f2e905c1db68748c01';
+  const winner = { placing: 1, team: pochSets(megaPokemon, megaItems) };
   const cache = await writeCache(directory, {
     ...defaultFixtureFiles(),
+    'poch-leaderboard.html': pochPage(
+      [],
+      [
+        {
+          id: `${tournament}-1`,
+          date: '2026-12-10',
+          player: 'Dana',
+          event: 'Winter Cup',
+          format: 'M-D',
+          rule: 'double',
+          placement: 1,
+          players: 64,
+          team: winner.team,
+        },
+      ]
+    ),
+    ...standingsCache(tournament, [{ ...winner, name: 'Dana' }]),
     'M-C.csv': rows(['MC0', '0000000000000000'], ['MC1', 'aaaaaaaaaaaaaaaa']),
     '0000000000000000.json': paste,
     'aaaaaaaaaaaaaaaa.json': paste,
@@ -277,6 +298,10 @@ test('open regulation keeps unlisted teams and takes new ones; closing it freeze
   assert.match(closed, /refreshing M-D\./);
   assert.ok(frozen.teams.some((team) => team.sheetIds?.includes('MC0')));
   assert.ok(!frozen.teams.some((team) => team.sheetIds?.includes('MC2')));
+  const current = ({ teams }) =>
+    teams.filter((team) => team.regulation === 'M-D');
+  assert.equal(current(frozen).length, 1);
+  assert.deepEqual(current(frozen), current(JSON.parse(cold)));
 });
 
 test('fetch and budget: no historical URL or paste fetches, offline replay without M-B/Devon cache, and exact YouTube provenance with shared paste', async (t) => {
