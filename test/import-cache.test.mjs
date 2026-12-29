@@ -194,37 +194,21 @@ for (const [label, content] of [
   });
 }
 
-for (const [label, error] of [
-  ['generic TypeError', new TypeError('fetch failed')],
-  ['generic Error', new Error('connect timeout')],
-  ['manual abort', new DOMException('Cancelled', 'AbortError')],
-  [
-    'certificate',
-    new TypeError('fetch failed', { cause: codedError('CERT_HAS_EXPIRED') }),
-  ],
-  [
-    'bad URL',
-    new TypeError('Invalid URL', { cause: codedError('ERR_INVALID_URL') }),
-  ],
-  [
-    'redirect',
-    new TypeError('fetch failed', { cause: new Error('unexpected redirect') }),
-  ],
-]) {
-  test(`cache boundary: ${label} uses the stale cache`, async (t) => {
-    const ctx = await boundary(t);
-    ctx.install(() => {
-      throw error;
+test('cache boundary: a redirect uses the stale cache', async (t) => {
+  const ctx = await boundary(t);
+  ctx.install(() => {
+    throw new TypeError('fetch failed', {
+      cause: new Error('unexpected redirect'),
     });
-    assert.equal(await ctx.load(), cached);
-    assert.equal(await ctx.bytes(), cached);
-    assert.equal(
-      ctx.warnings.filter((warning) => warning.startsWith('Using validated'))
-        .length,
-      1
-    );
   });
-}
+  assert.equal(await ctx.load(), cached);
+  assert.equal(await ctx.bytes(), cached);
+  assert.equal(
+    ctx.warnings.filter((warning) => warning.startsWith('Using validated'))
+      .length,
+    1
+  );
+});
 
 test('cache boundary: recognized network errors permit fallback', async (t) => {
   for (const error of [
