@@ -30,8 +30,7 @@ Sources:
   Regulation M-D onward. The importer takes places 1 to 32 in each division,
   including Seniors and Juniors, and leaves out Global Challenges, which list no
   paste links. An event team whose sets and placing match a VGCPastes team for
-  the same event is folded into that team. If a page that supplied teams before
-  can no longer be read, the import fails and the published catalog stays.
+  the same event is folded into that team.
 - [DevonCorp M-A teams](https://devoncorp.press/resources/38-teams-for-pokemon-champions-regulation-m-a)
   is one fixed M-A collection. The importer reads its article body only, and
   never the site-wide pages or the `/api/` and `format=json` variants that its
@@ -173,8 +172,7 @@ development server or rebuild after adding assets.
 Stale-cache fallback (`ALLOW_STALE_SOURCE_CACHE=1`) is on for Deploy TestFlight
 and the daily refresh; local imports can opt in. Any failed refresh uses the last
 good copy: a network error, an HTTP error, a redirect, or a page that no longer
-parses. A source with no usable copy stays fatal. An imported Victory Road event
-that drops off the calendar is still read from its own page.
+parses.
 
 When the daily refresh used a cached copy or skipped a YouTube channel, it still
 publishes and passes, and [pushes an alert to admins](firebase.md#refresh-alerts)

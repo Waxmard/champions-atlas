@@ -281,11 +281,8 @@ New York time through GitHub's API. GitHub's own scheduler ran it hours late.
 To start a run now, use
 `gcloud scheduler jobs run refresh-catalog --project=champions-atlas-test --location=us-central1`.
 
-Failures:
+Scheduler failures:
 
-- A failed run, or one that published with old data, sends the
-  [admin alert](#refresh-alerts). A run that fails at checkout doesn't, because
-  the alert script comes from that checkout.
 - A failed Scheduler call (expired token, GitHub down) emails
   maxward4@gmail.com through the Cloud Monitoring alert policy **Refresh Catalog
   trigger failed**, which matches `resource.type="cloud_scheduler_job" AND
@@ -298,8 +295,9 @@ resource.labels.job_id="refresh-catalog" AND severity>=ERROR`. Create it in
 
 Refresh Catalog pushes an alert to admin iPhones when a source, the ladder data,
 or tournament usage has no fresh data, and when the run fails. It repeats on each
-run until the problem is gone. If no admin device receives the alert, the run
-fails.
+run until the problem is gone. A run that fails at checkout sends no alert,
+because the alert script comes from that checkout. If no admin device receives
+the alert, the run fails.
 
 A device is registered while its user is signed in and iPhone Settings allows
 notifications, whatever the app's alert settings are. To choose the admins:
