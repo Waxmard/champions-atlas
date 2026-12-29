@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.34.0](https://github.com/Waxmard/champions-atlas/compare/v0.33.0...v0.34.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* choose a team's in-game set from Wishlist ([#201](https://github.com/Waxmard/champions-atlas/issues/201))
+
+### Features
+
+* choose a team's in-game set from Wishlist ([#201](https://github.com/Waxmard/champions-atlas/issues/201)) ([97c5d87](https://github.com/Waxmard/champions-atlas/commit/97c5d87090908ee51173dd86d1492ef21fc97985))
+
 ## [0.33.0](https://github.com/Waxmard/champions-atlas/compare/v0.32.0...v0.33.0) (2026-12-28)
 
 
