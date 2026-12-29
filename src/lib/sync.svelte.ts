@@ -652,12 +652,11 @@ export async function syncPushToken(): Promise<PushRegistration | null> {
   const firestore = db;
   const owner = uid;
   const settings = readNotificationSettings(localStorage);
-  const enabled = settings.newTeams || settings.pokemon.length > 0;
   try {
-    const result = await AtlasNative.registerPush({ authorize: enabled });
+    const result = await AtlasNative.registerPush({ authorize: true });
     if (result.token && owner === uid) {
       const ref = doc(firestore, 'pushTokens', result.token);
-      await (enabled && result.granted
+      await (result.granted
         ? setDoc(ref, {
             uid: owner,
             ...settings,

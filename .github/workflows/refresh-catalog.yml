@@ -7,10 +7,6 @@ on:
         description: Rebuild all historical regulations
         type: boolean
         default: false
-      test_alert:
-        description: Send the admin alert even if nothing failed
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -92,7 +88,7 @@ jobs:
           APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Tell admins what failed
-        if: ${{ failure() || steps.import.outputs.degraded || steps.ladder.outputs.overdue || steps.usage.outputs.stale || inputs.test_alert }}
+        if: ${{ failure() || steps.import.outputs.degraded || steps.ladder.outputs.overdue || steps.usage.outputs.stale }}
         run: node scripts/notify-refresh.mjs
         env:
           ADMIN_UIDS: ${{ secrets.ADMIN_UIDS }}

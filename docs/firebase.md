@@ -300,8 +300,8 @@ or tournament usage has no fresh data, and when the run fails. It repeats on eac
 run until the problem is gone. If no admin device receives the alert, the run
 fails.
 
-An admin device is registered only while new-team or Pokémon alerts are on in the
-app. To choose the admins:
+A device is registered while its user is signed in and iPhone Settings allows
+notifications, whatever the app's alert settings are. To choose the admins:
 
 1. In the Firebase console, open **Authentication** → **Users** and copy each
    admin's User UID.
@@ -313,10 +313,11 @@ app. To choose the admins:
    gh secret set ADMIN_UIDS --env preview
    ```
 
-3. Start a real refresh that sends the alert even if nothing failed:
+3. Lock the phone or close the app, because the app hides banners while it is
+   open. Then send only the test alert, which publishes nothing:
 
    ```sh
-   gh workflow run refresh-catalog.yml --ref main -f test_alert=true
+   gh workflow run send-test-notification.yml --ref main -f admin_alert=true
    ```
 
 ## Manual console steps

@@ -4,13 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       team_ids:
-        description: Comma-separated catalog team IDs to announce as a batch
-        required: true
+        description: Comma-separated catalog team IDs to announce as a batch (not needed for admin_alert)
+        required: false
         type: string
       device:
         description: Optional pushTokens document ID to send to only that device
         required: false
         type: string
+      admin_alert:
+        description: Send only the admin alert test; ignores the other inputs
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,10 +25,31 @@ jobs:
     runs-on: ubuntu-24.04
     environment: preview
     steps:
+      - name: Check inputs
+        if: ${{ !inputs.admin_alert }}
+        run: |
+          if [[ "$TEAM_IDS" != *[[:alnum:]]* ]]; then
+            echo '::error::Enter team_ids, or tick admin_alert.'
+            exit 1
+          fi
+        env:
+          TEAM_IDS: ${{ inputs.team_ids }}
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+      - name: Send the admin alert test
+        if: ${{ inputs.admin_alert }}
+        run: node scripts/notify-refresh.mjs
+        env:
+          ADMIN_UIDS: ${{ secrets.ADMIN_UIDS }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PUBLISHED: 'true'
+          FAILED: 'false'
       - run: npm ci
+        if: ${{ !inputs.admin_alert }}
       - name: Download live catalog
+        if: ${{ !inputs.admin_alert }}
         run: |
           mkdir -p .cache/hosting/catalog
           cd .cache/hosting/catalog
@@ -34,6 +59,7 @@ jobs:
         env:
           CATALOG_ORIGIN: https://champions-atlas-test.web.app
       - name: Notify devices about the chosen teams
+        if: ${{ !inputs.admin_alert }}
         run: node scripts/notify-new-teams.mjs
         env:
           ANNOUNCE_TEAM_IDS: ${{ inputs.team_ids }}
