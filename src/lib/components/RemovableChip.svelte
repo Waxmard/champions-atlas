@@ -6,12 +6,10 @@
   let {
     label,
     onremove,
-    disabled = false,
     children,
   }: {
     label: string;
     onremove: () => void;
-    disabled?: boolean;
     children: Snippet;
   } = $props();
 </script>
@@ -26,7 +24,6 @@
     size="icon-compact"
     class="hit-area size-7 shrink-0 rounded-full p-0 max-md:size-7"
     aria-label={`Remove ${label}`}
-    {disabled}
     onclick={onremove}
   >
     <X class="size-3.5" aria-hidden="true" />

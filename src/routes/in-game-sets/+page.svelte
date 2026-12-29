@@ -33,7 +33,7 @@
   } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
   import { updateSetText } from '#lib/paste.js';
-  import { isRosterLegal, notifiablePokemon } from '#lib/rosters.js';
+  import { isRosterLegal, pickablePokemon } from '#lib/rosters.js';
   import { commonSet } from '#lib/swap-suggestions.js';
 
   interface Group {
@@ -89,7 +89,7 @@
     groups.filter((group) => !picked.includes(group.id)).map(({ name }) => name)
   );
   const addable = $derived(
-    notifiablePokemon(
+    pickablePokemon(
       catalogState.all.teams,
       catalogState.catalog.currentRegulation
     )

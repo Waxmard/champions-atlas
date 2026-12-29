@@ -90,7 +90,7 @@ export const legalRegulations = (
     })
   );
 
-export function notifiablePokemon(
+export function pickablePokemon(
   teams: readonly Pick<Team, 'members'>[],
   regulation: string
 ): string[] {

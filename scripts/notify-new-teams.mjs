@@ -4,10 +4,8 @@ import { fileURLToPath } from 'node:url';
 import {
   bestEvidence,
   catalogManifestPath,
-  writeFilters,
   youtubeChannelNames,
 } from '../src/lib/catalog.ts';
-import { pokemonId } from '../src/lib/pokemon-names.ts';
 import { battleFormats, teamFormat } from '../src/lib/battle-format.ts';
 import { openRegulations } from './champions-eligibility.mjs';
 import { hasCompleteEvs } from '../src/lib/paste.ts';
@@ -22,7 +20,6 @@ import {
 } from './push-delivery.mjs';
 
 const COLLAPSE_ID = 'catalog-new-teams';
-const POKEMON_COLLAPSE_ID = 'catalog-pokemon-teams';
 
 const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
@@ -73,40 +70,6 @@ export function newTeamsAlert(
   };
 }
 
-export function pokemonAlert(
-  bundle,
-  pokemon,
-  withoutEvs = true,
-  format = 'doubles',
-  open = openRegulations
-) {
-  const watched = new Map(pokemon.map((name) => [pokemonId(name), name]));
-  const found = new Set();
-  const teams = batchTeams(bundle, withoutEvs, format, open).filter((team) => {
-    const matched = team.members
-      .map((member) => pokemonId(member.pokemon))
-      .filter((id) => watched.has(id));
-    for (const id of matched) found.add(id);
-    return matched.length > 0;
-  });
-  if (!teams.length) return null;
-  const names = [...watched]
-    .filter(([id]) => found.has(id))
-    .map(([, name]) => name);
-  const shown = names.slice(0, 2);
-  if (names.length > 2) shown.push(`${names.length - 2} more`);
-  return {
-    title: `${teams.length} new ${format} ${teams.length === 1 ? 'team' : 'teams'} with ${listFormat.format(shown)}`,
-    body: sourcesBody(teams, bundle.currentRegulation),
-    path:
-      names.length === 1
-        ? `?${writeFilters(new URLSearchParams({ new: '1', format }), [
-            { pokemon: names[0], item: '', ability: '', move: '' },
-          ])}`
-        : `?new=1&format=${format}`,
-  };
-}
-
 export function dueFormats(batches, state) {
   const announced = {
     doubles: state?.fields?.announced?.stringValue,
@@ -121,10 +84,6 @@ export function devicePrefs(fields = {}) {
   return {
     newTeams: fields.newTeams?.booleanValue !== false,
     newTeamsWithoutEvs: fields.newTeamsWithoutEvs?.booleanValue !== false,
-    pokemon: (fields.pokemon?.arrayValue?.values ?? [])
-      .map((value) => value.stringValue)
-      .filter(Boolean),
-    pokemonWithoutEvs: fields.pokemonWithoutEvs?.booleanValue !== false,
     formats: battleFormats.filter(
       (format) => fields[format]?.booleanValue !== false
     ),
@@ -132,22 +91,14 @@ export function devicePrefs(fields = {}) {
 }
 
 export function devicePushes(bundle, prefs, due) {
+  if (!prefs.newTeams) return [];
   return due
     .filter((format) => prefs.formats.includes(format))
-    .flatMap((format) => {
-      const suffix = format === 'singles' ? '-singles' : '';
-      return [
-        prefs.newTeams && [
-          `${COLLAPSE_ID}${suffix}`,
-          newTeamsAlert(bundle, prefs.newTeamsWithoutEvs, format),
-        ],
-        prefs.pokemon.length > 0 && [
-          `${POKEMON_COLLAPSE_ID}${suffix}`,
-          pokemonAlert(bundle, prefs.pokemon, prefs.pokemonWithoutEvs, format),
-        ],
-      ];
-    })
-    .filter((push) => push?.[1]);
+    .map((format) => [
+      `${COLLAPSE_ID}${format === 'singles' ? '-singles' : ''}`,
+      newTeamsAlert(bundle, prefs.newTeamsWithoutEvs, format),
+    ])
+    .filter(([, alert]) => alert);
 }
 
 export async function notifyNewTeams({
@@ -198,8 +149,6 @@ export async function notifyNewTeams({
       await registeredDevices(accessToken, documents, [
         'newTeams',
         'newTeamsWithoutEvs',
-        'pokemon',
-        'pokemonWithoutEvs',
         'doubles',
         'singles',
       ])
