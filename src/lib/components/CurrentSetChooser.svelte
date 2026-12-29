@@ -36,7 +36,7 @@
 </script>
 
 <Modal title={`Choose in-game ${name} set`} {onclose}>
-  <p class="provenance">Recording this team replaces the set you choose.</p>
+  <p class="provenance">This team will use the set you choose.</p>
   <a
     class="hit-area mt-1 mb-3 inline-flex min-h-7 min-w-0 link items-center text-sm wrap-anywhere"
     href={resolve('in-game-sets')}

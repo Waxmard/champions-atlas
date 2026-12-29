@@ -354,6 +354,7 @@
         error instanceof SavedTeamError
           ? error.message
           : `Could not reorder ${label}. Existing saved teams have been left untouched.`;
+      notify(errorMessage);
       return false;
     }
   }
@@ -403,6 +404,7 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not update this team. Existing saved teams have been left untouched.';
+      notify(errorMessage);
     }
     refresh();
   }
