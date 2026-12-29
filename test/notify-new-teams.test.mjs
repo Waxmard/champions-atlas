@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EventEmitter } from 'node:events';
+import { deliver } from '../scripts/push-delivery.mjs';
 import {
-  deliver,
   devicePrefs,
   devicePushes,
   dueFormats,
   newTeamsAlert,
-  pokemonAlert,
 } from '../scripts/notify-new-teams.mjs';
 
 const report = (event, rank = '', sourceUrl = '') => ({
@@ -100,7 +99,7 @@ const members = (names, spread) =>
     spread,
   }));
 
-test('pokemonAlert, the EV toggle and devicePrefs work per device', () => {
+test('the EV toggle and devicePrefs work per device', () => {
   const complete = '32 HP / 32 Atk / 2 Spe';
   const teams = [
     team(
@@ -114,24 +113,6 @@ test('pokemonAlert, the EV toggle and devicePrefs work per device', () => {
     team('d', [regional], 'M-C', members(['Incineroar'], complete)),
   ];
   const batch = bundle(teams, ['a', 'b', 'c']);
-  const watched = ['Charizard', 'Incineroar', 'Rillaboom', 'Tornadus'];
-  assert.deepEqual(pokemonAlert(batch, watched), {
-    title: '2 new doubles teams with Charizard, Incineroar and 1 more',
-    body: 'Louisville Regional 2027 and CybertronVGC',
-    path: '?new=1&format=doubles',
-  });
-  assert.deepEqual(pokemonAlert(batch, watched, false), {
-    title: '1 new doubles team with Incineroar and Rillaboom',
-    body: 'Louisville Regional 2027',
-    path: '?new=1&format=doubles',
-  });
-  assert.equal(pokemonAlert(batch, ['Tornadus']), null);
-  const single = new URLSearchParams(
-    pokemonAlert(batch, ['Charizard']).path.slice(1)
-  );
-  assert.equal(single.get('new'), '1');
-  assert.equal(single.get('format'), 'doubles');
-  assert.deepEqual(single.getAll('member'), ['["Charizard","","",""]']);
   assert.deepEqual(newTeamsAlert(batch, false), {
     title: '1 new Reg M-C doubles team',
     body: 'Louisville Regional 2027',
@@ -140,25 +121,15 @@ test('pokemonAlert, the EV toggle and devicePrefs work per device', () => {
   assert.deepEqual(devicePrefs(), {
     newTeams: true,
     newTeamsWithoutEvs: true,
-    pokemon: [],
-    pokemonWithoutEvs: true,
     formats: ['doubles', 'singles'],
   });
   assert.deepEqual(
     devicePrefs({
       newTeams: { booleanValue: false },
-      pokemon: {
-        arrayValue: {
-          values: [{ stringValue: 'Incineroar' }, { integerValue: '7' }],
-        },
-      },
-      pokemonWithoutEvs: { booleanValue: false },
     }),
     {
       newTeams: false,
       newTeamsWithoutEvs: true,
-      pokemon: ['Incineroar'],
-      pokemonWithoutEvs: false,
       formats: ['doubles', 'singles'],
     }
   );
@@ -219,14 +190,6 @@ test('alerts read their own format batch and name the format', () => {
     '1 new Reg M-C singles team'
   );
   assert.equal(newTeamsAlert(both).title, '1 new Reg M-C doubles team');
-  assert.equal(
-    pokemonAlert(both, ['Incineroar'], true, 'singles').title,
-    '1 new singles team with Incineroar'
-  );
-  assert.equal(
-    pokemonAlert(both, ['Incineroar']).title,
-    '1 new doubles team with Incineroar'
-  );
 });
 
 test('devicePushes sends every due format the device has on, whatever its battle format', () => {
@@ -258,14 +221,11 @@ test('devicePushes sends every due format the device has on, whatever its battle
     ['catalog-new-teams-singles']
   );
   assert.deepEqual(
-    collapseIds(
-      devicePushes(
-        both,
-        { ...devicePrefs(), newTeams: false, pokemon: ['Incineroar'] },
-        ['doubles', 'singles']
-      )
-    ),
-    ['catalog-pokemon-teams', 'catalog-pokemon-teams-singles']
+    devicePushes(both, { ...devicePrefs(), newTeams: false }, [
+      'doubles',
+      'singles',
+    ]),
+    []
   );
 });
 

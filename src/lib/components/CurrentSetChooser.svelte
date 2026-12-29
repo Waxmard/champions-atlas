@@ -19,6 +19,7 @@
     choice = $bindable(''),
     inUse = '',
     onuse,
+    onremove,
     onclose,
   }: {
     member: Member;
@@ -27,6 +28,7 @@
     choice?: string;
     inUse?: string;
     onuse: (id: string) => void;
+    onremove?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -34,9 +36,13 @@
 </script>
 
 <Modal title={`Choose in-game ${name} set`} {onclose}>
-  <p class="provenance">Recording this team replaces the set you choose.</p>
+  <p class="provenance">
+    {onremove
+      ? 'This team will use the set you choose.'
+      : 'Recording this team replaces the set you choose.'}
+  </p>
   <a
-    class="mt-2 mb-3 inline-flex min-h-11 min-w-0 link items-center text-sm wrap-anywhere"
+    class="hit-area mt-1 mb-3 inline-flex min-h-7 min-w-0 link items-center text-sm wrap-anywhere"
     href={resolve('in-game-sets')}
   >
     View in-game sets
@@ -68,6 +74,16 @@
     <Button type="button" variant="quiet" class="me-auto" onclick={onclose}>
       Cancel
     </Button>
+    {#if onremove}
+      <Button
+        type="button"
+        variant="danger-quiet"
+        disabled={!choice}
+        onclick={onremove}
+      >
+        Remove set
+      </Button>
+    {/if}
     <Button
       type="button"
       variant="primary"

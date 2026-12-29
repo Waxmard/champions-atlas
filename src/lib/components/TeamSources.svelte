@@ -59,7 +59,7 @@
   </dl>
 {/if}
 {#if team.original.regulationInference}<a
-    class="inline-flex min-h-11 link items-center"
+    class="hit-area inline-flex min-h-7 link items-center"
     href={team.original.regulationInference.sourceUrl}
     target="_blank"
     rel="external noreferrer"
@@ -77,12 +77,10 @@
     {#if team.original.reports?.length}
       <ul class="divide-y divide-base-300">
         {#each team.original.reports as report, index (index)}
-          {@const result = evidence(
-            report,
-            team.original.regulation,
-            currentRegulation
+          {const result = $derived(
+            evidence(report, team.original.regulation, currentRegulation)
           )}
-          {@const url = reportUrl(team.original.id, report)}
+          {const url = $derived(reportUrl(team.original.id, report))}
           <li class="space-y-1 py-3 wrap-anywhere">
             <p class="font-bold">{reportTitle(report)}</p>
             {#if !result.none}<p>
@@ -91,7 +89,7 @@
                 </span> <span class="provenance">{result.platform}</span>
               </p>{/if}
             {#if url}{#if safeUrl(url)}<a
-                  class="inline-flex min-h-11 link items-center"
+                  class="hit-area inline-flex min-h-7 link items-center"
                   href={url}
                   target="_blank"
                   rel="external noreferrer"
@@ -110,7 +108,7 @@
 {/if}
 {#if team.original.pasteUrl}
   {#if isPasteUrl(team.original.pasteUrl)}<a
-      class="inline-flex min-h-11 link items-center wrap-anywhere"
+      class="hit-area inline-flex min-h-7 link items-center wrap-anywhere"
       href={team.original.pasteUrl}
       rel="external noreferrer"
       target="_blank"

@@ -394,10 +394,12 @@
               currentSets={currentSets.sets}
             >
               {#snippet trailingActions()}
-                {@const busy =
-                  !ready || savedError !== '' || pending.has(team.id)}
-                {@const isWishlisted =
-                  wishlistedCatalogEntries(saved, team).length > 0}
+                {const busy = $derived(
+                  !ready || savedError !== '' || pending.has(team.id)
+                )}
+                {const isWishlisted = $derived(
+                  wishlistedCatalogEntries(saved, team).length > 0
+                )}
                 <Button
                   type="button"
                   variant="quiet"
@@ -457,7 +459,7 @@
         </Button>
       </div>
     {/if}
-    <p class="provenance mt-8 max-w-3xl">
+    <p class="provenance mt-6 max-w-3xl">
       Teams last updated {catalog.updatedAt.slice(0, 10)}. Teams and result
       claims via {#each catalog.sources as source, index (source.url)}<a
           class="underline underline-offset-2"

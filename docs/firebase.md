@@ -213,7 +213,7 @@ straight through Apple's push service after it deploys the catalog. It reads
 three more `preview` secrets: `APNS_KEY_ID` and `APNS_KEY_P8` (an APNs auth key
 for team `48TY2FP59S`, Sandbox & Production), and `FIREBASE_SERVICE_ACCOUNT` (a
 JSON key for a service account with the **Cloud Datastore User** role). A push
-misconfiguration fails only that last step, after the catalog is published.
+misconfiguration fails the run after the catalog is published.
 
 To check banners without waiting for a new batch, run **Actions** → **Send Test
 Notification** with comma-separated catalog team IDs. It downloads the live
@@ -281,10 +281,8 @@ New York time through GitHub's API. GitHub's own scheduler ran it hours late.
 To start a run now, use
 `gcloud scheduler jobs run refresh-catalog --project=champions-atlas-test --location=us-central1`.
 
-Failures:
+Scheduler failures:
 
-- A failed run opens a `Refresh Catalog failed` issue, or comments on the open
-  one.
 - A failed Scheduler call (expired token, GitHub down) emails
   maxward4@gmail.com through the Cloud Monitoring alert policy **Refresh Catalog
   trigger failed**, which matches `resource.type="cloud_scheduler_job" AND
@@ -292,6 +290,34 @@ resource.labels.job_id="refresh-catalog" AND severity>=ERROR`. Create it in
   the console under **Monitoring > Alerting > Create policy**, using that log
   query with an email notification channel.
 - A paused or deleted job, or lapsed billing, produces no alert.
+
+### Refresh alerts
+
+Refresh Catalog pushes an alert to admin iPhones when a source, the ladder data,
+or tournament usage has no fresh data, and when the run fails. It repeats on each
+run until the problem is gone. A run that fails at checkout sends no alert,
+because the alert script comes from that checkout. If no admin device receives
+the alert, the run fails.
+
+A device is registered while its user is signed in and iPhone Settings allows
+notifications, whatever the app's alert settings are. To choose the admins:
+
+1. In the Firebase console, open **Authentication** → **Users** and copy each
+   admin's User UID.
+2. Store the UIDs, separated by commas. The command prompts for the value and
+   replaces the whole list. Use a secret, because this repository's run logs are
+   public and show variables.
+
+   ```sh
+   gh secret set ADMIN_UIDS --env preview
+   ```
+
+3. Lock the phone or close the app, because the app hides banners while it is
+   open. Then send only the test alert, which publishes nothing:
+
+   ```sh
+   gh workflow run send-test-notification.yml --ref main -f admin_alert=true
+   ```
 
 ## Manual console steps
 

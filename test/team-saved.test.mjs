@@ -14,6 +14,7 @@ import {
   forgetRecordedCopy,
   rememberRecordedCopies,
   shortcutTeam,
+  sortByRecency,
   sortByWinRate,
   currentFirst,
 } from '../src/lib/team-collections.ts';
@@ -282,6 +283,24 @@ test('A newly saved team goes to the top of a manually ordered Saved list', asyn
     orderedSaved(s.teams(), 'doubles').map(({ id }) => id),
     ['c', ...before.toReversed()]
   );
+});
+
+test('Recency sort follows when teams were saved, not manual order or edits', async () => {
+  const s = await storage([snapshot('a'), snapshot('b'), wish('w')]);
+  const saved = () => orderedSaved(s.teams(), 'doubles');
+  const ids = (teams) => teams.map(({ id }) => id);
+  await reorderSaved(s, ['a', 'b'], ids(saved()), 'doubles');
+  await saveTeam(s, {
+    ...s.teams().find(({ id }) => id === 'a'),
+    name: 'Renamed',
+  });
+  await useWishlistedTeam(s, 'w');
+  assert.deepEqual(ids(sortByRecency(saved(), ids(s.teams()))), [
+    'w',
+    'b',
+    'a',
+  ]);
+  assert.deepEqual(ids(saved()), ['w', 'a', 'b']);
 });
 
 test('Current team stays first and returns to its manual slot', async () => {

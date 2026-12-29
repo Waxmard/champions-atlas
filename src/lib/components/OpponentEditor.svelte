@@ -187,10 +187,12 @@
         onshowmore={() => (buildRows += 5)}
       >
         {#each opponent.builds.slice(0, buildRows) as build, index (index)}
-          {@const { ability } = resolveBattleForm({
-            ...build,
-            pokemon: member.pokemon,
-          })}
+          {const { ability } = $derived(
+            resolveBattleForm({
+              ...build,
+              pokemon: member.pokemon,
+            })
+          )}
           <SuggestionRow
             label={'Use build ' + (index + 1)}
             selected={index === opponent.buildIndex}

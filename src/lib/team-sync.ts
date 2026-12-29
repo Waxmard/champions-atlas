@@ -152,8 +152,22 @@ export async function mergeSavedTeams(
     if (!digest) throw new Error(cloudReadError);
     remotes.set(id, { team, digest });
   }
+  const movedHere = (id: string) => {
+    const l = locals.get(id)?.digest;
+    const r = remotes.get(id)?.digest;
+    return (
+      !!l &&
+      !!r &&
+      l.content !== bases.get(id)?.content &&
+      l.collection !== r.collection
+    );
+  };
+  const ids = new Set([
+    ...[...remotes.keys()].filter((id) => !movedHere(id)),
+    ...locals.keys(),
+  ]);
   const merged: SavedTeam[] = [];
-  for (const id of new Set([...remotes.keys(), ...locals.keys()])) {
+  for (const id of ids) {
     const l = locals.get(id);
     const r = remotes.get(id);
     const b = bases.get(id);

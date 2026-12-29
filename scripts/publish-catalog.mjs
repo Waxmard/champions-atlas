@@ -30,9 +30,12 @@ function latestBatch(previous, catalog, format, key) {
   if (!previous) return undefined;
   const before = new Set(previous.teams.map((team) => team.id));
   const ids = admittedTeams(catalog.teams, catalog.currentRegulation)
-    .filter((team) => teamFormat(team) === format)
-    .map((team) => team.id)
-    .filter((id) => !before.has(id));
+    .filter(
+      (team) =>
+        teamFormat(team) === format &&
+        ![team.id, ...(team.mergedIds ?? [])].some((id) => before.has(id))
+    )
+    .map((team) => team.id);
   return ids.length ? { addedAt: catalog.updatedAt, ids } : previous[key];
 }
 

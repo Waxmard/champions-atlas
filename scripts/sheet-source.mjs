@@ -209,24 +209,27 @@ export const sheetSource = {
     const csvs = [];
     const sheetTabs = { ...tabs };
     if (!sheetTabs[currentRegulation]) {
+      const hadTeams = previousTeams.some(
+        (team) =>
+          team?.regulation === currentRegulation && team.sheetIds?.length
+      );
+      const missingTab = () =>
+        new Error(
+          `VGCPastes: Champions ${currentRegulation} tab was not found, but earlier ${currentRegulation} teams came from the sheet.`
+        );
       const html = await fetchCached(
         'sheet-tabs.html',
         `${sheet}/htmlview`,
-        (text) => sheetTabGid(text, currentRegulation),
+        (text) => {
+          if (sheetTabGid(text, currentRegulation) === null && hadTeams)
+            throw missingTab();
+        },
         indexRefresh,
         { fetchOptions: { redirect: 'follow' }, optional: true }
       );
       const gid = html && sheetTabGid(html, currentRegulation);
       if (gid) sheetTabs[currentRegulation] = gid;
-      else if (
-        previousTeams.some(
-          (team) =>
-            team?.regulation === currentRegulation && team.sheetIds?.length
-        )
-      )
-        throw new Error(
-          `VGCPastes: Champions ${currentRegulation} tab was not found, but earlier ${currentRegulation} teams came from the sheet.`
-        );
+      else if (hadTeams) throw missingTab();
       else console.log(`VGCPastes: no Champions ${currentRegulation} tab yet.`);
     }
     for (const [regulation, gid] of Object.entries(sheetTabs)) {

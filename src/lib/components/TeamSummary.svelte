@@ -32,18 +32,18 @@
         class="me-2 inline-block size-2 rounded-full bg-primary align-middle"
       ></span>{/if}{name}
   </h2>
-  {#if context || spend}<p class="provenance mt-1 flex flex-wrap gap-x-2">
-      <span class="wrap-anywhere">{context}</span>{#if spend}<span
-          class="ms-auto"
-        >
+  {#if context || spend}<p class="provenance mt-1 flex flex-wrap gap-x-3">
+      {#if context}<span class="wrap-anywhere">
+          {context}
+        </span>{/if}{#if spend}<span>
           Estimated spend · {spend}
         </span>{/if}
     </p>{/if}
 </div>
 <ul class="mt-3 grid grid-cols-3 gap-2" aria-label="Team members">
   {#each members as member, index (index)}
-    {@const types = getPokemonTypes(member.pokemon)}
-    {@const band = typeBand(types)}
+    {const types = $derived(getPokemonTypes(member.pokemon))}
+    {const band = $derived(typeBand(types))}
     <li class="flex min-w-0 flex-col gap-0.5">
       <p
         class="truncate px-0.5 text-xs leading-tight font-bold text-muted"

@@ -519,11 +519,9 @@ export function catalogSuggestions(
       items,
       [original?.item ?? null],
       [inGame?.item ?? null],
-      favorites
-        .map((m) => m.item)
-        .filter((item) => !teammateItems.has(normalize(item ?? ''))),
+      favorites.map((m) => m.item),
       'items'
-    ),
+    ).filter(({ value }) => !teammateItems.has(normalize(value))),
     abilities: rank(
       abilities,
       [original?.ability ?? null],

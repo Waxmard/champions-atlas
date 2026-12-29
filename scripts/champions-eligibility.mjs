@@ -14,7 +14,7 @@ const sourceStems = rosterRegulations.map((regulation) =>
 export const supportedRegulations = Object.freeze(
   sourceStems.map((stem) => stem.toUpperCase())
 );
-const open = ['M-C'];
+const open = [];
 export const openRegulations = Object.freeze(
   process.env.OPEN_REGULATIONS === undefined
     ? open

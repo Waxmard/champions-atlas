@@ -9,6 +9,9 @@ import {
   devonCorpPage,
   devonItems,
   devonPokemon,
+  eventPage,
+  eventRow,
+  eventTable,
   mcItems,
   mcPokemon,
   mbPokemon,
@@ -538,6 +541,17 @@ test('index payloads are admitted only for the candidate Champions regulation', 
     teamFromIndex(vrCandidate, { ...vrPayload, format: null }, names),
     'unknown provider format stays unknown'
   );
+  const regulationSet = { ...vrPayload, format: 'VGC Regulation Set M-C' };
+  assert.ok(teamFromIndex(vrCandidate, regulationSet, names));
+  assert.throws(
+    () =>
+      teamFromIndex(
+        { ...vrCandidate, regulation: 'M-B' },
+        regulationSet,
+        names
+      ),
+    reasonChecker('format_conflict')
+  );
   assert.throws(
     () =>
       teamFromIndex(
@@ -557,6 +571,83 @@ test('index payloads are admitted only for the candidate Champions regulation', 
     reasonChecker('roster_mismatch')
   );
 });
+
+test('the published roster names a form only when the paste gives the base form', () => {
+  const imported = (inPaste, published) =>
+    teamFromIndex(
+      {
+        name: 'Fixture team',
+        creator: 'Builder',
+        regulation: 'M-D',
+        pasteUrl: 'https://pokepast.es/138b4ef886ba95e4',
+        expectedSpecies: [published, ...mcPokemon.slice(1)],
+        reports: [],
+      },
+      {
+        paste: pasteText([inPaste, ...mcPokemon.slice(1)], mcItems),
+        provider: 'pokepaste',
+      },
+      new Map()
+    ).members[0].pokemon;
+
+  assert.equal(imported('Maushold', 'Maushold Four'), 'Maushold-Four');
+  assert.equal(imported('Tatsugiri-Droopy', 'Tatsugiri'), 'Tatsugiri-Droopy');
+});
+
+test('event results import from the calendar, and losing an imported page stops the run', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'atlas-events-'));
+  try {
+    const url = 'https://victoryroad.pro/2027-singapore-pbl/';
+    const cache = await writeCache(directory, {
+      ...sheetSources,
+      'victory-road.html': victoryRoadPage([
+        vrRow('Alice', rosterHtml(vrRoster), 'https://vrpastes.com/AbC12345'),
+      ]),
+      'vr-AbC12345.json': JSON.stringify(vrProviderPayload()),
+      'devoncorp-m-a.html': devonCorpPage(),
+      'vr-calendar.html': `<table><tr><td><a href="${url}">Singapore</a></td><td><a href="https://victoryroad.pro/champions-regulations/">M-D</a></td></tr></table>`,
+      'vr-event-2027-singapore-pbl.html': eventPage(
+        eventTable([
+          eventRow(1, 'Jude Lee', 'https://www.vrpastes.com/QwE12345', 'ABC'),
+        ])
+      ),
+      'vr-QwE12345.json': JSON.stringify(
+        vrProviderPayload({ id: 'QwE12345', format: 'VGC Regulation Set M-D' })
+      ),
+    });
+    const output = runImport(directory, { CURRENT_REGULATION: 'M-D' });
+    const team = (await readCatalog(directory)).teams.find(
+      ({ creator }) => creator === 'Jude Lee'
+    );
+    assert.equal(team?.name, "Jude Lee's Singapore PBL 2027 Champion Team");
+    assert.equal(team.regulation, 'M-D');
+    assert.equal(team.replicaCode, 'ABC');
+    assert.match(output, /Victory Road events: 1 discovered — 1 accepted/);
+
+    await writeFile(
+      join(cache, 'vr-calendar.html'),
+      '<table><tr><td><a href="https://victoryroad.pro/2027-other-pbl/">Other</a></td><td><a href="https://victoryroad.pro/champions-regulations/">M-D</a></td></tr></table>'
+    );
+    assert.match(
+      runImport(directory, { CURRENT_REGULATION: 'M-D' }),
+      /2027-singapore-pbl\/ is no longer on the calendar/
+    );
+    assert.ok(
+      (await readCatalog(directory)).teams.some(
+        ({ creator }) => creator === 'Jude Lee'
+      )
+    );
+
+    await rm(join(cache, 'vr-event-2027-singapore-pbl.html'));
+    assert.throws(
+      () => runImport(directory, { CURRENT_REGULATION: 'M-D' }),
+      /2027-singapore-pbl\/ failed, but earlier teams came from it/
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('cached import excludes the event and ineligible teams before assets', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'atlas-eligibility-import-'));
   try {

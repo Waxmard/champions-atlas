@@ -1,7 +1,7 @@
 # Catalog snapshot
 
 The catalog holds Pokémon Champions teams, mostly doubles, from the VGCPastes M-D, M-C, and M-B
-spreadsheets, Victory Road's Champions replica-team page, DevonCorp's M-A
+spreadsheets, Victory Road's Champions replica-team and event pages, DevonCorp's M-A
 collection, the published Poch.ms leaderboard, Smogon's singles sample-team
 threads, hand-added teams from videos and posts without paste links, and direct
 paste links from the complete public upload histories of the configured YouTube
@@ -17,13 +17,20 @@ is doubles-only.
 Sources:
 
 - VGCPastes M-D: the importer finds the current regulation's tab by its
-  `Champions M-D` name, and keeps refreshing M-C while that regulation is open.
+  `Champions M-D` name. Earlier regulations are closed: their teams stay in the
+  catalog, and only a full-history rebuild reads their tabs again.
 - [VGCPastes M-C](https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw/edit#gid=2001945654)
 - [VGCPastes M-B](https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw/edit#gid=1458357160)
 - [Victory Road replica teams](https://victoryroad.pro/champions-replica/) lists
   Champions M-C and M-B teams under explicit regulation headings. The importer
   reads only those regulation tables and stops at the page's past formats
   section, which still holds Scarlet and Violet teams.
+- Victory Road event pages, found through its
+  [2027 season calendar](https://victoryroad.pro/2027-season-calendar/), cover
+  Regulation M-D onward. The importer takes places 1 to 32 in each division,
+  including Seniors and Juniors, and leaves out Global Challenges, which list no
+  paste links. An event team whose sets and placing match a VGCPastes team for
+  the same event is folded into that team.
 - [DevonCorp M-A teams](https://devoncorp.press/resources/38-teams-for-pokemon-champions-regulation-m-a)
   is one fixed M-A collection. The importer reads its article body only, and
   never the site-wide pages or the `/api/` and `format=json` variants that its
@@ -140,9 +147,9 @@ checks for newer validated bundles on launch, reconnection, and foreground.
 
 The TestFlight workflow also imports the catalog. Both workflows set
 `YOUTUBE_REFRESH=1` and recrawl YouTube discovery.
-A failed import, tagging run, or build stops the upload or publication. Structural
-failures and source fetch failures without an eligible cache fallback throw before
-the atomic catalog write, preserving the previous catalog. See [Assets and source
+A failed import, tagging run, or build stops the upload or publication. A source
+that fails without a usable cached copy throws before the atomic catalog write,
+preserving the previous catalog. See [Assets and source
 cache](#assets-and-source-cache) for fallback conditions. Dev, build, and typecheck
 generate a missing catalog or rebuild one containing an ineligible team or one
 built for a different current regulation. Otherwise
@@ -163,10 +170,13 @@ scanned, the import aborts before catalog replacement.
 development server or rebuild after adding assets.
 
 Stale-cache fallback (`ALLOW_STALE_SOURCE_CACHE=1`) is on for Deploy TestFlight
-and the daily refresh; local imports can opt in. When the daily refresh used a
-cached copy or skipped a YouTube channel, it still publishes, then marks the run
-failed and comments on the "Refresh Catalog failed" issue. Deploy TestFlight
-shows a warning and passes. A source with no usable cache stays fatal.
+and the daily refresh; local imports can opt in. Any failed refresh uses the last
+good copy: a network error, an HTTP error, a redirect, or a page that no longer
+parses.
+
+When the daily refresh used a cached copy or skipped a YouTube channel, it still
+publishes and passes, and [pushes an alert to admins](firebase.md#refresh-alerts)
+that names the sources. Deploy TestFlight only shows warnings.
 
 ## Reuse conditions
 

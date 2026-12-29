@@ -35,6 +35,7 @@
     resolveCatalogTeam,
     savedFormat,
     savedTeamHeading,
+    sortByRecency,
     sortByWinRate,
   } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
@@ -89,7 +90,7 @@
     removeTeam: (store: TeamStore, id: string) => Promise<readonly SavedTeam[]>;
     empty: string;
     emptyTitle: string;
-    addAction?: Snippet<[string]>;
+    addAction?: Snippet<[boolean]>;
     busy?: boolean;
     setFavorite?: (
       store: TeamStore,
@@ -111,12 +112,13 @@
   } = $props();
 
   let entries = $state<SavedTeam[]>([]);
+  let storedIds = $state.raw<string[]>([]);
   let otherFormat = $state<BattleFormat | null>(null);
   let filters = $state<MemberFilter[]>([]);
   let favoritesOnly = $state(false);
   let withEvsOnly = $state(false);
   let regulations = $state.raw<string[]>([]);
-  type Sort = 'manual' | 'record' | 'vp';
+  type Sort = 'manual' | 'recent' | 'record' | 'vp';
   let sort = $state<Sort>('manual');
   const sortKey = $derived(
     collection === 'saved' ? savedSortKey : wishlistSortKey
@@ -126,13 +128,18 @@
     (
       [
         ['manual', 'Manual order'],
+        ['recent', 'Recently saved'],
         ['record', 'Win rate'],
         ['vp', vpSortLabel(!!currentSets.sets?.length, sort === 'vp')],
       ] as const
-    ).filter(([key]) => key !== 'record' || collection === 'saved')
+    ).filter(
+      ([key]) =>
+        collection === 'saved' || (key !== 'recent' && key !== 'record')
+    )
   );
   const parseSort = (value: string | null): Sort =>
-    value === 'vp' || (value === 'record' && collection === 'saved')
+    value === 'vp' ||
+    ((value === 'recent' || value === 'record') && collection === 'saved')
       ? value
       : 'manual';
   const filtered = $derived(
@@ -154,16 +161,18 @@
         (!withEvsOnly || hasCompleteEvs(entry))
     );
     return currentFirst(
-      sort === 'record'
-        ? sortByWinRate(matching)
-        : sort === 'vp'
-          ? sortByVpCost(
-              matching,
-              currentSets.sets,
-              catalogState.vpCatalog,
-              savedFormat
-            )
-          : matching
+      sort === 'recent'
+        ? sortByRecency(matching, storedIds)
+        : sort === 'record'
+          ? sortByWinRate(matching)
+          : sort === 'vp'
+            ? sortByVpCost(
+                matching,
+                currentSets.sets,
+                catalogState.vpCatalog,
+                savedFormat
+              )
+            : matching
     );
   });
   let pendingId = $state('');
@@ -218,6 +227,7 @@
   export function refresh() {
     try {
       const saved = teamStore.teams();
+      storedIds = saved.map(({ id }) => id);
       entries = orderTeams(saved, catalogState.format);
       otherFormat =
         battleFormats.find(
@@ -344,6 +354,7 @@
         error instanceof SavedTeamError
           ? error.message
           : `Could not reorder ${label}. Existing saved teams have been left untouched.`;
+      notify(errorMessage);
       return false;
     }
   }
@@ -361,6 +372,7 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not move this team to Saved. Check app storage access and available space. Nothing was changed.';
+      notify(errorMessage);
       pendingId = '';
       refresh();
       return;
@@ -376,7 +388,7 @@
       errorMessage = 'Could not open Saved. Your team was saved.';
       refresh();
     }
-    notify('Team moved to Saved.');
+    notify(errorMessage || 'Team moved to Saved.');
     pendingId = '';
   }
 
@@ -392,6 +404,7 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not update this team. Existing saved teams have been left untouched.';
+      notify(errorMessage);
     }
     refresh();
   }
@@ -429,6 +442,7 @@
         error instanceof SavedTeamError
           ? error.message
           : 'Could not remove this team. Existing saved teams have been left untouched.';
+      notify(errorMessage);
       pendingId = '';
       refresh();
       return;
@@ -442,6 +456,7 @@
         await goto(resolve(collection));
       } catch {
         errorMessage = `Team removed, but ${label} could not be opened.`;
+        notify(errorMessage);
         return;
       }
     }
@@ -527,12 +542,12 @@
 
 <main
   id="main"
-  class="app-container pt-2 pb-8 sm:pb-12 {showEmpty ? 'flex flex-col' : ''}"
+  class="app-container pt-2 pb-6 sm:pb-10 {showEmpty ? 'flex flex-col' : ''}"
 >
   <div bind:this={listRegion} data-page-under hidden={selectedId !== null}>
     <PageHeader title={label}>
       {#snippet action()}
-        {#if !showEmpty}{@render addAction?.('-me-2 shrink-0 px-2')}{/if}
+        {#if !showEmpty}{@render addAction?.(true)}{/if}
       {/snippet}
     </PageHeader>
     {@render importForm?.()}
@@ -644,7 +659,7 @@
     {/if}
   </div>
   {#if showEmpty}
-    {@const EmptyIcon = collection === 'saved' ? Folder : Bookmark}
+    {const EmptyIcon = $derived(collection === 'saved' ? Folder : Bookmark)}
     <section
       aria-labelledby="collection-empty"
       class="flex flex-1 flex-col items-center justify-center py-10 text-center"
@@ -665,7 +680,7 @@
         <Button href={resolve('?browse=all')} variant="primary">
           Browse teams
         </Button>
-        {@render addAction?.('')}
+        {@render addAction?.(false)}
       </div>
       {#if otherFormat}
         <p class="provenance mt-4 max-w-[34ch]">
@@ -681,16 +696,31 @@
     {#if !loaded || storageError || !selectedEntry}
       <h1 class="sr-only">{label}</h1>
     {/if}
-    {#if loaded && !storageError && selectedEntry && collection === 'saved'}
+    {#if loaded && !storageError && selectedEntry}
       {#key selectedEntry.id}
-        <SavedTeamEditor
-          teamId={selectedEntry.id}
-          busy={!!pendingId}
-          backHref={resolve(collection)}
-          {notices}
-          onchange={refresh}
-          ondelete={() => remove(selectedEntry)}
-        />
+        {#if collection === 'saved'}
+          <SavedTeamEditor
+            teamId={selectedEntry.id}
+            busy={!!pendingId}
+            backHref={resolve(collection)}
+            {notices}
+            onchange={refresh}
+            ondelete={() => remove(selectedEntry)}
+          />
+        {:else}
+          <WishlistTeamView
+            entry={selectedEntry}
+            match={resolveCatalogTeam(
+              selectedEntry.original,
+              catalogState.catalog.teams
+            )}
+            disabled={!ready || !!pendingId}
+            backHref={resolve(collection)}
+            {notices}
+            onuse={() => use(selectedEntry)}
+            onremove={() => remove(selectedEntry)}
+          />
+        {/if}
       {/key}
     {:else}
       <BackBar href={resolve(collection)} {label} />
@@ -699,19 +729,6 @@
         {@render loading()}
       {:else if storageError}
         {@render alert(storageError)}
-      {:else if selectedEntry}
-        {#key selectedEntry.id}
-          <WishlistTeamView
-            entry={selectedEntry}
-            match={resolveCatalogTeam(
-              selectedEntry.original,
-              catalogState.catalog.teams
-            )}
-            disabled={!ready || !!pendingId}
-            onuse={() => use(selectedEntry)}
-            onremove={() => remove(selectedEntry)}
-          />
-        {/key}
       {:else}
         <div class="plate mt-6 max-w-xl px-4 py-3">
           <p role="status" class="text-body leading-relaxed">

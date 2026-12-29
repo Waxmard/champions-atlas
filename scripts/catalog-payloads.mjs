@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { resolveBattleForm } from '../src/lib/battle-forms.ts';
+import { battleSpecies, resolveBattleForm } from '../src/lib/battle-forms.ts';
 import { normalize } from '../src/lib/catalog.ts';
 import { vgcPastesName } from '../src/lib/source-labels.ts';
 import { parseVrPaste } from './catalog-sources.mjs';
@@ -37,7 +37,7 @@ export const championRegulation = (value) => {
   if (typeof value !== 'string') return null;
   const text = normalize(value);
   return (
-    /vgcregulation([a-z]{2})$/.exec(text)?.[1] ??
+    /vgcregulation(?:set)?([a-z]{2})$/.exec(text)?.[1] ??
     /champions.*reg([a-z]{2})$/.exec(text)?.[1] ??
     null
   );
@@ -110,7 +110,7 @@ export function validateIndexFormat(candidate, payload) {
     if (format === undefined || format === null || format === '') return;
     if (typeof format !== 'string')
       throw errorWithReason('invalid_payload', 'VR format must be a string');
-    if (normalize(format) !== `vgcregulation${regulation}`)
+    if (championRegulation(format) !== regulation)
       throw errorWithReason('format_conflict', `Unexpected format: ${format}`);
     return;
   }
@@ -170,6 +170,16 @@ export const catalogId = (regulation, pasteUrl, members) =>
     .digest('hex')
     .slice(0, 16)}`;
 
+function publishedForms(expectedSpecies) {
+  const forms = new Map();
+  for (const species of expectedSpecies ?? []) {
+    const id = formId(species);
+    const base = lookAlikeId(id);
+    if (base !== id) forms.set(base, battleSpecies(species)?.name ?? species);
+  }
+  return forms;
+}
+
 export function teamFromIndex(candidate, payload, canonicalNames) {
   if (
     !candidate ||
@@ -197,8 +207,10 @@ export function teamFromIndex(candidate, payload, canonicalNames) {
     throw errorWithReason('invalid_payload', error.message);
   }
   rosterMatches(parsed, candidate.expectedSpecies);
+  const forms = publishedForms(candidate.expectedSpecies);
   const members = parsed.map((member) => {
-    const pokemon = resolvedPokemon(member);
+    const resolved = resolvedPokemon(member);
+    const pokemon = forms.get(formId(resolved)) ?? resolved;
     return {
       ...member,
       pokemon: canonicalNames.get(normalize(pokemon)) || pokemon,

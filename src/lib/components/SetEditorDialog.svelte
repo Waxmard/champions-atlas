@@ -15,13 +15,16 @@
   function open(node: HTMLDialogElement) {
     const restoreScroll = lockBodyScroll();
     node.showModal();
-    void tick().then(onopen);
-    return { destroy: () => (node.open && node.close(), restoreScroll()) };
+    void tick().then(() => onopen());
+    return () => {
+      if (node.open) node.close();
+      restoreScroll();
+    };
   }
 </script>
 
 <dialog
-  use:open
+  {@attach open}
   out:dialogOut
   oncancel={(e) => (e.preventDefault(), ondismiss())}
   onclick={(e) => {

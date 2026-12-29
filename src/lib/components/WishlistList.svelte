@@ -130,7 +130,7 @@
 
 <ul bind:this={list} class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
   {#each entries as entry, index (entry.id)}
-    {@const heading = savedTeamHeading(entry)}
+    {const heading = $derived(savedTeamHeading(entry))}
     <li
       class="min-w-0"
       data-wishlist-id={entry.id}
@@ -230,7 +230,7 @@
         {#snippet trailingActions()}
           <div class="flex items-center gap-2">
             {#if entry.record}
-              {@const summary = recordSummary(entry.record)}
+              {const summary = $derived(recordSummary(entry.record))}
               <span
                 class="provenance"
                 role="img"

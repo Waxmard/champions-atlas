@@ -181,11 +181,9 @@
 </script>
 
 {#snippet swapRow(row: SwapSuggestion)}
-  {@const details = joined([
-    row.member.item,
-    row.member.ability,
-    row.member.nature,
-  ])}
+  {const details = $derived(
+    joined([row.member.item, row.member.ability, row.member.nature])
+  )}
   <SuggestionRow
     label={focus === null
       ? `Preview ${row.member.pokemon} set for slot ${row.slot + 1}`

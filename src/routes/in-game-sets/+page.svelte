@@ -7,6 +7,7 @@
   import MemberCard, {
     type EditableSetField,
   } from '#lib/components/MemberCard.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
   import RemovableChip from '#lib/components/RemovableChip.svelte';
   import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
@@ -32,7 +33,7 @@
   } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
   import { updateSetText } from '#lib/paste.js';
-  import { isRosterLegal, notifiablePokemon } from '#lib/rosters.js';
+  import { isRosterLegal, pickablePokemon } from '#lib/rosters.js';
   import { commonSet } from '#lib/swap-suggestions.js';
 
   interface Group {
@@ -88,7 +89,7 @@
     groups.filter((group) => !picked.includes(group.id)).map(({ name }) => name)
   );
   const addable = $derived(
-    notifiablePokemon(
+    pickablePokemon(
       catalogState.all.teams,
       catalogState.catalog.currentRegulation
     )
@@ -205,31 +206,21 @@
 </script>
 
 <svelte:head><title>In-game sets — Champion's Atlas</title></svelte:head>
-<main id="main" class="app-container py-8 sm:py-12">
-  <header class="border-b pb-4">
-    <h1
-      class="font-display text-title leading-tight font-bold tracking-tight wrap-break-word sm:text-4xl"
-    >
-      In-game sets
-    </h1>
-    <p
-      class="mt-1.5 max-w-[58ch] text-body leading-relaxed text-base-content/70"
-    >
-      VP estimates use the closest copy.
-    </p>
-  </header>
+<main id="main" class="app-container pt-2 pb-6 sm:pb-10">
+  <PageHeader title="In-game sets" />
+  <p class="provenance">VP estimates use the closest copy.</p>
 
   {#if message || registry.error}
     <p
       role="alert"
-      class="mt-4 text-body"
+      class="mt-3 text-body"
       style="color: var(--color-error-content)"
     >
       {message || registry.error}
     </p>
   {/if}
 
-  <div class="mt-4">
+  <div class="mt-3">
     <PokemonPicker
       options={[...options, ...addable]}
       onselect={choosePokemon}
@@ -271,16 +262,16 @@
   </div>
 
   {#if registry.sets?.length === 0}
-    <p class="mt-6 text-body">
+    <p class="mt-4 text-body">
       No in-game sets recorded yet. Add a Pokémon above, or make a
       <a class="link" href={resolve('saved')}>Saved team</a> current.
     </p>
   {/if}
 
   {#each visible as group (group.id)}
-    <section aria-label={`${group.name} in-game sets`} class="mt-8">
+    <section aria-label={`${group.name} in-game sets`} class="mt-6">
       <div
-        class="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-2"
+        class="mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-1"
       >
         <h2 class="text-lg leading-tight font-extrabold">
           <SpeciesLabel pokemon={group.name} />
@@ -327,7 +318,7 @@
 </main>
 
 {#if editing}
-  {@const current = editing}
+  {const current = $derived(editing)}
   <SetEditorDialog
     label={`Edit in-game ${current.member.pokemon} set`}
     ondismiss={() => editorRef?.dismiss()}

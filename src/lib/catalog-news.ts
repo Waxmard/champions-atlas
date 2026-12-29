@@ -6,8 +6,6 @@ const notificationSettingsKey = 'champions-atlas:notifications:v1';
 export interface NotificationSettings {
   newTeams: boolean;
   newTeamsWithoutEvs: boolean;
-  pokemon: string[];
-  pokemonWithoutEvs: boolean;
   doubles: boolean;
   singles: boolean;
 }
@@ -27,12 +25,6 @@ export function readNotificationSettings(
   return {
     newTeams: stored.newTeams !== false,
     newTeamsWithoutEvs: stored.newTeamsWithoutEvs !== false,
-    pokemon: Array.isArray(stored.pokemon)
-      ? stored.pokemon.filter(
-          (name): name is string => typeof name === 'string' && name !== ''
-        )
-      : [],
-    pokemonWithoutEvs: stored.pokemonWithoutEvs !== false,
     doubles: stored.doubles !== false,
     singles: stored.singles !== false,
   };

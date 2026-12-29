@@ -4,10 +4,9 @@
   import { resolve } from '$app/paths';
   import Bookmark from '@lucide/svelte/icons/bookmark';
   import Copy from '@lucide/svelte/icons/copy';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import FileText from '@lucide/svelte/icons/file-text';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { Button } from '#lib/components/ui/button/index.js';
+  import MoreActions from '#lib/components/MoreActions.svelte';
   import { notify } from '#lib/notifications.js';
   import { pushNow } from '#lib/sync.svelte.js';
   import { moveSavedTeamToWishlist } from '#lib/team-collections.js';
@@ -69,6 +68,7 @@
       await goto(resolve('wishlist'));
     } catch {
       onerror('Team moved to Wishlist, but Wishlist could not be opened.');
+      return;
     } finally {
       pending = false;
     }
@@ -76,51 +76,29 @@
   }
 </script>
 
-<DropdownMenu.Root>
-  <DropdownMenu.Trigger>
-    {#snippet child({ props })}
-      <Button
-        {...props}
-        variant="quiet"
-        size="icon-compact"
-        class="min-h-11 min-w-11 phone-landscape:min-h-9"
-        aria-label="More actions"
-      >
-        <Ellipsis class="size-4" aria-hidden="true" />
-      </Button>
-    {/snippet}
-  </DropdownMenu.Trigger>
-  <DropdownMenu.Portal>
-    <DropdownMenu.Content
-      side="bottom"
-      align="end"
-      sideOffset={8}
-      class="surface popover-motion z-50 min-w-48 p-1 text-base-content shadow-lg outline-none"
-    >
-      <DropdownMenu.Item class="option-row" disabled={locked} onSelect={oncopy}>
-        <Copy class="size-4" aria-hidden="true" />
-        Copy team text
-      </DropdownMenu.Item>
-      <DropdownMenu.Item class="option-row" disabled={locked} onSelect={ontext}>
-        <FileText class="size-4" aria-hidden="true" />
-        Team text
-      </DropdownMenu.Item>
-      <DropdownMenu.Item
-        class="option-row"
-        disabled={moveDisabled}
-        onSelect={() => void move()}
-      >
-        <Bookmark class="size-4" aria-hidden="true" />
-        Move to Wishlist
-      </DropdownMenu.Item>
-      <DropdownMenu.Item
-        class="option-row text-error-content"
-        disabled={locked || pending || movedId === teamId}
-        onSelect={ondelete}
-      >
-        <Trash2 class="size-4" aria-hidden="true" />
-        Delete team
-      </DropdownMenu.Item>
-    </DropdownMenu.Content>
-  </DropdownMenu.Portal>
-</DropdownMenu.Root>
+<MoreActions>
+  <DropdownMenu.Item class="option-row" disabled={locked} onSelect={oncopy}>
+    <Copy class="size-4" aria-hidden="true" />
+    Copy team text
+  </DropdownMenu.Item>
+  <DropdownMenu.Item class="option-row" disabled={locked} onSelect={ontext}>
+    <FileText class="size-4" aria-hidden="true" />
+    Team text
+  </DropdownMenu.Item>
+  <DropdownMenu.Item
+    class="option-row"
+    disabled={moveDisabled}
+    onSelect={() => void move()}
+  >
+    <Bookmark class="size-4" aria-hidden="true" />
+    Move to Wishlist
+  </DropdownMenu.Item>
+  <DropdownMenu.Item
+    class="option-row text-error-content"
+    disabled={locked || pending || movedId === teamId}
+    onSelect={ondelete}
+  >
+    <Trash2 class="size-4" aria-hidden="true" />
+    Delete team
+  </DropdownMenu.Item>
+</MoreActions>

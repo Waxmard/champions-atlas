@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: catalog-publish
@@ -21,8 +20,6 @@ jobs:
     name: Refresh and publish catalog
     runs-on: ubuntu-24.04
     environment: preview
-    outputs:
-      degraded: ${{ steps.import.outputs.degraded }}${{ steps.import.outputs.degraded && steps.usage.outputs.stale && ', ' }}${{ steps.usage.outputs.stale }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -74,18 +71,6 @@ jobs:
       - name: Sync ladder data
         id: ladder
         run: node scripts/sync-ladder.mjs --if-stale
-      - name: Report overdue ladder data
-        if: steps.ladder.outputs.overdue
-        continue-on-error: true
-        run: |
-          title="Ladder data for $MONTH is missing"
-          if [ -z "$(gh issue list --state all --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
-            gh issue create --title "$title" --body "Smogon has no Champions ladder file for $MONTH yet (checked daily by Refresh Catalog). The app keeps using the previous month's data. If the file exists under a new name, update ladderRegulations or ladderFiles in scripts/sync-ladder.mjs."
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          MONTH: ${{ steps.ladder.outputs.overdue }}
       - name: Sync tournament usage
         id: usage
         run: node scripts/sync-pikalytics.mjs --if-stale
@@ -94,6 +79,7 @@ jobs:
         env:
           CATALOG_ORIGIN: https://champions-atlas-test.web.app
       - name: Deploy catalog to Firebase Hosting
+        id: deploy
         run: npx firebase-tools deploy --only hosting --project champions-atlas-test --token "${{ secrets.FIREBASE_TOKEN }}"
       - name: Notify devices about new teams
         run: node scripts/notify-new-teams.mjs
@@ -101,37 +87,16 @@ jobs:
           APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
           APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-
-  report:
-    name: Report failed refresh
-    needs: publish-catalog
-    if: ${{ failure() || needs.publish-catalog.outputs.degraded != '' }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Report failed refresh
-        run: |
-          title="Refresh Catalog failed"
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          if [ "$RESULT" = success ]; then
-            summary="The daily catalog refresh published without fresh data from: $DEGRADED. Run: $url"
-          else
-            summary="The daily catalog refresh failed: $url${DEGRADED:+ (no fresh data from: $DEGRADED)}"
-          fi
-          number="$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')"
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body "$summary"
-          else
-            gh issue create --title "$title" --body "$summary"
-          fi
+      - name: Tell admins what failed
+        if: ${{ failure() || steps.import.outputs.degraded || steps.ladder.outputs.overdue || steps.usage.outputs.stale }}
+        run: node scripts/notify-refresh.mjs
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RESULT: ${{ needs.publish-catalog.result }}
-          DEGRADED: ${{ needs.publish-catalog.outputs.degraded }}
-      - name: Mark the run failed
-        if: needs.publish-catalog.outputs.degraded != ''
-        run: |
-          echo "::error::Catalog refresh had no fresh data from: $DEGRADED"
-          exit 1
-        env:
-          DEGRADED: ${{ needs.publish-catalog.outputs.degraded }}
+          ADMIN_UIDS: ${{ secrets.ADMIN_UIDS }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PUBLISHED: ${{ steps.deploy.outcome == 'success' }}
+          FAILED: ${{ job.status != 'success' }}
+          DEGRADED: ${{ steps.import.outputs.degraded }}
+          STALE: ${{ steps.usage.outputs.stale }}
+          OVERDUE: ${{ steps.ladder.outputs.overdue }}

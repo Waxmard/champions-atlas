@@ -627,7 +627,7 @@
   });
 </script>
 
-<svelte:document use:swipe />
+<svelte:document {@attach swipe} />
 
 {#if shareReadError && page.url.pathname !== resolve('wishlist')}
   <div

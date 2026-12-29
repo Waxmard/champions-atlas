@@ -101,8 +101,8 @@
 </script>
 
 {#snippet label(name: string, placeholder: string, size: string, from: number)}
-  {@const share = shares.get(name)}
-  {@const text = effectText('move', name)}
+  {const share = $derived(shares.get(name))}
+  {const text = $derived(effectText('move', name))}
   {#key name}
     <span
       class="grid min-w-0 flex-1 gap-0.5"
@@ -136,8 +136,8 @@
     class="grid gap-4 phone-landscape:grid-cols-2 phone-landscape:items-start phone-landscape:gap-2"
   >
     {#each moves as move, index (index)}
-      {@const type = getMoveType(move)}
-      {@const swap = swaps[index]}
+      {const type = $derived(getMoveType(move))}
+      {const swap = $derived(swaps[index])}
       <div
         data-move-row
         class="grid min-w-0 scroll-mt-2 content-start {finding === index

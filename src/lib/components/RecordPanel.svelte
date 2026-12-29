@@ -80,8 +80,10 @@
       class="flex h-16 items-center justify-center font-display leading-none font-bold tracking-tight {scoreSize}"
     >
       <span
-        class:win={key === 'wins' && logged?.key === key}
-        class:loss={key === 'losses' && logged?.key === key}
+        class={{
+          win: key === 'wins' && logged?.key === key,
+          loss: key === 'losses' && logged?.key === key,
+        }}
       >
         {record[key]}
       </span>

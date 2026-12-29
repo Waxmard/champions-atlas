@@ -52,20 +52,18 @@
     void tick().then(() => {
       if (node.open) heading?.focus({ preventScroll: true });
     });
-    return {
-      destroy() {
-        if (node.open) node.close();
-        restoreScroll();
-        void tick().then(() => {
-          if (opener?.isConnected) opener.focus({ preventScroll: true });
-        });
-      },
+    return () => {
+      if (node.open) node.close();
+      restoreScroll();
+      void tick().then(() => {
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+      });
     };
   }
 </script>
 
 <dialog
-  use:openDialog
+  {@attach openDialog}
   out:dialogOut
   oncancel={(event) => {
     event.preventDefault();

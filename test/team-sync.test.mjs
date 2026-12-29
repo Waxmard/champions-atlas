@@ -172,6 +172,15 @@ test('when both sides changed a team this phone wins and no copy is made', async
     assert.deepEqual(await merge(known, phone, remote), expected);
 });
 
+test('a team moved to Saved on either phone stays newest after sync', async () => {
+  const base = [wishlisted('w'), team('a')];
+  const moved = [team('a'), promote(wishlisted('w'))];
+  const ids = async (local, remote) =>
+    (await merge(base, local, remote)).map(({ id }) => id);
+  assert.deepEqual(await ids([...moved, team('n')], base), ['a', 'w', 'n']);
+  assert.deepEqual(await ids(base, moved), ['a', 'w']);
+});
+
 const ranked = (id, wishlistOrder, name = id) => ({
   ...wishlisted(id, name),
   wishlistOrder,

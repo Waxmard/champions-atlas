@@ -13,8 +13,12 @@
   } from '#lib/team-collections.js';
 </script>
 
-{#snippet addAction(className: string)}
-  <Button href={resolve('saved/new')} variant="quiet" class={className}>
+{#snippet addAction(header: boolean)}
+  <Button
+    href={resolve('saved/new')}
+    variant="quiet"
+    class={header ? '-me-2 shrink-0 px-2' : ''}
+  >
     <Plus class="size-4" aria-hidden="true" />
     <span>Add custom team</span>
   </Button>

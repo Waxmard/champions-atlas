@@ -75,6 +75,16 @@ export function sortByWinRate(teams: readonly SavedTeam[]): SavedTeam[] {
   return [...teams].sort(byWinRate);
 }
 
+export function sortByRecency(
+  teams: readonly SavedTeam[],
+  storedIds: readonly string[]
+): SavedTeam[] {
+  const ranks = new Map(storedIds.map((id, index) => [id, index]));
+  return [...teams].sort(
+    (a, b) => (ranks.get(b.id) ?? -1) - (ranks.get(a.id) ?? -1)
+  );
+}
+
 export const currentFirst = (teams: readonly SavedTeam[]): SavedTeam[] =>
   [...teams].sort((a, b) => Number(!!b.current) - Number(!!a.current));
 

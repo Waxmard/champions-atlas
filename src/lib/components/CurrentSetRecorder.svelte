@@ -31,7 +31,6 @@
     removeCopy,
     severalSetsNotice,
   } from '#lib/current-set-registry.svelte.js';
-  import { liveSavedTeam } from '#lib/team-collections.js';
   import { teamStore } from '#lib/team-db.js';
   import { canonicalSnapshot } from '#lib/team-history.js';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -79,9 +78,10 @@
   }>();
   let saving = false;
   const registry = createCurrentSetRegistry();
+  const storedTeam = () => teamStore.teams().find(({ id }) => id === teamId);
   const pins = () => {
     try {
-      return liveSavedTeam(teamStore, teamId)?.recordedCopies;
+      return storedTeam()?.recordedCopies;
     } catch {
       return undefined;
     }
@@ -139,7 +139,7 @@
   }
 
   function liveTeam() {
-    const latest = liveSavedTeam(teamStore, teamId);
+    const latest = storedTeam();
     if (
       !latest ||
       canonicalSnapshot({ name: latest.name, members: latest.members }) !==
@@ -174,10 +174,33 @@
     });
   }
 
+  function showChooser(
+    member: Member,
+    sets: readonly CurrentSet[],
+    scope: TeamScope
+  ) {
+    const pin = pins()?.[inGameId(member)];
+    choice = targetCopy(sets, member, pin, scope)?.id ?? '';
+    inUse =
+      copiesFor(sets, member, scope).find((copy) => copy.id === pin)?.id ??
+      matchingCopy(sets, member, undefined, scope)?.id ??
+      '';
+    chooser = { member, sets, scope };
+  }
+
   function clearChooser() {
     chooser = null;
     choice = '';
     inUse = '';
+  }
+
+  function closeChooser() {
+    const error = alertMessage;
+    clearChooser();
+    if (error) {
+      alertMessage = '';
+      void tick().then(() => (alertMessage = error));
+    }
   }
 
   function reportError(caught: unknown) {
@@ -244,18 +267,11 @@
       if (!latest) return;
       const member = latest.members[memberIndex];
       const scope = { members: latest.members, format };
-      const copies = copiesFor(sets, member, scope);
-      if (!copies.length) {
-        saveAsNew();
+      if (!copiesFor(sets, member, scope).length) {
+        notify(`No in-game sets for ${browsePokemon(member.pokemon)} yet.`);
         return;
       }
-      const pin = latest.recordedCopies?.[inGameId(member)];
-      choice = targetCopy(sets, member, pin, scope)?.id ?? '';
-      inUse =
-        copies.find((copy) => copy.id === pin)?.id ??
-        matchingCopy(sets, member, undefined, scope)?.id ??
-        '';
-      chooser = { member, sets, scope };
+      showChooser(member, sets, scope);
     } catch (caught) {
       reportError(caught);
     }
@@ -278,12 +294,33 @@
     } catch (caught) {
       reportError(caught);
     } finally {
-      const error = alertMessage;
-      clearChooser();
-      if (error) {
-        alertMessage = '';
-        void tick().then(() => (alertMessage = error));
+      closeChooser();
+    }
+  }
+
+  function removeChoice() {
+    const open = chooser;
+    if (!open || !choice) return;
+    const name = browsePokemon(open.member.pokemon);
+    if (!window.confirm(`Remove this in-game ${name} set?`)) return;
+    try {
+      if (!currentSetOwnerMatches()) {
+        registry.refresh();
+        clearChooser();
+        return;
       }
+      removeCopy(choice);
+      const sets = registry.refresh() ?? [];
+      notify(`Removed the in-game ${name} set on this device.`);
+      if (copiesFor(sets, open.member, open.scope).length)
+        showChooser(open.member, sets, open.scope);
+      else clearChooser();
+    } catch (caught) {
+      const detail = caught instanceof Error ? caught.message : String(caught);
+      alertMessage = detail.startsWith(readErrorPrefix)
+        ? detail
+        : `Could not remove the in-game set. ${detail}`;
+      closeChooser();
     }
   }
 
@@ -411,11 +448,12 @@
       bind:choice
       {inUse}
       onuse={useChoice}
+      onremove={removeChoice}
       onclose={clearChooser}
     />
   {/if}
   {#if added}
-    {@const current = added}
+    {const current = $derived(added)}
     <SetEditorDialog
       label={`Edit in-game ${current.member.pokemon} set`}
       ondismiss={() => editorRef?.dismiss()}
