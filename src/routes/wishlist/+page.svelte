@@ -53,6 +53,7 @@
     invalidLink = $state(false),
     importInput = $state<HTMLInputElement | null>(null);
   let mounted = false;
+  let focusImport = false;
   let importController: AbortController | null = null;
   let queuePending = $state(false);
   let queueError = $state('');
@@ -96,6 +97,16 @@
 
   function openImport() {
     void goto(resolve('wishlist#import-pokepaste'), { reset: false });
+  }
+
+  function chooseImport() {
+    focusImport = true;
+    openImport();
+  }
+
+  function keepImportFocus(event: Event) {
+    if (focusImport) event.preventDefault();
+    focusImport = false;
   }
 
   async function closeImport() {
@@ -517,11 +528,8 @@
 {#snippet addAction(header: boolean)}
   {#if page.url.hash !== '#import-pokepaste'}
     {#if header}
-      <MoreActions
-        id="wishlist-actions"
-        onCloseAutoFocus={(event) => event.preventDefault()}
-      >
-        <DropdownMenu.Item class="option-row" onSelect={openImport}>
+      <MoreActions id="wishlist-actions" onCloseAutoFocus={keepImportFocus}>
+        <DropdownMenu.Item class="option-row" onSelect={chooseImport}>
           <Plus class="size-4" aria-hidden="true" />
           Add a Poképaste
         </DropdownMenu.Item>

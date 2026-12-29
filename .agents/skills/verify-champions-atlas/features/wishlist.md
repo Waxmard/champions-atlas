@@ -30,6 +30,7 @@ Start from the baseline in `README.md`. Every pop-up `confirm()` is accepted by 
 - `aria/Browse teams` → URL `${url}/?browse=all` and the heading "Explore teams".
 - On the first Browse card, the Wishlist button (from `tab.observe()`: button named "Wishlist" with description "Add to Wishlist") → a notice "Added to Wishlist." and the button is pressed (description "Remove from Wishlist").
 - Wishlist link in the bottom navigation → the page lists that card under "1 matching doubles team"; `tab.reload()` → still listed.
+- `aria/More actions`, then Escape → the menu closes and focus is back on `#wishlist-actions`.
 - `aria/More actions`, then the menu item "Add a Poképaste" → URL ends `#import-pokepaste`, the form shows with "Poképaste link or ID" (`#pokepaste-link`, focused), "Import to Wishlist", "Close import", and "Legality remains unverified.".
 - `tab.fill('#pokepaste-link', 'not a link')`, then `aria/Import to Wishlist` → `#wishlist-error` shows "Enter a Poképaste link or 16-character paste ID."; nothing is added and the count stays at 1.
 - Type any character into `#pokepaste-link` → `#wishlist-error` is gone.
