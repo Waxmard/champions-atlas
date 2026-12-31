@@ -476,6 +476,7 @@
         initialField="item"
         onchange={saveAdded}
         onclose={() => (added = null)}
+        oncancel={discardAdded}
         onpendingchange={() => {}}
       />
     </SetEditorDialog>

@@ -63,6 +63,7 @@
     id: string;
     field: EditableSetField;
     member: Member;
+    added: boolean;
   } | null>(null);
   let fresh = $state<string | null>(null);
   let editorRef = $state<{
@@ -120,11 +121,16 @@
     else closeEditor();
   }
 
-  function openEditor(copy: CurrentSet, field: EditableSetField) {
+  function openEditor(
+    copy: CurrentSet,
+    field: EditableSetField,
+    added = false
+  ) {
     editing = {
       id: copy.id,
       field,
       member: structuredClone($state.snapshot(copy.member)),
+      added,
     };
   }
 
@@ -155,7 +161,7 @@
       const entry = addCommonSet(name, fallback);
       message = '';
       fresh = entry.id;
-      openEditor(entry, 'item');
+      openEditor(entry, 'item', true);
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
       closeEditor();
@@ -183,6 +189,21 @@
     const target = siblings[position + delta];
     if (!target) return;
     openEditor(target, view === 'moves' || view === 'spread' ? view : 'item');
+  }
+
+  function cancelEditor(): void {
+    if (editing?.added) {
+      if (!currentSetOwnerMatches()) registry.refresh();
+      else
+        try {
+          removeCopy(editing.id);
+          message = '';
+          notify('Discarded the new in-game set.');
+        } catch (error) {
+          message = error instanceof Error ? error.message : String(error);
+        }
+    }
+    closeEditor();
   }
 
   function closeEditor(): void {
@@ -344,6 +365,7 @@
         initialField={current.field}
         onchange={(next) => saveCopy(current.id, next)}
         onclose={closeEditor}
+        oncancel={cancelEditor}
         onpendingchange={() => {}}
       />
     {/key}

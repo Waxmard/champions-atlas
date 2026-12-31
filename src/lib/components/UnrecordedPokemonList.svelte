@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Plus from '@lucide/svelte/icons/plus';
   import Modal from '#lib/components/Modal.svelte';
@@ -77,6 +78,12 @@
     if (!pokemon.length && !message) open = false;
   }
 
+  async function restoreFocus() {
+    await tick();
+    const target = open ? list : document.getElementById('matching-teams');
+    target?.focus({ preventScroll: true });
+  }
+
   function cancel() {
     if (!added) return;
     try {
@@ -151,7 +158,7 @@
     label={`Edit in-game ${current.member.pokemon} set`}
     ondismiss={() => editorRef?.dismiss()}
     onopen={() => editorRef?.focusInitialSection()}
-    onclosed={() => list?.focus({ preventScroll: true })}
+    onclosed={restoreFocus}
   >
     <SetEditorSheet
       bind:this={editorRef}

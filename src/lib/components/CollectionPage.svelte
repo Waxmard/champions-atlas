@@ -615,9 +615,11 @@
           controls={filterControls}
         />
         <p
+          id="matching-teams"
+          tabindex="-1"
           aria-live="polite"
           aria-atomic="true"
-          class="value mt-3 border-b pb-1.5 font-semibold tracking-wide"
+          class="value mt-3 border-b pb-1.5 font-semibold tracking-wide outline-none"
         >
           {visibleEntries.length} matching {catalogState.format}
           {visibleEntries.length === 1 ? 'team' : 'teams'}
