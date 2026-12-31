@@ -158,7 +158,7 @@
       return;
     }
     try {
-      const entry = addCommonSet(name, fallback);
+      const entry = addCommonSet(name, { fallback });
       message = '';
       fresh = entry.id;
       openEditor(entry, 'item', true);
@@ -188,7 +188,11 @@
     if (!(await editorRef?.flush())) return;
     const target = siblings[position + delta];
     if (!target) return;
-    openEditor(target, view === 'moves' || view === 'spread' ? view : 'item');
+    openEditor(
+      target,
+      view === 'moves' || view === 'spread' ? view : 'item',
+      target.id === fresh
+    );
   }
 
   function cancelEditor(): void {

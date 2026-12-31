@@ -173,13 +173,13 @@
     )
   );
   const unrecorded = $derived(
-    inGameOnly && currentSets.sets
-      ? unrecordedPokemon(currentSets.sets, matching)
-      : []
+    inGameOnly ? unrecordedPokemon(currentSets.sets, matching, savedFormat) : []
   );
   const visibleEntries = $derived.by(() => {
     const shown = inGameOnly
-      ? matching.filter((entry) => hasEverySet(currentSets.sets, entry.members))
+      ? matching.filter((entry) =>
+          hasEverySet(currentSets.sets, entry.members, savedFormat(entry))
+        )
       : matching;
     return currentFirst(
       sort === 'recent'

@@ -429,6 +429,7 @@ test('reusing a whole in-game set keeps the team member Mega name', () => {
 const curly = set('Tatsugiri', { ability: 'Commander' });
 const droopy = { ...curly, pokemon: 'Tatsugiri-Droopy' };
 const commanderTeam = [droopy, set('Dondozo')];
+const doubles = () => 'doubles';
 
 test('doubles Commander Tatsugiri with Dondozo only uses its own form', () => {
   const sets = [{ id: 'tatsugiri', member: curly }];
@@ -441,6 +442,37 @@ test('doubles Commander Tatsugiri with Dondozo only uses its own form', () => {
   assert.deepEqual(stored, [
     { id: 'tatsugiricopy2', member: droopy },
     { id: 'tatsugiri', member: curly },
+  ]);
+});
+
+test('the in-game filter asks for the form a Commander Tatsugiri needs', () => {
+  const sets = ['Tatsugiri', 'Dondozo', 'Weavile'].map((name) => ({
+    id: name.toLowerCase(),
+    member: set(name),
+  }));
+  assert.equal(hasEverySet(sets, commanderTeam, 'doubles'), false);
+  assert.equal(hasEverySet(sets, commanderTeam, 'singles'), true);
+  const teams = [
+    { members: commanderTeam },
+    { members: [droopy, set('Weavile')] },
+  ];
+  assert.deepEqual(unrecordedPokemon(sets, teams, doubles), [
+    {
+      id: 'tatsugiridroopy',
+      name: 'Tatsugiri-Droopy',
+      teams: 1,
+      form: 'Tatsugiri-Droopy',
+    },
+  ]);
+  const withDroopy = [...sets, { id: 'tatsugiricopy2', member: droopy }];
+  assert.equal(hasEverySet(withDroopy, commanderTeam, 'doubles'), true);
+  assert.deepEqual(unrecordedPokemon(withDroopy, teams, doubles), []);
+  const curlyTeams = [
+    { members: [curly, set('Dondozo')] },
+    { members: [droopy, set('Weavile')] },
+  ];
+  assert.deepEqual(unrecordedPokemon(sets.slice(1), curlyTeams, doubles), [
+    { id: 'tatsugiri', name: 'Tatsugiri', teams: 2, form: 'Tatsugiri' },
   ]);
 });
 
@@ -484,14 +516,18 @@ test('a team needs a recorded set for every Pokémon, and the missing ones are c
   ];
   const mega = set('Gengar-Mega');
   const bond = greninja('Battle Bond');
-  assert.equal(hasEverySet(sets, [mega, greninja('Torrent')]), true);
-  assert.equal(hasEverySet(sets, [mega, bond]), false);
-  assert.equal(hasEverySet(null, [mega]), false);
+  assert.equal(hasEverySet(sets, [mega, greninja('Torrent')], 'doubles'), true);
+  assert.equal(hasEverySet(sets, [mega, bond], 'doubles'), false);
+  assert.equal(hasEverySet(null, [mega], 'doubles'), false);
   assert.deepEqual(
-    unrecordedPokemon(sets, [
-      { members: [mega, bond, set('Weavile')] },
-      { members: [set('Weavile')] },
-    ]),
+    unrecordedPokemon(
+      sets,
+      [
+        { members: [mega, bond, set('Weavile')] },
+        { members: [set('Weavile')] },
+      ],
+      doubles
+    ),
     [
       { id: 'weavile', name: 'Weavile', teams: 2 },
       { id: 'greninjabond', name: 'Greninja-Bond', teams: 1 },

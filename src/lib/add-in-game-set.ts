@@ -5,7 +5,10 @@ import { addCurrentSet, inGameId, type CurrentSet } from './current-sets.ts';
 import { updateSetText } from './paste.ts';
 import { commonSet } from './swap-suggestions.ts';
 
-export function addCommonSet(name: string, fallback?: Member): CurrentSet {
+export function addCommonSet(
+  name: string,
+  { fallback, form }: { fallback?: Member; form?: string } = {}
+): CurrentSet {
   const { teams, currentRegulation } = catalogState.catalog;
   const id = inGameId({ pokemon: name, ability: null });
   const keep = (member: Member) => inGameId(member) === id;
@@ -19,7 +22,7 @@ export function addCommonSet(name: string, fallback?: Member): CurrentSet {
       spread: null,
       moves: [],
     };
-  const seed: Member = { ...base, item: null };
+  const seed: Member = { ...base, pokemon: form ?? base.pokemon, item: null };
   if (base.set) seed.set = updateSetText(base, seed);
   const entry = addCurrentSet(localStorage, seed);
   announceCurrentSetsChanged();

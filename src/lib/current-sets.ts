@@ -117,31 +117,49 @@ export const inGameName = (
 
 export const hasEverySet = (
   sets: readonly CurrentSet[] | null,
-  members: readonly Member[]
+  members: readonly Member[],
+  format: BattleFormat
 ): boolean =>
-  !!sets && members.every((member) => copiesOf(sets, member).length > 0);
+  !!sets &&
+  members.every(
+    (member) => copiesFor(sets, member, { members, format }).length > 0
+  );
 
 export interface UnrecordedEntry {
   id: string;
   name: string;
   teams: number;
+  form?: string;
 }
 
-export function unrecordedPokemon(
-  sets: readonly CurrentSet[],
-  teams: readonly { members: readonly Member[] }[]
+export function unrecordedPokemon<T extends { members: readonly Member[] }>(
+  sets: readonly CurrentSet[] | null,
+  teams: readonly T[],
+  formatOf: (team: T) => BattleFormat
 ): UnrecordedEntry[] {
+  if (!sets) return [];
   const entries = new Map<string, UnrecordedEntry>();
-  for (const { members } of teams) {
+  for (const team of teams) {
+    const { members } = team;
+    const scope = { members, format: formatOf(team) };
     const missing = new Map(
       members
-        .filter((member) => !copiesOf(sets, member).length)
-        .map((member) => [inGameId(member), inGameName(member)])
+        .filter((member) => !copiesFor(sets, member, scope).length)
+        .map((member) => {
+          const form = formLocked(member, scope)
+            ? baseForm(member.pokemon)
+            : undefined;
+          return [
+            form ? normalize(form) : inGameId(member),
+            { name: form ?? inGameName(member), form },
+          ];
+        })
     );
-    for (const [id, name] of missing) {
-      const entry = entries.get(id);
-      if (entry) entry.teams += 1;
-      else entries.set(id, { id, name, teams: 1 });
+    for (const [id, { name, form }] of missing) {
+      const entry = entries.get(id) ?? { id, name, teams: 0 };
+      entry.teams += 1;
+      if (form) entry.form = form;
+      entries.set(id, entry);
     }
   }
   return [...entries.values()].sort(

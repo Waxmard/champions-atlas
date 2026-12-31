@@ -43,14 +43,14 @@
     message = error instanceof Error ? error.message : String(error);
   }
 
-  function add(name: string) {
+  function add({ name, form }: UnrecordedEntry) {
     message = '';
     if (!currentSetOwnerMatches()) {
       registry.refresh();
       return;
     }
     try {
-      added = addCommonSet(name);
+      added = addCommonSet(name, { form });
     } catch (error) {
       report(error);
     }
@@ -131,7 +131,8 @@
       tabindex="-1"
       class="divide-y divide-base-300 outline-none"
     >
-      {#each pokemon as { id, name, teams } (id)}
+      {#each pokemon as entry (entry.id)}
+        {const { name, teams } = $derived(entry)}
         <li class="flex min-h-11 items-center gap-3 py-1">
           <div class="min-w-0 flex-1 font-semibold">
             <SpeciesLabel pokemon={name} spriteSize={32} textClass="truncate" />
@@ -142,7 +143,7 @@
           <Button
             class="shrink-0"
             aria-label={`Add an in-game set for ${name}`}
-            onclick={() => add(name)}
+            onclick={() => add(entry)}
           >
             <Plus class="size-4" aria-hidden="true" />Add
           </Button>
