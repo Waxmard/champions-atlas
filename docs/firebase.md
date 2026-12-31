@@ -127,9 +127,8 @@ signing team.
    updates.
 
    The normal build reuses a valid catalog; UI changes do not require a full
-   catalog or enrichment refresh. Do not use blank Firebase variables, the
-   development server as the device asset source, or the TestFlight
-   archive/upload script for this install.
+   catalog or enrichment refresh. Do not use blank Firebase variables or the
+   development server as the device asset source for this install.
 
 3. With the iPhone online, sign in if needed, then confirm your existing teams and
    current sets are available or restored through the same account. A first launch
@@ -172,41 +171,19 @@ The TestFlight workflow uses the GitHub `preview` environment and
 `VITE_FIREBASE_APP_ID`, and `FIREBASE_TOKEN` from that environment. Create
 `FIREBASE_TOKEN` with `npx firebase-tools login:ci` using an account with access
 to the test project. The build inlines the four Firebase configuration values.
-The same environment supplies `YOUTUBE_API_KEY`,
-`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`,
-`APPLE_CERTIFICATE_P12_BASE64`, `APPLE_CERTIFICATE_PASSWORD`,
-`APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64`, and
-`APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD`. The archive uses the development
-identity; the App Store Connect export uses the existing distribution identity.
+The same environment supplies `YOUTUBE_API_KEY`.
 
-To provide the development identity:
+The workflow publishes the web build at `/ios/<commit>.tar.gz` on the test
+project's Hosting site. The Xcode Cloud workflow named `TestFlight` starts from
+each `v` release tag, waits up to about 15 minutes for that file, then archives,
+signs, and uploads the app. Apple manages the signing, so GitHub holds no signing
+certificates. `ios/App/ci_scripts/ci_post_clone.sh` downloads the web build and
+sets the app version from `package.json` and the build number from Xcode Cloud.
 
-1. In Keychain Access, select `Apple Development: MAXWELL TANG WARD
-(T566LH9G3M)` with its private key and export only that identity as a
-   password-protected P12 outside the repository. Its team ID is `48TY2FP59S`.
-   Do not create another certificate.
-2. Store the export password in macOS Keychain. Add `-U` to replace an existing
-   item. The command prompts for the password.
-
-   ```sh
-   security add-generic-password -s champions-atlas:apple-development-certificate-password -a "$USER" -T "" -w
-   ```
-
-3. In repository **Settings** → **Environments** → **preview** → **Environment
-   secrets**, supply `APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64` and
-   `APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD`. Do not paste either into chat or
-   logs. Alternatively, from the repository, set `P12_PATH` to the exported
-   file's path and stream both secrets to GitHub:
-
-   ```sh
-   base64 -i "$P12_PATH" | gh secret set APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64 --env preview
-   export APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD="$(security find-generic-password -s champions-atlas:apple-development-certificate-password -a "$USER" -w)"
-   printf '%s' "$APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD" | gh secret set APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD --env preview
-   unset APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD
-   ```
-
-4. Delete the temporary P12 after storing the secrets. Keep the original
-   identity in Keychain and leave the distribution secrets unchanged.
+If Xcode Cloud reports no web build for a commit, run Deploy TestFlight for that
+commit, then select **Rebuild** in Xcode Cloud. The daily Refresh Catalog
+workflow replaces the hosted files, so rebuilding an older commit needs the same
+steps.
 
 The daily Refresh Catalog workflow sends the new-team push notifications
 straight through Apple's push service after it deploys the catalog. It reads
@@ -232,7 +209,8 @@ than `GITHUB_TOKEN` so release and merge events can trigger downstream workflows
 - To run it manually, select **Actions** → **Deploy TestFlight** →
   **Run workflow**, choose a branch or tag, and optionally select
   **Rebuild all historical regulations**. It also runs when a release changes
-  `CHANGELOG.md` on `main`.
+  `CHANGELOG.md` on `main`. After a manual run, start the `TestFlight` workflow
+  in Xcode Cloud for the same branch or tag.
 - After upload, wait for Apple to process the build. Accept the TestFlight
   invitation if needed, open TestFlight on your iPhone, and install or update
   Champion's Atlas when the build becomes available. An upload does not install

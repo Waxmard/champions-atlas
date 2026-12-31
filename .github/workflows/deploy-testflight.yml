@@ -26,12 +26,7 @@ jobs:
     concurrency:
       group: catalog-publish
       cancel-in-progress: false
-    outputs:
-      build_number: ${{ steps.meta.outputs.build_number }}
-      artifact: web-build-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - id: meta
-        run: echo "build_number=${{ github.run_number }}.${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
@@ -81,40 +76,13 @@ jobs:
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-      - run: npx firebase-tools deploy --only firestore:rules,hosting --project champions-atlas-test --token "${{ secrets.FIREBASE_TOKEN }}"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: web-build-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build
-          if-no-files-found: error
-          retention-days: 7
-
-  deploy-ios-testflight:
-    name: Upload iOS to TestFlight
-    needs: build-app
-    runs-on: xcode-27
-    environment: preview
-    steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-      - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@v8
-        with:
-          name: ${{ needs.build-app.outputs.artifact }}
-          path: build
-      - name: Upload to TestFlight
+      - name: Package web build for Xcode Cloud
         run: |
-          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ] || [ -z "$APPLE_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_CERTIFICATE_PASSWORD" ] || [ -z "$APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD" ]; then
-            echo '::error::TestFlight upload requires ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64, and APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD in the preview environment.'
-            exit 1
-          fi
-          bash scripts/build-ios-testflight.sh
-        env:
-          IOS_BUILD_NUMBER: ${{ needs.build-app.outputs.build_number }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_DEVELOPMENT_CERTIFICATE_P12_BASE64 }}
-          APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD }}
+          npx cap copy ios
+          mkdir -p .cache/hosting/ios
+          tar -czf ".cache/hosting/ios/$GITHUB_SHA.tar.gz" \
+            ios/App/App/public \
+            ios/App/App/capacitor.config.json \
+            ios/App/App/config.xml \
+            node_modules/@capacitor/ios
+      - run: npx firebase-tools deploy --only firestore:rules,hosting --project champions-atlas-test --token "${{ secrets.FIREBASE_TOKEN }}"
