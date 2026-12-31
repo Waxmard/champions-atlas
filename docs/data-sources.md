@@ -147,7 +147,7 @@ checks for newer validated bundles on launch, reconnection, and foreground.
 
 The TestFlight workflow also imports the catalog. Both workflows set
 `YOUTUBE_REFRESH=1` and recrawl YouTube discovery.
-A failed import, tagging run, or build stops the upload or publication. A source
+A failed import or build stops the upload or publication. A source
 that fails without a usable cached copy throws before the atomic catalog write,
 preserving the previous catalog. See [Assets and source
 cache](#assets-and-source-cache) for fallback conditions. Dev, build, and typecheck

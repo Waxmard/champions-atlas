@@ -83,10 +83,6 @@ See the [source freshness policy](docs/data-sources.md#freshness-and-scheduling)
 for completed snapshot reuse, complete crawls, keyless and offline operation, and
 scan failures.
 
-## Using the app
-
-The tab bar has **Browse**, **Saved**, and **Wishlist**; **Settings** is in the account menu.
-
 ## Documentation
 
 | Authority                                              | Covers                                                      |

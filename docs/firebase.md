@@ -20,7 +20,6 @@ workflows pass `--project` explicitly, so only local commands use the default.
 
 ## iOS app
 
-The Capacitor iOS project bundles the static app and uses native Google Sign-In.
 Use a local install as the daily iPhone update loop; use TestFlight for
 distribution and release checks. Local installs require Xcode 26 or later, the
 existing paid Apple signing team, and a physical iPhone.
