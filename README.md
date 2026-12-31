@@ -25,7 +25,7 @@ make ci
 ```
 
 `npm test` requires a build first. CI runs `make ci` on pull requests and
-pushes to `main`, plus `npm run test:rules`, which needs Java and the Firestore
+pushes to `main`, plus `npm run test:rules`, which needs Java 25 or later and the Firestore
 emulator. See [iOS installation and Firebase sync](docs/firebase.md#secrets-and-continuous-integration) for release delivery and configuration.
 
 For daily iPhone updates, follow the [iPhone installation procedure](docs/firebase.md#install-updates-on-an-iphone), then run:

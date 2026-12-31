@@ -74,7 +74,6 @@
     "lefthook": true
   },
   "overrides": {
-    "@google-cloud/pubsub": "^6.3.1",
     "@grpc/grpc-js": "^1.14.6",
     "@eslint/config-array": {
       "minimatch": "^11.0.1"
@@ -86,11 +85,7 @@
       ".": "$eslint",
       "minimatch": "^11.0.1"
     },
-    "glob": "^14.0.7",
-    "gaxios": {
-      "uuid": "^11.1.1"
-    },
-    "superstatic": "^11.1.0"
+    "glob": "^14.0.7"
   },
   "engines": {
     "node": "^26.0.0"
