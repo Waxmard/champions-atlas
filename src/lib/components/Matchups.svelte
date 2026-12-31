@@ -360,7 +360,6 @@
           <MatchupCard
             {pokemon}
             {row}
-            speed={row.opposing}
             onopen={() => {
               pick(pokemon);
               endCompare();
@@ -477,7 +476,7 @@
               <p class="term min-w-0 flex-1 wrap-anywhere">{ownForm.pokemon}</p>
               {#if row.order !== null}
                 <span class="provenance shrink-0">
-                  {speedLabel(row, conditions.trickRoom)} · {row.speed}
+                  {speedLabel(row, conditions.trickRoom)}
                 </span>
               {/if}
             </div>
@@ -544,7 +543,6 @@
               <MatchupCard
                 pokemon={row.member.pokemon}
                 {row}
-                speed={row.speed}
                 trickRoom={conditions.trickRoom}
                 note={ownMoves[index] ? 'Trying other moves' : ''}
                 onopen={() => show(index)}

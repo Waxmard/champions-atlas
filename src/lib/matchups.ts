@@ -384,8 +384,7 @@ export function speedLabel(row: MatchupRow, trickRoom: boolean): string {
   if (order === null) return 'Speed';
   if (order === 'tie') return 'Speed tie';
   if (trickRoom) return order === 'faster' ? 'Moves first' : 'Moves second';
-  if (order === 'faster') return speed > opposing * 2 ? '2× faster' : 'Faster';
-  return opposing > speed * 2 ? '2× slower' : 'Slower';
+  return `${Math.abs(speed - opposing)} ${order}`;
 }
 
 export function matchupCells(row: MatchupRow): MatchupCell[] {

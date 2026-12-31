@@ -224,13 +224,11 @@ test('matchupCells label speed by move order and damage by result', () => {
   const row = { member: garchomp, speed: 100, opposing: 90, order: 'faster' };
   const speed = (extra, trickRoom = false) =>
     speedLabel({ ...row, ...extra }, trickRoom);
-  assert.equal(speed({}), 'Faster');
+  assert.equal(speed({}), '10 faster');
   assert.equal(speed({ order: null }), 'Speed');
   assert.equal(matchupCells(row).length, 2);
-  assert.equal(speed({ speed: 200 }), '2× faster');
-  assert.equal(speed({ speed: 180 }), 'Faster');
-  assert.equal(speed({ speed: 40, order: 'slower' }), '2× slower');
-  assert.equal(speed({ speed: 80, order: 'slower' }), 'Slower');
+  assert.equal(speed({ speed: 200 }), '110 faster');
+  assert.equal(speed({ speed: 40, order: 'slower' }), '50 slower');
   assert.equal(speed({ order: 'slower' }, true), 'Moves second');
   const bulk = (takes) => matchupCells({ ...row, takes })[0];
   const power = (deals) => matchupCells({ ...row, deals })[1];

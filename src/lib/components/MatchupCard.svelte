@@ -8,14 +8,12 @@
   let {
     pokemon,
     row,
-    speed,
     trickRoom = false,
     note = '',
     onopen,
   }: {
     pokemon: string;
     row: MatchupRow;
-    speed?: number;
     trickRoom?: boolean;
     note?: string;
     onopen: () => void;
@@ -33,7 +31,7 @@
     <span class="min-w-0 flex-1">{pokemon}</span>
     {#if row.order !== null}
       <span class="provenance shrink-0 font-normal">
-        {speedLabel(row, trickRoom)}{speed === undefined ? '' : ` · ${speed}`}
+        {speedLabel(row, trickRoom)}
       </span>
     {/if}
     <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
