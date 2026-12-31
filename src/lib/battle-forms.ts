@@ -49,7 +49,9 @@ type BattleForm = {
 };
 
 export function resolveBattleForm(
-  member: Pick<Member, 'pokemon' | 'item' | 'ability'>
+  member: Pick<Member, 'pokemon' | 'item' | 'ability'> & {
+    unevolved?: boolean;
+  }
 ): BattleForm {
   const saved = battleSpecies(member.pokemon);
   if (!saved)
@@ -58,7 +60,10 @@ export function resolveBattleForm(
       ability: member.ability,
       error: `Unknown battle species: ${member.pokemon}`,
     };
-  const stone = member.item ? megaStoneTargets(member.item) : undefined;
+  const stone =
+    member.item && !member.unevolved
+      ? megaStoneTargets(member.item)
+      : undefined;
   let matchedMega: string | undefined;
   if (stone) {
     for (const [base, mega] of Object.entries(stone)) {

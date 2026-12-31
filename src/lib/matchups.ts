@@ -17,7 +17,12 @@ import { canonicalName, knownName } from './canonical-names.ts';
 import { normalize, type Member, type Team } from './catalog.ts';
 import type { LadderData, UsageBuild } from './ladder.ts';
 import { canonicalMember } from './member-validation.ts';
-import { browsePokemon, isMegaSpecies, pokemonId } from './pokemon-names.ts';
+import {
+  baseForm,
+  browsePokemon,
+  isMegaSpecies,
+  pokemonId,
+} from './pokemon-names.ts';
 import { fallsBackTo, rosterSpecies } from './rosters.ts';
 import { legalIn, speciesNames, weightedSets } from './set-stats.ts';
 import {
@@ -410,14 +415,23 @@ export function conditionOptions(
   };
 }
 
+export function isMega(set: Member): boolean {
+  const { pokemon, error } = resolveBattleForm(set);
+  return !error && isMegaSpecies(pokemon);
+}
+
+export const beforeMega = (set: Member): Member & { unevolved: true } => ({
+  ...set,
+  pokemon: baseForm(set.pokemon),
+  unevolved: true,
+});
+
 export type FieldKind = keyof BattleField;
 
 function startingField(member: Member, opponent: Member): BattleField {
   const own = autoField(member);
   const theirs = autoField(opponent);
-  const [mega, opposingMega] = [member, opponent].map((set) =>
-    isMegaSpecies(resolveBattleForm(set).pokemon)
-  );
+  const [mega, opposingMega] = [member, opponent].map(isMega);
   const setsLast =
     mega === opposingMega
       ? (battleSpeed(member) ?? 0) < (battleSpeed(opponent) ?? 0)

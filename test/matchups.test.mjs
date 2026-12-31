@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { battleSpeed, hit, isDamaging } from '../src/lib/battle-calc.ts';
+import { battleSpeed, hit, hits, isDamaging } from '../src/lib/battle-calc.ts';
 import {
+  beforeMega,
+  isMega,
   opposingNames,
   conditionOptions,
   inForce,
@@ -70,6 +72,25 @@ test('a Mega Stone calculates as the Mega', () => {
     hit(mega, rillaboom(), 'Heat Wave', 'singles').max >
       hit(base, rillaboom(), 'Heat Wave', 'singles').max
   );
+});
+
+test('a Mega can be calculated before it evolves', () => {
+  const mega = set('Charizard-Mega-Y', {
+    item: 'Charizardite Y',
+    ability: 'Blaze',
+    spread: '32 SpA',
+    moves: ['Heat Wave'],
+  });
+  const plain = { ...mega, pokemon: 'Charizard', item: null };
+  const off = beforeMega(mega);
+  assert.equal(isMega(mega), true);
+  assert.equal(isMega(off), false);
+  const [before] = hits(off, garchomp, 'singles');
+  assert.deepEqual([before], hits(plain, garchomp, 'singles'));
+  assert.ok(before.max < hits(mega, garchomp, 'singles')[0].max);
+  assert.deepEqual(conditionOptions([mega], garchomp).weathers, ['Sun']);
+  assert.deepEqual(conditionOptions([off], garchomp).weathers, []);
+  assert.equal(off.item, 'Charizardite Y');
 });
 
 test('status moves and immunities are not hits', () => {
