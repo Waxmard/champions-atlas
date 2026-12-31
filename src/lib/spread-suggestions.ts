@@ -69,6 +69,14 @@ export function originalSpreadSuggestion(
   return { spread: formatChampionsSpread(spread), nature, original: true };
 }
 
+export function sameItemFirst(self: Member, members: Member[]): Member[] {
+  const item = normalize(self.item ?? '');
+  if (!item) return members;
+  const matches = (member: Member) =>
+    Number(normalize(member.item ?? '') === item);
+  return [...members].sort((a, b) => matches(b) - matches(a));
+}
+
 export function standardSpreadSuggestion(
   self: Member
 ): SpreadSuggestion | undefined {

@@ -5,6 +5,7 @@ import {
   catalogSpreadSuggestions,
   likelyNature,
   originalSpreadSuggestion,
+  sameItemFirst,
   spreadChanges,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
@@ -459,6 +460,31 @@ test('Favorite teams produce distinct spread suggestions in fit+order sequence',
     spreads.map((s) => s.spread),
     [modestSpreads[1], modestSpreads[0]]
   );
+});
+
+test('favorites with the same item come first, then keep their team order', () => {
+  const favorite = (id, item, teammates = []) => ({
+    id,
+    name: id,
+    members: [
+      member('Rotom-Wash', 'Modest', modestSpreads[0], { item }),
+      ...teammates,
+    ],
+  });
+  const favorites = [
+    favorite('bare', null),
+    favorite('held', 'Leftovers'),
+    favorite('near', 'Choice Scarf', [member('Incineroar')]),
+  ];
+  const order = (item) => {
+    const edited = { ...self, item };
+    const members = favoriteMembersFor(edited, favorites, [
+      member('Incineroar'),
+    ]).map((entry) => entry.member);
+    return sameItemFirst(edited, members).map((entry) => entry.item);
+  };
+  assert.deepEqual(order('leftovers'), ['Leftovers', 'Choice Scarf', null]);
+  assert.deepEqual(order(null), ['Choice Scarf', null, 'Leftovers']);
 });
 
 const championTier = [
