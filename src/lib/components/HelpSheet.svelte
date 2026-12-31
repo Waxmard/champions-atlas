@@ -51,7 +51,7 @@
     {
       id: 'atlas-picks',
       title: 'Atlas picks',
-      body: "Spreads other players use on this Pokémon, ranked by Atlas: teams like yours first, then sets with the same item, then results and popularity. The original team's spread and your favorites' spreads sit on top. With none on record, Atlas suggests a simple build, labelled Inferred. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
+      body: "Spreads other players use on this Pokémon, ranked by Atlas: your nature first, then sets with the same item, then teams sharing at least four of your other Pokémon, then popularity, where newer teams and better results count for more. The original team's spread and your favorites' spreads sit on top. With none on record, Atlas suggests a simple build, labelled Inferred. In each spread, the numbers that differ from yours are bold, and the line under them says what that changes.",
       legend: true,
     },
     {
