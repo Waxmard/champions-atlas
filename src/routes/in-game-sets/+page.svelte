@@ -3,16 +3,13 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Plus from '@lucide/svelte/icons/plus';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import MemberCard, {
-    type EditableSetField,
-  } from '#lib/components/MemberCard.svelte';
+  import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
-  import RemovableChip from '#lib/components/RemovableChip.svelte';
   import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
+  import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { Member } from '#lib/catalog.js';
   import { addCommonSet } from '#lib/add-in-game-set.js';
@@ -44,7 +41,6 @@
 
   const registry = createCurrentSetRegistry();
   let message = $state('');
-  let picked = $state<string[]>([]);
 
   const groups = $derived.by(() => {
     const byId: Record<string, Group> = {};
@@ -74,16 +70,11 @@
     dismiss: () => Promise<void>;
     view: () => 'details' | 'moves' | 'spread';
   }>();
-  const siblings = $derived(
-    groups.find((group) => group.copies.some(({ id }) => id === editing?.id))
-      ?.copies ?? []
+  const group = $derived(
+    groups.find(({ copies }) => copies.some(({ id }) => id === editing?.id))
   );
+  const siblings = $derived(group?.copies ?? []);
   const position = $derived(siblings.findIndex(({ id }) => id === editing?.id));
-  const chosen = $derived(groups.filter((group) => picked.includes(group.id)));
-  const visible = $derived(chosen.length ? chosen : groups);
-  const options = $derived(
-    groups.filter((group) => !picked.includes(group.id)).map(({ name }) => name)
-  );
   const addable = $derived(
     pickablePokemon(
       catalogState.all.teams,
@@ -98,19 +89,34 @@
       .filter((name) => !groups.some((group) => group.id === idOf(name)))
   );
 
-  function remove(group: Group, copy: CurrentSet): void {
+  function removeSet(): void {
+    if (!editing || !group) return;
+    const { id } = editing;
+    const { name } = group;
+    const isNew = fresh === id;
+    const neighbor = siblings[position + 1] ?? siblings[position - 1];
     if (!currentSetOwnerMatches()) {
       registry.refresh();
+      closeEditor();
       return;
     }
-    if (!window.confirm(`Remove this in-game ${group.name} set?`)) return;
+    if (!isNew && !window.confirm(`Remove this in-game ${name} set?`)) return;
     try {
-      removeCopy(copy.id);
-      notify(`Removed the in-game ${group.name} set on this device.`);
+      removeCopy(id);
       message = '';
+      notify(
+        isNew
+          ? 'Discarded the new in-game set.'
+          : `Removed the in-game ${name} set on this device.`
+      );
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
+      closeEditor();
+      return;
     }
+    fresh = null;
+    if (neighbor) openEditor(neighbor, 'item');
+    else closeEditor();
   }
 
   function openEditor(copy: CurrentSet, field: EditableSetField) {
@@ -141,23 +147,32 @@
   function addSet(name: string, fallback?: Member): void {
     if (!currentSetOwnerMatches()) {
       registry.refresh();
+      closeEditor();
       return;
     }
-    const id = idOf(name);
     try {
       const entry = addCommonSet(name, fallback);
       message = '';
       fresh = entry.id;
-      if (picked.length && !picked.includes(id)) picked = [...picked, id];
       openEditor(entry, 'item');
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
+      closeEditor();
     }
+  }
+
+  async function addCopy(): Promise<void> {
+    if (!(await editorRef?.flush()) || !group) return;
+    addSet(
+      group.name,
+      structuredClone($state.snapshot(group.copies[0].member))
+    );
   }
 
   function choosePokemon(name: string): void {
     const id = idOf(name);
-    if (groups.some((group) => group.id === id)) picked = [...picked, id];
+    const recorded = groups.find((entry) => entry.id === id);
+    if (recorded) openEditor(recorded.copies[0], 'item');
     else addSet(name);
   }
 
@@ -172,17 +187,6 @@
   function closeEditor(): void {
     editing = null;
     fresh = null;
-  }
-
-  function discard(): void {
-    if (!fresh) return;
-    try {
-      removeCopy(fresh);
-      notify('Discarded the new in-game set.');
-    } catch (error) {
-      message = error instanceof Error ? error.message : String(error);
-    }
-    closeEditor();
   }
 </script>
 
@@ -203,7 +207,7 @@
 
   <div class="mt-3">
     <PokemonPicker
-      options={[...options, ...addable]}
+      options={[...groups.map(({ name }) => name), ...addable]}
       onselect={choosePokemon}
       label="Find a recorded Pokémon or add one"
       placeholder="Find or add a Pokémon…"
@@ -219,27 +223,6 @@
         {/if}
       {/snippet}
     </PokemonPicker>
-    <p class="sr-only" aria-live="polite">
-      Showing {visible.length} of {groups.length} Pokémon
-    </p>
-    {#if chosen.length}
-      <ul class="mt-2 flex flex-wrap items-center gap-2">
-        {#each chosen as group (group.id)}
-          <li class="max-w-full min-w-0">
-            <RemovableChip
-              label={group.name}
-              onremove={() => (picked = picked.filter((id) => id !== group.id))}
-            >
-              <SpeciesLabel
-                pokemon={group.name}
-                spriteSize={24}
-                textClass="truncate"
-              />
-            </RemovableChip>
-          </li>
-        {/each}
-      </ul>
-    {/if}
   </div>
 
   {#if registry.sets?.length === 0}
@@ -249,53 +232,30 @@
     </p>
   {/if}
 
-  {#each visible as group (group.id)}
-    <section aria-label={`${group.name} in-game sets`} class="mt-6">
-      <div
-        class="mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-base-300 pb-1"
-      >
-        <h2 class="text-lg leading-tight font-extrabold">
-          <SpeciesLabel pokemon={group.name} />
-        </h2>
-        <div class="flex items-center gap-1">
-          <Button
-            variant="quiet"
-            size="icon-compact"
-            aria-label={`Add a ${group.name} copy`}
-            disabled={!canAddCopy(registry.sets ?? [], group.copies[0].member)}
-            onclick={() =>
-              addSet(
-                group.name,
-                structuredClone($state.snapshot(group.copies[0].member))
-              )}
-          >
-            <Plus class="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-      <div
-        class="grid min-w-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,45%)),1fr))] items-start gap-3"
-      >
-        {#each group.copies as copy, index (copy.id)}
-          <MemberCard
-            member={copy.member}
-            onedit={(field) => openEditor(copy, field)}
-          >
-            {#snippet actions()}
-              <Button
-                variant="danger-quiet"
-                class="col-start-3 h-9 w-full min-w-0 justify-end p-0 px-1 max-md:h-10 max-md:min-h-10"
-                aria-label={`Remove in-game ${group.name} set${group.copies.length > 1 ? ` ${index + 1}` : ''}`}
-                onclick={() => remove(group, copy)}
-              >
-                <Trash2 class="size-4" aria-hidden="true" />
-              </Button>
-            {/snippet}
-          </MemberCard>
-        {/each}
-      </div>
-    </section>
-  {/each}
+  {#if groups.length}
+    <ul
+      role="list"
+      aria-label="Recorded Pokémon"
+      class="mt-4 divide-y divide-base-300"
+    >
+      {#each groups as entry (entry.id)}
+        <SuggestionRow
+          label={`${entry.name}, ${entry.copies.length} in-game ${entry.copies.length === 1 ? 'set' : 'sets'}`}
+          onclick={() => openEditor(entry.copies[0], 'item')}
+        >
+          <SpeciesLabel
+            pokemon={entry.name}
+            textClass="truncate font-semibold"
+          />
+          {#if entry.copies.length > 1}
+            <span class="provenance ms-auto shrink-0">
+              {entry.copies.length} sets
+            </span>
+          {/if}
+        </SuggestionRow>
+      {/each}
+    </ul>
+  {/if}
 </main>
 
 {#if editing}
@@ -305,12 +265,12 @@
     ondismiss={() => editorRef?.dismiss()}
     onopen={() => editorRef?.focusInitialSection()}
   >
-    {#if siblings.length > 1 || fresh === current.id}
+    {#if group}
       <div
-        class="flex shrink-0 items-center gap-2 border-b border-base-300 px-5 py-2 sm:px-6 phone-landscape:py-0.5"
+        class="flex shrink-0 flex-wrap items-center gap-2 border-b border-base-300 px-5 py-2 sm:px-6 phone-landscape:py-0.5"
       >
         {#if siblings.length > 1}
-          <nav aria-label="Recorded sets" class="flex items-center gap-1">
+          <nav aria-label="Recorded sets" class="flex items-center">
             <Button
               variant="quiet"
               size="icon-compact"
@@ -334,11 +294,34 @@
             </Button>
           </nav>
         {/if}
-        {#if fresh === current.id}
-          <Button variant="danger-quiet" class="ms-auto" onclick={discard}>
-            Discard new set
-          </Button>
-        {/if}
+        <div class="ms-auto flex items-center gap-1">
+          {#if fresh === current.id}
+            <Button variant="danger-quiet" onclick={removeSet}>
+              Discard new set
+            </Button>
+          {:else}
+            <Button
+              variant="quiet"
+              class="gap-1 px-2"
+              aria-label={`Add another ${group.name} set`}
+              disabled={!canAddCopy(
+                registry.sets ?? [],
+                group.copies[0].member
+              )}
+              onclick={addCopy}
+            >
+              <Plus class="size-4" aria-hidden="true" />Add
+            </Button>
+            <Button
+              variant="danger-quiet"
+              class="px-2"
+              aria-label={`Remove in-game ${group.name} set`}
+              onclick={removeSet}
+            >
+              Remove
+            </Button>
+          {/if}
+        </div>
       </div>
     {/if}
     {#key current.id}

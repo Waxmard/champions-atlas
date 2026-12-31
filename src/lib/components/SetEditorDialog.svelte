@@ -15,6 +15,12 @@
 
   function open(node: HTMLDialogElement) {
     const restoreScroll = lockBodyScroll();
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active.matches('input, textarea, select')
+    )
+      active.blur();
     node.showModal();
     void tick().then(() => onopen());
     return () => {
