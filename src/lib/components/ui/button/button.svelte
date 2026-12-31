@@ -7,7 +7,7 @@
   } from 'svelte/elements';
 
   export type ButtonVariant = 'primary' | 'quiet' | 'danger-quiet';
-  export type ButtonSize = 'compact' | 'dense' | 'icon-compact';
+  export type ButtonSize = 'compact' | 'dense' | 'icon-compact' | 'stacked';
 
   const variants: Record<ButtonVariant, string> = {
     primary: 'btn-primary',
@@ -21,6 +21,8 @@
     compact: 'h-9 px-3 gap-1.5 max-md:h-auto max-md:min-h-11',
     dense: 'h-9 gap-1 px-2 max-md:h-7 max-md:min-h-7',
     'icon-compact': 'size-9 p-0 max-md:size-11',
+    stacked:
+      'h-auto min-h-11 min-w-11 flex-col gap-0.5 px-1.5 text-tiny leading-none phone-landscape:min-h-9 phone-landscape:flex-row phone-landscape:gap-1.5',
   };
 
   function buttonVariants({

@@ -403,8 +403,7 @@
   {#if !storageError && draft}
     <Button
       variant="quiet"
-      size="icon-compact"
-      class="min-h-11 min-w-11 phone-landscape:min-h-9"
+      size="stacked"
       aria-label="Team matchups"
       title="Team matchups"
       aria-haspopup="dialog"
@@ -412,11 +411,11 @@
       onclick={() => setPanel('matchups')}
     >
       <Crosshair class="size-4" aria-hidden="true" />
+      <span>Matchups</span>
     </Button>
     <Button
       variant="quiet"
-      size="icon-compact"
-      class="min-h-11 min-w-11 phone-landscape:min-h-9"
+      size="stacked"
       aria-label="Favorite"
       aria-pressed={!!draft.favorite}
       title={draft.favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -427,6 +426,7 @@
         class="size-4 {draft.favorite ? 'fill-current' : ''}"
         aria-hidden="true"
       />
+      <span>Favorite</span>
     </Button>
     {#key draft.id}
       <SavedTeamActions

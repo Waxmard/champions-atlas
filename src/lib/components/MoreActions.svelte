@@ -19,11 +19,11 @@
       <Button
         {...props}
         variant="quiet"
-        size="icon-compact"
-        class="min-h-11 min-w-11 phone-landscape:min-h-9"
+        size="stacked"
         aria-label="More actions"
       >
         <Ellipsis class="size-4" aria-hidden="true" />
+        <span>More</span>
       </Button>
     {/snippet}
   </DropdownMenu.Trigger>

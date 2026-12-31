@@ -4,11 +4,11 @@ The `/teams/<id>` page for one catalog team: its sets, Save, Wishlist, the publi
 
 ## Sub-features
 
-- Back bar: "Back to teams" returns to Browse with the filters and page the user left. Save, Wishlist and More actions sit in the same bar, which stays on screen while scrolling.
+- Back bar: "Back to teams" returns to Browse with the filters and page the user left. Save, Wishlist and More actions sit in the same bar, each with a label under its icon ("Save", "Wishlist", "More"), and the bar stays on screen while scrolling.
 - Header: the team name as the heading, a creator line ("By <creator>", "Shared by <channels>", or "By an unlisted creator"), a regulation badge (for example "Regulation M-C") with an "About regulations" help button, a result badge (for example "33rd"), and "Shared <date>".
 - Regulation select (`aria/Regulation`): replaces the badge only when the team's regulation is unknown or was set by the user. Option "Regulation unknown" plus one option per legal regulation; after a choice, "Set by you" shows. Not reachable with the current catalog (see Gotchas).
 - Save: the `aria/Save` button saves the team to Saved and opens it at `/saved?team=<saved id>`.
-- Wishlist: an icon-only bookmark button labelled `Wishlist`, pressed state shown by `aria-pressed`, title "Add to Wishlist" or "Remove from Wishlist". Notices "Added to Wishlist." and "Removed from Wishlist.".
+- Wishlist: a bookmark button with the visible label `Wishlist`, pressed state shown by `aria-pressed`, title "Add to Wishlist" or "Remove from Wishlist". Notices "Added to Wishlist." and "Removed from Wishlist.".
 - More actions: `aria/More actions`, shown only when the team has a paste. Menu items "Copy team" (or "Copy published sets" when the paste is not a link) with the notice "Team paste copied." (or "Published sets copied."), and "Open original paste" (opens the link in a new tab; only for a paste link).
 - Pokémon sets: a card per member. Tapping one opens a pop-up titled "<Pokémon> set" with item, ability, nature, EV spread and moves, closed with Close.
 - Results & sources (`#results-heading`): one row per report with the event ("X link" when an X post names no event, "Event not listed" for other unnamed sources), the platform, the player count when known, and "Original source"; YouTube rows show the channel with "Watch on YouTube" or "View channel". A row for a tournament flagged for possible custom rules also shows the same warning icon button (`aria/About possible custom rules`) beside the event and a "Tournament rules" link beside "Original source". A line "Sheet entries: ..." follows when the team has sheet ids.
