@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/Waxmard/champions-atlas/compare/v0.34.0...v0.35.0) (2026-12-31)
+
+
+### Features
+
+* filter Wishlist to teams with recorded in-game sets ([#206](https://github.com/Waxmard/champions-atlas/issues/206)) ([92d74a7](https://github.com/Waxmard/champions-atlas/commit/92d74a719cb2d0cb5f0daaf11dcf3e9e35f7b05d))
+
 ## [0.34.0](https://github.com/Waxmard/champions-atlas/compare/v0.33.0...v0.34.0) (2026-12-29)
 
 
