@@ -236,7 +236,7 @@
     <ul
       role="list"
       aria-label="Recorded Pokémon"
-      class="mt-4 divide-y divide-base-300"
+      class="mt-4 grid grid-cols-1 gap-2 *:rounded-field *:border *:border-base-300 *:bg-base-100"
     >
       {#each groups as entry (entry.id)}
         <SuggestionRow
