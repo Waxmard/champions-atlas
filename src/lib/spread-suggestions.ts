@@ -1,4 +1,4 @@
-import { compareTeams, normalize, type Member, type Team } from './catalog.ts';
+import { normalize, type Member, type Team } from './catalog.ts';
 import { battleSpecies, resolveBattleForm } from './battle-forms.ts';
 import {
   canonicalNature,
@@ -16,7 +16,7 @@ import { ladderSpreadShares, type LadderSpreads } from './ladder.ts';
 import { isMegaSpecies, lookAlikeId } from './pokemon-names.ts';
 import { fallsBackTo } from './rosters.ts';
 import { weightedSets } from './set-stats.ts';
-import { sourceTeamFit, type SourceTeamFit } from './swap-suggestions.ts';
+import { sourceTeamFit } from './swap-suggestions.ts';
 
 const sameStats: Record<string, string> = {
   tatsugiridroopymega: 'tatsugiricurlymega',
@@ -31,11 +31,10 @@ const spreadSpecies = (pokemon: string) => {
 interface CatalogSpreadOption {
   spread: string;
   nature: string;
-  values: ChampionsSpread;
   currentCount: number;
   weight: number;
   totalCount: number;
-  itemWeights: Map<string, number>;
+  items: Set<string>;
   sources: Team[];
 }
 
@@ -68,6 +67,14 @@ export function originalSpreadSuggestion(
   const originalNature = canonicalNature(original.nature);
   if (!isCompleteSpread(spread) || !nature || originalNature !== nature) return;
   return { spread: formatChampionsSpread(spread), nature, original: true };
+}
+
+export function sameItemFirst(self: Member, members: Member[]): Member[] {
+  const item = normalize(self.item ?? '');
+  if (!item) return members;
+  const matches = (member: Member) =>
+    Number(normalize(member.item ?? '') === item);
+  return [...members].sort((a, b) => matches(b) - matches(a));
 }
 
 export function standardSpreadSuggestion(
@@ -196,11 +203,10 @@ function spreadOptions(
       option = {
         spread,
         nature,
-        values,
         currentCount: 0,
         weight: 0,
         totalCount: 0,
-        itemWeights: new Map(),
+        items: new Set(),
         sources: [],
       };
       options.set(key, option);
@@ -209,11 +215,7 @@ function spreadOptions(
     if (set.regulation === regulation) option.currentCount++;
     option.weight += set.weight;
     option.sources.push(set.team);
-    if (item)
-      option.itemWeights.set(
-        item,
-        (option.itemWeights.get(item) ?? 0) + set.weight
-      );
+    if (item) option.items.add(item);
   }
   const list = [...options.values()];
   cached.bySpecies.set(species, list);
@@ -222,16 +224,10 @@ function spreadOptions(
 
 const NEAR_COPY_SHARED = 4;
 
-interface RankedSpread {
-  option: Pick<
-    CatalogSpreadOption,
-    'spread' | 'nature' | 'currentCount' | 'weight' | 'totalCount'
-  >;
-  source?: Team;
-  fit: SourceTeamFit;
+interface RankedSpread extends CatalogSpreadSuggestion {
+  hasItem: boolean;
   near: number;
-  itemWeight: number;
-  ladderShare?: number;
+  popularity: number;
 }
 
 export function catalogSpreadSuggestions(
@@ -257,87 +253,52 @@ export function catalogSpreadSuggestions(
     nature && ladderWeight
       ? ladderSpreadShares(ladder, form.pokemon, nature)
       : {};
-  const fitCache = new Map<Team, SourceTeamFit>();
-  const fitFor = (team: Team) => {
-    const cached = fitCache.get(team);
-    if (cached) return cached;
-    const fit = sourceTeamFit(team, teammates);
-    fitCache.set(team, fit);
-    return fit;
+  const nearFor = (team: Team) => {
+    const { shared } = sourceTeamFit(team, teammates);
+    return shared >= NEAR_COPY_SHARED ? shared : 0;
   };
   const itemKey = isMegaSpecies(form.pokemon) ? '' : normalize(self.item ?? '');
-  const ranked: RankedSpread[] = eligible.map((option) => {
-    let source = option.sources[0];
-    let fit = fitFor(source);
-    for (let i = 1; i < option.sources.length; i++) {
-      const candidate = option.sources[i];
-      const candidateFit = fitFor(candidate);
-      if (
-        candidateFit.shared > fit.shared ||
-        (candidateFit.shared === fit.shared &&
-          (candidateFit.details > fit.details ||
-            (candidateFit.details === fit.details &&
-              compareTeams(candidate, source, currentRegulation) < 0)))
-      ) {
-        source = candidate;
-        fit = candidateFit;
-      }
-    }
-    return {
-      option,
-      source,
-      fit,
-      near: fit.shared >= NEAR_COPY_SHARED ? fit.shared : 0,
-      itemWeight: option.itemWeights.get(itemKey) ?? 0,
-      ladderShare: sameNature(option) ? shares[option.spread] : undefined,
-    };
-  });
-  const recorded = new Set(matching.map((option) => option.spread));
-  if (nature)
-    for (const [spread, ladderShare] of Object.entries(shares))
-      if (!recorded.has(spread))
-        ranked.push({
-          option: {
-            spread,
-            nature,
-            currentCount: 0,
-            weight: 0,
-            totalCount: 0,
-          },
-          fit: { shared: 0, details: 0 },
-          near: 0,
-          itemWeight: 0,
-          ladderShare,
-        });
   const totalWeight = options.reduce((sum, option) => sum + option.weight, 0);
-  const share = (row: RankedSpread) =>
-    totalWeight ? row.option.weight / totalWeight : 0;
-  const otherNature = (row: RankedSpread) =>
-    Number(!!nature && !sameNature(row.option));
-  ranked.sort(
-    (a, b) =>
-      otherNature(a) - otherNature(b) ||
-      b.near - a.near ||
-      (a.near ? b.fit.details - a.fit.details : 0) ||
-      b.itemWeight - a.itemWeight ||
-      share(b) + (b.ladderShare ?? 0) - (share(a) + (a.ladderShare ?? 0)) ||
-      b.fit.shared - a.fit.shared ||
-      b.fit.details - a.fit.details ||
-      (a.source && b.source
-        ? compareTeams(
-            a.source,
-            b.source,
-            currentRegulation,
-            b.option.totalCount - a.option.totalCount
-          )
-        : Number(!a.source) - Number(!b.source)) ||
-      (b.ladderShare ?? 0) - (a.ladderShare ?? 0) ||
-      a.option.spread.localeCompare(b.option.spread)
-  );
-  return ranked.slice(0, limit).map(({ option }) => ({
+  const ranked: RankedSpread[] = eligible.map((option) => ({
     spread: option.spread,
     nature: option.nature,
     currentCount: option.currentCount,
     totalCount: option.totalCount,
+    hasItem: option.items.has(itemKey),
+    near: Math.max(...option.sources.map(nearFor)),
+    popularity:
+      option.weight / totalWeight +
+      (sameNature(option) ? (shares[option.spread] ?? 0) : 0),
   }));
+  const recorded = new Set(matching.map((option) => option.spread));
+  if (nature)
+    for (const [spread, popularity] of Object.entries(shares))
+      if (!recorded.has(spread))
+        ranked.push({
+          spread,
+          nature,
+          currentCount: 0,
+          totalCount: 0,
+          hasItem: false,
+          near: 0,
+          popularity,
+        });
+  const otherNature = (row: RankedSpread) =>
+    Number(!!nature && !sameNature(row));
+  return ranked
+    .sort(
+      (a, b) =>
+        otherNature(a) - otherNature(b) ||
+        Number(b.hasItem) - Number(a.hasItem) ||
+        b.near - a.near ||
+        b.popularity - a.popularity ||
+        a.spread.localeCompare(b.spread)
+    )
+    .slice(0, limit)
+    .map(({ spread, nature, currentCount, totalCount }) => ({
+      spread,
+      nature,
+      currentCount,
+      totalCount,
+    }));
 }

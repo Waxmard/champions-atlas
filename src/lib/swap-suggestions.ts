@@ -91,7 +91,7 @@ const matchingDetails = (a: Member, b: Member) =>
     b.moves.some((other) => normalize(move) === normalize(other))
   ).length;
 
-export interface SourceTeamFit {
+interface SourceTeamFit {
   shared: number;
   details: number;
 }

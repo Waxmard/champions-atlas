@@ -6,14 +6,17 @@ import {
   copiesFor,
   currentSetsKey,
   currentSetsWouldChange,
+  hasEverySet,
   prepareCurrentSets,
   readCurrentSets,
+  rebaseStagedCurrentSets,
   recordKnownCopies,
   removeCurrentSet,
   reuseCurrentSet,
   saveCurrentSets,
   targetCopy,
   undecidedMembers,
+  unrecordedPokemon,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -66,7 +69,7 @@ test('addCurrentSet takes the next free copy id', () => {
   assert.equal(entry.id, 'weavilecopy2');
   assert.deepEqual(
     storage.entries.map(({ id }) => id),
-    ['weavile', 'weavilecopy2']
+    ['weavilecopy2', 'weavile']
   );
   assert.equal(readCurrentSets(storage).length, 2);
 });
@@ -85,9 +88,9 @@ test('addCurrentSet records a first, blank set for an unrecorded Pokémon', () =
   const sets = readCurrentSets(storage);
   assert.deepEqual(
     sets.map(({ id }) => id),
-    ['weavile', 'garchomp']
+    ['garchomp', 'weavile']
   );
-  assert.deepEqual(sets[1].member.moves, []);
+  assert.deepEqual(sets[0].member.moves, []);
 });
 
 test('addCurrentSet refuses a seventh copy and writes nothing', () => {
@@ -104,15 +107,15 @@ test('updateCurrentSet changes only the named copy, even to match a sibling', ()
   updateCurrentSet(storage, 'weavilecopy2', set('Weavile', { item: 'New' }));
   assert.deepEqual(
     storage.entries.map(({ member }) => member.item),
-    ['Leftovers', 'New']
+    ['New', 'Leftovers']
   );
 
   updateCurrentSet(storage, 'weavilecopy2', set('Weavile'));
   assert.deepEqual(
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
-      ['weavile', 'Leftovers'],
       ['weavilecopy2', 'Leftovers'],
+      ['weavile', 'Leftovers'],
     ]
   );
 });
@@ -157,9 +160,9 @@ test('recordKnownCopies writes new and single-copy Pokémon and leaves several-c
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
       ['weavile', 'Focus Sash'],
+      ['ditto', 'Leftovers'],
       ['incineroar', 'Leftovers'],
       ['incineroarcopy2', 'Sitrus Berry'],
-      ['ditto', 'Leftovers'],
     ]
   );
   const writes = storage.writes;
@@ -210,9 +213,9 @@ test('recordKnownCopies ignores changes to Pokémon the shown sets do not concer
   assert.deepEqual(
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
+      ['incineroarcopy2', 'Safety Goggles'],
       ['weavile', 'Focus Sash'],
       ['incineroar', 'Leftovers'],
-      ['incineroarcopy2', 'Safety Goggles'],
     ]
   );
 });
@@ -228,9 +231,9 @@ test('recordKnownCopies replaces a remembered copy and ignores one that is gone'
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
       ['weavile', 'Focus Sash'],
-      ['incineroar', 'Leftovers'],
       ['incineroarcopy2', 'Safety Goggles'],
       ['ditto', 'Leftovers'],
+      ['incineroar', 'Leftovers'],
     ]
   );
   const stale = twoIncineroars();
@@ -269,8 +272,8 @@ test('recordKnownCopies replaces the only copy holding an item unless another co
     skipped: 0,
   });
   assert.deepEqual(incineroars(storage), [
-    ['incineroar', null],
     ['incineroarcopy2', 'Safety Goggles'],
+    ['incineroar', null],
   ]);
 
   const remembered = oneHeld();
@@ -318,9 +321,9 @@ test('a team that uses another copy records its set there', () => {
   assert.deepEqual(
     storage.entries.map(({ id, member }) => [id, member.item]),
     [
+      ['incineroarcopy2', 'Leftovers'],
       ['weavile', 'Leftovers'],
       ['incineroar', 'Leftovers'],
-      ['incineroarcopy2', 'Leftovers'],
     ]
   );
   assert.deepEqual(
@@ -426,6 +429,7 @@ test('reusing a whole in-game set keeps the team member Mega name', () => {
 const curly = set('Tatsugiri', { ability: 'Commander' });
 const droopy = { ...curly, pokemon: 'Tatsugiri-Droopy' };
 const commanderTeam = [droopy, set('Dondozo')];
+const doubles = () => 'doubles';
 
 test('doubles Commander Tatsugiri with Dondozo only uses its own form', () => {
   const sets = [{ id: 'tatsugiri', member: curly }];
@@ -436,8 +440,39 @@ test('doubles Commander Tatsugiri with Dondozo only uses its own form', () => {
   recordKnownCopies(storage, commanderTeam, {}, scope);
   const stored = storage.entries.filter(({ id }) => id.startsWith('tatsugiri'));
   assert.deepEqual(stored, [
-    { id: 'tatsugiri', member: curly },
     { id: 'tatsugiricopy2', member: droopy },
+    { id: 'tatsugiri', member: curly },
+  ]);
+});
+
+test('the in-game filter asks for the form a Commander Tatsugiri needs', () => {
+  const sets = ['Tatsugiri', 'Dondozo', 'Weavile'].map((name) => ({
+    id: name.toLowerCase(),
+    member: set(name),
+  }));
+  assert.equal(hasEverySet(sets, commanderTeam, 'doubles'), false);
+  assert.equal(hasEverySet(sets, commanderTeam, 'singles'), true);
+  const teams = [
+    { members: commanderTeam },
+    { members: [droopy, set('Weavile')] },
+  ];
+  assert.deepEqual(unrecordedPokemon(sets, teams, doubles), [
+    {
+      id: 'tatsugiridroopy',
+      name: 'Tatsugiri-Droopy',
+      teams: 1,
+      form: 'Tatsugiri-Droopy',
+    },
+  ]);
+  const withDroopy = [...sets, { id: 'tatsugiricopy2', member: droopy }];
+  assert.equal(hasEverySet(withDroopy, commanderTeam, 'doubles'), true);
+  assert.deepEqual(unrecordedPokemon(withDroopy, teams, doubles), []);
+  const curlyTeams = [
+    { members: [curly, set('Dondozo')] },
+    { members: [droopy, set('Weavile')] },
+  ];
+  assert.deepEqual(unrecordedPokemon(sets.slice(1), curlyTeams, doubles), [
+    { id: 'tatsugiri', name: 'Tatsugiri', teams: 2, form: 'Tatsugiri' },
   ]);
 });
 
@@ -469,9 +504,35 @@ test('Battle Bond Greninja never uses or replaces another Greninja copy', () => 
   const storage = memoryStorage(sets);
   recordKnownCopies(storage, [bond]);
   assert.deepEqual(storage.entries, [
-    { id: 'greninja', member: protean },
     { id: 'greninjacopy2', member: bond },
+    { id: 'greninja', member: protean },
   ]);
+});
+
+test('a team needs a recorded set for every Pokémon, and the missing ones are counted', () => {
+  const sets = [
+    { id: 'gengar', member: set('Gengar') },
+    { id: 'greninja', member: greninja('Protean') },
+  ];
+  const mega = set('Gengar-Mega');
+  const bond = greninja('Battle Bond');
+  assert.equal(hasEverySet(sets, [mega, greninja('Torrent')], 'doubles'), true);
+  assert.equal(hasEverySet(sets, [mega, bond], 'doubles'), false);
+  assert.equal(hasEverySet(null, [mega], 'doubles'), false);
+  assert.deepEqual(
+    unrecordedPokemon(
+      sets,
+      [
+        { members: [mega, bond, set('Weavile')] },
+        { members: [set('Weavile')] },
+      ],
+      doubles
+    ),
+    [
+      { id: 'weavile', name: 'Weavile', teams: 2 },
+      { id: 'greninjabond', name: 'Greninja-Bond', teams: 1 },
+    ]
+  );
 });
 
 test('Greninja-Bond is stored as Greninja with Battle Bond and matches it', () => {
@@ -509,10 +570,11 @@ test('a remembered Battle Bond copy is the only one replaced', () => {
   const storage = memoryStorage(sets);
   const played = greninja('Battle Bond', { item: 'Focus Sash' });
   recordKnownCopies(storage, [played], { greninjabond: 'greninjacopy3' });
-  assert.deepEqual(
-    storage.entries,
-    sets.with(2, { id: 'greninjacopy3', member: played })
-  );
+  assert.deepEqual(storage.entries, [
+    { id: 'greninjacopy3', member: played },
+    sets[0],
+    sets[1],
+  ]);
 });
 
 test('commonSet skips sets the caller rejects, even the most common', () => {
@@ -531,4 +593,34 @@ test('updateCurrentSet switches a copy to another form under the same id', () =>
   const storage = memoryStorage([{ id: 'tatsugiri', member: curly }]);
   updateCurrentSet(storage, 'tatsugiri', droopy);
   assert.deepEqual(storage.entries, [{ id: 'tatsugiri', member: droopy }]);
+});
+
+test('a sync keeps the local order and puts sets changed elsewhere first', () => {
+  const weavile = { id: 'weavile', member: set('Weavile') };
+  const incineroar = { id: 'incineroar', member: set('Incineroar') };
+  const ditto = { id: 'ditto', member: set('Ditto') };
+  const current = [weavile, incineroar, ditto];
+  const idsAfterSync = (committed) =>
+    rebaseStagedCurrentSets(current, current, {
+      committed,
+      pendingIds: [],
+      setIds: ['ditto', 'incineroar', 'weavile'],
+      writes: [],
+      wireIds: new Map(),
+    }).local.map(({ id }) => id);
+
+  assert.deepEqual(idsAfterSync([ditto, incineroar, weavile]), [
+    'weavile',
+    'incineroar',
+    'ditto',
+  ]);
+  const changed = {
+    id: 'incineroar',
+    member: set('Incineroar', { item: 'Choice Band' }),
+  };
+  assert.deepEqual(idsAfterSync([ditto, changed, weavile]), [
+    'incineroar',
+    'weavile',
+    'ditto',
+  ]);
 });

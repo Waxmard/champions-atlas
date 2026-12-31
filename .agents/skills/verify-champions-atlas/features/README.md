@@ -47,11 +47,12 @@ Run the index top to bottom. Each file resets to the baseline first.
 Which feature file to drive for a changed `.svelte` file. Names are relative to `src/lib/components/`, or to `src/` when they start with `routes/`. Each line names at most two feature files, the most direct first.
 
 - `routes/+layout.svelte`, `routes/login/+page.svelte`, `HelpSheet.svelte`, `HelpButton.svelte`, `AppFooter.svelte`, `Disclosure.svelte` → [shell-and-help](shell-and-help.md)
-- `routes/+page.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
-- `WithEvsToggle.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
+- `routes/+page.svelte`, `ActionNotification.svelte`, `RemovableChip.svelte` → [browse-and-filters](browse-and-filters.md)
+- `FilterToggle.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
+- `UnrecordedPokemonList.svelte` → [wishlist](wishlist.md)
 - `RegulationFilter.svelte` → [wishlist](wishlist.md), [saved-collection](saved-collection.md)
 - `PokemonFilters.svelte`, `SortMenu.svelte`, `PageHeader.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md), [wishlist](wishlist.md)
-- `PokemonPicker.svelte`, `RemovableChip.svelte`, `SpeciesLabel.svelte` → [browse-and-filters](browse-and-filters.md), [in-game-sets](in-game-sets.md)
+- `PokemonPicker.svelte`, `SpeciesLabel.svelte` → [browse-and-filters](browse-and-filters.md), [in-game-sets](in-game-sets.md)
 - `TeamCard.svelte`, `TeamSummary.svelte` → [browse-and-filters](browse-and-filters.md), [wishlist](wishlist.md)
 - `routes/teams/[id]/+page.svelte` → [catalog-team-detail](catalog-team-detail.md)
 - `FullSetDialog.svelte` → [catalog-team-detail](catalog-team-detail.md), [wishlist](wishlist.md)

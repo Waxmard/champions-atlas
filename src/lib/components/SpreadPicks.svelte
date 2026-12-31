@@ -24,6 +24,7 @@
     catalogSpreadSuggestions,
     likelyNature,
     originalSpreadSuggestion,
+    sameItemFirst,
     spreadChanges,
     standardSpreadSuggestion,
     type SpreadSuggestion,
@@ -120,7 +121,7 @@
     };
     if (originalMember)
       add(originalSpreadSuggestion(member, originalMember), 'original');
-    for (const favorite of favoriteMembers)
+    for (const favorite of sameItemFirst(member, favoriteMembers))
       add(originalSpreadSuggestion(member, favorite), 'favorite');
     const own = options.length;
     const suggest = (self: Member) =>

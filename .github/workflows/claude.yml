@@ -36,7 +36,7 @@ jobs:
       id-token: write
     env:
       HAS_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
-      REVIEW_ALLOWED_TOOLS: Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(gh pr diff ${{ github.event.pull_request.number }}:*),Bash(gh pr view ${{ github.event.pull_request.number }}:*),Bash(gh pr review ${{ github.event.pull_request.number }} --approve:*),Bash(gh pr review ${{ github.event.pull_request.number }} --request-changes:*),Bash(scripts/review-threads.sh list ${{ github.event.pull_request.number }}:*),Bash(scripts/review-threads.sh resolve ${{ github.event.pull_request.number }}:*),Bash(scripts/review-threads.sh comment ${{ github.event.pull_request.number }}:*)
+      REVIEW_ALLOWED_TOOLS: Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*),Bash(gh pr diff ${{ github.event.pull_request.number }}:*),Bash(gh pr view ${{ github.event.pull_request.number }}:*),Bash(gh pr review ${{ github.event.pull_request.number }} --approve --body:*),Bash(gh pr review ${{ github.event.pull_request.number }} --request-changes --body:*),Bash(scripts/review-threads.sh list ${{ github.event.pull_request.number }}:*),Bash(scripts/review-threads.sh resolve ${{ github.event.pull_request.number }}:*),Bash(scripts/review-threads.sh comment ${{ github.event.pull_request.number }}:*)
       REVIEW_PROMPT: |
         REPO: ${{ github.repository }}
         PR NUMBER: ${{ github.event.pull_request.number }}
@@ -76,7 +76,7 @@ jobs:
         - Keep prose plain, direct, active-voice, and concise; do not use "you", rhetorical questions, praise, filler, hype words, or emoji. Use backticks for literal identifiers, paths, commands, and config keys.
 
         ## Posting and review state
-        - Use `gh pr comment ${{ github.event.pull_request.number }}` for top-level feedback only when an issue is cross-file or cannot be anchored on a changed line.
+        - Use `gh pr comment ${{ github.event.pull_request.number }} --body "<text>"` for top-level feedback only when an issue is cross-file or cannot be anchored on a changed line.
         - Use `scripts/review-threads.sh comment ${{ github.event.pull_request.number }} <path> <line> '<body>'` for specific code issues on changed lines. `<line>` is the line number in the new version of the file. Pass the body as one single-quoted argument and write any apostrophe in it as `'\''`.
         - Only post GitHub comments; do not submit review text as messages.
         - For each unresolved thread whose first comment author is `github-actions`: when the finding is fixed at HEAD, or a reply answers it and the answer holds up against the code (accept plausible answers about unobservable external state such as already-applied live database migrations without arguing a second time), run `scripts/review-threads.sh resolve ${{ github.event.pull_request.number }} <thread id>` and post nothing about it.
@@ -127,7 +127,7 @@ jobs:
               claude -p --model opus --fallback-model sonnet --effort high \
                 --append-system-prompt "Follow the repo rules in AGENTS.md." \
                 --setting-sources user \
-                --allowedTools "$REVIEW_ALLOWED_TOOLS" --disallowedTools Agent "Read(//**/claude-identity-token*)" \
+                --allowedTools "$REVIEW_ALLOWED_TOOLS" --disallowedTools Agent "Bash(git *--output*)" "Bash(git *identity-token*)" "Bash(git *IDENTITY_TOKEN*)" "Bash(gh *--body-file*)" "Bash(gh * -F*)" "Read(//**/claude-identity-token*)" \
                 --output-format stream-json --verbose \
             | tee "$RUNNER_TEMP/claude-review.jsonl"
           jq -es 'map(select(.type == "result")) | last | .is_error == false' \

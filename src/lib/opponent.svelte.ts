@@ -8,7 +8,9 @@ import {
   ladderSpreadsFor,
 } from '#lib/catalog-runtime.svelte.js';
 import {
+  beforeMega,
   conditionOptions,
+  isMega,
   likelySet,
   opposingBuilds,
   opposingItems,
@@ -32,6 +34,7 @@ interface OpponentView {
   item: string | null;
   build: number;
   edit: Member | null;
+  evolved: boolean;
   conditions: MatchupConditions;
 }
 
@@ -41,6 +44,7 @@ const blank = (format: BattleFormat, name = ''): OpponentView => ({
   item: null,
   build: 0,
   edit: null,
+  evolved: true,
   conditions: {
     trickRoom: false,
     intimidate: true,
@@ -117,6 +121,10 @@ export function createOpponent(
   );
   const base = $derived(likely?.member ?? null);
   const member = $derived(view.edit ?? base);
+  const mega = $derived(!!member && isMega(member));
+  const battler = $derived(
+    member && mega && !view.evolved ? beforeMega(member) : member
+  );
   const heldItem = $derived(member?.item ?? null);
   const shownBuilds = $derived(buildsWith(heldItem));
   const buildIndex = $derived.by(() => {
@@ -128,8 +136,8 @@ export function createOpponent(
     );
   });
   const options = $derived(
-    member
-      ? conditionOptions(members, member)
+    battler
+      ? conditionOptions(members, battler)
       : { trickRoom: false, intimidate: false, weathers: [], terrains: [] }
   );
   const conditions = $derived.by((): MatchupConditions => {
@@ -166,6 +174,15 @@ export function createOpponent(
     },
     get member() {
       return member;
+    },
+    get battler() {
+      return battler;
+    },
+    get mega() {
+      return mega;
+    },
+    get evolved() {
+      return view.evolved;
     },
     get items() {
       return items;
@@ -224,6 +241,9 @@ export function createOpponent(
             : next,
       };
     },
+    toggleMega() {
+      view.evolved = !view.evolved;
+    },
     toggleTrickRoom() {
       view.conditions.trickRoom = !conditions.trickRoom;
     },
@@ -235,10 +255,10 @@ export function createOpponent(
       value: NonNullable<BattleField[K]>,
       shown: readonly Member[]
     ) {
-      if (!member) return;
+      if (!battler) return;
       view.conditions = {
         ...view.conditions,
-        [kind]: toggled(kind, value, shown, member, conditions),
+        [kind]: toggled(kind, value, shown, battler, conditions),
       };
     },
   };

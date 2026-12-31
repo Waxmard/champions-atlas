@@ -4,6 +4,7 @@
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import CloudFog from '@lucide/svelte/icons/cloud-fog';
   import CloudRain from '@lucide/svelte/icons/cloud-rain';
+  import Dna from '@lucide/svelte/icons/dna';
   import Leaf from '@lucide/svelte/icons/leaf';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Snowflake from '@lucide/svelte/icons/snowflake';
@@ -34,7 +35,9 @@
     usageFor,
   } from '#lib/catalog-runtime.svelte.js';
   import {
+    beforeMega,
     inForce,
+    isMega,
     matchupCells,
     matchupRows,
     setMatchups,
@@ -43,7 +46,7 @@
     type MatchupRow,
   } from '#lib/matchups.js';
   import { createOpponent, replaceMove } from '#lib/opponent.svelte.js';
-  import { pokemonId } from '#lib/pokemon-names.js';
+  import { baseForm, pokemonId } from '#lib/pokemon-names.js';
   import { later } from '#lib/timers.js';
   import { catalogSuggestions } from '#lib/workbench.js';
 
@@ -66,6 +69,7 @@
     slot = $state<number | null>(null),
     editing = $state<{ slot: number | null } | null>(null),
     ownMoves = $state<Record<number, string[]>>({}),
+    unevolved = $state<Record<number, boolean>>({}),
     threats = $state.raw<Member[] | null>(null),
     root = $state<HTMLElement>();
   let scroll = 0;
@@ -77,26 +81,38 @@
       ownMoves[index] ? { ...member, moves: ownMoves[index] } : member
     )
   );
+  const battlers = $derived(
+    mine.map((member, index) =>
+      unevolved[index] && isMega(member) ? beforeMega(member) : member
+    )
+  );
+  const megas = $derived(
+    mine.flatMap((member, index) =>
+      (focus === null || focus === index) && isMega(member) ? [index] : []
+    )
+  );
   const opponent = createOpponent(() => ({
-    members: mine,
+    members: battlers,
     teams,
     regulation: currentRegulation,
   }));
   untrack(() => opponent.restore());
   const editor = $derived(opponent.member ? editing : null);
-  const own = $derived(focus === null ? null : mine[focus]);
-  const shown = $derived(own ? [own] : mine);
+  const own = $derived(focus === null ? null : battlers[focus]);
+  const shown = $derived(own ? [own] : battlers);
   const format = $derived(catalogState.format);
   const conditions = $derived(opponent.conditions);
   const hasConditions = $derived(
-    opponent.options.trickRoom ||
+    opponent.mega ||
+      megas.length > 0 ||
+      opponent.options.trickRoom ||
       opponent.options.intimidate ||
       opponent.options.weathers.length > 0 ||
       opponent.options.terrains.length > 0
   );
   const rows = $derived(
-    opponent.member
-      ? matchupRows(shown, opponent.member, format, conditions)
+    opponent.battler
+      ? matchupRows(shown, opponent.battler, format, conditions)
       : []
   );
   const listing = $derived(!!own && (comparing || !opponent.name));
@@ -118,17 +134,18 @@
     listing && own && threats ? setMatchups(own, threats, format) : []
   );
   const ownOptions = $derived.by(() => {
-    if (!own) return [];
-    const held = new Set(own.moves.map(normalize));
+    if (focus === null) return [];
+    const member = mine[focus];
+    const held = new Set(member.moves.map(normalize));
     return catalogSuggestions(
-      own,
+      member,
       teams,
       currentRegulation,
       [],
       undefined,
       undefined,
       [],
-      usageFor(currentRegulation, own.pokemon)
+      usageFor(currentRegulation, member.pokemon)
     )
       .moves.map(({ value }) => value)
       .filter((value) => !held.has(normalize(value)));
@@ -221,22 +238,64 @@
   label: string,
   on: boolean,
   onclick: () => void,
-  offIcon: typeof Sun
+  offIcon: typeof Sun,
+  pokemon = '',
+  name?: string
 )}
   {const Icon = $derived(on ? Check : offIcon)}
   <button
     type="button"
     class="tap hit-area inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-detail font-semibold text-muted aria-pressed:text-base-content"
     aria-pressed={on}
+    aria-label={name}
     {onclick}
   >
     <Icon class="size-4" aria-hidden="true" />
+    {#if pokemon}
+      <PokemonSprite {pokemon} size={20} />
+    {/if}
     {label}
   </button>
 {/snippet}
 
+{#snippet megaToggle(
+  set: Member,
+  side: 'opposing' | 'your',
+  on: boolean,
+  onclick: () => void
+)}
+  {@render toggle(
+    'Mega',
+    on,
+    onclick,
+    Dna,
+    resolveBattleForm(set).pokemon,
+    `Mega Evolve ${side} ${baseForm(set.pokemon)}`
+  )}
+{/snippet}
+
+{#snippet ownMegas()}
+  {#each megas as index (index)}
+    {@render megaToggle(
+      mine[index],
+      'your',
+      !unevolved[index],
+      () => (unevolved[index] = !unevolved[index])
+    )}
+  {/each}
+{/snippet}
+
 {#snippet conditionToggles(member: Member)}
   <div role="group" aria-label="Battle conditions" class="flex flex-wrap gap-2">
+    {#if opponent.mega && opponent.member}
+      {@render megaToggle(
+        opponent.member,
+        'opposing',
+        opponent.evolved,
+        opponent.toggleMega
+      )}
+    {/if}
+    {@render ownMegas()}
     {#if opponent.options.trickRoom}
       {@render toggle(
         'Trick Room',
@@ -275,6 +334,15 @@
 {#snippet mostUsed()}
   {#if own}
     {const speed = $derived(battleSpeed(own))}
+    {#if megas.length}
+      <div
+        role="group"
+        aria-label="Battle conditions"
+        class="flex flex-wrap gap-2"
+      >
+        {@render ownMegas()}
+      </div>
+    {/if}
     <p class="provenance max-w-[68ch]">
       {own.pokemon}{speed === undefined ? '' : ` (${speed} Speed)`} against the most
       used Pokémon, each on its most common set.
@@ -292,7 +360,6 @@
           <MatchupCard
             {pokemon}
             {row}
-            speed={row.opposing}
             onopen={() => {
               pick(pokemon);
               endCompare();
@@ -393,10 +460,10 @@
       {:else if comparing}
         {@render mostUsed()}
       {:else}
-        {@render opponentRow(opponent.member)}
+        {@render opponentRow(opponent.battler)}
       {/if}
-      {#if opponent.member && !comparing}
-        {const member = $derived(opponent.member)}
+      {#if opponent.battler && !comparing}
+        {const member = $derived(opponent.battler)}
         {#if hasConditions}
           {@render conditionToggles(member)}
         {/if}
@@ -409,7 +476,7 @@
               <p class="term min-w-0 flex-1 wrap-anywhere">{ownForm.pokemon}</p>
               {#if row.order !== null}
                 <span class="provenance shrink-0">
-                  {speedLabel(row, conditions.trickRoom)} · {row.speed}
+                  {speedLabel(row, conditions.trickRoom)}
                 </span>
               {/if}
             </div>
@@ -476,7 +543,6 @@
               <MatchupCard
                 pokemon={row.member.pokemon}
                 {row}
-                speed={row.speed}
                 trickRoom={conditions.trickRoom}
                 note={ownMoves[index] ? 'Trying other moves' : ''}
                 onopen={() => show(index)}

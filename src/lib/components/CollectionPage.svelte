@@ -10,7 +10,7 @@
   import { battleFormats, type BattleFormat } from '#lib/battle-format.js';
   import { afterFrame } from '#lib/timers.js';
   import BackBar from '#lib/components/BackBar.svelte';
-  import WithEvsToggle from '#lib/components/WithEvsToggle.svelte';
+  import FilterToggle from '#lib/components/FilterToggle.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonFilters from '#lib/components/PokemonFilters.svelte';
   import RegulationFilter from '#lib/components/RegulationFilter.svelte';
@@ -18,6 +18,7 @@
   import WishlistList from '#lib/components/WishlistList.svelte';
   import WishlistTeamView from '#lib/components/WishlistTeamView.svelte';
   import SortMenu from '#lib/components/SortMenu.svelte';
+  import UnrecordedPokemonList from '#lib/components/UnrecordedPokemonList.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { matchesTeam, type MemberFilter } from '#lib/catalog.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
@@ -25,6 +26,7 @@
     autoRecordTeam,
     createCurrentSetRegistry,
   } from '#lib/current-set-registry.svelte.js';
+  import { hasEverySet, unrecordedPokemon } from '#lib/current-sets.js';
   import { storedFilters, storeFilters } from '#lib/list-filters.js';
   import { hasCompleteEvs } from '#lib/paste.js';
   import { notify } from '#lib/notifications.js';
@@ -44,6 +46,7 @@
     evsKey,
     savedFavoritesKey,
     savedSortKey,
+    wishlistInGameKey,
     wishlistSortKey,
     type SavedTeam,
   } from '#lib/workbench.js';
@@ -117,6 +120,7 @@
   let filters = $state<MemberFilter[]>([]);
   let favoritesOnly = $state(false);
   let withEvsOnly = $state(false);
+  let inGameOnly = $state(false);
   let regulations = $state.raw<string[]>([]);
   type Sort = 'manual' | 'recent' | 'record' | 'vp';
   let sort = $state<Sort>('manual');
@@ -143,36 +147,53 @@
       ? value
       : 'manual';
   const filtered = $derived(
-    filters.length > 0 || favoritesOnly || withEvsOnly || regulations.length > 0
+    filters.length > 0 ||
+      favoritesOnly ||
+      withEvsOnly ||
+      inGameOnly ||
+      regulations.length > 0
   );
   const toggles = $derived([
     ...regulationChips(regulations, setRegulations),
     ...(withEvsOnly
       ? [{ label: 'With EVs only', onremove: () => setWithEvsOnly(false) }]
       : []),
+    ...(inGameOnly
+      ? [{ label: 'In-game sets only', onremove: () => setInGameOnly(false) }]
+      : []),
   ]);
   const pickerTeams = $derived(entries.map(displaySavedTeam));
-  const visibleEntries = $derived.by(() => {
-    const matching = entries.filter(
+  const matching = $derived(
+    entries.filter(
       (entry) =>
         matchesTeam(entry, filters) &&
         matchesRegulation(entry.original.regulation, regulations) &&
         (!favoritesOnly || entry.favorite || entry.current) &&
         (!withEvsOnly || hasCompleteEvs(entry))
-    );
+    )
+  );
+  const unrecorded = $derived(
+    inGameOnly ? unrecordedPokemon(currentSets.sets, matching, savedFormat) : []
+  );
+  const visibleEntries = $derived.by(() => {
+    const shown = inGameOnly
+      ? matching.filter((entry) =>
+          hasEverySet(currentSets.sets, entry.members, savedFormat(entry))
+        )
+      : matching;
     return currentFirst(
       sort === 'recent'
-        ? sortByRecency(matching, storedIds)
+        ? sortByRecency(shown, storedIds)
         : sort === 'record'
-          ? sortByWinRate(matching)
+          ? sortByWinRate(shown)
           : sort === 'vp'
             ? sortByVpCost(
-                matching,
+                shown,
                 currentSets.sets,
                 catalogState.vpCatalog,
                 savedFormat
               )
-            : matching
+            : shown
     );
   });
   let pendingId = $state('');
@@ -270,30 +291,35 @@
     }
   }
 
-  function setFavoritesOnly(value: boolean) {
-    favoritesOnly = value;
+  function readFlag(key: string): boolean {
     try {
-      localStorage.setItem(savedFavoritesKey, value ? '1' : '0');
-    } catch {
-      return;
-    }
-  }
-
-  function readWithEvsOnly(): boolean {
-    try {
-      return localStorage.getItem(evsKey(collection)) === '1';
+      return localStorage.getItem(key) === '1';
     } catch {
       return false;
     }
   }
 
-  function setWithEvsOnly(value: boolean) {
-    withEvsOnly = value;
+  function writeFlag(key: string, value: boolean) {
     try {
-      localStorage.setItem(evsKey(collection), value ? '1' : '0');
+      localStorage.setItem(key, value ? '1' : '0');
     } catch {
       return;
     }
+  }
+
+  function setFavoritesOnly(value: boolean) {
+    favoritesOnly = value;
+    writeFlag(savedFavoritesKey, value);
+  }
+
+  function setWithEvsOnly(value: boolean) {
+    withEvsOnly = value;
+    writeFlag(evsKey(collection), value);
+  }
+
+  function setInGameOnly(value: boolean) {
+    inGameOnly = value;
+    writeFlag(wishlistInGameKey, value);
   }
 
   function setRegulations(next: string[]) {
@@ -310,13 +336,15 @@
     setFilters([]);
     if (regulations.length) setRegulations([]);
     if (withEvsOnly) setWithEvsOnly(false);
+    if (inGameOnly) setInGameOnly(false);
   }
 
   onMount(() => {
     ready = true;
     sort = readSort();
     if (setFavorite) favoritesOnly = readFavoritesOnly();
-    withEvsOnly = readWithEvsOnly();
+    withEvsOnly = readFlag(evsKey(collection));
+    inGameOnly = collection === 'wishlist' && readFlag(wishlistInGameKey);
     regulations = readStoredRegulations(localStorage, collection);
     refresh();
   });
@@ -488,7 +516,22 @@
     selected={regulations}
     onchange={setRegulations}
   />
-  <WithEvsToggle pressed={withEvsOnly} onchange={setWithEvsOnly} />
+  <FilterToggle
+    label="With EVs only"
+    topic="ev-spreads"
+    help="About the With EVs filter"
+    pressed={withEvsOnly}
+    onchange={setWithEvsOnly}
+  />
+  {#if collection === 'wishlist'}
+    <FilterToggle
+      label="In-game sets only"
+      topic="in-game"
+      help="About the In-game sets filter"
+      pressed={inGameOnly}
+      onchange={setInGameOnly}
+    />
+  {/if}
 {/snippet}
 
 {#snippet listActions()}
@@ -572,13 +615,18 @@
           controls={filterControls}
         />
         <p
+          id="matching-teams"
+          tabindex="-1"
           aria-live="polite"
           aria-atomic="true"
-          class="value mt-3 border-b pb-1.5 font-semibold tracking-wide"
+          class="value mt-3 border-b pb-1.5 font-semibold tracking-wide outline-none"
         >
           {visibleEntries.length} matching {catalogState.format}
           {visibleEntries.length === 1 ? 'team' : 'teams'}
         </p>
+        {#if inGameOnly}
+          <UnrecordedPokemonList pokemon={unrecorded} registry={currentSets} />
+        {/if}
         {#if (filtered || sort !== 'manual') && entries.length > 1}
           <p class="provenance mt-2">
             {sort !== 'manual'
@@ -587,9 +635,11 @@
                 ? 'Turn off Favorites to reorder Saved.'
                 : withEvsOnly
                   ? `Turn off With EVs only to reorder ${label}.`
-                  : regulations.length
-                    ? `Remove the regulation filter to reorder ${label}.`
-                    : `Clear filters to reorder ${label}.`}
+                  : inGameOnly
+                    ? 'Turn off In-game sets only to reorder Wishlist.'
+                    : regulations.length
+                      ? `Remove the regulation filter to reorder ${label}.`
+                      : `Clear filters to reorder ${label}.`}
           </p>
         {/if}
         {#if visibleEntries.length}
@@ -622,7 +672,7 @@
               Show all
             </Button>
           </div>
-        {:else if withEvsOnly && !filters.length && !regulations.length && !favoritesOnly}
+        {:else if withEvsOnly && !inGameOnly && !filters.length && !regulations.length && !favoritesOnly}
           <div class="plate mt-2 max-w-xl px-4 py-3">
             <h2 class="text-lg leading-tight font-extrabold">
               No teams with EV spreads
@@ -645,13 +695,17 @@
               No matching teams
             </h2>
             <p class="mt-2 text-body leading-relaxed">
-              {favoritesOnly
-                ? 'Clear filters or turn off Favorites to see more teams.'
-                : filters.length
-                  ? 'Remove a Pokémon or clear filters to see more teams.'
-                  : withEvsOnly
-                    ? 'Remove a regulation or turn off With EVs only to see more teams.'
-                    : 'Remove a regulation to see more teams.'}
+              {inGameOnly
+                ? unrecorded.length
+                  ? 'Add in-game sets or clear filters to see more teams.'
+                  : 'Clear filters to see more teams.'
+                : favoritesOnly
+                  ? 'Clear filters or turn off Favorites to see more teams.'
+                  : filters.length
+                    ? 'Remove a Pokémon or clear filters to see more teams.'
+                    : withEvsOnly
+                      ? 'Remove a regulation or turn off With EVs only to see more teams.'
+                      : 'Remove a regulation to see more teams.'}
             </p>
           </div>
         {/if}

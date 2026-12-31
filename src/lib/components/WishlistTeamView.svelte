@@ -78,7 +78,7 @@
 </script>
 
 <BackBar href={backHref} label="Wishlist">
-  <Button variant="quiet" {disabled} onclick={onuse}>
+  <Button variant="quiet" size="stacked" {disabled} onclick={onuse}>
     <Folder class="size-4" aria-hidden="true" />
     <span>Save</span>
   </Button>

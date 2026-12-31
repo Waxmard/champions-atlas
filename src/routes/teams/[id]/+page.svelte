@@ -166,6 +166,7 @@
   >
     <Button
       variant="quiet"
+      size="stacked"
       disabled={!ready || savedError !== '' || pending}
       onclick={useTeam}
     >
@@ -174,8 +175,8 @@
     </Button>
     <Button
       variant="quiet"
-      size="icon-compact"
-      class="catalog-wishlist-button min-h-11 min-w-11 transition-[scale] ease-(--motion-ease) hover:text-base-content/70 phone-landscape:min-h-9"
+      size="stacked"
+      class="catalog-wishlist-button transition-[scale] ease-(--motion-ease) hover:text-base-content/70"
       aria-label="Wishlist"
       aria-pressed={wishlisted}
       title={wishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
@@ -187,6 +188,7 @@
       {:else}
         <Bookmark class="size-4" aria-hidden="true" />
       {/if}
+      <span>Wishlist</span>
     </Button>
     {#if paste || isPasteUrl(team.pasteUrl)}
       <MoreActions>

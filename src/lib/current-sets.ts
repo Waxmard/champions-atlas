@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { BattleFormat } from './battle-format.ts';
 import { normalize, type Member } from './catalog.ts';
-import { baseForm, pokemonId } from './pokemon-names.ts';
+import { baseForm, browsePokemon, pokemonId } from './pokemon-names.ts';
 import { canonicalMember } from './member-validation.ts';
 import { updateSetText } from './paste.ts';
 import { memberSetSignature, resolvedForm } from './spread-provenance.ts';
@@ -108,6 +108,63 @@ export function copiesOf(
     copyIndex.set(sets, index);
   }
   return index.get(inGameId(member)) ?? [];
+}
+
+export const inGameName = (
+  member: Pick<Member, 'pokemon' | 'ability'>
+): string =>
+  inGameId(member) === bondId ? bondGreninja : browsePokemon(member.pokemon);
+
+export const hasEverySet = (
+  sets: readonly CurrentSet[] | null,
+  members: readonly Member[],
+  format: BattleFormat
+): boolean =>
+  !!sets &&
+  members.every(
+    (member) => copiesFor(sets, member, { members, format }).length > 0
+  );
+
+export interface UnrecordedEntry {
+  id: string;
+  name: string;
+  teams: number;
+  form?: string;
+}
+
+export function unrecordedPokemon<T extends { members: readonly Member[] }>(
+  sets: readonly CurrentSet[] | null,
+  teams: readonly T[],
+  formatOf: (team: T) => BattleFormat
+): UnrecordedEntry[] {
+  if (!sets) return [];
+  const entries = new Map<string, UnrecordedEntry>();
+  for (const team of teams) {
+    const { members } = team;
+    const scope = { members, format: formatOf(team) };
+    const missing = new Map(
+      members
+        .filter((member) => !copiesFor(sets, member, scope).length)
+        .map((member) => {
+          const form = formLocked(member, scope)
+            ? baseForm(member.pokemon)
+            : undefined;
+          return [
+            form ? normalize(form) : inGameId(member),
+            { name: form ?? inGameName(member), form },
+          ];
+        })
+    );
+    for (const [id, { name, form }] of missing) {
+      const entry = entries.get(id) ?? { id, name, teams: 0 };
+      entry.teams += 1;
+      if (form) entry.form = form;
+      entries.set(id, entry);
+    }
+  }
+  return [...entries.values()].sort(
+    (a, b) => b.teams - a.teams || a.name.localeCompare(b.name)
+  );
 }
 
 const formLocked = (member: Member, scope?: TeamScope) =>
@@ -233,6 +290,23 @@ function sameEntry(a: CurrentSet | undefined, b: CurrentSet | undefined) {
   return a === undefined
     ? b === undefined
     : b !== undefined && canonicalSnapshot(a) === canonicalSnapshot(b);
+}
+
+function newestFirst(
+  previous: readonly CurrentSet[],
+  next: readonly CurrentSet[]
+): CurrentSet[] {
+  const positions = new Map(previous.map(({ id }, index) => [id, index]));
+  return next
+    .map((entry) => {
+      const index = positions.get(entry.id) ?? -1;
+      return {
+        entry,
+        rank: sameEntry(previous[index], entry) ? index : -1,
+      };
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ entry }) => entry);
 }
 
 function sameSet(a: Member, b: Member) {
@@ -402,7 +476,9 @@ export function saveCurrentSets(
   }
   if (!changed) return latest;
 
-  const { serialized, validated } = serializeCurrentSets([...merged.values()]);
+  const { serialized, validated } = serializeCurrentSets(
+    newestFirst(latest, [...merged.values()])
+  );
   if (currentSetsSnapshot(latest) === currentSetsSnapshot(validated))
     return latest;
   storage.setItem(currentSetsKey, serialized);
@@ -468,7 +544,7 @@ export function addCurrentSet(
   const entry = { id: freeCopyId(sets, snapshot.pokemon), member: snapshot };
   storage.setItem(
     currentSetsKey,
-    serializeCurrentSets([...sets, entry]).serialized
+    serializeCurrentSets(newestFirst(sets, [...sets, entry])).serialized
   );
   return entry;
 }
@@ -489,7 +565,7 @@ export function updateCurrentSet(
       'This in-game set is no longer recorded. Close the editor and try again.'
     );
   const { serialized, validated } = serializeCurrentSets(
-    sets.with(index, { id, member: snapshot })
+    newestFirst(sets, sets.with(index, { id, member: snapshot }))
   );
   if (currentSetsSnapshot(sets) !== currentSetsSnapshot(validated))
     storage.setItem(currentSetsKey, serialized);
@@ -711,7 +787,10 @@ export function rebaseStagedCurrentSets(
     ].map((entry) => [entry.id, entry])
   );
   return {
-    local: retainCurrentSetWireIds([...local.values()], staged.wireIds),
+    local: retainCurrentSetWireIds(
+      newestFirst(current, [...local.values()]),
+      staged.wireIds
+    ),
     base: retainCurrentSetWireIds(staged.committed, staged.wireIds),
   };
 }

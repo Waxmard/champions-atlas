@@ -7,18 +7,26 @@
     label: string;
     ondismiss: () => void;
     onopen: () => void;
+    onclosed?: () => void;
     children: Snippet;
   }
 
-  let { label, ondismiss, onopen, children }: Props = $props();
+  let { label, ondismiss, onopen, onclosed, children }: Props = $props();
 
   function open(node: HTMLDialogElement) {
     const restoreScroll = lockBodyScroll();
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active.matches('input, textarea, select')
+    )
+      active.blur();
     node.showModal();
     void tick().then(() => onopen());
     return () => {
       if (node.open) node.close();
       restoreScroll();
+      onclosed?.();
     };
   }
 </script>

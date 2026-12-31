@@ -25,7 +25,7 @@ make ci
 ```
 
 `npm test` requires a build first. CI runs `make ci` on pull requests and
-pushes to `main`, plus `npm run test:rules`, which needs Java and the Firestore
+pushes to `main`, plus `npm run test:rules`, which needs Java 25 or later and the Firestore
 emulator. See [iOS installation and Firebase sync](docs/firebase.md#secrets-and-continuous-integration) for release delivery and configuration.
 
 For daily iPhone updates, follow the [iPhone installation procedure](docs/firebase.md#install-updates-on-an-iphone), then run:
@@ -82,10 +82,6 @@ CHECK_SHEET=1 YOUTUBE_REFRESH=1 npm run import:catalog # Refresh sources and sca
 See the [source freshness policy](docs/data-sources.md#freshness-and-scheduling)
 for completed snapshot reuse, complete crawls, keyless and offline operation, and
 scan failures.
-
-## Using the app
-
-The tab bar has **Browse**, **Saved**, and **Wishlist**; **Settings** is in the account menu.
 
 ## Documentation
 

@@ -5,6 +5,7 @@ import {
   catalogSpreadSuggestions,
   likelyNature,
   originalSpreadSuggestion,
+  sameItemFirst,
   spreadChanges,
   standardSpreadSuggestion,
 } from '../src/lib/spread-suggestions.ts';
@@ -169,7 +170,7 @@ test('Tatsugiri Megas share spreads across forms', () => {
   );
 });
 
-test('team overlap and matched details rank the actual source teams', () => {
+test('teams sharing four teammates outrank a better result, three do not', () => {
   const mates = ['Pikachu', 'Gholdengo', 'Incineroar', 'Rillaboom'].map(
     (name) => member(name, 'Bold')
   );
@@ -197,77 +198,9 @@ test('team overlap and matched details rank the actual source teams', () => {
     ).map(({ spread }) => spread);
   assert.deepEqual(order(4), [modestSpreads[1], modestSpreads[0]]);
   assert.deepEqual(order(3), [modestSpreads[0], modestSpreads[1]]);
-
-  const detailed = member('Pikachu', 'Timid', '31 HP / 31 Atk / 4 Spe', {
-    item: 'Light Ball',
-    ability: 'Static',
-    moves: ['Protect', 'Fake Out'],
-  });
-  const sparse = member('Pikachu', 'Bold', null, {
-    item: 'Choice Scarf',
-    ability: 'Lightning Rod',
-    moves: ['Thunderbolt'],
-  });
-  const detailTeams = [
-    source('a-sparse', modestSpreads[0], { teammates: [sparse] }),
-    source('z-detailed', modestSpreads[1], { teammates: [detailed] }),
-  ];
-  assert.deepEqual(
-    spreadList(
-      catalogSpreadSuggestions(self, detailTeams, 'M-C', 5, [detailed])
-    ),
-    [
-      ['Modest', modestSpreads[1]],
-      ['Modest', modestSpreads[0]],
-    ]
-  );
-  const matchingRoster = member('Pikachu', null, null, {
-    ability: null,
-    moves: [],
-  });
-  const matchingSourceMember = member('Pikachu', 'Hardy', null, {
-    ability: null,
-    moves: [],
-  });
-  const comparedSources = [
-    source('a-weak-first', modestSpreads[0], {
-      teammates: [matchingSourceMember],
-    }),
-    source('z-best-fit', modestSpreads[0], {
-      reports: [
-        {
-          event: 'Champions ranked battles',
-          rank: 'Champion Tier',
-          sourceUrl: '',
-        },
-      ],
-      teammates: [matchingSourceMember],
-    }),
-    source('b-peer', modestSpreads[1], {
-      reports: [
-        {
-          event: 'Champions ranked battles',
-          rank: 'Master Ball Rank 1',
-          sourceUrl: '',
-        },
-      ],
-      teammates: [matchingSourceMember],
-    }),
-  ];
-  assert.deepEqual(
-    spreadList(
-      catalogSpreadSuggestions(self, comparedSources, 'M-C', 5, [
-        matchingRoster,
-      ])
-    ),
-    [
-      ['Modest', modestSpreads[0]],
-      ['Modest', modestSpreads[1]],
-    ]
-  );
 });
 
-test('result evidence outranks pair frequency when team fit is equal', () => {
+test('result evidence outranks pair frequency', () => {
   const champion = source('z-champion', modestSpreads[0], {
     reports: [
       {
@@ -290,19 +223,24 @@ test('result evidence outranks pair frequency when team fit is equal', () => {
 });
 
 test('roster-specific ordering does not contaminate the shared catalog cache', () => {
-  const pikachu = member('Pikachu', null);
-  const gholdengo = member('Gholdengo', null);
+  const roster = (...names) => names.map((name) => member(name, null));
+  const pikachu = roster('Pikachu', 'Incineroar', 'Rillaboom', 'Amoonguss');
+  const gholdengo = roster('Gholdengo', 'Archaludon', 'Raichu', 'Swampert');
   const catalog = [
-    source('pikachu-source', modestSpreads[0], { teammates: [pikachu] }),
-    source('gholdengo-source', modestSpreads[1], { teammates: [gholdengo] }),
+    source('pikachu-source', modestSpreads[0], { teammates: pikachu }),
+    source('gholdengo-source', modestSpreads[1], { teammates: gholdengo }),
   ];
   const forPikachu = () =>
-    catalogSpreadSuggestions(self, catalog, 'M-C', 5, [pikachu]).map(
+    catalogSpreadSuggestions(self, catalog, 'M-C', 5, pikachu).map(
       ({ spread }) => spread
     );
-  const forGholdengo = catalogSpreadSuggestions(self, catalog, 'M-C', 5, [
-    gholdengo,
-  ]).map(({ spread }) => spread);
+  const forGholdengo = catalogSpreadSuggestions(
+    self,
+    catalog,
+    'M-C',
+    5,
+    gholdengo
+  ).map(({ spread }) => spread);
   const firstPikachu = forPikachu();
   assert.deepEqual(firstPikachu, [modestSpreads[0], modestSpreads[1]]);
   assert.deepEqual(forGholdengo, [modestSpreads[1], modestSpreads[0]]);
@@ -310,7 +248,7 @@ test('roster-specific ordering does not contaminate the shared catalog cache', (
   assert.equal(catalogSpreadSuggestions(self, catalog, 'M-C', 5, []).length, 2);
 });
 
-test('current and total observations break ties before source date and ID', () => {
+test('current sets count for more than earlier-regulation sets', () => {
   const catalog = [
     source('b-total-rich', modestSpreads[0], { publishedAt: '2026-01-02' }),
     ...Array.from({ length: 3 }, (_, i) =>
@@ -524,6 +462,31 @@ test('Favorite teams produce distinct spread suggestions in fit+order sequence',
   );
 });
 
+test('favorites with the same item come first, then keep their team order', () => {
+  const favorite = (id, item, teammates = []) => ({
+    id,
+    name: id,
+    members: [
+      member('Rotom-Wash', 'Modest', modestSpreads[0], { item }),
+      ...teammates,
+    ],
+  });
+  const favorites = [
+    favorite('bare', null),
+    favorite('held', 'Leftovers'),
+    favorite('near', 'Choice Scarf', [member('Incineroar')]),
+  ];
+  const order = (item) => {
+    const edited = { ...self, item };
+    const members = favoriteMembersFor(edited, favorites, [
+      member('Incineroar'),
+    ]).map((entry) => entry.member);
+    return sameItemFirst(edited, members).map((entry) => entry.item);
+  };
+  assert.deepEqual(order('leftovers'), ['Leftovers', 'Choice Scarf', null]);
+  assert.deepEqual(order(null), ['Choice Scarf', null, 'Leftovers']);
+});
+
 const championTier = [
   { event: 'Champions ranked battles', rank: 'Champion Tier', sourceUrl: '' },
 ];
@@ -615,6 +578,33 @@ test('ladder shares join the overall vote and add spreads no team recorded', () 
       ['Modest', modestSpreads[2]],
     ]
   );
+});
+
+test('an item match outranks a near copy, which outranks popularity', () => {
+  const mates = ['Pikachu', 'Gholdengo', 'Incineroar', 'Rillaboom'].map(
+    (name) => member(name, 'Bold')
+  );
+  const held = source('held', modestSpreads[2]);
+  held.members[0].item = 'Leftovers';
+  const catalog = [
+    source('champion', modestSpreads[0], { reports: championTier }),
+    source('near', modestSpreads[1], { teammates: mates }),
+    held,
+  ];
+  const order = (item) =>
+    catalogSpreadSuggestions({ ...self, item }, catalog, 'M-C', 5, mates).map(
+      ({ spread }) => spread
+    );
+  assert.deepEqual(order('Leftovers'), [
+    modestSpreads[2],
+    modestSpreads[1],
+    modestSpreads[0],
+  ]);
+  assert.deepEqual(order(null), [
+    modestSpreads[1],
+    modestSpreads[0],
+    modestSpreads[2],
+  ]);
 });
 
 test('a Mega form ranks by the overall vote because every set holds its stone', () => {

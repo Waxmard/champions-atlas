@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { battleSpeed, hit, isDamaging } from '../src/lib/battle-calc.ts';
+import { battleSpeed, hit, hits, isDamaging } from '../src/lib/battle-calc.ts';
 import {
+  beforeMega,
+  isMega,
   opposingNames,
   conditionOptions,
   inForce,
@@ -70,6 +72,25 @@ test('a Mega Stone calculates as the Mega', () => {
     hit(mega, rillaboom(), 'Heat Wave', 'singles').max >
       hit(base, rillaboom(), 'Heat Wave', 'singles').max
   );
+});
+
+test('a Mega can be calculated before it evolves', () => {
+  const mega = set('Charizard-Mega-Y', {
+    item: 'Charizardite Y',
+    ability: 'Blaze',
+    spread: '32 SpA',
+    moves: ['Heat Wave'],
+  });
+  const plain = { ...mega, pokemon: 'Charizard', item: null };
+  const off = beforeMega(mega);
+  assert.equal(isMega(mega), true);
+  assert.equal(isMega(off), false);
+  const [before] = hits(off, garchomp, 'singles');
+  assert.deepEqual([before], hits(plain, garchomp, 'singles'));
+  assert.ok(before.max < hits(mega, garchomp, 'singles')[0].max);
+  assert.deepEqual(conditionOptions([mega], garchomp).weathers, ['Sun']);
+  assert.deepEqual(conditionOptions([off], garchomp).weathers, []);
+  assert.equal(off.item, 'Charizardite Y');
 });
 
 test('status moves and immunities are not hits', () => {
@@ -203,13 +224,11 @@ test('matchupCells label speed by move order and damage by result', () => {
   const row = { member: garchomp, speed: 100, opposing: 90, order: 'faster' };
   const speed = (extra, trickRoom = false) =>
     speedLabel({ ...row, ...extra }, trickRoom);
-  assert.equal(speed({}), 'Faster');
+  assert.equal(speed({}), '10 faster');
   assert.equal(speed({ order: null }), 'Speed');
   assert.equal(matchupCells(row).length, 2);
-  assert.equal(speed({ speed: 200 }), '2× faster');
-  assert.equal(speed({ speed: 180 }), 'Faster');
-  assert.equal(speed({ speed: 40, order: 'slower' }), '2× slower');
-  assert.equal(speed({ speed: 80, order: 'slower' }), 'Slower');
+  assert.equal(speed({ speed: 200 }), '110 faster');
+  assert.equal(speed({ speed: 40, order: 'slower' }), '50 slower');
   assert.equal(speed({ order: 'slower' }, true), 'Moves second');
   const bulk = (takes) => matchupCells({ ...row, takes })[0];
   const power = (deals) => matchupCells({ ...row, deals })[1];
