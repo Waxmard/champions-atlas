@@ -183,7 +183,9 @@ sets the app version from `package.json` and the build number from Xcode Cloud.
 If Xcode Cloud reports no web build for a commit, run Deploy TestFlight for that
 commit, then select **Rebuild** in Xcode Cloud. The daily Refresh Catalog
 workflow replaces the hosted files, so rebuilding an older commit needs the same
-steps.
+steps. That run also deploys the older commit's Firestore rules and hosted files,
+so once Xcode Cloud has uploaded the app, run Deploy TestFlight on `main` to
+restore the current ones.
 
 The daily Refresh Catalog workflow sends the new-team push notifications
 straight through Apple's push service after it deploys the catalog. It reads
