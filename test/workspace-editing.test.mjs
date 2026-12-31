@@ -164,8 +164,8 @@ test('current-set saves share Browse identities, preserve snapshots, and skip id
       .filter(({ id }) => id.startsWith('floette'))
       .map(({ id, member }) => [id, member.pokemon]),
     [
-      ['floette', 'Floette'],
       ['floetteeternal', 'Floette-Eternal'],
+      ['floette', 'Floette'],
     ]
   );
   const writes = store.writes;
@@ -833,8 +833,8 @@ test('a second recorded copy is offered for replacement and the first stays unto
     new Map([['incineroar', 'incineroarcopy2']])
   );
   assert.deepEqual(sets, [
-    { id: 'incineroar', member: a },
     { id: 'incineroarcopy2', member: c },
+    { id: 'incineroar', member: a },
   ]);
 });
 

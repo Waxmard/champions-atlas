@@ -274,6 +274,23 @@ function sameEntry(a: CurrentSet | undefined, b: CurrentSet | undefined) {
     : b !== undefined && canonicalSnapshot(a) === canonicalSnapshot(b);
 }
 
+function newestFirst(
+  previous: readonly CurrentSet[],
+  next: readonly CurrentSet[]
+): CurrentSet[] {
+  const positions = new Map(previous.map(({ id }, index) => [id, index]));
+  return next
+    .map((entry) => {
+      const index = positions.get(entry.id) ?? -1;
+      return {
+        entry,
+        rank: sameEntry(previous[index], entry) ? index : -1,
+      };
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ entry }) => entry);
+}
+
 function sameSet(a: Member, b: Member) {
   const signature = memberSetSignature(a, true);
   return signature !== null && signature === memberSetSignature(b, true);
@@ -441,7 +458,9 @@ export function saveCurrentSets(
   }
   if (!changed) return latest;
 
-  const { serialized, validated } = serializeCurrentSets([...merged.values()]);
+  const { serialized, validated } = serializeCurrentSets(
+    newestFirst(latest, [...merged.values()])
+  );
   if (currentSetsSnapshot(latest) === currentSetsSnapshot(validated))
     return latest;
   storage.setItem(currentSetsKey, serialized);
@@ -507,7 +526,7 @@ export function addCurrentSet(
   const entry = { id: freeCopyId(sets, snapshot.pokemon), member: snapshot };
   storage.setItem(
     currentSetsKey,
-    serializeCurrentSets([...sets, entry]).serialized
+    serializeCurrentSets(newestFirst(sets, [...sets, entry])).serialized
   );
   return entry;
 }
@@ -528,7 +547,7 @@ export function updateCurrentSet(
       'This in-game set is no longer recorded. Close the editor and try again.'
     );
   const { serialized, validated } = serializeCurrentSets(
-    sets.with(index, { id, member: snapshot })
+    newestFirst(sets, sets.with(index, { id, member: snapshot }))
   );
   if (currentSetsSnapshot(sets) !== currentSetsSnapshot(validated))
     storage.setItem(currentSetsKey, serialized);
@@ -750,7 +769,10 @@ export function rebaseStagedCurrentSets(
     ].map((entry) => [entry.id, entry])
   );
   return {
-    local: retainCurrentSetWireIds([...local.values()], staged.wireIds),
+    local: retainCurrentSetWireIds(
+      newestFirst(current, [...local.values()]),
+      staged.wireIds
+    ),
     base: retainCurrentSetWireIds(staged.committed, staged.wireIds),
   };
 }

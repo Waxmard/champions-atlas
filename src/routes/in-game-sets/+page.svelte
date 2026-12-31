@@ -6,10 +6,10 @@
   import type { EditableSetField } from '#lib/components/MemberCard.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import PokemonPicker from '#lib/components/PokemonPicker.svelte';
+  import PokemonSprite from '#lib/components/PokemonSprite.svelte';
   import SetEditorDialog from '#lib/components/SetEditorDialog.svelte';
   import SetEditorSheet from '#lib/components/SetEditorSheet.svelte';
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
-  import SuggestionRow from '#lib/components/SuggestionRow.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { Member } from '#lib/catalog.js';
   import { addCommonSet } from '#lib/add-in-game-set.js';
@@ -30,6 +30,7 @@
   } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
   import { isRosterLegal, pickablePokemon } from '#lib/rosters.js';
+  import { getPokemonTypes, typeBand } from '#lib/types.js';
 
   interface Group {
     id: string;
@@ -56,7 +57,7 @@
     const list = Object.values(byId);
     for (const group of list)
       group.copies.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    return list.sort((a, b) => a.name.localeCompare(b.name));
+    return list;
   });
   let editing = $state<{
     id: string;
@@ -236,23 +237,33 @@
     <ul
       role="list"
       aria-label="Recorded Pokémon"
-      class="mt-4 grid grid-cols-1 gap-2 *:rounded-field *:border *:border-base-300 *:bg-base-100"
+      class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2"
     >
       {#each groups as entry (entry.id)}
-        <SuggestionRow
-          label={`${entry.name}, ${entry.copies.length} in-game ${entry.copies.length === 1 ? 'set' : 'sets'}`}
-          onclick={() => openEditor(entry.copies[0], 'item')}
-        >
-          <SpeciesLabel
-            pokemon={entry.name}
-            textClass="truncate font-semibold"
-          />
-          {#if entry.copies.length > 1}
-            <span class="provenance ms-auto shrink-0">
-              {entry.copies.length} sets
+        <li class="min-w-0">
+          <button
+            type="button"
+            class="plate relative flex w-full cursor-pointer flex-col items-center gap-1 px-2 py-2 after:pointer-events-none after:absolute after:inset-0 after:rounded-box hover:after:bg-base-content/5 focus-visible:after:bg-base-content/10 active:after:bg-base-content/10"
+            style:background={typeBand(getPokemonTypes(entry.name))}
+            aria-label={`${entry.name}, ${entry.copies.length} in-game ${entry.copies.length === 1 ? 'set' : 'sets'}`}
+            title={entry.name}
+            onclick={() => openEditor(entry.copies[0], 'item')}
+          >
+            <span class="grid size-14 place-items-center">
+              <PokemonSprite pokemon={entry.name} size={56} />
             </span>
-          {/if}
-        </SuggestionRow>
+            <span class="w-full truncate text-center text-detail font-semibold">
+              {entry.name}
+            </span>
+            {#if entry.copies.length > 1}
+              <span
+                class="absolute top-1.5 right-1.5 rounded-full bg-base-content/8 px-1.5 text-tiny font-bold text-base-content/80"
+              >
+                ×{entry.copies.length}
+              </span>
+            {/if}
+          </button>
+        </li>
       {/each}
     </ul>
   {/if}
