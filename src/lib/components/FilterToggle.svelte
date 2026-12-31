@@ -1,10 +1,17 @@
 <script lang="ts">
   import HelpButton from '#lib/components/HelpButton.svelte';
+  import type { HelpTopic } from '#lib/help.svelte.js';
 
   let {
+    label,
+    topic,
+    help,
     pressed,
     onchange,
   }: {
+    label: string;
+    topic: HelpTopic;
+    help: string;
     pressed: boolean;
     onchange: (pressed: boolean) => void;
   } = $props();
@@ -18,7 +25,7 @@
       checked={pressed}
       onchange={(event) => onchange(event.currentTarget.checked)}
     />
-    <span class="font-semibold">With EVs only</span>
+    <span class="font-semibold">{label}</span>
   </label>
-  <HelpButton topic="ev-spreads" label="About the With EVs filter" />
+  <HelpButton {topic} label={help} />
 </div>

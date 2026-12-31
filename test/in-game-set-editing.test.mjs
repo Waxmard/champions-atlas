@@ -6,6 +6,7 @@ import {
   copiesFor,
   currentSetsKey,
   currentSetsWouldChange,
+  hasEverySet,
   prepareCurrentSets,
   readCurrentSets,
   recordKnownCopies,
@@ -14,6 +15,7 @@ import {
   saveCurrentSets,
   targetCopy,
   undecidedMembers,
+  unrecordedPokemon,
   updateCurrentSet,
 } from '../src/lib/current-sets.ts';
 import { commonSet } from '../src/lib/swap-suggestions.ts';
@@ -472,6 +474,28 @@ test('Battle Bond Greninja never uses or replaces another Greninja copy', () => 
     { id: 'greninja', member: protean },
     { id: 'greninjacopy2', member: bond },
   ]);
+});
+
+test('a team needs a recorded set for every Pokémon, and the missing ones are counted', () => {
+  const sets = [
+    { id: 'gengar', member: set('Gengar') },
+    { id: 'greninja', member: greninja('Protean') },
+  ];
+  const mega = set('Gengar-Mega');
+  const bond = greninja('Battle Bond');
+  assert.equal(hasEverySet(sets, [mega, greninja('Torrent')]), true);
+  assert.equal(hasEverySet(sets, [mega, bond]), false);
+  assert.equal(hasEverySet(null, [mega]), false);
+  assert.deepEqual(
+    unrecordedPokemon(sets, [
+      { members: [mega, bond, set('Weavile')] },
+      { members: [set('Weavile')] },
+    ]),
+    [
+      { id: 'weavile', name: 'Weavile', teams: 2 },
+      { id: 'greninjabond', name: 'Greninja-Bond', teams: 1 },
+    ]
+  );
 });
 
 test('Greninja-Bond is stored as Greninja with Battle Bond and matches it', () => {

@@ -62,7 +62,7 @@
     {
       id: 'in-game',
       title: 'In-game set',
-      body: 'How a Pokémon is built in your game right now.',
+      body: 'How a Pokémon is built in your game right now. On Wishlist, open Filters and turn on In-game sets only to list only teams where every Pokémon has one.',
     },
     {
       id: 'replica',

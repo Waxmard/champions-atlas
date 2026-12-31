@@ -15,7 +15,7 @@
   import SpeciesLabel from '#lib/components/SpeciesLabel.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { Member } from '#lib/catalog.js';
-  import { browsePokemon } from '#lib/pokemon-names.js';
+  import { addCommonSet } from '#lib/add-in-game-set.js';
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
     announceCurrentSetsChanged,
@@ -24,17 +24,15 @@
     removeCopy,
   } from '#lib/current-set-registry.svelte.js';
   import {
-    addCurrentSet,
     bondGreninja,
     canAddCopy,
     inGameId,
+    inGameName,
     updateCurrentSet,
     type CurrentSet,
   } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
-  import { updateSetText } from '#lib/paste.js';
   import { isRosterLegal, pickablePokemon } from '#lib/rosters.js';
-  import { commonSet } from '#lib/swap-suggestions.js';
 
   interface Group {
     id: string;
@@ -43,7 +41,6 @@
   }
 
   const idOf = (name: string) => inGameId({ pokemon: name, ability: null });
-  const bondId = idOf(bondGreninja);
 
   const registry = createCurrentSetRegistry();
   let message = $state('');
@@ -55,8 +52,7 @@
       const id = inGameId(entry.member);
       byId[id] ??= {
         id,
-        name:
-          id === bondId ? bondGreninja : browsePokemon(entry.member.pokemon),
+        name: inGameName(entry.member),
         copies: [],
       };
       byId[id].copies.push(entry);
@@ -147,24 +143,9 @@
       registry.refresh();
       return;
     }
-    const { teams, currentRegulation } = catalogState.catalog;
     const id = idOf(name);
-    const keep = (member: Member) => inGameId(member) === id;
-    const base = commonSet(name, teams, currentRegulation, keep) ??
-      commonSet(name, catalogState.all.teams, currentRegulation, keep) ??
-      fallback ?? {
-        pokemon: name,
-        item: null,
-        ability: null,
-        nature: null,
-        spread: null,
-        moves: [],
-      };
-    const seed: Member = { ...base, item: null };
-    if (base.set) seed.set = updateSetText(base, seed);
     try {
-      const entry = addCurrentSet(localStorage, seed);
-      announceCurrentSetsChanged();
+      const entry = addCommonSet(name, fallback);
       message = '';
       fresh = entry.id;
       if (picked.length && !picked.includes(id)) picked = [...picked, id];

@@ -11,7 +11,7 @@
   import RegulationFilter from '#lib/components/RegulationFilter.svelte';
   import SortMenu from '#lib/components/SortMenu.svelte';
   import TeamCard from '#lib/components/TeamCard.svelte';
-  import WithEvsToggle from '#lib/components/WithEvsToggle.svelte';
+  import FilterToggle from '#lib/components/FilterToggle.svelte';
   import { hasCompleteEvs } from '#lib/paste.js';
   import {
     browseKeys,
@@ -299,7 +299,10 @@
         selected={regulations}
         onchange={changeRegulations}
       />
-      <WithEvsToggle
+      <FilterToggle
+        label="With EVs only"
+        topic="ev-spreads"
+        help="About the With EVs filter"
         pressed={withEvsOnly}
         onchange={(value) => changeOption('evs', value ? '1' : '')}
       />

@@ -37,6 +37,7 @@ import type { TeamStore } from './team-store.ts';
 export const savedFavoritesKey = 'champions-atlas:saved-favorites:v1';
 export const savedSortKey = 'champions-atlas:saved-sort:v1';
 export const wishlistSortKey = 'champions-atlas:wishlist-sort:v1';
+export const wishlistInGameKey = 'champions-atlas:wishlist-in-game:v1';
 export const evsKey = (collection: 'wishlist' | 'saved') =>
   `champions-atlas:${collection}-evs:v1`;
 export const browseStorageKey = 'champions-atlas:browse:v1';

@@ -42,6 +42,7 @@
     format?: BattleFormat;
     onchange: (member: Member) => boolean | Promise<boolean>;
     onclose: () => void;
+    oncancel?: () => void;
     onpendingchange: (pending: boolean) => void;
   }
   let {
@@ -55,6 +56,7 @@
     format,
     onchange,
     onclose,
+    oncancel,
     onpendingchange,
   }: Props = $props();
   const MOVE_SLOTS = [0, 1, 2, 3];
@@ -457,7 +459,7 @@
   async function requestClose() {
     closing = true;
     const opened = structuredClone($state.snapshot(initialMember));
-    if (!saved || (await onchange(opened))) return onclose();
+    if (!saved || (await onchange(opened))) return (oncancel ?? onclose)();
     closing = false;
     undoFailed = true;
     showError(

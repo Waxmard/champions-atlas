@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { BattleFormat } from './battle-format.ts';
 import { normalize, type Member } from './catalog.ts';
-import { baseForm, pokemonId } from './pokemon-names.ts';
+import { baseForm, browsePokemon, pokemonId } from './pokemon-names.ts';
 import { canonicalMember } from './member-validation.ts';
 import { updateSetText } from './paste.ts';
 import { memberSetSignature, resolvedForm } from './spread-provenance.ts';
@@ -108,6 +108,45 @@ export function copiesOf(
     copyIndex.set(sets, index);
   }
   return index.get(inGameId(member)) ?? [];
+}
+
+export const inGameName = (
+  member: Pick<Member, 'pokemon' | 'ability'>
+): string =>
+  inGameId(member) === bondId ? bondGreninja : browsePokemon(member.pokemon);
+
+export const hasEverySet = (
+  sets: readonly CurrentSet[] | null,
+  members: readonly Member[]
+): boolean =>
+  !!sets && members.every((member) => copiesOf(sets, member).length > 0);
+
+export interface UnrecordedEntry {
+  id: string;
+  name: string;
+  teams: number;
+}
+
+export function unrecordedPokemon(
+  sets: readonly CurrentSet[],
+  teams: readonly { members: readonly Member[] }[]
+): UnrecordedEntry[] {
+  const entries = new Map<string, UnrecordedEntry>();
+  for (const { members } of teams) {
+    const missing = new Map(
+      members
+        .filter((member) => !copiesOf(sets, member).length)
+        .map((member) => [inGameId(member), inGameName(member)])
+    );
+    for (const [id, name] of missing) {
+      const entry = entries.get(id);
+      if (entry) entry.teams += 1;
+      else entries.set(id, { id, name, teams: 1 });
+    }
+  }
+  return [...entries.values()].sort(
+    (a, b) => b.teams - a.teams || a.name.localeCompare(b.name)
+  );
 }
 
 const formLocked = (member: Member, scope?: TeamScope) =>

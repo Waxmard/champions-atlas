@@ -48,7 +48,8 @@ Which feature file to drive for a changed `.svelte` file. Names are relative to 
 
 - `routes/+layout.svelte`, `routes/login/+page.svelte`, `HelpSheet.svelte`, `HelpButton.svelte`, `AppFooter.svelte`, `Disclosure.svelte` → [shell-and-help](shell-and-help.md)
 - `routes/+page.svelte`, `ActionNotification.svelte` → [browse-and-filters](browse-and-filters.md)
-- `WithEvsToggle.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
+- `FilterToggle.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md)
+- `UnrecordedPokemonList.svelte` → [wishlist](wishlist.md)
 - `RegulationFilter.svelte` → [wishlist](wishlist.md), [saved-collection](saved-collection.md)
 - `PokemonFilters.svelte`, `SortMenu.svelte`, `PageHeader.svelte` → [browse-and-filters](browse-and-filters.md), [saved-collection](saved-collection.md), [wishlist](wishlist.md)
 - `PokemonPicker.svelte`, `RemovableChip.svelte`, `SpeciesLabel.svelte` → [browse-and-filters](browse-and-filters.md), [in-game-sets](in-game-sets.md)
