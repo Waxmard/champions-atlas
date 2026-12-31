@@ -253,15 +253,9 @@ export function catalogSpreadSuggestions(
     nature && ladderWeight
       ? ladderSpreadShares(ladder, form.pokemon, nature)
       : {};
-  const nearCache = new Map<Team, number>();
   const nearFor = (team: Team) => {
-    let near = nearCache.get(team);
-    if (near === undefined) {
-      const { shared } = sourceTeamFit(team, teammates);
-      near = shared >= NEAR_COPY_SHARED ? shared : 0;
-      nearCache.set(team, near);
-    }
-    return near;
+    const { shared } = sourceTeamFit(team, teammates);
+    return shared >= NEAR_COPY_SHARED ? shared : 0;
   };
   const itemKey = isMegaSpecies(form.pokemon) ? '' : normalize(self.item ?? '');
   const totalWeight = options.reduce((sum, option) => sum + option.weight, 0);

@@ -622,7 +622,9 @@
           {visibleEntries.length} matching {catalogState.format}
           {visibleEntries.length === 1 ? 'team' : 'teams'}
         </p>
-        {#if inGameOnly}<UnrecordedPokemonList pokemon={unrecorded} />{/if}
+        {#if inGameOnly}
+          <UnrecordedPokemonList pokemon={unrecorded} registry={currentSets} />
+        {/if}
         {#if (filtered || sort !== 'manual') && entries.length > 1}
           <p class="provenance mt-2">
             {sort !== 'manual'

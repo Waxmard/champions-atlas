@@ -11,19 +11,27 @@
   import { catalogState } from '#lib/catalog-runtime.svelte.js';
   import {
     announceCurrentSetsChanged,
-    createCurrentSetRegistry,
     currentSetOwnerMatches,
     removeCopy,
+    type createCurrentSetRegistry,
   } from '#lib/current-set-registry.svelte.js';
-  import { updateCurrentSet, type UnrecordedEntry } from '#lib/current-sets.js';
+  import {
+    updateCurrentSet,
+    type CurrentSet,
+    type UnrecordedEntry,
+  } from '#lib/current-sets.js';
   import { notify } from '#lib/notifications.js';
 
-  let { pokemon }: { pokemon: UnrecordedEntry[] } = $props();
-
-  const registry = createCurrentSetRegistry();
+  let {
+    pokemon,
+    registry,
+  }: {
+    pokemon: UnrecordedEntry[];
+    registry: ReturnType<typeof createCurrentSetRegistry>;
+  } = $props();
   let open = $state(false);
   let message = $state('');
-  let added = $state.raw<{ id: string; member: Member } | null>(null);
+  let added = $state.raw<CurrentSet | null>(null);
   let list = $state<HTMLUListElement>();
   let editorRef = $state<{
     focusInitialSection: () => void;
@@ -41,8 +49,7 @@
       return;
     }
     try {
-      const entry = addCommonSet(name);
-      added = { id: entry.id, member: structuredClone(entry.member) };
+      added = addCommonSet(name);
     } catch (error) {
       report(error);
     }
